@@ -1,24 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 
-interface FormData {
-  name: string;
-  email: string;
-  phone: string;
-  date: string;
-  time: string;
-  people: string;
-  message: string;
-}
+type BookingPayload = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  date?: string;
+  time?: string;
+  people?: string;
+  subject?: string;
+  message?: string;
+};
 
 export async function POST(req: NextRequest) {
-  const formData: FormData = await req.json();
+  let data: BookingPayload;
+
+  try {
+    data = (await req.json()) as BookingPayload;
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  // `message` is optional for table reservations, so only identity is required.
+  if (!data.name || !data.email) {
+    return NextResponse.json(
+      { error: "Name and email are required" },
+      { status: 400 },
+    );
+  }
+
+  const details = [
+    ["Name", data.name],
+    ["Email", data.email],
+    ["Phone", data.phone],
+    ["Date", data.date],
+    ["Time", data.time],
+    ["Guests", data.people],
+    ["Message", data.message],
+  ].filter(([, value]) => Boolean(value));
 
   const transporter = nodemailer.createTransport({
     service: "gmail",
     host: "smtp.gmail.com",
     port: 465,
-    secure: true, // Use TLS
+    secure: true,
     auth: {
       user: process.env.GMAIL_USER,
       pass: process.env.GMAIL_PASS,
@@ -26,64 +51,21 @@ export async function POST(req: NextRequest) {
   });
 
   const mailOptions = {
-    from: process.env.GMAIL_USER, // Use your Gmail as the sender
+    from: process.env.GMAIL_USER,
     to: process.env.RECEIVER_EMAIL,
-    subject: `Booking Request from ${formData.name}`,
-    text: `
-      Name: ${formData.name}
-      Email: ${formData.email}
-      Phone: ${formData.phone}
-      Date: ${formData.date}
-      Time: ${formData.time}
-      Number of People: ${formData.people}
-      Message: ${formData.message}
-    `,
+    subject: data.subject || `New enquiry from ${data.name}`,
+    text: details.map(([label, value]) => `${label}: ${value}`).join("\n"),
   };
 
   try {
     await transporter.verify();
     await transporter.sendMail(mailOptions);
-    return NextResponse.json(
-      { message: "Email sent successfully" },
-      {
-        status: 200,
-        headers: {
-          "Access-Control-Allow-Origin": "http://localhost:3000",
-          "Access-Control-Allow-Methods": "POST",
-        },
-      },
-    );
-  } catch (error: unknown) {
+    return NextResponse.json({ message: "Email sent successfully" }, { status: 200 });
+  } catch (error) {
     console.error("Error sending email:", error);
-
-    let errorMessage = "Failed to send email";
-    if (error instanceof Error) {
-      errorMessage = error.message;
-    }
-
     return NextResponse.json(
-      { error: "Failed to send email", details: errorMessage },
-      {
-        status: 500,
-        headers: {
-          "Access-Control-Allow-Origin": "http://localhost:3000",
-          "Access-Control-Allow-Methods": "POST",
-        },
-      },
+      { error: "Failed to send email. Please try again later." },
+      { status: 500 },
     );
   }
-}
-
-export async function OPTIONS(req: NextRequest) {
-  return NextResponse.json(
-    {},
-    {
-      status: 200,
-      headers: {
-        "Access-Control-Allow-Origin": "http://localhost:3000",
-        "Access-Control-Allow-Methods": "POST",
-        "Access-Control-Allow-Headers": "Content-Type",
-      },
-    },
-  );
 }

@@ -1,36 +1,34 @@
-// components/BanquetFeatures.tsx
-import { motion } from "framer-motion";
+"use client";
+
+import { motion } from "motion/react";
+import { Stagger } from "./motion/Reveal";
+import { cardHover, fadeUp } from "@/lib/motion";
+
+const featuresData = [
+  {
+    space: "Grand Ballroom",
+    capacity: "100 guests",
+    features: "Stage, Dance Floor, LED Lighting",
+    size: "2000 sq.ft.",
+  },
+  {
+    space: "Executive Boardroom",
+    capacity: "40 guests",
+    features: "4K Projector, Conference System",
+    size: "800 sq.ft.",
+  },
+  {
+    space: "Garden Terrace",
+    capacity: "150 guests",
+    features: "Open-air, City Views, Fireplace",
+    size: "1500 sq.ft.",
+  },
+];
 
 const BanquetFeatures = () => {
-  const featuresData = [
-    {
-      space: "Grand Ballroom",
-      capacity: "100 guests",
-      features: "Stage, Dance Floor, LED Lighting",
-      size: "2000 sq.ft.",
-    },
-    {
-      space: "Executive Boardroom",
-      capacity: "40 guests",
-      features: "4K Projector, Conference System",
-      size: "800 sq.ft.",
-    },
-    {
-      space: "Garden Terrace",
-      capacity: "150 guests",
-      features: "Open-air, City Views, Fireplace",
-      size: "1500 sq.ft.",
-    },
-  ];
-
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      transition={{ duration: 0.8 }}
-      className="overflow-hidden"
-    >
-      {/* Desktop/Tablet View - Table Format */}
+    <Stagger className="overflow-hidden" stagger={0.1}>
+      {/* Desktop / tablet: table */}
       <div className="hidden md:block">
         <div className="rounded-3xl overflow-hidden">
           <table className="w-full text-white">
@@ -51,28 +49,19 @@ const BanquetFeatures = () => {
               </tr>
             </thead>
             <tbody>
-              {featuresData.map((item, idx) => (
+              {featuresData.map((item) => (
                 <motion.tr
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: idx * 0.1,
-                    type: "spring",
-                    stiffness: 100,
-                  }}
-                  whileHover={{
-                    backgroundColor: "rgba(212, 167, 106, 0.1)",
-                    transition: { duration: 0.2 },
-                  }}
-                  className="backdrop-blur-sm hover:bg-white/5 transition-colors"
+                  key={item.space}
+                  variants={fadeUp}
+                  whileHover={{ backgroundColor: "rgba(212, 167, 106, 0.1)" }}
+                  transition={{ duration: 0.2 }}
+                  className="backdrop-blur-sm"
                 >
-                  <td
-                    className={`py-4 px-6 font-medium flex items-center text-base ${idx === featuresData.length - 1 ? "rounded-bl-3xl" : ""}`}
-                  >
-                    <div className="w-3 h-3 rounded-full bg-[#d4a76a] mr-3"></div>
-                    {item.space}
+                  <td className="py-4 px-6 font-medium text-base">
+                    <span className="flex items-center">
+                      <span className="w-3 h-3 rounded-full bg-[#d4a76a] mr-3" />
+                      {item.space}
+                    </span>
                   </td>
                   <td className="py-4 px-6 text-base">{item.capacity}</td>
                   <td className="py-4 px-6 text-base">{item.size}</td>
@@ -83,45 +72,31 @@ const BanquetFeatures = () => {
           </table>
 
           <div className="p-4 bg-[#d4a76a]/10 backdrop-blur-sm text-white/80 text-sm">
-            <span className="flex-1">
-              All spaces include premium sound systems, dedicated event staff,
-              and customizable lighting
-            </span>
+            All spaces include premium sound systems, dedicated event staff, and
+            customizable lighting
           </div>
         </div>
       </div>
 
-      {/* Mobile View - Card Format */}
+      {/* Mobile: cards */}
       <div className="md:hidden space-y-4">
-        {featuresData.map((item, idx) => (
+        {featuresData.map((item) => (
           <motion.div
-            key={idx}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.5,
-              delay: idx * 0.1,
-              type: "spring",
-              stiffness: 100,
-            }}
-            whileHover={{
-              backgroundColor: "rgba(212, 167, 106, 0.1)",
-              transition: { duration: 0.2 },
-            }}
+            key={item.space}
+            variants={fadeUp}
+            whileHover={cardHover}
             className="bg-white/5 backdrop-blur-sm rounded-3xl overflow-hidden"
           >
             <div className="p-4">
               <div className="flex items-center mb-3">
-                <div className="w-3 h-3 rounded-full bg-[#d4a76a] mr-3"></div>
+                <span className="w-3 h-3 rounded-full bg-[#d4a76a] mr-3" />
                 <h3 className="text-lg font-medium text-white">{item.space}</h3>
               </div>
 
               <div className="space-y-2 pl-6">
                 <div className="flex justify-between">
                   <span className="text-white/70">Capacity:</span>
-                  <span className="text-white font-medium">
-                    {item.capacity}
-                  </span>
+                  <span className="text-white font-medium">{item.capacity}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/70">Size:</span>
@@ -141,7 +116,7 @@ const BanquetFeatures = () => {
           customizable lighting
         </div>
       </div>
-    </motion.div>
+    </Stagger>
   );
 };
 
