@@ -1,168 +1,315 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   AnimatePresence,
   motion,
-  type PanInfo,
   useReducedMotion,
+  type PanInfo,
 } from "motion/react";
-import { X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Expand, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Reveal, Stagger } from "../components/motion/Reveal";
-import { fadeUp, modalVariants, overlayVariants, springs } from "@/lib/motion";
+import { SectionHeading } from "../components/ui/SectionHeading";
+import { galleryItems } from "@/lib/site";
+import { fadeUp, overlayVariants, springs } from "@/lib/motion";
+import { cn } from "@/utils/utils";
 
-const galleryItems = [
-  { src: "/assets/img/gallerysection/rootop.jpg", alt: "Rooftop seating at sunset" },
-  { src: "/assets/img/gallerysection/rootop2.jpg", alt: "The SkyView Rooftop dining area" },
-  { src: "/assets/img/gallerysection/rootop3.jpg", alt: "Rooftop views of the city" },
-  { src: "/assets/img/gallerysection/rootop5.jpg", alt: "Evening ambience at SkyView" },
+const aspectClasses = [
+  "aspect-[4/5]",
+  "aspect-square",
+  "aspect-[4/3]",
+  "aspect-[3/4]",
+  "aspect-[4/3]",
+  "aspect-[16/10]",
 ];
 
-const GallerySection = () => {
+export default function GallerySection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [direction, setDirection] = useState(1);
   const reduceMotion = useReducedMotion();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const isOpen = activeIndex !== null;
-  const zoomedImage = isOpen ? galleryItems[activeIndex] : null;
+  const activeItem = activeIndex !== null ? galleryItems[activeIndex] : null;
+
+  const goTo = (index: number, nextDirection: number) => {
+    setDirection(nextDirection);
+    setActiveIndex((index + galleryItems.length) % galleryItems.length);
+  };
+
+  const next = () => {
+    if (activeIndex === null) return;
+    goTo(activeIndex + 1, 1);
+  };
+
+  const previous = () => {
+    if (activeIndex === null) return;
+    goTo(activeIndex - 1, -1);
+  };
 
   useEffect(() => {
     if (!isOpen) return;
-
-    const previousFocus = document.activeElement as HTMLElement | null;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
+    const timer = window.setTimeout(() => closeButtonRef.current?.focus(), 50);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.clearTimeout(timer);
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActiveIndex(null);
       if (event.key === "ArrowRight") {
-        setActiveIndex((index) =>
-          index === null ? null : (index + 1) % galleryItems.length,
+        setDirection(1);
+        setActiveIndex((current) =>
+          current === null ? current : (current + 1) % galleryItems.length,
         );
       }
       if (event.key === "ArrowLeft") {
-        setActiveIndex((index) =>
-          index === null
-            ? null
-            : (index - 1 + galleryItems.length) % galleryItems.length,
+        setDirection(-1);
+        setActiveIndex((current) =>
+          current === null
+            ? current
+            : (current - 1 + galleryItems.length) % galleryItems.length,
         );
+      }
+      if (event.key === "Tab") {
+        const focusable = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            '[data-lightbox-focus]:not([disabled])',
+          ),
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen]);
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (Math.abs(info.offset.x) < 80 && Math.abs(info.velocity.x) < 400) return;
-    setActiveIndex((index) => {
-      if (index === null) return null;
-      const direction = info.offset.x < 0 ? 1 : -1;
-      return (index + direction + galleryItems.length) % galleryItems.length;
-    });
+    if (info.offset.x < 0) next();
+    else previous();
   };
 
   return (
-    <section id="gallery-us" className="bg-neutral-950 py-12 lg:py-16">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal className="Secondary-Font mb-6" amount={0.3}>
-          <h2 className="text-3xl font-bold sm:text-4xl lg:text-5xl">Gallery</h2>
-          <div className="text-base sm:text-lg lg:text-xl">
-            A glimpse of our restaurant and its views
-          </div>
-        </Reveal>
+    <section id="gallery" className="relative overflow-hidden bg-canvas2 section-y">
+      <div className="container-x">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <SectionHeading
+            index="06"
+            label="Gallery"
+            title={
+              <>
+                A glimpse of the{" "}
+                <em className="signature not-italic text-brass">skyline.</em>
+              </>
+            }
+            description="Sunset, dinner, the city after dark. A few frames from the rooftop."
+            className="max-w-2xl"
+          />
+          <Reveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
+            <Expand className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
+            Tap any frame to open
+          </Reveal>
+        </div>
 
         <Stagger
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          stagger={0.08}
+          className="mt-10 columns-2 gap-3 sm:gap-4 lg:columns-3"
+          stagger={0.07}
         >
           {galleryItems.map((item, index) => (
-            <motion.div key={item.src} variants={fadeUp}>
-              <motion.button
-                type="button"
-                onClick={() => setActiveIndex(index)}
-                aria-label={`Enlarge photo: ${item.alt}`}
-                className="group relative block w-full overflow-hidden rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-                whileHover={{ y: -6 }}
-                whileTap={{ scale: 0.98 }}
+            <motion.div key={item.src} variants={fadeUp} className="mb-3 break-inside-avoid sm:mb-4">
+              <motion.a
+                href={item.src}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setDirection(1);
+                  setActiveIndex(index);
+                }}
+                aria-label={`Open photo: ${item.caption}`}
+                aria-haspopup="dialog"
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.99 }}
                 transition={springs.soft}
+                className={cn(
+                  "group relative block w-full overflow-hidden rounded-2xl bg-surface2 text-left",
+                  aspectClasses[index % aspectClasses.length],
+                )}
               >
                 <Image
                   src={item.src}
                   alt={item.alt}
-                  width={600}
-                  height={450}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                  className="h-auto w-full rounded-3xl object-cover transition-transform duration-500 group-hover:scale-110"
+                  fill
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                 />
-              </motion.button>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+                <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+                  <span className="text-xs font-medium text-white">{item.caption}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-md">
+                    <Expand className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </motion.a>
             </motion.div>
           ))}
         </Stagger>
       </div>
 
       <AnimatePresence>
-        {zoomedImage && (
+        {activeItem && activeIndex !== null ? (
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Enlarged gallery photo"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+            aria-label={`Photo viewer: ${activeItem.caption}`}
+            className="fixed inset-0 z-[75] flex flex-col bg-black/95 backdrop-blur-md"
             variants={overlayVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
             onClick={() => setActiveIndex(null)}
           >
-            <motion.button
-              ref={closeButtonRef}
-              type="button"
-              aria-label="Close photo"
-              onClick={() => setActiveIndex(null)}
-              whileHover={{ rotate: 90, scale: 1.1 }}
-              whileTap={{ scale: 0.92 }}
-              transition={springs.snappy}
-              className="absolute right-5 top-5 z-10 rounded-full border border-white/20 bg-black/60 p-3 text-white hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-            >
-              <X className="h-5 w-5" />
-            </motion.button>
+            <div className="flex items-center justify-between gap-4 px-4 py-4 text-white sm:px-6">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/75">
+                  Gallery
+                </p>
+                <p className="truncate text-sm text-white/80">{activeItem.caption}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span
+                  className="text-xs tabular-nums text-white/75"
+                  aria-live="polite"
+                >
+                  {String(activeIndex + 1).padStart(2, "0")} /{" "}
+                  {String(galleryItems.length).padStart(2, "0")}
+                </span>
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  data-lightbox-focus
+                  aria-label="Close photo viewer"
+                  onClick={() => setActiveIndex(null)}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition-colors hover:bg-white/10"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
 
-            <motion.div
-              key={zoomedImage.src}
-              className="relative w-full max-w-4xl touch-pan-y"
-              variants={modalVariants}
-              initial={reduceMotion ? false : "hidden"}
-              animate="visible"
-              exit="exit"
-              drag={reduceMotion ? false : "x"}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.18}
-              onDragEnd={handleDragEnd}
+            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16">
+              <button
+                type="button"
+                data-lightbox-focus
+                onClick={(event) => {
+                  event.stopPropagation();
+                  previous();
+                }}
+                aria-label="Previous photo"
+                className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white transition-colors hover:bg-black/70 sm:left-5"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeItem.src}
+                  className="relative h-[62vh] w-full max-w-5xl touch-pan-y sm:h-[70vh]"
+                  initial={
+                    reduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: direction * 36 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={
+                    reduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: direction * -36 }
+                  }
+                  transition={springs.soft}
+                  drag={reduceMotion ? false : "x"}
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.16}
+                  onDragEnd={handleDragEnd}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <Image
+                    src={activeItem.src}
+                    alt={activeItem.alt}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 1024px"
+                    className="object-contain"
+                    priority
+                  />
+                </motion.div>
+              </AnimatePresence>
+
+              <button
+                type="button"
+                data-lightbox-focus
+                onClick={(event) => {
+                  event.stopPropagation();
+                  next();
+                }}
+                aria-label="Next photo"
+                className="absolute right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white transition-colors hover:bg-black/70 sm:right-5"
+              >
+                <ArrowRight className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div
+              className="no-scrollbar flex justify-center gap-2 overflow-x-auto px-4 py-4"
               onClick={(event) => event.stopPropagation()}
             >
-              <Image
-                src={zoomedImage.src}
-                alt={zoomedImage.alt}
-                width={1200}
-                height={900}
-                sizes="(max-width: 1024px) 100vw, 900px"
-                className="h-auto w-full rounded-3xl"
-                priority
-              />
-              <p className="mt-4 text-center text-sm text-white/60">
-                Swipe or use ← / → to browse · Esc to close
-              </p>
-            </motion.div>
+              {galleryItems.map((item, index) => (
+                <button
+                  key={item.src}
+                  type="button"
+                  data-lightbox-focus
+                  onClick={() => {
+                    setDirection(index > activeIndex ? 1 : -1);
+                    setActiveIndex(index);
+                  }}
+                  aria-label={`View ${item.caption}`}
+                  aria-current={index === activeIndex}
+                  className={cn(
+                    "relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity",
+                    index === activeIndex
+                      ? "border-brass opacity-100"
+                      : "border-transparent opacity-50 hover:opacity-90",
+                  )}
+                >
+                  <Image
+                    src={item.src}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </button>
+              ))}
+            </div>
           </motion.div>
-        )}
+        ) : null}
       </AnimatePresence>
     </section>
   );
-};
-
-export default GallerySection;
+}

@@ -35,5 +35,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated diagnostic logs
+.build-output.txt
+.lint-output.txt
+.typecheck-output.txt
+
 .vercel
 .env.local

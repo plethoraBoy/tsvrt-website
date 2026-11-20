@@ -1,29 +1,23 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import Image from "next/image";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "motion/react";
-import { Volume2, VolumeX, ChevronDown } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { ArrowRight, ArrowUpRight, Clock, MapPin, UtensilsCrossed, Volume2, VolumeX } from "lucide-react";
 import { FlipWords } from "../components/ui/flip-words";
-import { MotionButton, MotionLink } from "../components/motion/Pressable";
+import { ButtonLink } from "../components/ui/ButtonLink";
+import { Magnetic } from "../components/ui/Magnetic";
 import { eases, fadeUp, springs, staggerGroup } from "@/lib/motion";
+import { site } from "@/lib/site";
 
-const restaurantWords: string[] = [
-  "Exquisite dining",
-  "Delicious cuisine",
-  "Gourmet dishes",
-  "Fine dining",
-  "Culinary artistry",
+const restaurantWords = [
+  "golden hour",
+  "slow dinners",
+  "celebrations",
+  "late conversations",
 ];
 
-const HeroSection: React.FC = () => {
-  const [isMuted, setIsMuted] = useState<boolean>(true);
+export default function HeroSection() {
+  const [isMuted, setIsMuted] = useState(true);
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -31,13 +25,13 @@ const HeroSection: React.FC = () => {
     target: sectionRef,
     offset: ["start start", "end start"],
   });
-  const backgroundY = useTransform(scrollYProgress, [0, 1], ["0%", "16%"]);
+  const backgroundY = useTransform(scrollYProgress, [0, 1], ["0%", "14%"]);
 
   return (
     <section
       ref={sectionRef}
       id="home"
-      className="relative w-full min-h-[100svh] overflow-hidden"
+      className="relative min-h-[100svh] overflow-hidden bg-[#0c0b09] text-white"
     >
       <motion.video
         src="/assets/video/TheSkyviewRooftop.mp4"
@@ -50,113 +44,147 @@ const HeroSection: React.FC = () => {
         width={1920}
         height={1080}
         aria-hidden="true"
-        style={reduceMotion ? undefined : { y: backgroundY, scale: 1.1 }}
+        style={reduceMotion ? undefined : { y: backgroundY, scale: 1.08 }}
         className="absolute inset-0 h-full w-full object-cover"
       />
 
-      <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/75 via-black/35 to-black/85" />
-      <div className="absolute inset-0 z-10 bg-gradient-to-r from-black/45 via-transparent to-black/45" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/35 to-black/90" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-black/30" aria-hidden="true" />
+      <div className="grain pointer-events-none absolute inset-0 z-[2] opacity-60" aria-hidden="true" />
 
-      <motion.div
-        className="relative z-20 flex min-h-[100svh] flex-col items-center justify-center px-5 pb-20 pt-28 sm:px-8"
-        variants={staggerGroup(0.12, 0.1)}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="mx-auto w-full max-w-4xl rounded-3xl px-2 py-6 text-center sm:px-6 md:py-10">
-          <motion.div variants={fadeUp} className="mb-7 md:mb-9">
-            <Image
-              src="/assets/images/logo-white.png"
-              alt="The SkyView Rooftop logo"
-              width={192}
-              height={192}
-              priority
-              className="mx-auto h-auto w-28 drop-shadow-2xl sm:w-36 lg:w-44"
-            />
-          </motion.div>
+      <div className="relative z-20 flex min-h-[100svh] flex-col justify-between pt-[72px]">
+        <motion.div
+          className="container-x flex flex-1 flex-col justify-center py-14 sm:py-16"
+          variants={staggerGroup(0.1, 0.15)}
+          initial="hidden"
+          animate="visible"
+        >
+          <motion.p variants={fadeUp} className="eyebrow text-[#e8cb8c]">
+            <span className="eyebrow-line bg-[#e8cb8c]/60" aria-hidden="true" />
+            <span>The SkyView Rooftop</span>
+            <span className="text-white/75">/</span>
+            <span className="text-white/70">Chennai</span>
+          </motion.p>
 
-          <motion.h1 variants={fadeUp} className="mb-5 leading-tight tracking-wide md:mb-7">
-            <span className="bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 bg-clip-text text-3xl font-bold text-transparent sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl">
-              The SkyView Rooftop
+          <motion.h1
+            variants={fadeUp}
+            className="display mt-6 max-w-5xl text-[clamp(3rem,9.5vw,8.5rem)] leading-[0.9] tracking-[-0.03em] text-white"
+          >
+            <span className="sr-only">
+              The SkyView Rooftop Multicuisine Restaurant —{" "}
             </span>
-            <span className="mt-2 block text-xl font-light text-white sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl">
-              Multicuisine Restaurant
+            Dining above
+            <span className="block">
+              the{" "}
+              <em className="signature not-signature not-italic text-[#e8cb8c]">ordinary.</em>
             </span>
           </motion.h1>
 
+          <motion.p
+            variants={fadeUp}
+            className="mt-7 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg"
+          >
+            Five cuisines, one skyline. A rooftop table for{" "}
+            <FlipWords
+              words={restaurantWords}
+              className="font-medium text-[#e8cb8c]"
+            />{" "}
+            in Ambattur, Chennai.
+          </motion.p>
+
           <motion.div
             variants={fadeUp}
-            className="mx-auto mb-8 max-w-3xl text-base leading-relaxed font-light text-white/90 sm:text-lg md:mb-10 lg:text-xl"
+            className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
           >
-            <div className="mb-3">
-              Experience{" "}
-              <FlipWords
-                className="inline-block min-w-[190px] font-semibold text-amber-400 sm:min-w-[250px]"
-                words={restaurantWords}
-              />{" "}
-              at new heights
+            <Magnetic>
+              <ButtonLink href="#book" className="group px-7">
+                Reserve a table
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </ButtonLink>
+            </Magnetic>
+            <ButtonLink href="#menu" variant="light" className="group px-7">
+              Explore the menu
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </ButtonLink>
+          </motion.div>
+        </motion.div>
+
+        <motion.div
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
+          custom={0.55}
+          className="container-x pb-7"
+        >
+          <div className="flex flex-col gap-5 border-t border-white/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-x-7 gap-y-2.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/80">
+              <span className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5 text-[#e8cb8c]" aria-hidden="true" />
+                {site.hoursLabel} · {site.hours}
+              </span>
+              <span className="flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-[#e8cb8c]" aria-hidden="true" />
+                3rd Floor · Ambattur
+              </span>
+              <span className="hidden items-center gap-2 md:flex">
+                <UtensilsCrossed className="h-3.5 w-3.5 text-[#e8cb8c]" aria-hidden="true" />
+                Five cuisines
+              </span>
             </div>
-            <p className="text-sm text-white/80 sm:text-base md:text-lg">
-              with breathtaking panoramic views of the city skyline.
-            </p>
-          </motion.div>
 
-          <motion.div variants={fadeUp}>
-            <MotionLink
-              href="#book"
-              className="inline-block rounded-full border-2 border-amber-400/20 bg-gradient-to-r from-amber-500 to-yellow-600 px-7 py-3.5 text-base font-semibold text-white shadow-2xl shadow-amber-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400 sm:px-9 sm:py-4 sm:text-lg"
-            >
-              Reserve Your Table
-            </MotionLink>
-          </motion.div>
-        </div>
-      </motion.div>
+            <div className="flex items-center justify-between gap-5 sm:justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = document.querySelector("#about-us");
+                  target?.scrollIntoView({
+                    behavior: reduceMotion ? "auto" : "smooth",
+                    block: "start",
+                  });
+                }}
+                className="hidden min-h-[44px] items-center gap-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/75 transition-colors hover:text-white sm:flex"
+              >
+                Scroll to explore
+                <span className="relative block h-8 w-px overflow-hidden bg-white/20" aria-hidden="true">
+                  <motion.span
+                    className="absolute inset-x-0 top-0 h-3 bg-[#e8cb8c]"
+                    animate={reduceMotion ? undefined : { y: [0, 22, 0] }}
+                    transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                </span>
+              </button>
 
-      <MotionButton
-        type="button"
-        onClick={() => setIsMuted((muted) => !muted)}
-        aria-label={isMuted ? "Unmute video" : "Mute video"}
-        className="absolute bottom-6 right-5 z-50 rounded-full border border-white/20 bg-black/50 p-3 text-white shadow-xl backdrop-blur-sm hover:bg-black/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={isMuted ? "muted" : "unmuted"}
-            initial={{ opacity: 0, scale: 0.6, rotate: -30 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            exit={{ opacity: 0, scale: 0.6, rotate: 30 }}
-            transition={eases.quick}
-            className="block"
-          >
-            {isMuted ? (
-              <VolumeX className="h-5 w-5" />
-            ) : (
-              <Volume2 className="h-5 w-5" />
-            )}
-          </motion.span>
-        </AnimatePresence>
-      </MotionButton>
+              <button
+                type="button"
+                onClick={() => setIsMuted((muted) => !muted)}
+                aria-label={isMuted ? "Unmute background video" : "Mute background video"}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-black/55"
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isMuted ? "muted" : "unmuted"}
+                    initial={{ opacity: 0, scale: 0.7, rotate: -25 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.7, rotate: 25 }}
+                    transition={eases.quick}
+                    className="block"
+                  >
+                    {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                  </motion.span>
+                </AnimatePresence>
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
 
       <motion.div
-        className="absolute bottom-7 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center text-white/70"
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        custom={0.7}
-        transition={springs.gentle}
-      >
-        <span className="mb-1 text-[11px] font-light tracking-[0.2em] sm:text-xs">
-          SCROLL DOWN
-        </span>
-        <motion.span
-          className="block"
-          animate={reduceMotion ? undefined : { y: [0, 7, 0] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <ChevronDown className="h-5 w-5" />
-        </motion.span>
-      </motion.div>
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 right-0 z-10 h-px bg-gradient-to-r from-transparent via-[#e8cb8c]/50 to-transparent"
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ ...springs.gentle, delay: 0.8 }}
+      />
     </section>
   );
-};
-
-export default HeroSection;
+}

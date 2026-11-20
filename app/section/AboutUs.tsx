@@ -1,140 +1,161 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import React from "react";
 import Image from "next/image";
-import { motion } from "motion/react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useRef } from "react";
+import { Compass, Leaf, Sparkles } from "lucide-react";
 import { Reveal, Stagger } from "../components/motion/Reveal";
-import { MotionLink } from "../components/motion/Pressable";
-import { cardHover, fadeUp } from "@/lib/motion";
+import { ButtonLink } from "../components/ui/ButtonLink";
+import { Counter } from "../components/ui/Counter";
+import { SectionHeading } from "../components/ui/SectionHeading";
+import { fadeUp, springs } from "@/lib/motion";
+import { stats } from "@/lib/site";
 
-const photos = [
-  { alt: "Restaurant Interior", className: "aspect-[4/5]" },
-  { alt: "Fine Dining", className: "aspect-square" },
-  { alt: "Rooftop View", className: "aspect-square" },
-  { alt: "Restaurant Ambiance", className: "aspect-[4/3]" },
+const notes = [
+  {
+    icon: Compass,
+    title: "Skyline views",
+    copy: "The city opens up from the third floor.",
+  },
+  {
+    icon: Leaf,
+    title: "Five cuisines",
+    copy: "Continental, Chinese, Italian, Mexican and Indian.",
+  },
+  {
+    icon: Sparkles,
+    title: "Warm service",
+    copy: "A team that remembers how you like your evening.",
+  },
 ];
 
-const AboutUsSection = () => {
+export default function AboutUsSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const mainY = useTransform(scrollYProgress, [0, 1], ["-5%", "5%"]);
+  const insetY = useTransform(scrollYProgress, [0, 1], ["10%", "-8%"]);
+
   return (
     <section
+      ref={sectionRef}
       id="about-us"
-      className="relative min-h-screen bg-gradient-to-br from-black via-gray-900 to-black overflow-hidden"
+      className="relative overflow-hidden bg-canvas section-y"
     >
-      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-gradient-to-r from-amber-500/10 to-yellow-500/10 rounded-full blur-3xl" />
-        <div className="absolute top-60 right-20 w-96 h-96 bg-gradient-to-l from-orange-500/5 to-red-500/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-1/3 w-80 h-80 bg-gradient-to-r from-purple-500/8 to-pink-500/8 rounded-full blur-3xl" />
-      </div>
-
-      <div className="relative z-10 container mx-auto px-6 md:px-8 lg:px-12 py-20 md:py-32 max-w-7xl">
-        <Reveal className="text-center mb-16 md:mb-20 lg:mb-24" amount={0.3}>
-          <div className="inline-block mb-4 md:mb-6">
-            <span className="px-5 py-2 md:px-6 md:py-3 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 backdrop-blur-md border border-amber-400/30 rounded-full text-amber-400 font-medium tracking-wider uppercase text-xs md:text-sm">
-              About SkyView
-            </span>
-          </div>
-
-          <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black mb-4 md:mb-6 leading-tight">
-            <span className="bg-gradient-to-r from-white via-amber-100 to-amber-300 bg-clip-text text-transparent">
-              Elevated
-            </span>
-            <br />
-            <span className="bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 bg-clip-text text-transparent">
-              Dining
-            </span>
-          </h2>
-
-          <p className="text-md md:text-lg text-gray-300 max-w-2xl mx-auto leading-relaxed font-light">
-            Where fine food meets breathtaking views.
-          </p>
-        </Reveal>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <Reveal variant="slideFromLeft" className="w-full flex justify-center lg:justify-start" amount={0.15}>
-            <Stagger className="grid grid-cols-2 gap-4 md:gap-6" stagger={0.1}>
-              <div className="space-y-4">
-                {photos.slice(0, 2).map((photo, index) => (
-                  <motion.div
-                    key={photo.alt}
-                    variants={fadeUp}
-                    custom={index * 0.1}
-                    className={`${photo.className} rounded-3xl overflow-hidden shadow-2xl`}
-                    whileHover={cardHover}
-                  >
-                    <Image
-                      src="/assets/img/about/about.jpg"
-                      alt={photo.alt}
-                      width={400}
-                      height={500}
-                      sizes="(max-width: 1024px) 50vw, 25vw"
-                      className="w-full h-full object-cover"
-                    />
-                  </motion.div>
-                ))}
+      <div
+        className="pointer-events-none absolute -right-32 top-16 h-80 w-80 rounded-full bg-brass/[0.06] blur-3xl"
+        aria-hidden="true"
+      />
+      <div className="container-x">
+        <div className="grid gap-16 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-20">
+          <Reveal variant="slideFromLeft" className="relative" amount={0.15}>
+            <div className="relative">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface2">
+                <motion.div
+                  className="absolute inset-[-8%]"
+                  style={reduceMotion ? undefined : { y: mainY }}
+                >
+                  <Image
+                    src="/assets/img/about/about.jpg"
+                    alt="The dining room at The SkyView Rooftop"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 46vw"
+                    className="object-cover"
+                  />
+                </motion.div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
+                <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 text-white sm:inset-x-7 sm:bottom-7">
+                  <p className="display max-w-[14rem] text-2xl leading-tight">
+                    The view from the third floor
+                  </p>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                    Ambattur
+                  </span>
+                </div>
               </div>
-              <div className="pt-6 md:pt-8">
-                {photos.slice(2).map((photo, index) => (
-                  <motion.div
-                    key={photo.alt}
-                    variants={fadeUp}
-                    custom={index * 0.1}
-                    className={`${photo.className} rounded-3xl overflow-hidden shadow-2xl ${
-                      index === 0 ? "mb-4" : ""
-                    }`}
-                    whileHover={cardHover}
-                  >
-                    <Image
-                      src="/assets/img/about/about.jpg"
-                      alt={photo.alt}
-                      width={400}
-                      height={400}
-                      sizes="(max-width: 1024px) 50vw, 25vw"
-                      className="w-full h-full object-cover"
-                    />
-                  </motion.div>
-                ))}
+
+              <motion.div
+                className="absolute -bottom-8 -right-3 aspect-square w-32 overflow-hidden rounded-3xl border-[6px] border-canvas shadow-2xl sm:w-44 lg:-right-8"
+                style={reduceMotion ? undefined : { y: insetY }}
+              >
+                <Image
+                  src="/assets/img/gallerysection/rootop5.jpg"
+                  alt="Evening ambience on the SkyView rooftop"
+                  fill
+                  sizes="176px"
+                  className="object-cover"
+                />
+              </motion.div>
+
+              <div className="absolute -left-3 top-8 hidden items-center gap-2 rounded-full border border-line/15 bg-surface/90 px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted shadow-lg backdrop-blur-md sm:flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
+                Rooftop dining
               </div>
-            </Stagger>
-          </Reveal>
-
-          <Reveal
-            variant="slideFromRight"
-            className="text-center lg:text-left mt-8 lg:mt-0"
-            delay={0.1}
-          >
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 md:mb-6 leading-tight">
-              <span className="text-white">Experience the</span>
-              <br />
-              <span className="bg-gradient-to-r from-amber-400 to-yellow-500 bg-clip-text text-transparent">
-                Extraordinary
-              </span>
-            </h2>
-
-            <p className="text-gray-300 text-md md:text-lg leading-relaxed mb-6">
-              SkyView combines exquisite cuisine with stunning rooftop scenery —
-              making every moment unforgettable.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <MotionLink
-                href="#book"
-                className="px-8 py-3 md:px-10 md:py-4 bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-semibold rounded-full shadow-lg shadow-amber-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-              >
-                Reserve
-              </MotionLink>
-              <MotionLink
-                href="#menu"
-                className="px-8 py-3 md:px-10 md:py-4 border-2 border-amber-400/50 text-amber-400 font-semibold rounded-full hover:bg-amber-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-              >
-                Menu
-              </MotionLink>
             </div>
           </Reveal>
+
+          <div>
+            <SectionHeading
+              index="01"
+              label="Our story"
+              title={
+                <>
+                  A table with a view — and a reason to{" "}
+                  <em className="signature not-italic text-brass">linger.</em>
+                </>
+              }
+              description="SkyView was built around a simple idea: the best evenings are the ones that take their time. A long dinner, a changing skyline and a kitchen that can move from Chennai to Mexico without missing a beat."
+            />
+
+            <Reveal delay={0.12} className="mt-6 max-w-xl space-y-4 text-base leading-relaxed text-muted">
+              <p>
+                Come for the view, stay for the food. Our kitchen cooks across
+                five cuisines, our bar keeps the evening moving, and our team
+                makes sure the table feels like yours.
+              </p>
+            </Reveal>
+
+            <Stagger className="mt-8 grid gap-3 sm:grid-cols-3" stagger={0.08}>
+              {notes.map(({ icon: Icon, title, copy }) => (
+                <motion.div
+                  key={title}
+                  variants={fadeUp}
+                  whileHover={{ y: -3 }}
+                  transition={springs.soft}
+                  className="rounded-2xl border border-line/10 bg-surface/70 p-4"
+                >
+                  <Icon className="h-4 w-4 text-brass" aria-hidden="true" />
+                  <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{copy}</p>
+                </motion.div>
+              ))}
+            </Stagger>
+
+            <Reveal delay={0.18} className="mt-8 flex flex-wrap gap-3">
+              <ButtonLink href="#book">Reserve a table</ButtonLink>
+              <ButtonLink href="#menu" variant="secondary">
+                See the menu
+              </ButtonLink>
+            </Reveal>
+
+            <Reveal delay={0.22} className="mt-10 grid grid-cols-3 gap-4 border-t border-line/10 pt-6">
+              {stats.map((stat) => (
+                <div key={stat.label}>
+                  <p className="display text-4xl leading-none text-ink sm:text-5xl">
+                    <Counter value={stat.value} suffix={stat.suffix} />
+                  </p>
+                  <p className="mt-2 max-w-[9rem] text-[10px] font-semibold uppercase leading-relaxed tracking-[0.14em] text-muted">
+                    {stat.label}
+                  </p>
+                </div>
+              ))}
+            </Reveal>
+          </div>
         </div>
       </div>
     </section>
   );
-};
-
-export default AboutUsSection;
+}

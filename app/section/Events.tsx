@@ -1,95 +1,138 @@
 "use client";
 
-import React from "react";
 import Image from "next/image";
-import { Card, Carousel } from "../components/ui/apple-cara";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { useRef, useState, type UIEvent } from "react";
 import { Reveal } from "../components/motion/Reveal";
-
-const DummyContent = ({ type }: { type: string }) => (
-  <div className="rounded-3xl bg-neutral-100 p-6 dark:bg-neutral-800 md:p-12">
-    <p className="mx-auto max-w-3xl text-base font-sans text-neutral-600 dark:text-neutral-300 md:text-xl">
-      <span className="font-bold text-neutral-800 dark:text-white">
-        Celebrate with our exclusive {type} packages!
-      </span>{" "}
-      From themed decorations to delicious catering and fun entertainment, we
-      ensure every moment is unforgettable. Whether it&apos;s an intimate dinner
-      or a grand celebration, we tailor it your way.
-    </p>
-    <Image
-      src="/assets/img/events/bd.jpg"
-      alt={`${type} celebration`}
-      height={500}
-      width={500}
-      sizes="(max-width: 768px) 100vw, 50vw"
-      className="mx-auto h-auto w-full rounded-2xl object-cover md:h-1/2 md:w-1/2"
-    />
-  </div>
-);
-
-const data = [
-  {
-    category: "Events",
-    title: "Celebrate Your Birthday in Style",
-    src: "/assets/img/events/bd.jpg",
-    content: <DummyContent type="Birthday Party" />,
-  },
-  {
-    category: "Private Event",
-    title: "Private Dinners",
-    src: "/assets/img/events/pe.jpg",
-    content: <DummyContent type="Private Party" />,
-  },
-  {
-    category: "Custom",
-    title: "Design Your Dream Event",
-    src: "/assets/img/events/de.jpg",
-    content: <DummyContent type="Custom Party" />,
-  },
-  {
-    category: "Family Gathering",
-    title: "Make Memories With Loved Ones",
-    src: "/assets/img/events/fg.jpg",
-    content: <DummyContent type="Family Gathering" />,
-  },
-  {
-    category: "Romantic Dinner",
-    title: "Plan a Romantic Evening",
-    src: "/assets/img/events/rd.jpg",
-    content: <DummyContent type="Romantic Dinner" />,
-  },
-];
+import { SectionHeading } from "../components/ui/SectionHeading";
+import { occasions } from "@/lib/site";
+import { requestBooking } from "@/lib/booking";
+import { springs } from "@/lib/motion";
 
 export function EventsSection() {
-  const cards = data.map((card, index) => (
-    <Card key={card.src} card={card} index={index} />
-  ));
+  const railRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
+  const reduceMotion = useReducedMotion();
+
+  const scrollRail = (direction: -1 | 1) => {
+    const rail = railRef.current;
+    if (!rail) return;
+    rail.scrollBy({
+      left: direction * Math.max(rail.clientWidth * 0.78, 280),
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  };
+
+  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
+    const rail = event.currentTarget;
+    const max = rail.scrollWidth - rail.clientWidth;
+    setProgress(max > 0 ? rail.scrollLeft / max : 0);
+  };
 
   return (
-    <section id="events" className="relative w-full overflow-hidden py-20 md:py-28">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_10%_15%,rgba(202,142,36,0.14),transparent_45%),radial-gradient(circle_at_90%_80%,rgba(212,167,106,0.1),transparent_45%)]"
-        aria-hidden="true"
-      />
-      <div className="pointer-events-none absolute inset-0 bg-black/30" aria-hidden="true" />
+    <section id="events" className="relative overflow-hidden bg-canvas section-y">
+      <div className="container-x">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <SectionHeading
+            index="05"
+            label="Occasions"
+            title={
+              <>
+                Made for the moments{" "}
+                <em className="signature not-italic text-brass">that matter.</em>
+              </>
+            }
+            description="A birthday, a proposal, a team dinner or just a Tuesday that deserves better. Tell us the occasion and we will build the evening around it."
+            className="max-w-2xl"
+          />
 
-      <div className="relative">
-        <Reveal className="container mx-auto max-w-7xl px-6" amount={0.3}>
-          <span className="mb-4 inline-block rounded-full border border-amber-400/30 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-amber-400">
-            Events
-          </span>
-          <h2 className="max-w-3xl text-2xl font-black leading-tight text-white sm:text-3xl md:text-5xl">
-            Celebrate Your{" "}
-            <span className="bg-gradient-to-r from-amber-400 to-yellow-600 bg-clip-text text-transparent">
-              Special Moments
-            </span>
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70 md:text-base">
-            Private dining, family gatherings and celebrations — thoughtfully
-            crafted around you.
-          </p>
-        </Reveal>
+          <Reveal delay={0.1} className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={() => scrollRail(-1)}
+              aria-label="Previous occasions"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-line/15 bg-surface text-ink transition-colors hover:border-line/30 hover:bg-ink/5"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollRail(1)}
+              aria-label="Next occasions"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-line/15 bg-surface text-ink transition-colors hover:border-line/30 hover:bg-ink/5"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </Reveal>
+        </div>
+      </div>
 
-        <Carousel items={cards} />
+      <Reveal className="mt-9" amount={0.1}>
+        <div
+          ref={railRef}
+          onScroll={handleScroll}
+          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 lg:px-10"
+        >
+          {occasions.map((item, index) => (
+            <motion.a
+              key={item.title}
+              href="#book"
+              onClick={(event) => {
+                event.preventDefault();
+                requestBooking({
+                  occasion: item.category,
+                  message: `I'd like to plan a ${item.title.toLowerCase()}.`,
+                });
+              }}
+              aria-label={`Plan a ${item.title.toLowerCase()}`}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.99 }}
+              transition={springs.soft}
+              className="group relative w-[82vw] max-w-[380px] shrink-0 snap-start overflow-hidden rounded-[2rem] border border-line/10 bg-surface2 text-left shadow-sm sm:w-[44vw] lg:w-[31%]"
+            >
+              <div className="relative aspect-[4/5] overflow-hidden">
+                <Image
+                  src={item.image}
+                  alt={item.alt}
+                  fill
+                  sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 31vw"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
+                <span className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-md">
+                  {item.category}
+                </span>
+                <span className="absolute right-5 top-5 text-[10px] font-semibold tracking-[0.16em] text-white/80">
+                  0{index + 1}
+                </span>
+                <div className="absolute inset-x-5 bottom-5 text-white">
+                  <h3 className="display text-3xl leading-[1.02]">{item.title}</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/70">
+                    {item.description}
+                  </p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e8cb8c]">
+                    Plan this occasion
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </div>
+            </motion.a>
+          ))}
+        </div>
+      </Reveal>
+
+      <div className="container-x mt-5 flex items-center justify-between gap-4">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+          Swipe to explore
+        </span>
+        <div className="h-px w-28 overflow-hidden bg-line/15" aria-hidden="true">
+          <motion.div
+            className="h-full origin-left bg-brass"
+            animate={{ scaleX: Math.max(progress, 0.06) }}
+            transition={springs.soft}
+          />
+        </div>
       </div>
     </section>
   );

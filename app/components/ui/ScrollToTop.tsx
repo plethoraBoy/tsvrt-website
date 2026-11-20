@@ -1,11 +1,13 @@
 "use client";
+
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
-import { ArrowUpIcon } from "@heroicons/react/24/solid";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { ArrowUp } from "lucide-react";
 import { popoverVariants, springs } from "@/lib/motion";
 
 export const ScrollToTop = () => {
   const [visible, setVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, {
     stiffness: 120,
@@ -14,19 +16,19 @@ export const ScrollToTop = () => {
   });
 
   useEffect(() => {
-    const toggleVisibility = () => setVisible(window.scrollY > 200);
+    const toggleVisibility = () => setVisible(window.scrollY > 320);
     toggleVisibility();
     window.addEventListener("scroll", toggleVisibility, { passive: true });
     return () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   return (
     <AnimatePresence>
-      {visible && (
+      {visible ? (
         <motion.button
           key="scroll-to-top"
           type="button"
@@ -38,25 +40,37 @@ export const ScrollToTop = () => {
           whileHover={{ y: -4, scale: 1.08 }}
           whileTap={{ scale: 0.9 }}
           transition={springs.snappy}
-          className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#ca8e24] text-black shadow-lg shadow-amber-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-          aria-label="Scroll to top"
+          className="fixed bottom-28 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brass text-onbrass shadow-lg shadow-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass sm:bottom-6 sm:left-6 sm:right-auto"
+          aria-label="Back to top"
         >
-          <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-            <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" />
+          <svg
+            className="absolute inset-0 h-full w-full -rotate-90"
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+          >
+            <circle
+              cx="24"
+              cy="24"
+              r="22"
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.22"
+              strokeWidth="2"
+            />
             <motion.circle
               cx="24"
               cy="24"
               r="22"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
               style={{ pathLength: progress }}
             />
           </svg>
-          <ArrowUpIcon className="relative h-5 w-5" />
+          <ArrowUp className="relative h-5 w-5" aria-hidden="true" />
         </motion.button>
-      )}
+      ) : null}
     </AnimatePresence>
   );
 };

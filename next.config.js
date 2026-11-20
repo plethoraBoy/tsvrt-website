@@ -2,23 +2,31 @@
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "pbs.twimg.com" },
-      { protocol: "https", hostname: "raw.githubusercontent.com" },
-      { protocol: "https", hostname: "img.freepik.com" },
-      { protocol: "https", hostname: "avatar.vercel.sh" },
-    ],
+    formats: ["image/avif", "image/webp"],
   },
   experimental: {
-    optimizePackageImports: [
-      "lucide-react",
-      "react-icons",
-      "@heroicons/react",
-      "@tabler/icons-react",
-      "@radix-ui/react-icons",
-    ],
+    optimizePackageImports: ["lucide-react"],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+    ];
   },
 };
 

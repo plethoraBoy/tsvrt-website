@@ -1,157 +1,420 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
-import React, { useState, type ChangeEvent, type FormEvent } from "react";
+
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  MapPin,
+  Phone,
+  Send,
+} from "lucide-react";
+import {
+  useState,
+  type ChangeEvent,
+  type FocusEvent,
+  type FormEvent,
+} from "react";
 import { Reveal } from "../components/motion/Reveal";
-import { MotionButton } from "../components/motion/Pressable";
-import { popoverVariants } from "@/lib/motion";
+import { Button } from "../components/ui/ButtonLink";
+import { SectionHeading } from "../components/ui/SectionHeading";
+import { useToast } from "../components/providers/ToastProvider";
+import { site } from "@/lib/site";
+import { springs } from "@/lib/motion";
+import { cn } from "@/utils/utils";
 
-const ContactSection: React.FC = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSent, setIsSent] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [validationMessage, setValidationMessage] = useState("");
+type ContactForm = {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+};
 
-  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setValidationMessage("");
-    setErrorMsg("");
+type ContactErrors = Partial<Record<keyof ContactForm, string>>;
+
+const initialForm: ContactForm = {
+  name: "",
+  email: "",
+  subject: "",
+  message: "",
+};
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export default function ContactSection() {
+  const [form, setForm] = useState<ContactForm>(initialForm);
+  const [errors, setErrors] = useState<ContactErrors>({});
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const { toast } = useToast();
+
+  const validateField = (name: keyof ContactForm, value: string): string => {
+    switch (name) {
+      case "name":
+        return value.trim().length < 2 ? "Please tell us your name." : "";
+      case "email":
+        return emailPattern.test(value.trim()) ? "" : "Enter a valid email address.";
+      case "subject":
+        return value.trim().length < 3 ? "Add a short subject." : "";
+      case "message":
+        return value.trim().length < 10
+          ? "Tell us a little more so we can help."
+          : "";
+      default:
+        return "";
+    }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setErrorMsg("");
-    setIsSent(false);
+  const handleChange = (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: undefined }));
+    if (status === "error") setStatus("idle");
+  };
+
+  const handleBlur = (
+    event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value } = event.target;
+    const message = validateField(name as keyof ContactForm, value);
+    setErrors((current) => ({ ...current, [name]: message || undefined }));
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextErrors: ContactErrors = {};
+    (Object.keys(form) as (keyof ContactForm)[]).forEach((field) => {
+      const message = validateField(field, form[field]);
+      if (message) nextErrors[field] = message;
+    });
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      const first = Object.keys(nextErrors)[0];
+      document.getElementById(`contact-${first}`)?.focus();
+      toast({
+        title: "Check the highlighted fields",
+        description: "A few details are missing or need another look.",
+        variant: "error",
+      });
+      return;
+    }
+
+    setStatus("sending");
     try {
       const response = await fetch("/api/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(form),
       });
       if (!response.ok) throw new Error("Request failed");
 
-      setIsSent(true);
-      setFormData({ name: "", email: "", subject: "", message: "" });
+      setForm(initialForm);
+      setErrors({});
+      setStatus("sent");
+      toast({
+        title: "Message sent",
+        description: "Thank you — we will reply within 24 hours.",
+        variant: "success",
+      });
     } catch {
-      setErrorMsg("Failed to send message. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+      setStatus("error");
+      toast({
+        title: "We could not send that",
+        description: `Please try again, or email ${site.email}.`,
+        variant: "error",
+      });
     }
   };
 
-  const fieldClass =
-    "w-full p-4 bg-white/5 border border-[#d4a76a]/20 rounded-full text-white placeholder-gray-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#d4a76a]/40 hover:border-[#d4a76a]/40";
+  const errorClass = (field: keyof ContactForm) =>
+    errors[field] ? "border-rose-400/60 focus:border-rose-400 focus:ring-rose-400/25" : "";
 
   return (
-    <section id="contact-us" className="py-16 relative overflow-hidden font-inter">
+    <section id="contact-us" className="relative overflow-hidden bg-canvas section-y">
       <div
-        className="absolute inset-0 z-0"
+        className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-brass/[0.06] blur-3xl"
         aria-hidden="true"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 32c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23d4a76a' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E")`,
-          backgroundSize: "300px 300px",
-        }}
       />
-
-      <div className="absolute inset-0 z-0 opacity-5" aria-hidden="true">
-        <div
-          className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full border-2 border-[#d4a76a] blur-xl"
-          style={{ background: "radial-gradient(circle, #ca8e24 0%, transparent 70%)", transform: "rotate(15deg)" }}
+      <div className="container-x">
+        <SectionHeading
+          index="08"
+          label="Contact"
+          title={
+            <>
+              Find us above{" "}
+              <em className="signature not-italic text-brass">Ambattur.</em>
+            </>
+          }
+          description="Questions about the menu, a reservation or a celebration? Send us a note, call us, or simply come up."
+          className="max-w-3xl"
         />
-        <div
-          className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full border-2 border-[#d4a76a] blur-xl"
-          style={{ background: "radial-gradient(circle, #d4a76a 0%, transparent 70%)", transform: "rotate(-10deg)" }}
-        />
-      </div>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <Reveal className="mb-12 text-center lg:text-left max-w-3xl mx-auto lg:mx-0" amount={0.3}>
-          <h2 className="text-4xl font-bold bg-gradient-to-r from-[#d4a76a] via-[#ca8e24] to-[#d4a76a] bg-clip-text text-transparent mb-2">
-            Get in Touch
-          </h2>
-          <p className="text-gray-300 text-lg">
-            Have a question about our menu or reservations? We&apos;d love to hear
-            from you!
-          </p>
-        </Reveal>
+        <div className="mt-10 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="grid gap-4">
+            <Reveal className="rounded-[2rem] border border-line/10 bg-surface p-6" amount={0.15}>
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+                <MapPin className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 text-lg font-semibold text-ink">Visit us</h3>
+              <address className="mt-2 text-sm not-italic leading-relaxed text-muted">
+                {site.address.line1}
+                <br />
+                {site.address.line2}
+                <br />
+                {site.address.line3}
+              </address>
+              <a
+                href={site.mapLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-brass-bright"
+              >
+                Get directions
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </Reveal>
 
-        <Reveal
-          className="mb-12 max-w-4xl mx-auto rounded-3xl overflow-hidden shadow-2xl border border-[#d4a76a]/20"
-          variant="zoomIn"
-          amount={0.1}
-        >
-          <motion.iframe
-            className="w-full h-64 md:h-96"
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3885.5290633073746!2d80.1532915402157!3d13.128993087254305!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a5263ce30c1aded%3A0xb73ad5e084920af!2sThe%20SkyView%20Rooftop%20Multicuisine%20Restaurant!5e0!3m2!1sen!2sin!4v1748901270309!5m2!1sen!2sin"
-            allowFullScreen
-            loading="lazy"
-            title="Restaurant Location"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          />
-        </Reveal>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Reveal className="rounded-[2rem] border border-line/10 bg-surface p-6" amount={0.15}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+                  <Clock className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-lg font-semibold text-ink">Hours</h3>
+                <p className="mt-2 text-sm text-muted">{site.hoursLabel}</p>
+                <p className="mt-1 text-sm font-medium text-ink">{site.hours}</p>
+              </Reveal>
 
-        <Reveal
-          className="max-w-4xl mx-auto bg-white/5 backdrop-blur-xl rounded-3xl p-8 md:p-10 border border-[#d4a76a]/20 shadow-xl"
-          delay={0.1}
-          amount={0.1}
-        >
-          <form
-            onSubmit={handleSubmit}
-            onInvalidCapture={(event) =>
-              setValidationMessage((event.target as HTMLInputElement).validationMessage)
-            }
-            className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8"
-          >
-            <input type="text" name="name" placeholder="Your Name" aria-label="Your name" value={formData.name} onChange={handleChange} required className={fieldClass} />
-            <input type="email" name="email" placeholder="Your Email" aria-label="Your email" value={formData.email} onChange={handleChange} required className={fieldClass} />
-            <input type="text" name="subject" placeholder="Subject" aria-label="Subject" value={formData.subject} onChange={handleChange} required className={`${fieldClass} md:col-span-2`} />
-            <textarea name="message" placeholder="Your message (e.g., reservation request, special dietary needs)" aria-label="Your message" rows={4} value={formData.message} onChange={handleChange} required className={`${fieldClass} md:col-span-2 rounded-3xl resize-none min-h-[120px]`} />
-
-            <div aria-live="polite" className="md:col-span-2 text-center min-h-[24px] text-sm md:text-base">
-              <AnimatePresence mode="wait" initial={false}>
-                {validationMessage ? (
-                  <motion.span key="validation" variants={popoverVariants} initial="hidden" animate="visible" exit="exit" className="inline-flex items-center gap-2 text-amber-300">
-                    <AlertCircle className="h-4 w-4" /> {validationMessage}
-                  </motion.span>
-                ) : isSubmitting ? (
-                  <motion.span key="sending" variants={popoverVariants} initial="hidden" animate="visible" exit="exit" className="text-[#d4a76a]">
-                    Preparing your message...
-                  </motion.span>
-                ) : isSent ? (
-                  <motion.span key="sent" variants={popoverVariants} initial="hidden" animate="visible" exit="exit" className="inline-flex items-center gap-2 text-[#ca8e24]">
-                    <CheckCircle2 className="h-4 w-4" /> Your message has been sent! We&apos;ll respond within 24 hours.
-                  </motion.span>
-                ) : errorMsg ? (
-                  <motion.span key="error" variants={popoverVariants} initial="hidden" animate="visible" exit="exit" className="inline-flex items-center gap-2 text-rose-400">
-                    <AlertCircle className="h-4 w-4" /> {errorMsg}
-                  </motion.span>
-                ) : null}
-              </AnimatePresence>
+              <Reveal className="rounded-[2rem] border border-line/10 bg-surface p-6" amount={0.15}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+                  <Phone className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-lg font-semibold text-ink">Talk to us</h3>
+                <a href={site.phoneHref} className="link-underline mt-2 block text-sm text-muted hover:text-ink">
+                  {site.phone}
+                </a>
+                <a href={site.emailHref} className="link-underline mt-1 block truncate text-sm text-muted hover:text-ink">
+                  {site.email}
+                </a>
+              </Reveal>
             </div>
 
-            <MotionButton
-              type="submit"
-              disabled={isSubmitting}
-              className="md:col-span-2 w-full py-4 rounded-full font-semibold border-2 border-amber-500 text-amber-500 bg-transparent hover:text-white hover:bg-gradient-to-r hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 shadow-md hover:shadow-xl hover:shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-            >
-              {isSubmitting ? "Sending..." : "Send Message"}
-            </MotionButton>
-          </form>
-        </Reveal>
+            <Reveal className="overflow-hidden rounded-[2rem] border border-line/10 bg-surface" amount={0.1}>
+              <iframe
+                src={site.mapEmbed}
+                title="The SkyView Rooftop location on Google Maps"
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-64 w-full grayscale-[35%] contrast-[0.95] transition-all duration-500 hover:grayscale-0 sm:h-72"
+              />
+            </Reveal>
+          </div>
+
+          <Reveal
+            className="rounded-[2rem] border border-line/10 bg-surface p-5 shadow-sm sm:p-8"
+            delay={0.08}
+            amount={0.1}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {status === "sent" ? (
+                <motion.div
+                  key="sent"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={springs.soft}
+                  className="flex min-h-[420px] flex-col items-center justify-center py-8 text-center"
+                >
+                  <motion.span
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={springs.springy}
+                    className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
+                  >
+                    <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+                  </motion.span>
+                  <h3 className="display mt-6 text-3xl text-ink">Message sent</h3>
+                  <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
+                    Thank you for writing to us. We will reply within 24 hours —
+                    usually much sooner.
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    <Button type="button" variant="secondary" onClick={() => setStatus("idle")}>
+                      Send another message
+                    </Button>
+                    <a href={site.phoneHref} className="btn-primary gap-2 px-5 text-xs uppercase tracking-[0.14em]">
+                      <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                      Call us
+                    </a>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.form
+                  key="form"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={springs.soft}
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="grid gap-4"
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-line/10 pb-4">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brass">
+                        Send a message
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        We reply within 24 hours.
+                      </p>
+                    </div>
+                    <Send className="h-5 w-5 text-muted" aria-hidden="true" />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-name" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                        Your name
+                      </label>
+                      <input
+                        id="contact-name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
+                        required
+                        value={form.name}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        aria-invalid={Boolean(errors.name)}
+                        aria-describedby={errors.name ? "contact-name-error" : undefined}
+                        placeholder="Full name"
+                        className={cn("field", errorClass("name"))}
+                      />
+                      {errors.name ? (
+                        <p id="contact-name-error" className="mt-1.5 flex items-center gap-1 text-xs text-rose-500">
+                          <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          {errors.name}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-email" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                        Email
+                      </label>
+                      <input
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={form.email}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? "contact-email-error" : undefined}
+                        placeholder="you@example.com"
+                        className={cn("field", errorClass("email"))}
+                      />
+                      {errors.email ? (
+                        <p id="contact-email-error" className="mt-1.5 flex items-center gap-1 text-xs text-rose-500">
+                          <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          {errors.email}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-subject" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      Subject
+                    </label>
+                    <input
+                      id="contact-subject"
+                      name="subject"
+                      type="text"
+                      required
+                      value={form.subject}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      aria-invalid={Boolean(errors.subject)}
+                      aria-describedby={errors.subject ? "contact-subject-error" : undefined}
+                      placeholder="Reservation, private event, feedback…"
+                      className={cn("field", errorClass("subject"))}
+                    />
+                    {errors.subject ? (
+                      <p id="contact-subject-error" className="mt-1.5 flex items-center gap-1 text-xs text-rose-500">
+                        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        {errors.subject}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-message" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      Message
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      name="message"
+                      rows={5}
+                      required
+                      value={form.message}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      aria-invalid={Boolean(errors.message)}
+                      aria-describedby={errors.message ? "contact-message-error" : undefined}
+                      placeholder="Tell us what you have in mind…"
+                      className={cn("field min-h-[132px] resize-none py-3", errorClass("message"))}
+                    />
+                    {errors.message ? (
+                      <p id="contact-message-error" className="mt-1.5 flex items-center gap-1 text-xs text-rose-500">
+                        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        {errors.message}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div aria-live="polite">
+                    {status === "error" ? (
+                      <p className="flex items-center gap-2 text-sm text-rose-500">
+                        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                        We could not send that. Please try again or email us.
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <Button type="submit" disabled={status === "sending"} className="w-full gap-2">
+                    {status === "sending" ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Sending message…
+                      </>
+                    ) : (
+                      <>
+                        Send message
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </Button>
+
+                  <p className="text-center text-[11px] leading-relaxed text-muted">
+                    Or email us directly at{" "}
+                    <a href={site.emailHref} className="link-underline text-ink">
+                      {site.email}
+                    </a>
+                    .
+                  </p>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </Reveal>
+        </div>
       </div>
     </section>
   );
-};
-
-export default ContactSection;
+}

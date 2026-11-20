@@ -1,10 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cardHover, cardTap, hoverLift, springs, tapPress } from "@/lib/motion";
 
-type MotionButtonProps = React.ComponentProps<typeof motion.button>;
+type MotionButtonProps = ComponentProps<typeof motion.button>;
 
 /** Button with the shared hover-lift / press feedback and keyboard-safe focus. */
 export function MotionButton({
@@ -23,7 +23,7 @@ export function MotionButton({
   );
 }
 
-type MotionLinkProps = React.ComponentProps<typeof motion.a> & { children?: ReactNode };
+type MotionLinkProps = ComponentProps<typeof motion.a> & { children?: ReactNode };
 
 /** Anchor that behaves like `MotionButton` but keeps native link semantics. */
 export function MotionLink({
@@ -42,7 +42,7 @@ export function MotionLink({
   );
 }
 
-type HoverLiftProps = React.ComponentProps<typeof motion.div> & { children?: ReactNode };
+type HoverLiftProps = ComponentProps<typeof motion.div> & { children?: ReactNode };
 
 /** Generic interactive surface (cards, tiles) with elevation on hover. */
 export function HoverLift({

@@ -1,439 +1,316 @@
 "use client";
-import React, { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { FaSquareXTwitter, FaSquareFacebook } from "react-icons/fa6";
-import { AiFillInstagram } from "react-icons/ai";
-import { IoLogoLinkedin } from "react-icons/io";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Clock,
+  Mail,
+  MapPin,
+  Phone,
+} from "lucide-react";
+import { useCallback, useState } from "react";
 import { Reveal, Stagger } from "../components/motion/Reveal";
-import { fadeUp, springs } from "@/lib/motion";
+import { ButtonLink } from "../components/ui/ButtonLink";
+import { Modal } from "../components/ui/Modal";
+import { navItems, site } from "@/lib/site";
+import { fadeUp } from "@/lib/motion";
 
-const SocialIcon = ({
-  icon,
-  href,
-  label,
-  color,
-}: {
-  icon: React.ReactNode;
-  href: string;
-  label: string;
-  color: string;
-}) => (
-  <motion.a
-    href={href}
-    aria-label={label}
-    variants={fadeUp}
-    whileHover={{ y: -8, scale: 1.14, rotate: 4 }}
-    whileTap={{ scale: 0.94 }}
-    transition={springs.springy}
-    className="text-white/80 hover:text-white transition-colors duration-300 p-4 rounded-3xl backdrop-blur-xl border border-white/15 hover:border-white/40 group relative overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-    style={{
-      background: `
-        linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%),
-        ${color}
-      `,
-      boxShadow: "0 4px 20px rgba(0, 0, 0, 0.15)",
-    }}
-  >
-    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out" />
-    {React.cloneElement(icon as React.ReactElement, {
-      className: "text-2xl transition-transform duration-500 relative z-10 group-hover:scale-110",
-    })}
-  </motion.a>
-);
+type PolicyKey = "privacy" | "terms" | "cookies";
 
-const Footer = () => {
-  // Stable on the server; updated after hydration.
-  const [currentYear, setCurrentYear] = useState(2026);
-  useEffect(() => setCurrentYear(new Date().getFullYear()), []);
+const policies: Record<
+  PolicyKey,
+  { label: string; title: string; description: string; body: string[] }
+> = {
+  privacy: {
+    label: "Privacy",
+    title: "Privacy policy",
+    description: "How we handle the details you share with us.",
+    body: [
+      "When you send a reservation request or a message through this website, we collect the name, email address, phone number and any details you choose to include. We use them only to respond to your request and to prepare for your visit.",
+      "We do not sell your details, and we do not use them for unrelated marketing. Reservation and enquiry emails are delivered through a secure email provider and are kept only as long as needed to serve you.",
+      "You can ask us to correct or delete the details we hold by writing to info@skyviewrestaurant.com or calling +91 9080 226 632.",
+    ],
+  },
+  terms: {
+    label: "Terms",
+    title: "Terms of service",
+    description: "The short version of how reservations work.",
+    body: [
+      "Reservation requests submitted through this site are requests, not confirmed bookings. Our team confirms each table by email or phone. Please tell us about allergies, accessibility needs or special occasions when you book so we can prepare.",
+      "Menu availability, opening hours and event arrangements can change. Prices are shown at the restaurant and may vary by season. For private events, the terms agreed with our events team take precedence.",
+      "Please arrive within 15 minutes of your reservation time so we can hold your table. For larger groups or changes, call us on +91 9080 226 632.",
+    ],
+  },
+  cookies: {
+    label: "Cookies",
+    title: "Cookie policy",
+    description: "What this site stores on your device.",
+    body: [
+      "This website uses local storage only to remember your light or dark theme preference. It does not use advertising cookies or sell data to third parties.",
+      "In production we use privacy-friendly Vercel Analytics and Speed Insights to understand aggregate page performance. These tools do not identify you personally.",
+      "You can clear your theme preference at any time through your browser settings. The site will then return to its default dark appearance.",
+    ],
+  },
+};
 
-  const reduceMotion = useReducedMotion();
-  const float = (y: number, x: number, delay: number, duration: number) =>
-    reduceMotion
-      ? {}
-      : {
-          animate: { y: [0, -y, 0], x: [0, x, 0] },
-          transition: { duration, delay, repeat: Infinity, ease: "easeInOut" as const },
-        };
+const footerLinks = navItems;
+
+export default function Footer() {
+  const currentYear = new Date().getFullYear();
+  const [policy, setPolicy] = useState<PolicyKey | null>(null);
+  const [policyOpen, setPolicyOpen] = useState(false);
+
+  const activePolicy = policy ? policies[policy] : null;
+  const closePolicy = useCallback(() => setPolicyOpen(false), []);
+  const openPolicy = (key: PolicyKey) => {
+    setPolicy(key);
+    setPolicyOpen(true);
+  };
 
   return (
-    <footer className="relative py-24 overflow-hidden">
-      <div
-        className="absolute inset-0 z-0"
-        style={{
-          background: `
-            radial-gradient(circle at 25% 25%, rgba(251, 191, 36, 0.12) 0%, transparent 50%),
-            radial-gradient(circle at 75% 75%, rgba(168, 85, 247, 0.08) 0%, transparent 50%),
-            radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.06) 0%, transparent 50%),
-            linear-gradient(135deg, #0a0a0a 0%, #000 30%, #111 70%, #000 100%)
-          `,
-          backgroundSize: "150% 150%",
-        }}
-      />
-
-      <div className="absolute inset-0 z-0" aria-hidden="true">
-        <motion.div
-          className="absolute top-20 left-1/4 w-20 h-20 rounded-full border backdrop-blur-xl"
-          style={{
-            background: `
-              conic-gradient(from 0deg, rgba(251, 191, 36, 0.4), rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.4)),
-              rgba(255, 255, 255, 0.05)
-            `,
-            borderColor: "rgba(251, 191, 36, 0.3)",
-            boxShadow: "0 8px 32px rgba(251, 191, 36, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
-          }}
-          {...float(30, 15, 0, 10)}
-        />
-        <motion.div
-          className="absolute bottom-32 right-1/5 w-16 h-16 rounded-full border backdrop-blur-xl"
-          style={{
-            background: `
-              radial-gradient(circle at 20% 20%, rgba(34, 197, 94, 0.5) 0%, rgba(34, 197, 94, 0.1) 60%, transparent 100%),
-              rgba(255, 255, 255, 0.03)
-            `,
-            borderColor: "rgba(34, 197, 94, 0.3)",
-            boxShadow: "0 6px 24px rgba(34, 197, 94, 0.25)",
-          }}
-          {...float(30, -20, 0.7, 13)}
-        />
-        <motion.div
-          className="absolute top-1/2 right-1/6 w-24 h-24 rounded-full border backdrop-blur-xl"
-          style={{
-            background: `
-              linear-gradient(45deg, rgba(251, 113, 133, 0.3) 0%, rgba(251, 113, 133, 0.05) 100%),
-              rgba(255, 255, 255, 0.03)
-            `,
-            borderColor: "rgba(251, 113, 133, 0.3)",
-            boxShadow: "0 8px 28px rgba(251, 113, 133, 0.2)",
-          }}
-          {...float(38, 10, 1.4, 16)}
-        />
-        <motion.div
-          className="absolute top-40 right-1/3 w-12 h-12 rounded-full border backdrop-blur-xl"
-          style={{
-            background: `
-              radial-gradient(circle at 30% 30%, rgba(168, 85, 247, 0.4) 0%, rgba(168, 85, 247, 0.1) 70%, transparent 100%),
-              rgba(255, 255, 255, 0.04)
-            `,
-            borderColor: "rgba(168, 85, 247, 0.3)",
-            boxShadow: "0 6px 20px rgba(168, 85, 247, 0.2)",
-          }}
-          {...float(24, -12, 2.1, 19)}
-        />
-        <motion.div
-          className="absolute bottom-48 left-1/6 w-18 h-18 rounded-full border backdrop-blur-xl"
-          style={{
-            background: `
-              conic-gradient(from 45deg, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.1), rgba(59, 130, 246, 0.3)),
-              rgba(255, 255, 255, 0.03)
-            `,
-            borderColor: "rgba(59, 130, 246, 0.3)",
-            boxShadow: "0 6px 24px rgba(59, 130, 246, 0.2)",
-          }}
-          {...float(28, 18, 2.8, 22)}
-        />
-        <div className="absolute inset-0 opacity-40">
-          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-transparent via-amber-500/4 to-transparent animate-pulse" />
-          <div className="absolute bottom-0 right-0 w-full h-full bg-gradient-to-tl from-transparent via-purple-600/3 to-transparent" />
-          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-radial from-transparent via-green-500/2 to-transparent" />
-        </div>
-      </div>
-
-      <div className="container relative z-10 mx-auto px-6 lg:px-8">
+    <footer className="relative overflow-hidden border-t border-line/10 bg-canvas">
+      <div className="container-x pt-16 sm:pt-20">
         <Reveal
-          variant="zoomIn"
-          className="rounded-3xl border backdrop-blur-3xl overflow-hidden shadow-2xl"
-          amount={0.1}
-          style={{
-            background: `
-              linear-gradient(135deg,
-                rgba(255, 255, 255, 0.15) 0%,
-                rgba(255, 255, 255, 0.05) 30%,
-                rgba(255, 255, 255, 0.08) 60%,
-                rgba(255, 255, 255, 0.12) 100%
-              ),
-              rgba(0, 0, 0, 0.4)
-            `,
-            borderColor: "rgba(255, 255, 255, 0.2)",
-            boxShadow: `
-              0 32px 64px -12px rgba(0, 0, 0, 0.6),
-              inset 0 1px 0 rgba(255, 255, 255, 0.3),
-              0 0 0 1px rgba(255, 255, 255, 0.08),
-              0 8px 32px rgba(251, 191, 36, 0.1)
-            `,
-          } as React.CSSProperties}
+          className="relative overflow-hidden rounded-[2.5rem] bg-[#14120e] px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
+          amount={0.15}
         >
-          <div className="p-12 border-b border-white/20">
-            <div className="flex flex-col lg:flex-row justify-between items-center gap-10">
-              <Reveal className="mb-4 lg:mb-0 text-center lg:text-left">
-                <h3
-                  className="text-5xl lg:text-6xl font-black mb-6 bg-clip-text text-transparent leading-tight"
-                  style={{
-                    fontFamily: "var(--font-inter), system-ui, sans-serif",
-                    background: `
-                      linear-gradient(135deg,
-                        #fbbf24 0%,
-                        #f59e0b 20%,
-                        #d97706 40%,
-                        #92400e 60%,
-                        #fbbf24 80%,
-                        #f59e0b 100%
-                      )
-                    `,
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                    letterSpacing: "-0.02em",
-                    textShadow: "0 0 40px rgba(251, 191, 36, 0.3)",
-                  }}
-                >
-                  The SkyView Rooftop Restaurant
-                </h3>
-                <p
-                  className="text-white/90 max-w-xl text-xl leading-relaxed font-light"
-                  style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
-                >
-                  Where exceptional cuisine meets breathtaking views. Experience
-                  fine dining under the stars with unforgettable moments that elevate your senses.
-                </p>
-              </Reveal>
+          <div
+            className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#d6b36a]/15 blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-[#8f6c28]/20 blur-3xl"
+            aria-hidden="true"
+          />
+          <div className="grain pointer-events-none absolute inset-0" aria-hidden="true" />
 
-              <Stagger className="flex space-x-4" stagger={0.08}>
-                <SocialIcon
-                  icon={<FaSquareXTwitter />}
-                  href="#"
-                  label="Follow us on Twitter"
-                  color="rgba(29, 161, 242, 0.2)"
+          <div className="relative z-10 flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="eyebrow text-[#e8cb8c]">
+                <span className="text-[#e8cb8c]/60">09</span>
+                <span className="eyebrow-line bg-[#e8cb8c]/50" aria-hidden="true" />
+                One last thing
+              </p>
+              <h2 className="display mt-5 max-w-2xl text-4xl leading-[0.98] text-[#f4efe4] sm:text-5xl lg:text-6xl">
+                Stay for one{" "}
+                <em className="signature not-italic text-[#e8cb8c]">more.</em>
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
+                The skyline is better with a table, a long dinner and nowhere
+                else to be. Reserve your evening above Ambattur.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
+              <ButtonLink href="#book" className="group">
+                Reserve a table
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden="true"
                 />
-                <SocialIcon
-                  icon={<FaSquareFacebook />}
-                  href="#"
-                  label="Like us on Facebook"
-                  color="rgba(66, 103, 178, 0.2)"
-                />
-                <SocialIcon
-                  icon={<AiFillInstagram />}
-                  href="#"
-                  label="Follow us on Instagram"
-                  color="rgba(225, 48, 108, 0.2)"
-                />
-                <SocialIcon
-                  icon={<IoLogoLinkedin />}
-                  href="#"
-                  label="Connect on LinkedIn"
-                  color="rgba(0, 119, 181, 0.2)"
-                />
-              </Stagger>
+              </ButtonLink>
+              <ButtonLink
+                href={site.phoneHref}
+                variant="light"
+                className="gap-2"
+              >
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                Call us
+              </ButtonLink>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 p-12">
-            <Reveal delay={0.05}>
-              <h4
-                className="text-2xl font-bold mb-8 flex items-center justify-center lg:justify-start"
-                style={{ fontFamily: "var(--font-inter), system-ui, sans-serif", color: "#fbbf24" }}
-              >
-                <span
-                  className="mr-4 p-3 rounded-full backdrop-blur-xl border"
-                  style={{
-                    background: "linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(251, 191, 36, 0.05))",
-                    borderColor: "rgba(251, 191, 36, 0.3)",
-                    boxShadow: "0 4px 16px rgba(251, 191, 36, 0.2)",
-                  }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 20 20" fill="currentColor">
-                    <path
-                      fillRule="evenodd"
-                      d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </span>
-                Location
-              </h4>
-              <address
-                className="text-white/85 not-italic leading-relaxed text-center lg:text-left p-6 rounded-3xl backdrop-blur-sm border border-white/10"
-                style={{
-                  fontFamily: "var(--font-inter), system-ui, sans-serif",
-                  background: "rgba(255, 255, 255, 0.03)",
-                }}
-              >
-                <span className="block font-semibold text-amber-200 mb-2">Visit Us</span>
-                No.22, 3rd Floor, Ambattur Red Hills Rd,
-                <br />
-                Ambattur, Chennai,
-                <br />
-                Tamil Nadu 600053
-              </address>
-            </Reveal>
-
-            <Reveal delay={0.12}>
-              <h4
-                className="text-2xl font-bold mb-8 flex items-center justify-center lg:justify-start"
-                style={{ fontFamily: "var(--font-inter), system-ui, sans-serif", color: "#fbbf24" }}
-              >
-                <span
-                  className="mr-4 p-3 rounded-full backdrop-blur-xl border"
-                  style={{
-                    background: "linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(251, 191, 36, 0.05))",
-                    borderColor: "rgba(251, 191, 36, 0.3)",
-                    boxShadow: "0 4px 16px rgba(251, 191, 36, 0.2)",
-                  }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 20 20" fill="currentColor">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </span>
-                Opening Hours
-              </h4>
-              <div
-                className="text-white/85"
-                style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
-              >
-                <div
-                  className="p-6 rounded-3xl backdrop-blur-sm border border-white/15 text-center lg:text-left"
-                  style={{ background: "rgba(255, 255, 255, 0.03)" }}
-                >
-                  <span className="block text-sm text-white/70 mb-2">Every Day of the Week</span>
-                  <span className="font-bold text-2xl text-amber-300 block">
-                    6:00 PM - 2:00 AM
-                  </span>
-                </div>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.19}>
-              <h4
-                className="text-2xl font-bold mb-8 flex items-center justify-center lg:justify-start"
-                style={{ fontFamily: "var(--font-inter), system-ui, sans-serif", color: "#fbbf24" }}
-              >
-                <span
-                  className="mr-4 p-3 rounded-full backdrop-blur-xl border"
-                  style={{
-                    background: "linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(251, 191, 36, 0.05))",
-                    borderColor: "rgba(251, 191, 36, 0.3)",
-                    boxShadow: "0 4px 16px rgba(251, 191, 36, 0.2)",
-                  }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-                    <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-                  </svg>
-                </span>
-                Contact
-              </h4>
-              <div className="space-y-4">
-                <motion.a
-                  href="mailto:info@skyviewrestaurant.com"
-                  whileHover={{ y: -4, scale: 1.02 }}
-                  transition={springs.soft}
-                  className="flex items-center text-white/85 hover:text-amber-300 transition-colors duration-300 p-4 rounded-3xl backdrop-blur-sm border border-white/15 hover:border-amber-300/30 group"
-                  style={{
-                    fontFamily: "var(--font-inter), system-ui, sans-serif",
-                    background: "rgba(255, 255, 255, 0.03)",
-                  }}
-                >
-                  <span className="mr-4 p-2 rounded-full bg-amber-500/20 group-hover:bg-amber-500/30 transition-colors duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                  </span>
-                  <span>
-                    <span className="block font-semibold">Email Us</span>
-                    <span className="block text-sm opacity-80">info@skyviewrestaurant.com</span>
-                  </span>
-                </motion.a>
-                <motion.a
-                  href="tel:+919080226632"
-                  whileHover={{ y: -4, scale: 1.02 }}
-                  transition={springs.soft}
-                  className="flex items-center text-white/85 hover:text-amber-300 transition-colors duration-300 p-4 rounded-3xl backdrop-blur-sm border border-white/15 hover:border-amber-300/30 group"
-                  style={{
-                    fontFamily: "var(--font-inter), system-ui, sans-serif",
-                    background: "rgba(255, 255, 255, 0.03)",
-                  }}
-                >
-                  <span className="mr-4 p-2 rounded-full bg-amber-500/20 group-hover:bg-amber-500/30 transition-colors duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.11 21 3 14.89 3 7V5z" />
-                    </svg>
-                  </span>
-                  <span>
-                    <span className="block font-semibold">Call Us</span>
-                    <span className="block text-sm opacity-80">+91 9080 226 632</span>
-                  </span>
-                </motion.a>
-              </div>
-            </Reveal>
-          </div>
-
-          <div className="px-12 py-10 border-t border-white/20">
-            <Reveal className="flex flex-col lg:flex-row justify-between items-center text-center lg:text-left gap-8">
-              <div className="flex flex-col lg:flex-row items-center gap-6">
-                <p className="text-white/70 text-lg" style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
-                  &copy; {currentYear} The SkyView Rooftop Multicuisine Restaurant.
-                </p>
-                <span className="text-white/50">All rights reserved.</span>
-              </div>
-              <div className="flex flex-wrap justify-center lg:justify-end gap-8">
-                {[
-                  { label: "Privacy Policy", href: "#privacy" },
-                  { label: "Terms of Service", href: "#terms" },
-                  { label: "Cookie Policy", href: "#cookies" },
-                ].map((link) => (
-                  <motion.a
-                    key={link.href}
-                    href={link.href}
-                    whileHover={{ y: -2 }}
-                    className="text-white/70 hover:text-amber-300 transition-colors duration-300 font-medium px-4 py-3 rounded-full hover:bg-white/5"
-                    style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
-                  >
-                    {link.label}
-                  </motion.a>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-        </Reveal>
-
-        <Reveal className="mt-10 text-center">
           <p
-            className="text-amber-300 font-bold text-2xl lg:text-3xl mb-2"
-            style={{
-              fontFamily: "var(--font-inter), system-ui, sans-serif",
-              background: "linear-gradient(135deg, #fbbf24, #f59e0b, #d97706, #92400e)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              textShadow: "0 0 30px rgba(251, 191, 36, 0.5)",
-              letterSpacing: "-0.01em",
-            }}
+            className="signature pointer-events-none absolute -bottom-8 right-2 select-none text-[7rem] leading-none text-[#f4efe4]/[0.045] sm:-bottom-12 sm:text-[11rem]"
+            aria-hidden="true"
           >
-            Elevating dining experiences above the ordinary
-          </p>
-          <p className="text-white/60 text-sm mt-2" style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
-            Creating memories that last a lifetime
+            SkyView
           </p>
         </Reveal>
 
-        <Reveal className="mt-8 text-center" delay={0.1}>
-          <div
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full backdrop-blur-sm border border-white/10"
-            style={{ background: "rgba(255, 255, 255, 0.03)" }}
-          >
-            <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse" />
-            <p className="text-amber-400/90 text-sm font-medium" style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
-              Crafted with passion by Rocky
+        <div className="grid gap-12 py-14 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-5">
+            <a
+              href="#home"
+              className="inline-flex min-h-[44px] items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass"
+              aria-label="The SkyView Rooftop — back to top"
+            >
+              <span className="relative h-11 w-11 overflow-hidden rounded-full border border-line/15">
+                <Image
+                  src="/assets/images/logo-black.png"
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="h-full w-full object-cover dark:hidden"
+                />
+                <Image
+                  src="/assets/images/logo-white.png"
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="hidden h-full w-full object-cover dark:block"
+                />
+              </span>
+              <span className="flex flex-col leading-none">
+                <span className="signature text-[28px] leading-none text-ink">
+                  SkyView
+                </span>
+                <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.26em] text-muted">
+                  Rooftop · Chennai
+                </span>
+              </span>
+            </a>
+
+            <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted">
+              A rooftop multicuisine restaurant above Ambattur. Five cuisines,
+              skyline views and a room for the moments that matter.
             </p>
-            <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse" />
+
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-line/15 bg-surface px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              </span>
+              {site.hoursLabel} · {site.hours}
+            </div>
           </div>
-        </Reveal>
+
+          <nav className="lg:col-span-3" aria-label="Footer">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+              Explore
+            </h3>
+            <Stagger className="mt-4 flex flex-col" stagger={0.05} amount={0.1}>
+              {footerLinks.map((item) => (
+                <motion.a
+                  key={item.href}
+                  href={item.href}
+                  variants={fadeUp}
+                  className="group flex min-h-[44px] items-center justify-between gap-4 border-b border-line/10 py-2 text-sm text-ink/75 transition-colors hover:text-ink"
+                >
+                  <span className="flex items-baseline gap-3">
+                    <span className="text-[9px] font-semibold tracking-[0.14em] text-muted">
+                      {item.index}
+                    </span>
+                    {item.label}
+                  </span>
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass"
+                    aria-hidden="true"
+                  />
+                </motion.a>
+              ))}
+            </Stagger>
+          </nav>
+
+          <div className="lg:col-span-2">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+              Visit
+            </h3>
+            <address className="mt-4 space-y-1 text-sm not-italic leading-relaxed text-muted">
+              <p>{site.address.line1}</p>
+              <p>{site.address.line2}</p>
+              <p>{site.address.line3}</p>
+            </address>
+            <a
+              href={site.mapLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-brass-bright"
+            >
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              Get directions
+            </a>
+          </div>
+
+          <div className="lg:col-span-2">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+              Contact
+            </h3>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li>
+                <a
+                  href={site.phoneHref}
+                  className="group flex min-h-[44px] items-center gap-2.5 text-muted transition-colors hover:text-ink"
+                >
+                  <Phone className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
+                  <span className="link-underline">{site.phone}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={site.emailHref}
+                  className="group flex min-h-[44px] items-center gap-2.5 text-muted transition-colors hover:text-ink"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-brass" aria-hidden="true" />
+                  <span className="link-underline break-all">{site.email}</span>
+                </a>
+              </li>
+              <li className="flex min-h-[44px] items-center gap-2.5 text-muted">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-brass" aria-hidden="true" />
+                <span>{site.hours}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-5 border-t border-line/10 py-6 lg:flex-row lg:items-center lg:justify-between">
+          <p className="text-xs leading-relaxed text-muted">
+            © {currentYear} {site.legalName}. All rights reserved.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+            {(Object.keys(policies) as PolicyKey[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => openPolicy(key)}
+                className="min-h-[44px] rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              >
+                {policies[key].label}
+              </button>
+            ))}
+            <span className="mx-1 hidden h-3 w-px bg-line/15 sm:block" aria-hidden="true" />
+            <a
+              href="#home"
+              className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
+            >
+              Back to top
+              <ArrowUp
+                className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
+
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+            Crafted with care by Rocky
+          </p>
+        </div>
       </div>
+
+      <Modal
+        open={policyOpen}
+        onClose={closePolicy}
+        title={activePolicy?.title ?? ""}
+        description={activePolicy?.description}
+      >
+        {activePolicy?.body.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+        <p className="border-t border-line/10 pt-5 text-xs text-muted">
+          Questions? Write to{" "}
+          <a href={site.emailHref} className="link-underline text-ink">
+            {site.email}
+          </a>{" "}
+          or call{" "}
+          <a href={site.phoneHref} className="link-underline text-ink">
+            {site.phone}
+          </a>
+          .
+        </p>
+      </Modal>
     </footer>
   );
-};
-
-export default Footer;
+}

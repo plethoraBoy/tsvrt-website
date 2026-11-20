@@ -20,8 +20,27 @@ module.exports = {
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         inter: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "Cambria", "serif"],
+        signature: ["var(--font-signature)", "Georgia", "Cambria", "serif"],
       },
       colors: {
+        // New semantic palette. Values live in globals.css as RGB triplets.
+        canvas: "rgb(var(--canvas) / <alpha-value>)",
+        canvas2: "rgb(var(--canvas-2) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
+        surface2: "rgb(var(--surface-2) / <alpha-value>)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        inksoft: "rgb(var(--ink-soft) / <alpha-value>)",
+        muted: "rgb(var(--muted) / <alpha-value>)",
+        line: "rgb(var(--line) / <alpha-value>)",
+        onbrass: "rgb(var(--on-brass) / <alpha-value>)",
+        brass: {
+          DEFAULT: "rgb(var(--brass) / <alpha-value>)",
+          bright: "rgb(var(--brass-bright) / <alpha-value>)",
+          soft: "rgb(var(--brass-soft) / <alpha-value>)",
+        },
+
+        // Legacy tokens kept for shadcn-style primitives.
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -39,8 +58,8 @@ module.exports = {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
+        mutedLegacy: {
+          DEFAULT: "hsl(var(--muted-legacy))",
           foreground: "hsl(var(--muted-foreground))",
         },
         accent: {
@@ -60,6 +79,8 @@ module.exports = {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        "4xl": "2rem",
+        "5xl": "2.75rem",
       },
       keyframes: {
         "accordion-down": {
@@ -72,58 +93,39 @@ module.exports = {
         },
         marquee: {
           from: { transform: "translateX(0)" },
-          to: { transform: "translateX(calc(-100% - var(--gap)))" },
+          to: { transform: "translateX(-50%)" },
         },
         "marquee-vertical": {
           from: { transform: "translateY(0)" },
-          to: { transform: "translateY(calc(-100% - var(--gap)))" },
+          to: { transform: "translateY(-50%)" },
         },
-        moveHorizontal: {
-          "0%": {
-            transform: "translateX(-50%) translateY(-10%)",
-          },
-          "50%": {
-            transform: "translateX(50%) translateY(10%)",
-          },
-          "100%": {
-            transform: "translateX(-50%) translateY(-10%)",
-          },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
         },
-        moveInCircle: {
-          "0%": {
-            transform: "rotate(0deg)",
-          },
-          "50%": {
-            transform: "rotate(180deg)",
-          },
-          "100%": {
-            transform: "rotate(360deg)",
-          },
+        equalizer: {
+          "0%, 100%": { transform: "scaleY(0.35)" },
+          "50%": { transform: "scaleY(1)" },
         },
-        moveVertical: {
-          "0%": {
-            transform: "translateY(-50%)",
-          },
-          "50%": {
-            transform: "translateY(50%)",
-          },
-          "100%": {
-            transform: "translateY(-50%)",
-          },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        "spin-slow": {
+          from: { transform: "rotate(0deg)" },
+          to: { transform: "rotate(360deg)" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        marquee: "marquee var(--duration) linear infinite",
-        "marquee-vertical": "marquee-vertical var(--duration) linear infinite",
-        first: "moveVertical 30s ease infinite",
-        second: "moveInCircle 20s reverse infinite",
-        third: "moveInCircle 40s linear infinite",
-        fourth: "moveHorizontal 40s ease infinite",
-        fifth: "moveInCircle 20s ease infinite",
+        marquee: "marquee var(--duration, 32s) linear infinite",
+        "marquee-vertical": "marquee-vertical var(--duration, 32s) linear infinite",
+        float: "float 6s ease-in-out infinite",
+        equalizer: "equalizer 1.1s ease-in-out infinite",
+        shimmer: "shimmer 2.4s linear infinite",
+        "spin-slow": "spin-slow 24s linear infinite",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
 };

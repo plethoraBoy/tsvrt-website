@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { cn } from "../../../utils/cn";
+import { cn } from "@/utils/utils";
 import { eases } from "@/lib/motion";
 
 export const FlipWords = ({
