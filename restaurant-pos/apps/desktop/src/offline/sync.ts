@@ -1,0 +1,148 @@
+import { API_ROUTES } from "@restaurant-pos/configuration";
+import { ApiClient, type TokenPair, type TokenStorage } from "@restaurant-pos/api-client";
+import type { SerializedOfflineOperation, SyncStatusView } from "../shared/contract";
+import { OfflineQueue } from "./queue";
+
+export interface SyncServiceOptions {
+  queue: OfflineQueue;
+  apiBaseUrl: string;
+  intervalMs?: number;
+  isOnline: () => boolean;
+  tokenProvider: () => TokenPair | null;
+  setTokens: (tokens: TokenPair) => void;
+  clearTokens: () => void;
+  onStatus: (status: SyncStatusView) => void;
+}
+
+interface MappedRequest {
+  method: "POST" | "PATCH";
+  path: string;
+  body: unknown;
+}
+
+function mapOperation(operation: SerializedOfflineOperation): MappedRequest {
+  const payload = (operation.payload ?? {}) as Record<string, unknown>;
+
+  switch (operation.type) {
+    case "CREATE_ORDER":
+      return { method: "POST", path: API_ROUTES.orders, body: payload };
+    case "RECORD_PAYMENT":
+      return { method: "POST", path: API_ROUTES.payments, body: payload };
+    case "UPDATE_KITCHEN_STATUS": {
+      const orderId = String(payload.orderId ?? "");
+      return {
+        method: "PATCH",
+        path: `${API_ROUTES.orders}/${encodeURIComponent(orderId)}/status`,
+        body: {
+          status: payload.status,
+          ...(payload.reason ? { reason: payload.reason } : {}),
+          idempotencyKey: operation.idempotencyKey
+        }
+      };
+    }
+    case "UPDATE_TABLE": {
+      const tableId = String(payload.tableId ?? "");
+      return {
+        method: "PATCH",
+        path: `/tables/${encodeURIComponent(tableId)}/status`,
+        body: {
+          status: payload.status,
+          ...(payload.orderId ? { orderId: payload.orderId } : {}),
+          idempotencyKey: operation.idempotencyKey
+        }
+      };
+    }
+    case "STOCK_ADJUSTMENT":
+      return {
+        method: "POST",
+        path: `${API_ROUTES.inventory}/adjustments`,
+        body: { ...payload, idempotencyKey: operation.idempotencyKey }
+      };
+  }
+}
+
+function messageFromError(error: unknown): string {
+  if (error instanceof Error) return error.message.slice(0, 500);
+  return "Unknown sync error";
+}
+
+/** Polls for queued operations and flushes them with credentialed API calls. */
+export class SyncService {
+  private timer: NodeJS.Timeout | null = null;
+  private inFlight: Promise<SyncStatusView> | null = null;
+  private readonly api: ApiClient;
+
+  constructor(private readonly options: SyncServiceOptions) {
+    const storage: TokenStorage = {
+      getTokens: () => options.tokenProvider(),
+      setTokens: (tokens) => options.setTokens(tokens),
+      clear: () => options.clearTokens()
+    };
+    this.api = new ApiClient({
+      baseUrl: options.apiBaseUrl,
+      storage,
+      onUnauthorized: () => options.clearTokens()
+    });
+  }
+
+  start(): void {
+    if (this.timer) return;
+    const interval = this.options.intervalMs ?? 15_000;
+    this.timer = setInterval(() => {
+      void this.flush();
+    }, interval);
+    if (typeof this.timer.unref === "function") this.timer.unref();
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  status(): SyncStatusView {
+    return this.options.queue.getSyncStatus(this.options.isOnline());
+  }
+
+  private emit(): void {
+    this.options.onStatus(this.status());
+  }
+
+  trigger(): Promise<SyncStatusView> {
+    return this.flush();
+  }
+
+  flush(): Promise<SyncStatusView> {
+    if (this.inFlight) return this.inFlight;
+
+    if (!this.options.isOnline()) {
+      this.emit();
+      return Promise.resolve(this.status());
+    }
+
+    const task = (async () => {
+      const due = this.options.queue.dueOperations();
+      for (const operation of due) {
+        try {
+          const request = mapOperation(operation);
+          this.options.queue.markSyncing(operation.id);
+          await this.api.request(request.path, {
+            method: request.method,
+            body: request.body,
+            headers: { "Idempotency-Key": operation.idempotencyKey }
+          });
+          this.options.queue.markSynced(operation.id);
+        } catch (error) {
+          this.options.queue.markFailed(operation.id, messageFromError(error));
+        }
+      }
+      return this.status();
+    })();
+
+    this.inFlight = task.finally(() => {
+      this.inFlight = null;
+      this.emit();
+    });
+
+    return this.inFlight;
+  }
+}

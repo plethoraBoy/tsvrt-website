@@ -1,0 +1,49 @@
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import configuration from "./config/configuration";
+import { PrismaModule } from "./prisma/prisma.module";
+import { CommonModule } from "./common/common.module";
+import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
+import { PermissionsGuard } from "./common/guards/permissions.guard";
+import { AuditModule } from "./audit/audit.module";
+import { AuthModule } from "./auth/auth.module";
+import { UsersModule } from "./users/users.module";
+import { BranchesModule } from "./branches/branches.module";
+import { MenuModule } from "./menu/menu.module";
+import { FloorsModule } from "./floors/floors.module";
+import { OrdersModule } from "./orders/orders.module";
+import { KitchenModule } from "./kitchen/kitchen.module";
+import { PaymentsModule } from "./payments/payments.module";
+import { InventoryModule } from "./inventory/inventory.module";
+import { CustomersModule } from "./customers/customers.module";
+import { ReportsModule } from "./reports/reports.module";
+import { ReservationsModule } from "./reservations/reservations.module";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
+    PrismaModule,
+    CommonModule,
+    AuditModule,
+    AuthModule,
+    UsersModule,
+    BranchesModule,
+    MenuModule,
+    FloorsModule,
+    OrdersModule,
+    KitchenModule,
+    PaymentsModule,
+    InventoryModule,
+    CustomersModule,
+    ReportsModule,
+    ReservationsModule,
+  ],
+  providers: [
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
+  ],
+})
+export class AppModule {}

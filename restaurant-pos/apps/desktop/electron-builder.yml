@@ -1,0 +1,65 @@
+appId: com.restaurantpos.desktop
+productName: Restaurant POS
+copyright: Copyright © 2026 Restaurant POS
+
+directories:
+  output: dist-installers
+
+files:
+  - dist/**/*
+  - package.json
+
+extraResources:
+  - from: resources/web
+    to: web
+    filter:
+      - "**/*"
+  - from: resources/error.html
+    to: error.html
+
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+  artifactName: Restaurant-POS-Setup-${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+
+mac:
+  category: public.app-category.business
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+    - target: zip
+      arch:
+        - universal
+  artifactName: Restaurant-POS-${version}-${arch}.${ext}
+
+linux:
+  category: Office
+  target:
+    - target: AppImage
+      arch:
+        - x64
+        - arm64
+    - target: deb
+      arch:
+        - x64
+        - arm64
+  artifactName: Restaurant-POS-${version}-${arch}.${ext}
+
+publish:
+  - provider: generic
+    url: ${env.POS_UPDATE_URL}

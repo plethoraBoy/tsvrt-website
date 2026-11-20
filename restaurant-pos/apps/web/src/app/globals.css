@@ -1,0 +1,246 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  --background: #f6f2e9;
+  --foreground: #1f2924;
+  --card: #fffdf8;
+  --surface: #f1ece1;
+  --muted: #6c756c;
+  --border: #e2dbce;
+  --primary: #1f4d3d;
+  --primary-contrast: #fff9ee;
+  --accent: #c26a45;
+  --gold: #b78d36;
+  --success: #2f8f6b;
+  --warning: #c98525;
+  --danger: #b4463a;
+  --info: #3c6e72;
+  --overlay: rgb(24 30 26 / 60%);
+  --shadow-card-value: 0 16px 40px rgb(43 52 44 / 8%);
+  --shadow-lift-value: 0 22px 50px rgb(31 77 61 / 18%);
+
+  /* Shared DESIGN_TOKENS aliases used by @restaurant-pos/ui.
+     Tailwind generates the public shadow and radius variables from these sources. */
+  --card-foreground: var(--foreground);
+  --primary-foreground: var(--primary-contrast);
+  --secondary: var(--surface);
+  --muted-foreground: var(--muted);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--primary);
+  --radius-sm-value: 0.5rem;
+  --radius-md-value: 0.75rem;
+  --radius-lg-value: 1rem;
+  --radius-xl-value: 1.5rem;
+  --shadow-sm-value: 0 1px 2px rgb(43 52 44 / 8%);
+  --shadow-md-value: var(--shadow-card-value);
+  --shadow-lg-value: var(--shadow-lift-value);
+  --space-page: 1rem;
+  --space-panel: 0.75rem;
+  --space-card: 1rem;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-tamil: "Noto Sans Tamil", "Inter", system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  --background: #121a17;
+  --foreground: #f2eee4;
+  --card: #1a2420;
+  --surface: #202c26;
+  --muted: #a9b3a8;
+  --border: #304038;
+  --primary: #8fd3b4;
+  --primary-contrast: #10231b;
+  --accent: #e08a63;
+  --gold: #d8b45e;
+  --success: #5fd3a0;
+  --warning: #e2a84f;
+  --danger: #f08375;
+  --info: #7fb7b9;
+  --overlay: rgb(6 10 8 / 76%);
+  --shadow-card-value: 0 18px 44px rgb(0 0 0 / 32%);
+  --shadow-lift-value: 0 24px 56px rgb(0 0 0 / 45%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-contrast: var(--primary-contrast);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-secondary: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-overlay: var(--overlay);
+  --shadow-card: var(--shadow-card-value);
+  --shadow-lift: var(--shadow-lift-value);
+  --shadow-sm: var(--shadow-sm-value);
+  --shadow-md: var(--shadow-md-value);
+  --shadow-lg: var(--shadow-lg-value);
+  --radius-card: var(--radius-xl-value);
+  --radius-sm: var(--radius-sm-value);
+  --radius-md: var(--radius-md-value);
+  --radius-lg: var(--radius-lg-value);
+  --radius-xl: var(--radius-xl-value);
+}
+
+@theme {
+  --color-charcoal: #1f2924;
+  --color-forest: #1f4d3d;
+  --color-forest-deep: #14362b;
+  --color-ivory: #f6f2e9;
+  --color-sand: #e2dbce;
+  --color-terracotta: #c26a45;
+}
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply bg-background text-foreground;
+  }
+
+  .sidebar {
+    @apply border-line bg-card;
+  }
+
+  .topbar {
+    @apply border-line bg-surface;
+  }
+
+  .card {
+    @apply rounded-card border border-line bg-card shadow-card;
+  }
+
+  .stat-card {
+    @apply rounded-2xl border border-line bg-card p-5 shadow-card;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight;
+  }
+
+  .section-title {
+    @apply mb-2 font-semibold;
+  }
+
+  .muted {
+    @apply text-muted;
+  }
+
+  .control-input,
+  .table-input {
+    @apply rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-px hover:shadow-card disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .chip {
+    @apply whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition;
+  }
+
+  .chip-active {
+    @apply border-transparent bg-primary text-primary-contrast shadow-card;
+  }
+
+  .status-badge {
+    @apply rounded-full border border-line bg-surface px-2 py-1 text-xs font-semibold text-muted;
+  }
+
+  .table {
+    @apply w-full text-sm;
+  }
+
+  .table th {
+    @apply px-3 py-2 text-left font-semibold text-muted;
+  }
+
+  .table td {
+    @apply border-t border-line px-3 py-2;
+  }
+
+  .modal-backdrop {
+    @apply fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-overlay p-4 backdrop-blur-sm;
+  }
+
+  .modal {
+    @apply flex max-h-[90vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-card border border-line bg-card p-6 text-foreground shadow-lift;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface;
+  }
+
+  .nav-link-active {
+    @apply bg-primary text-primary-contrast shadow-card hover:bg-primary;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

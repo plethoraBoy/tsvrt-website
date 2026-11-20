@@ -1,0 +1,150 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import type { StartupConfig } from "../shared/contract";
+
+export interface WebAppResolution {
+  url: string;
+  allowedOrigins: string[];
+  allowedFilePrefix?: string;
+  dispose(): void;
+}
+
+export interface WebAppLoaderOptions {
+  isPackaged: boolean;
+  config: StartupConfig;
+  resourcesPath: string;
+  env: NodeJS.ProcessEnv;
+}
+
+function originOf(value: string): string | undefined {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+function isLoopback(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Standalone output is nested under the tracing root in monorepos (for example, apps/web). */
+function findStandaloneServer(root: string, maxDepth = 8): string | undefined {
+  if (!fs.existsSync(root)) return undefined;
+
+  const queue: Array<{ directory: string; depth: number }> = [{ directory: root, depth: 0 }];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) break;
+
+    const candidate = path.join(current.directory, "server.js");
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+    if (current.depth >= maxDepth) continue;
+
+    for (const entry of fs.readdirSync(current.directory, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === "node_modules" || entry.name === ".git") continue;
+      queue.push({ directory: path.join(current.directory, entry.name), depth: current.depth + 1 });
+    }
+  }
+
+  return undefined;
+}
+
+async function waitForHttp(url: string, timeoutMs = 15_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(1000) });
+      if (response.status < 500) return;
+    } catch {
+      // Server may still be starting.
+    }
+    await delay(250);
+  }
+  throw new Error(`Timed out waiting for the bundled web application at ${url}`);
+}
+
+/** Resolves the dev URL or a bundled Next.js standalone/static export. */
+export class WebAppLoader {
+  constructor(private readonly options: WebAppLoaderOptions) {}
+
+  async resolve(): Promise<WebAppResolution> {
+    if (this.options.config.webUrl) {
+      const webUrl = this.options.config.webUrl;
+      if (!isLoopback(webUrl)) throw new Error("Only loopback web URLs are allowed in the desktop shell");
+      await waitForHttp(webUrl, 10_000);
+      const origin = originOf(webUrl);
+      return {
+        url: webUrl,
+        allowedOrigins: origin ? [origin] : [],
+        dispose: () => undefined
+      };
+    }
+
+    const webRoot = path.join(this.options.resourcesPath, "web");
+    const standaloneRoot = path.join(webRoot, "standalone");
+    const serverPath =
+      findStandaloneServer(standaloneRoot) ??
+      (fs.existsSync(path.join(webRoot, "server.js")) ? path.join(webRoot, "server.js") : undefined);
+
+    if (serverPath) {
+      const port = this.resolvePort();
+      const server = this.startNextServer(serverPath, path.dirname(serverPath), port);
+      const url = `http://127.0.0.1:${port}`;
+      await waitForHttp(url);
+      return {
+        url,
+        allowedOrigins: [`http://127.0.0.1:${port}`],
+        dispose: () => {
+          if (!server.killed) server.kill();
+        }
+      };
+    }
+
+    const indexPath = path.join(webRoot, "index.html");
+    if (fs.existsSync(indexPath)) {
+      const filePrefix = pathToFileURL(`${webRoot}${path.sep}`).toString();
+      return {
+        url: pathToFileURL(indexPath).toString(),
+        allowedOrigins: [],
+        allowedFilePrefix: filePrefix,
+        dispose: () => undefined
+      };
+    }
+
+    throw new Error(
+      "No bundled web application found. Copy the Next.js standalone export into resources/web before packaging, or set POS_WEB_URL to a loopback dev server."
+    );
+  }
+
+  private resolvePort(): number {
+    const configured = Number(this.options.env.POS_DESKTOP_WEB_PORT);
+    return Number.isInteger(configured) && configured >= 1024 && configured <= 65535 ? configured : 4310;
+  }
+
+  private startNextServer(serverPath: string, workingDirectory: string, port: number): ChildProcess {
+    return spawn(process.execPath, [serverPath], {
+      cwd: workingDirectory,
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: "1",
+        HOSTNAME: "127.0.0.1",
+        PORT: String(port),
+        POS_API_BASE_URL: this.options.config.apiBaseUrl
+      },
+      stdio: "ignore",
+      windowsHide: true
+    });
+  }
+}

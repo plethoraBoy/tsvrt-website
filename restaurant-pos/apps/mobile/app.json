@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Skyview POS",
+    "slug": "restaurant-pos-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "skyview-pos",
+    "plugins": ["expo-router", "expo-notifications"],
+    "experiments": {
+      "tsconfigPaths": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.skyview.pos.mobile"
+    },
+    "android": {
+      "package": "com.skyview.pos.mobile",
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

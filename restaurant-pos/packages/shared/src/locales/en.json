@@ -1,0 +1,915 @@
+{
+  "app": {
+    "name": "Skyview POS",
+    "tagline": "Restaurant operations, in sync"
+  },
+  "metadata": {
+    "title": "Skyview POS",
+    "description": "Restaurant point of sale and management system"
+  },
+  "common": {
+    "actions": {
+      "add": "Add",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close",
+      "confirm": "Confirm",
+      "search": "Search",
+      "filter": "Filter",
+      "export": "Export",
+      "import": "Import",
+      "print": "Print",
+      "refresh": "Refresh",
+      "retry": "Retry",
+      "back": "Back",
+      "next": "Next",
+      "submit": "Submit",
+      "viewAll": "View all",
+      "select": "Select",
+      "selectBranch": "Select branch",
+      "pay": "Pay",
+      "recordPayment": "Record payment",
+      "adjust": "Adjust",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "states": {
+      "loading": "Loading…",
+      "saving": "Saving…",
+      "syncing": "Syncing…",
+      "offline": "Offline",
+      "online": "Online",
+      "empty": "Nothing to show yet",
+      "error": "Something went wrong",
+      "noResults": "No results found",
+      "success": "Saved successfully"
+    },
+    "toast": {
+      "label": "Notification"
+    },
+    "labels": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "status": "Status",
+      "date": "Date",
+      "time": "Time",
+      "amount": "Amount",
+      "quantity": "Quantity",
+      "price": "Price",
+      "total": "Total",
+      "notes": "Notes",
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "language": "Language",
+      "appearance": "Appearance",
+      "role": "Role",
+      "address": "Address",
+      "unit": "Unit",
+      "minStock": "Minimum stock",
+      "costPerUnit": "Cost per unit",
+      "password": "Password",
+      "capacity": "Capacity",
+      "from": "From",
+      "to": "To",
+      "variant": "Variant",
+      "description": "Description",
+      "taxRate": "Tax rate %",
+      "method": "Method",
+      "table": "Table",
+      "orderNumber": "Order #",
+      "items": "Items",
+      "active": "Active",
+      "inactive": "Inactive",
+      "contact": "Contact"
+    }
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "pos": "POS Terminal",
+    "orders": "Orders",
+    "kitchen": "Kitchen Display",
+    "menu": "Menu Management",
+    "tables": "Table Management",
+    "inventory": "Inventory",
+    "customers": "Customers",
+    "staff": "Staff",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "auth": {
+    "title": "Sign in to your restaurant",
+    "subtitle": "Use your staff credentials to continue.",
+    "email": "Work email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "invalid": "Email or password is incorrect.",
+    "signOut": "Sign out",
+    "demoCredentials": "Demo: admin@pos.com / password123"
+  },
+  "appearance": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "languages": {
+    "en": "English",
+    "ta": "தமிழ்"
+  },
+  "dashboard": {
+    "title": "Operations overview",
+    "subtitle": "Live performance across your restaurant.",
+    "cards": {
+      "revenue": "Net revenue",
+      "grossSales": "Gross sales",
+      "orders": "Total orders",
+      "averageOrder": "Average order value",
+      "pending": "Pending orders",
+      "completed": "Completed orders",
+      "cancelled": "Cancelled orders",
+      "refunds": "Refunds",
+      "foodCost": "Food cost %",
+      "profit": "Gross profit"
+    },
+    "sections": {
+      "salesTrend": "Sales trend",
+      "orderTrend": "Order trend",
+      "payments": "Payment mix",
+      "topProducts": "Best sellers",
+      "lowStock": "Low stock",
+      "staff": "Staff performance",
+      "peakHours": "Peak hours",
+      "transactions": "Recent transactions"
+    },
+    "table": {
+      "orderNumber": "Order #",
+      "table": "Table",
+      "total": "Total",
+      "status": "Status",
+      "time": "Time"
+    },
+    "none": "None",
+    "empty": "No data for the selected period."
+  },
+  "pos": {
+    "title": "Point of Sale",
+    "searchPlaceholder": "Search menu items…",
+    "categories": "Categories",
+    "all": "All",
+    "allItems": "All items",
+    "best": "Best",
+    "variant": "Variant",
+    "orderTypes": {
+      "dineIn": "Dine-in",
+      "takeaway": "Takeaway",
+      "pickup": "Pickup",
+      "delivery": "Delivery",
+      "counter": "Counter",
+      "online": "Online"
+    },
+    "cart": {
+      "title": "Current order",
+      "empty": "Add items to start an order",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "serviceCharge": "Service charge",
+      "deliveryCharge": "Delivery charge",
+      "tax": "Tax",
+      "grandTotal": "Grand total",
+      "notes": "Order notes",
+      "hold": "Hold order",
+      "resume": "Resume held order",
+      "placeOrder": "Place order",
+      "clear": "Clear cart",
+      "customize": "Customize",
+      "specialInstructions": "Special instructions",
+      "customer": "Customer",
+      "selectCustomer": "Select customer",
+      "searchCustomer": "Search customers…",
+      "noCustomer": "Walk-in customer",
+      "selectTable": "Select table",
+      "itemNotes": "Item notes",
+      "orderType": "Order type",
+      "removeLine": "Remove {name}"
+    },
+    "stepper": {
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity"
+    },
+    "layout": {
+      "enable": "Touch layout",
+      "disable": "Standard layout"
+    },
+    "customize": {
+      "title": "Customize item",
+      "priceChange": "{amount}",
+      "required": "Required",
+      "maxSelect": "Max {count}",
+      "minSelect": "Choose at least {count}"
+    },
+    "held": {
+      "title": "Held orders",
+      "empty": "No held orders",
+      "items": "{count} items",
+      "resumeDraft": "Resume {label}",
+      "removeDraft": "Remove {label}",
+      "active": "Active draft"
+    },
+    "item": {
+      "veg": "Vegetarian",
+      "nonVeg": "Non-vegetarian",
+      "bestseller": "Bestseller",
+      "unavailable": "Unavailable",
+      "add": "Add item",
+      "addons": "Add-ons"
+    },
+    "tableOption": "Table {number} ({capacity}) - {status}",
+    "messages": {
+      "orderPlaced": "Order placed",
+      "orderFailed": "Order failed",
+      "offlineQueued": "Offline: order queued for sync",
+      "validationFailed": "Please check the order details",
+      "orderHeld": "Order held",
+      "orderResumed": "Order resumed",
+      "draftRemoved": "Draft removed"
+    }
+  },
+  "kitchen": {
+    "title": "Kitchen Display",
+    "subtitle": "Live order queue",
+    "all": "All",
+    "minutes": "{count}m",
+    "stations": {
+      "main": "Main kitchen",
+      "grill": "Grill",
+      "bakery": "Bakery",
+      "beverages": "Beverages",
+      "desserts": "Desserts"
+    },
+    "status": {
+      "new": "New",
+      "accepted": "Accepted",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "completed": "Completed"
+    },
+    "actions": {
+      "accept": "Accept",
+      "start": "Start preparing",
+      "markReady": "Mark ready",
+      "complete": "Complete"
+    },
+    "filters": {
+      "stationLabel": "Station",
+      "summary": "{count} tickets"
+    },
+    "connection": {
+      "live": "Live",
+      "offline": "Offline"
+    },
+    "alerts": {
+      "delayed": "Delayed",
+      "priority": "Priority",
+      "timer": "Elapsed",
+      "mute": "Mute alerts",
+      "unmute": "Unmute alerts"
+    },
+    "announcements": {
+      "newTicket": "New ticket for order {order}",
+      "newTickets": "{count} new tickets",
+      "statusChanged": "Order {order} is now {status}",
+      "delayed": "Order {order} is delayed"
+    },
+    "labels": {
+      "order": "#{number}",
+      "quantity": "{count} x"
+    },
+    "ticket": {
+      "ariaLabel": "Order {order}, {station}, {status}"
+    },
+    "errors": {
+      "loadFailed": "Could not load kitchen tickets."
+    },
+    "loading": "Loading tickets…",
+    "empty": "No tickets for this station."
+  },
+  "orders": {
+    "title": "Orders",
+    "all": "All",
+    "noOrders": "No orders found",
+    "statuses": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "PREPARING": "Preparing",
+      "READY": "Ready",
+      "SERVED": "Served",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "types": {
+      "DINE_IN": "Dine-in",
+      "TAKEAWAY": "Takeaway",
+      "PICKUP": "Pickup",
+      "DELIVERY": "Delivery",
+      "COUNTER": "Counter",
+      "ONLINE": "Online"
+    },
+    "paymentTitle": "Payment for {orderNumber}",
+    "methods": {
+      "CASH": "Cash",
+      "UPI": "UPI",
+      "QR": "QR payment",
+      "CARD": "Card",
+      "ONLINE": "Online",
+      "BANK_TRANSFER": "Bank transfer"
+    },
+    "recordPayment": "Record payment",
+    "paymentRecorded": "Payment recorded",
+    "invoice": "Invoice",
+    "cgst": "CGST",
+    "sgst": "SGST",
+    "printReceipt": "Print receipt",
+    "cancelTitle": "Cancel this order?",
+    "cancelDescription": "The order will be marked as cancelled. This cannot be undone."
+  },
+  "menu": {
+    "title": "Menu management",
+    "addItem": "Add menu item",
+    "addCategory": "Add category",
+    "taxPercent": "Tax %",
+    "description": "Description",
+    "fields": {
+      "category": "Category",
+      "cost": "Cost",
+      "price": "Selling price",
+      "taxRate": "Tax rate %",
+      "prepTime": "Prep time (min)",
+      "station": "Kitchen station",
+      "available": "Available",
+      "veg": "Vegetarian",
+      "imageUrl": "Image URL",
+      "imageAlt": "Image alt text",
+      "imageCredit": "Image credit",
+      "enabled": "Enabled",
+      "day": "Day",
+      "priceDelta": "Price adjustment",
+      "sku": "SKU",
+      "required": "Required",
+      "minSelect": "Minimum selection",
+      "maxSelect": "Maximum selection"
+    },
+    "stations": {
+      "MAIN": "Main kitchen",
+      "GRILL": "Grill",
+      "BAKERY": "Bakery",
+      "BEVERAGES": "Beverages",
+      "DESSERTS": "Desserts"
+    },
+    "values": {
+      "veg": "Veg",
+      "nonVeg": "Non-veg",
+      "available": "Available",
+      "unavailable": "Unavailable"
+    },
+    "sections": {
+      "variants": "Variants",
+      "addons": "Add-on groups",
+      "recipes": "Recipe",
+      "details": "Item details",
+      "branchPrices": "Branch prices",
+      "schedules": "Availability schedules"
+    },
+    "actions": {
+      "configure": "Configure",
+      "detachGroup": "Detach add-on group",
+      "newAddon": "New add-on",
+      "attachGroup": "Attach add-on group",
+      "newGroup": "New add-on group"
+    },
+    "days": {
+      "SUN": "Sunday",
+      "MON": "Monday",
+      "TUE": "Tuesday",
+      "WED": "Wednesday",
+      "THU": "Thursday",
+      "FRI": "Friday",
+      "SAT": "Saturday"
+    },
+    "branchPrices": {
+      "hint": "Set branch-specific selling prices for this item."
+    },
+    "csv": {
+      "file": "Menu CSV file",
+      "exportFailed": "Could not export the menu.",
+      "imported": "Imported {total} rows: {created} created, {updated} updated.",
+      "invalid": "Invalid CSV: {detail}"
+    }
+  },
+  "tables": {
+    "title": "Floor & table management",
+    "addFloor": "Add floor",
+    "addTable": "Add table",
+    "table": "Table {number}",
+    "capacity": "Capacity: {count}",
+    "status": {
+      "AVAILABLE": "Available",
+      "OCCUPIED": "Occupied",
+      "RESERVED": "Reserved",
+      "CLEANING": "Cleaning",
+      "MERGED": "Merged"
+    },
+    "actions": {
+      "merge": "Merge tables",
+      "transfer": "Transfer order",
+      "split": "Split bill",
+      "editor": "Floor editor"
+    },
+    "editor": {
+      "instructions": "Drag tables to reposition them. Select two or more tables to merge them.",
+      "gridLabel": "Floor table grid",
+      "floor": "Floor",
+      "moved": "Table {number} moved to x {x}, y {y}",
+      "blocked": "That move is not available."
+    },
+    "selection": {
+      "count": "{count} selected"
+    },
+    "merge": {
+      "primary": "Primary table",
+      "unmerge": "Unmerge {number}",
+      "mergedInto": "Merged into table {number}"
+    },
+    "transfer": {
+      "link": "Link order",
+      "unlink": "Unlink order from {number}",
+      "moveToFloor": "Move to floor"
+    },
+    "orders": {
+      "count": "{count} orders"
+    },
+    "validation": {
+      "selectTwo": "Select at least two tables.",
+      "transferRequired": "Select an order and a destination table.",
+      "selectionRequired": "Select an order first.",
+      "duplicateTables": "Duplicate tables are not allowed."
+    },
+    "split": {
+      "modeLabel": "Split mode",
+      "mode": {
+        "equal": "Equal",
+        "percentage": "Percentage",
+        "custom": "Custom amounts"
+      },
+      "count": "Number of splits",
+      "item": "Split {index}",
+      "percentage": "Percentage",
+      "preview": "Split preview",
+      "create": "Create splits",
+      "created": "Splits created",
+      "settled": "Settled",
+      "settle": "Settle",
+      "noSplits": "No splits for this order yet.",
+      "invalidInput": "Check the split details and try again.",
+      "invalidTotal": "Custom amounts must add up to the order total.",
+      "invalidPercentage": "Percentages must add up to 100.",
+      "invalidAmount": "Enter a valid split amount."
+    }
+  },
+  "billing": {
+    "title": "Billing & payments",
+    "invoice": "Invoice",
+    "methods": {
+      "cash": "Cash",
+      "upi": "UPI",
+      "qr": "QR payment",
+      "card": "Card",
+      "online": "Online",
+      "bankTransfer": "Bank transfer"
+    },
+    "tax": {
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "inclusive": "Tax inclusive",
+      "exclusive": "Tax exclusive"
+    },
+    "actions": {
+      "recordPayment": "Record payment",
+      "refund": "Refund",
+      "dailyClose": "Daily cash closing",
+      "shareWhatsApp": "Share on WhatsApp"
+    },
+    "receipt": {
+      "title": "Receipt",
+      "a4": "A4 invoice",
+      "thermal80": "80mm receipt",
+      "thermal58": "58mm receipt"
+    }
+  },
+  "inventory": {
+    "title": "Inventory & recipes",
+    "sections": {
+      "stock": "Current stock",
+      "ingredients": "Ingredients",
+      "suppliers": "Suppliers",
+      "purchaseOrders": "Purchase orders",
+      "adjustments": "Stock adjustments",
+      "recipes": "Recipes",
+      "batches": "Batches"
+    },
+    "actions": {
+      "addIngredient": "Add ingredient",
+      "adjust": "Adjust stock"
+    },
+    "fields": {
+      "unit": "Unit",
+      "minStock": "Minimum stock",
+      "costPerUnit": "Cost per unit",
+      "stock": "Stock: {quantity} {unit}",
+      "adjustQuantity": "+/-",
+      "enterToAdjust": "Press Enter to adjust"
+    },
+    "alerts": {
+      "lowStock": "Low stock",
+      "expiring": "Expiring soon"
+    },
+    "stockAlerts": {
+      "filters": {
+        "all": "All",
+        "out": "Out of stock",
+        "low": "Low",
+        "ok": "Healthy"
+      },
+      "levels": {
+        "out": "Out of stock",
+        "low": "Low stock",
+        "ok": "In stock"
+      },
+      "noStockRecord": "No stock record for this branch."
+    },
+    "supplierPerformance": {
+      "title": "Supplier performance",
+      "supplier": "Supplier",
+      "orders": "Orders",
+      "lines": "Lines",
+      "totalValue": "Total value",
+      "valueUnavailable": "Unavailable",
+      "unknownSupplier": "Unknown supplier"
+    },
+    "receiving": {
+      "selectOrder": "Select purchase order",
+      "orderOption": "{supplier} · {id}",
+      "ordered": "Ordered",
+      "received": "Received",
+      "remaining": "Remaining",
+      "receiveQuantity": "Receive quantity",
+      "receive": "Receive stock",
+      "messages": {
+        "success": "Received {lineCount} lines ({quantity} units)",
+        "alreadyReceived": "This purchase order was already received.",
+        "missingBranch": "Select a branch before receiving stock.",
+        "noOrder": "Select a purchase order.",
+        "noLines": "This purchase order has no lines.",
+        "invalidQuantity": "Invalid quantity for {item}.",
+        "failure": "Receiving failed: {detail}"
+      }
+    },
+    "batches": {
+      "title": "Ingredient batches",
+      "actions": {
+        "create": "Create batch",
+        "recordUsage": "Record usage"
+      },
+      "fields": {
+        "batchCode": "Batch code",
+        "ingredient": "Ingredient",
+        "quantity": "Quantity",
+        "expiryDate": "Expiry date",
+        "unitCost": "Unit cost",
+        "supplier": "Supplier",
+        "purchaseOrder": "Purchase order"
+      },
+      "listTitle": "Batch list",
+      "empty": "No batches recorded yet",
+      "usageTypes": {
+        "USAGE": "Usage",
+        "WASTAGE": "Wastage",
+        "SPOILAGE": "Spoilage"
+      },
+      "messages": {
+        "created": "Batch created",
+        "usageRecorded": "Usage recorded",
+        "failure": "Could not save batch: {detail}",
+        "invalidForm": "Check the batch details and try again",
+        "missingBranch": "Select a branch before managing batches"
+      }
+    },
+    "expiry": {
+      "title": "Expiry tracking",
+      "withinDays": "Within {days} days",
+      "noExpiring": "No batches expire in this window",
+      "batchSummary": "{name} · {code} · {quantity} {unit}",
+      "supplier": "Supplier: {name}",
+      "purchaseOrder": "Purchase order: {id}",
+      "status": {
+        "expired": "Expired",
+        "today": "Expires today",
+        "soon": "Expiring soon"
+      }
+    }
+  },
+  "customers": {
+    "title": "Customers",
+    "viewDetails": "View details",
+    "details": "Customer details",
+    "addCustomer": "Add customer",
+    "loyalty": "Loyalty: {points} pts",
+    "fields": {
+      "loyaltyPoints": "Loyalty points",
+      "orderHistory": "Order history",
+      "preferences": "Preferences",
+      "birthday": "Birthday",
+      "selectCustomer": "Select customer"
+    },
+    "actions": {
+      "redeem": "Redeem points",
+      "giveFeedback": "Give feedback"
+    },
+    "redeem": {
+      "title": "Redeem loyalty points",
+      "available": "{points} points available",
+      "confirm": "Redeem",
+      "success": "Loyalty points redeemed",
+      "errorSelect": "Select a customer first.",
+      "errorInvalid": "Enter a whole number of points.",
+      "errorNonPositive": "Points must be greater than zero.",
+      "errorInsufficient": "The customer does not have enough points.",
+      "errorFailed": "Could not redeem points."
+    },
+    "feedback": {
+      "title": "Customer feedback",
+      "rating": "Rating",
+      "ratingValue": "{rating} / 5",
+      "comment": "Comment",
+      "success": "Feedback recorded",
+      "errorSelect": "Select a customer first.",
+      "errorRating": "Choose a rating from 1 to 5.",
+      "errorComment": "Enter a comment.",
+      "errorFailed": "Could not record feedback."
+    }
+  },
+  "staff": {
+    "title": "Staff management",
+    "addMember": "Add staff member",
+    "selectRole": "Select role",
+    "fields": {
+      "clockIn": "Clock in",
+      "clockOut": "Clock out",
+      "shift": "Shift",
+      "attendance": "Attendance",
+      "performance": "Sales performance"
+    },
+    "sections": {
+      "attendance": "Attendance",
+      "performance": "Performance"
+    },
+    "attendance": {
+      "notSignedIn": "Not signed in",
+      "clockedIn": "Clocked in at {time}",
+      "duration": "{hours}h {minutes}m",
+      "error": "Could not update attendance.",
+      "onShift": "On shift",
+      "offShift": "Off shift"
+    },
+    "performance": {
+      "totalStaff": "Total staff",
+      "activeStaff": "Active staff",
+      "roles": "Roles",
+      "member": "Member",
+      "shifts": "Shifts",
+      "hoursLogged": "Hours logged"
+    }
+  },
+  "reports": {
+    "title": "Reports & analytics",
+    "actions": {
+      "exportCsv": "Export CSV",
+      "exportInventoryCsv": "Export inventory CSV",
+      "exportStaffCsv": "Export staff CSV"
+    },
+    "formats": {
+      "xlsx": "Export Excel",
+      "pdf": "Export PDF"
+    },
+    "fields": {
+      "reportType": "Report type",
+      "from": "From",
+      "to": "To",
+      "branch": "Branch",
+      "category": "Category",
+      "allCategories": "All categories",
+      "pageSize": "Rows per page"
+    },
+    "cards": {
+      "grossSales": "Total sales",
+      "orders": "Total orders",
+      "averageOrder": "Average order",
+      "lowStock": "Low stock items",
+      "staffMembers": "Staff members",
+      "inventoryItems": "Inventory items"
+    },
+    "sections": {
+      "salesByDay": "Sales by day",
+      "topItems": "Top items",
+      "paymentBreakdown": "Payment breakdown",
+      "records": "Sales records"
+    },
+    "comparison": {
+      "title": "Period comparison",
+      "previous": "Previous period",
+      "sales": "Sales",
+      "orders": "Orders",
+      "averageOrder": "Average order"
+    },
+    "labels": {
+      "sold": "sold",
+      "noComparison": "No comparison available",
+      "items": "Items",
+      "page": "Page",
+      "of": "of",
+      "records": "records"
+    },
+    "types": {
+      "dailySales": "Daily sales",
+      "product": "Product performance",
+      "category": "Category performance",
+      "tax": "Tax report",
+      "payments": "Payments",
+      "inventory": "Inventory",
+      "staff": "Staff performance",
+      "branches": "Branch comparison",
+      "profit": "Profit & loss"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "general": "General",
+      "appearance": "Appearance",
+      "language": "Language",
+      "tax": "GST configuration",
+      "hardware": "Hardware devices",
+      "branches": "Branches",
+      "security": "Security"
+    },
+    "fields": {
+      "theme": "Theme"
+    },
+    "tax": {
+      "title": "Tax configuration (GST)",
+      "name": "Name",
+      "cgst": "CGST %",
+      "sgst": "SGST %",
+      "igst": "IGST %",
+      "serviceCharge": "Service charge %",
+      "add": "Add tax config",
+      "active": "active",
+      "summary": "CGST {cgst}% | SGST {sgst}% | IGST {igst}% | SC {serviceCharge}%"
+    }
+  },
+  "notifications": {
+    "orderCreated": "New order {number}",
+    "orderReady": "Order {number} is ready",
+    "lowStock": "{item} is below minimum stock",
+    "syncComplete": "Sync completed",
+    "syncFailed": "Sync failed — will retry",
+    "paymentRecorded": "Payment recorded"
+  },
+  "receipt": {
+    "gstin": "GSTIN",
+    "invoice": "Invoice",
+    "table": "Table",
+    "cashier": "Cashier",
+    "thankYou": "Thank you for dining with us",
+    "labels": {
+      "title": "TAX INVOICE",
+      "invoiceNumber": "Invoice",
+      "issuedAt": "Date",
+      "seller": "Seller",
+      "buyer": "Buyer",
+      "gstin": "GSTIN",
+      "placeOfSupply": "Place of supply",
+      "hsnSac": "HSN/SAC",
+      "item": "Item",
+      "quantity": "Qty",
+      "rate": "Rate",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "taxableValue": "Taxable value",
+      "discount": "Discount",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "taxTotal": "Tax",
+      "serviceCharge": "Service charge",
+      "deliveryCharge": "Delivery charge",
+      "grandTotal": "Grand total",
+      "paid": "Paid",
+      "balance": "Balance",
+      "paymentMethod": "Payment",
+      "table": "Table",
+      "cashier": "Cashier",
+      "customer": "Customer",
+      "thankYou": "Thank you for dining with us",
+      "currencySymbol": "INR ",
+      "tamilScriptLabel": "தமிழ்",
+      "tamilUnicodeNote": "Tamil (தமிழ்) is Unicode; use a Unicode-capable thermal printer or the embedded-font PDF receipt.",
+      "pdfTamilFallbackNote": "Tamil text is not embedded in this PDF; use the Unicode receipt.",
+      "whatsappMessage": "Invoice {invoiceNumber} from {sellerName} for {total} on {issuedAt}"
+    }
+  },
+  "desktop": {
+    "title": "Restaurant POS",
+    "error": {
+      "title": "Unable to load the POS",
+      "message": "Start the web app at {url} for development, or install the bundled Next.js build into resources/web.",
+      "hint": "Development server URL"
+    }
+  },
+  "hardware": {
+    "title": "Hardware devices",
+    "printer": "Printer",
+    "scanner": "Barcode scanner",
+    "drawer": "Cash drawer",
+    "customerDisplay": "Customer display",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "failed": "Device unavailable — receipt saved for retry"
+  },
+  "offline": {
+    "title": "Offline sync",
+    "pending": "{count} operations pending",
+    "syncing": "Syncing {count} operations",
+    "synced": "All changes synced",
+    "conflict": "Conflict needs review",
+    "failed": "Sync failed after maximum retries"
+  },
+  "syncStatus": {
+    "title": "Offline sync",
+    "online": "Online",
+    "offline": "Offline",
+    "empty": "No queued operations.",
+    "status": {
+      "pending": "Pending",
+      "syncing": "Syncing",
+      "synced": "Synced",
+      "conflict": "Conflict",
+      "failed": "Failed"
+    },
+    "counts": {
+      "pending": "Pending",
+      "syncing": "Syncing",
+      "synced": "Synced",
+      "conflict": "Conflicts",
+      "failed": "Failed"
+    },
+    "nextRetryAt": "Next retry: {value}",
+    "lastSyncedAt": "Last synced: {value}",
+    "lastError": "Last error: {value}",
+    "storageError": "Queue storage error: {value}",
+    "actions": {
+      "retry": "Retry sync",
+      "useServer": "Use server version",
+      "useLocal": "Use local version"
+    },
+    "errors": {
+      "actionFailed": "The sync action failed.",
+      "syncFailed": "Some operations could not be synced."
+    },
+    "conflicts": {
+      "title": "Conflicts needing review",
+      "versions": "Local version {local} · Server version {remote}"
+    }
+  },
+  "validation": {
+    "id": { "required": "An identifier is required" },
+    "money": { "integer": "Amount must be in whole paise", "negative": "Amount cannot be negative" },
+    "rate": { "negative": "Rate cannot be negative", "tooHigh": "Rate cannot exceed 100" },
+    "quantity": { "integer": "Quantity must be a whole number", "positive": "Quantity must be greater than zero" },
+    "email": { "invalid": "Enter a valid email address" },
+    "password": { "min": "Password must be at least 8 characters" },
+    "refreshToken": { "invalid": "Refresh token is invalid" },
+    "notes": { "tooLong": "Notes are too long" },
+    "order": { "itemsRequired": "Add at least one item" },
+    "idempotency": { "invalid": "A valid operation key is required" },
+    "payment": { "amountRequired": "Payment amount must be greater than zero" },
+    "refund": { "amountRequired": "Refund amount must be greater than zero", "reasonRequired": "Enter a refund reason" },
+    "name": { "required": "Name is required" },
+    "image": { "invalid": "Enter a valid image URL" },
+    "phone": { "invalid": "Enter a valid phone number" },
+    "stock": { "quantityNonZero": "Stock quantity cannot be zero" }
+  }
+}

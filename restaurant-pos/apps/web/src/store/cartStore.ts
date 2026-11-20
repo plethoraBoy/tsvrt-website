@@ -1,0 +1,177 @@
+import {
+  EMPTY_CHARGES,
+  addLine as addCartLine,
+  changeQuantity as changeLineQuantity,
+  removeLine as removeCartLine,
+  type PosCartLine,
+  type PosCharges,
+} from "@restaurant-pos/pos-core";
+import type { OrderType, TaxRule } from "@restaurant-pos/types";
+import { create } from "zustand";
+
+const STORAGE_KEY = "pos_cart_v2";
+
+export const DEFAULT_TAX_RULE: TaxRule = {
+  cgstRate: 9,
+  sgstRate: 9,
+  igstRate: 18,
+  mode: "EXCLUSIVE",
+  interState: false,
+};
+
+export interface PosCustomer {
+  id: string;
+  name: string;
+  phone?: string | null;
+}
+
+export interface PosCartSnapshot {
+  lines: PosCartLine[];
+  notes: string;
+  orderType: OrderType;
+  tableId?: string;
+  customerId?: string;
+  customerName?: string;
+  charges: PosCharges;
+}
+
+export type ChargeAmountKey = "orderDiscountMinor" | "serviceChargeMinor" | "deliveryChargeMinor";
+
+interface PersistedCart extends PosCartSnapshot {
+  held: PosCartSnapshot | null;
+}
+
+interface CartState extends PersistedCart {
+  taxRule: TaxRule;
+  hydrated: boolean;
+  hydrate: () => void;
+  addLine: (line: PosCartLine) => void;
+  changeQuantity: (key: string, delta: number) => void;
+  removeLine: (key: string) => void;
+  clear: () => void;
+  setNotes: (notes: string) => void;
+  setOrderType: (orderType: OrderType) => void;
+  setTableId: (tableId?: string) => void;
+  setCustomer: (customer?: PosCustomer) => void;
+  setCharges: (charges: PosCharges) => void;
+  setCharge: (key: ChargeAmountKey, minor: number) => void;
+  setTaxRule: (rule: TaxRule) => void;
+  hold: () => boolean;
+  resume: () => boolean;
+}
+
+const emptySnapshot: PosCartSnapshot = {
+  lines: [],
+  notes: "",
+  orderType: "DINE_IN",
+  charges: { ...EMPTY_CHARGES },
+};
+
+function readPersisted(): Partial<PersistedCart> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Partial<PersistedCart>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePersisted(state: CartState): void {
+  if (typeof window === "undefined") return;
+  const snapshot: PersistedCart = {
+    lines: state.lines,
+    notes: state.notes,
+    orderType: state.orderType,
+    tableId: state.tableId,
+    customerId: state.customerId,
+    customerName: state.customerName,
+    charges: state.charges,
+    held: state.held,
+  };
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Storage can be unavailable in private browsing; the cart still works in memory.
+  }
+}
+
+export const useCartStore = create<CartState>((set, get) => {
+  const commit = (patch: Partial<CartState>) => {
+    set(patch);
+    writePersisted(get());
+  };
+
+  return {
+    ...emptySnapshot,
+    held: null,
+    taxRule: DEFAULT_TAX_RULE,
+    hydrated: false,
+
+    hydrate: () => {
+      if (get().hydrated) return;
+      const saved = readPersisted();
+      set({
+        lines: Array.isArray(saved.lines) ? saved.lines : [],
+        notes: saved.notes ?? "",
+        orderType: saved.orderType ?? "DINE_IN",
+        tableId: saved.tableId,
+        customerId: saved.customerId,
+        customerName: saved.customerName,
+        charges: saved.charges ? { ...EMPTY_CHARGES, ...saved.charges } : { ...EMPTY_CHARGES },
+        held: saved.held ?? null,
+        hydrated: true,
+      });
+    },
+
+    addLine: (line) => commit({ lines: addCartLine(get().lines, line) }),
+    changeQuantity: (key, delta) => commit({ lines: changeLineQuantity(get().lines, key, delta) }),
+    removeLine: (key) => commit({ lines: removeCartLine(get().lines, key) }),
+    clear: () => commit({ ...emptySnapshot, charges: { ...EMPTY_CHARGES } }),
+
+    setNotes: (notes) => commit({ notes }),
+    setOrderType: (orderType) =>
+      commit({ orderType, tableId: orderType === "DINE_IN" ? get().tableId : undefined }),
+    setTableId: (tableId) => commit({ tableId }),
+    setCustomer: (customer) =>
+      commit({ customerId: customer?.id, customerName: customer?.name }),
+    setCharges: (charges) => commit({ charges: { ...EMPTY_CHARGES, ...charges } }),
+    setCharge: (key, minor) =>
+      commit({
+        charges: { ...get().charges, [key]: Math.max(0, Math.floor(minor) || 0) },
+      }),
+    setTaxRule: (taxRule) => {
+      const current = get().taxRule;
+      const unchanged =
+        current.cgstRate === taxRule.cgstRate &&
+        current.sgstRate === taxRule.sgstRate &&
+        current.igstRate === taxRule.igstRate &&
+        current.mode === taxRule.mode &&
+        current.interState === taxRule.interState;
+      if (unchanged) return;
+      set({ taxRule });
+    },
+
+    hold: () => {
+      const state = get();
+      if (state.lines.length === 0) return false;
+      const snapshot: PosCartSnapshot = {
+        lines: state.lines,
+        notes: state.notes,
+        orderType: state.orderType,
+        tableId: state.tableId,
+        customerId: state.customerId,
+        customerName: state.customerName,
+        charges: state.charges,
+      };
+      commit({ held: snapshot, ...emptySnapshot, charges: { ...EMPTY_CHARGES } });
+      return true;
+    },
+    resume: () => {
+      const held = get().held;
+      if (!held || held.lines.length === 0) return false;
+      commit({ ...held, held: null });
+      return true;
+    },
+  };
+});

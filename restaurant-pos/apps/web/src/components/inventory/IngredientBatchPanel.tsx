@@ -1,0 +1,426 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
+import api from "@/lib/api";
+import { toDecimalNumber } from "@/lib/inventory/decimal";
+import { useMoney } from "@/lib/format";
+import {
+  BATCH_USAGE_TYPES,
+  buildCreateBatchPayload,
+  buildRecordUsagePayload,
+  emptyBatchForm,
+  type BatchFormState,
+  type BatchUsageType,
+  type CreateBatchPayload,
+  type RecordUsagePayload,
+} from "@/lib/inventory/batchForm";
+import { filterExpiringBatches, sortExpiringBatches } from "@/lib/inventory/expiry";
+import type {
+  BatchExpiryStatus,
+  ExpiringBatchRecord,
+  IngredientBatchRecord,
+  IngredientRecord,
+  PurchaseOrderRecord,
+  SupplierRecord,
+  BatchUsageResult,
+} from "@/lib/inventory/types";
+
+interface IngredientBatchPanelProps {
+  branchId?: string;
+  ingredients: readonly IngredientRecord[];
+  suppliers: readonly SupplierRecord[];
+  purchaseOrders: readonly PurchaseOrderRecord[];
+  loading?: boolean;
+  error?: boolean;
+}
+
+type Outcome =
+  | { kind: "created" }
+  | { kind: "usage" }
+  | { kind: "failure"; detail: string }
+  | { kind: "invalid" };
+
+interface UsageVariables {
+  batchId: string;
+  payload: RecordUsagePayload;
+  rowKey: string;
+}
+
+const EXPIRY_WINDOWS = [3, 7, 14, 30] as const;
+const STATUS_CLASS: Record<BatchExpiryStatus, string> = {
+  expired: "border-red-500 text-red-700",
+  today: "border-amber-500 text-amber-700",
+  soon: "border-sky-500 text-sky-700",
+};
+
+function errorDetail(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+export default function IngredientBatchPanel({
+  branchId,
+  ingredients,
+  suppliers,
+  purchaseOrders,
+  loading = false,
+  error = false,
+}: IngredientBatchPanelProps) {
+  const t = useTranslations();
+  const formatter = useFormatter();
+  const money = useMoney();
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<BatchFormState>(emptyBatchForm);
+  const [days, setDays] = useState<number>(7);
+  const [usageDrafts, setUsageDrafts] = useState<Record<string, string>>({});
+  const [usageTypes, setUsageTypes] = useState<Record<string, BatchUsageType>>({});
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  const batchesQuery = useQuery({
+    queryKey: ["ingredientBatches", branchId],
+    queryFn: async () =>
+      (await api.get<IngredientBatchRecord[]>("/ingredients/batches", { params: { branchId } })).data,
+    enabled: Boolean(branchId),
+  });
+  const expiringQuery = useQuery({
+    queryKey: ["expiringBatches", branchId, days],
+    queryFn: async () =>
+      (
+        await api.get<ExpiringBatchRecord[]>("/ingredients/batches/expiring", {
+          params: { branchId, days },
+        })
+      ).data,
+    enabled: Boolean(branchId),
+  });
+
+  const invalidateBatches = () => {
+    void queryClient.invalidateQueries({ queryKey: ["ingredientBatches"] });
+    void queryClient.invalidateQueries({ queryKey: ["expiringBatches"] });
+  };
+
+  const createBatch = useMutation({
+    mutationFn: async (payload: CreateBatchPayload) =>
+      (await api.post<IngredientBatchRecord>("/ingredients/batches", payload)).data,
+    onSuccess: () => {
+      invalidateBatches();
+      setDraft(emptyBatchForm());
+      setOutcome({ kind: "created" });
+    },
+    onError: (mutationError: unknown) => {
+      setOutcome({ kind: "failure", detail: errorDetail(mutationError, t("common.states.error")) });
+    },
+  });
+
+  const recordUsage = useMutation({
+    mutationFn: async ({ batchId: id, payload }: UsageVariables) =>
+      (await api.post<BatchUsageResult>(`/ingredients/batches/${id}/usage`, payload)).data,
+    onSuccess: (_data, variables) => {
+      invalidateBatches();
+      setUsageDrafts((current) => ({ ...current, [variables.rowKey]: "" }));
+      setOutcome({ kind: "usage" });
+    },
+    onError: (mutationError: unknown) => {
+      setOutcome({ kind: "failure", detail: errorDetail(mutationError, t("common.states.error")) });
+    },
+  });
+
+  const expiringBatches = useMemo(
+    () =>
+      sortExpiringBatches(
+        filterExpiringBatches(expiringQuery.data ?? [], { days, includeExpired: true }),
+      ),
+    [expiringQuery.data, days],
+  );
+  const batches = batchesQuery.data ?? [];
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? value
+      : formatter.dateTime(date, { dateStyle: "medium" });
+  };
+
+  const formatQuantity = (value: string | number | null | undefined) =>
+    formatter.number(toDecimalNumber(value), { maximumFractionDigits: 3 });
+
+  function outcomeMessage(value: Outcome): string {
+    switch (value.kind) {
+      case "created":
+        return t("inventory.batches.messages.created");
+      case "usage":
+        return t("inventory.batches.messages.usageRecorded");
+      case "failure":
+        return t("inventory.batches.messages.failure", { detail: value.detail });
+      default:
+        return t("inventory.batches.messages.invalidForm");
+    }
+  }
+
+  function handleCreate() {
+    const built = buildCreateBatchPayload(branchId, draft);
+    if (!built.ok) {
+      setOutcome({ kind: "invalid" });
+      return;
+    }
+    setOutcome(null);
+    createBatch.mutate(built.payload);
+  }
+
+  function handleUsage(batch: IngredientBatchRecord) {
+    const built = buildRecordUsagePayload(
+      usageDrafts[batch.id] ?? "",
+      usageTypes[batch.id] ?? "USAGE",
+    );
+    if (!built.ok) {
+      setOutcome({ kind: "invalid" });
+      return;
+    }
+    setOutcome(null);
+    recordUsage.mutate({ batchId: batch.id, payload: built.payload, rowKey: batch.id });
+  }
+
+  if (!branchId) {
+    return (
+      <section className="card space-y-3 p-4">
+        <h2 className="section-title">{t("inventory.batches.title")}</h2>
+        <div className="muted text-sm">{t("inventory.batches.messages.missingBranch")}</div>
+      </section>
+    );
+  }
+
+  if (loading || batchesQuery.isLoading || expiringQuery.isLoading) {
+    return <div className="muted text-sm">{t("common.states.loading")}</div>;
+  }
+  if (error || batchesQuery.isError || expiringQuery.isError) {
+    return <div className="text-sm">{t("common.states.error")}</div>;
+  }
+
+  return (
+    <section className="space-y-4">
+      <h2 className="section-title">{t("inventory.batches.title")}</h2>
+
+      <div className="card space-y-3 p-4">
+        <h3 className="font-medium">{t("inventory.batches.actions.create")}</h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="block text-sm">
+            <span className="muted text-xs">{t("inventory.batches.fields.batchCode")}</span>
+            <input
+              className="control-input mt-1 w-full"
+              value={draft.batchCode}
+              onChange={(event) => setDraft({ ...draft, batchCode: event.target.value })}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="muted text-xs">{t("inventory.batches.fields.ingredient")}</span>
+            <select
+              className="control-input mt-1 w-full"
+              value={draft.ingredientId}
+              onChange={(event) => setDraft({ ...draft, ingredientId: event.target.value })}
+            >
+              <option value="">{t("common.actions.select")}</option>
+              {ingredients.map((ingredient) => (
+                <option key={ingredient.id} value={ingredient.id}>
+                  {ingredient.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="muted text-xs">{t("inventory.batches.fields.quantity")}</span>
+            <input
+              type="number"
+              min={0}
+              step="0.001"
+              className="control-input mt-1 w-full"
+              value={draft.quantity}
+              onChange={(event) => setDraft({ ...draft, quantity: event.target.value })}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="muted text-xs">{t("inventory.batches.fields.expiryDate")}</span>
+            <input
+              type="date"
+              className="control-input mt-1 w-full"
+              value={draft.expiryDate}
+              onChange={(event) => setDraft({ ...draft, expiryDate: event.target.value })}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="muted text-xs">{t("inventory.batches.fields.unitCost")}</span>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              className="control-input mt-1 w-full"
+              value={draft.unitCost}
+              onChange={(event) => setDraft({ ...draft, unitCost: event.target.value })}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="muted text-xs">{t("inventory.batches.fields.supplier")}</span>
+            <select
+              className="control-input mt-1 w-full"
+              value={draft.supplierId}
+              onChange={(event) => setDraft({ ...draft, supplierId: event.target.value })}
+            >
+              <option value="">{t("common.actions.select")}</option>
+              {suppliers.map((supplier) => (
+                <option key={supplier.id} value={supplier.id}>
+                  {supplier.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm md:col-span-2">
+            <span className="muted text-xs">{t("inventory.batches.fields.purchaseOrder")}</span>
+            <select
+              className="control-input mt-1 w-full"
+              value={draft.purchaseOrderId}
+              onChange={(event) => setDraft({ ...draft, purchaseOrderId: event.target.value })}
+            >
+              <option value="">{t("common.actions.select")}</option>
+              {purchaseOrders.map((order) => (
+                <option key={order.id} value={order.id}>
+                  {t("inventory.expiry.purchaseOrder", { id: order.id })}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <button
+          type="button"
+          onClick={handleCreate}
+          disabled={createBatch.isPending}
+          className="btn-primary"
+        >
+          {createBatch.isPending ? t("common.states.saving") : t("inventory.batches.actions.create")}
+        </button>
+      </div>
+
+      <div className="card space-y-3 p-4">
+        <h3 className="font-medium">{t("inventory.expiry.title")}</h3>
+        <div className="flex flex-wrap gap-2">
+          {EXPIRY_WINDOWS.map((value) => (
+            <button
+              type="button"
+              key={value}
+              onClick={() => setDays(value)}
+              className={`chip ${days === value ? "chip-active" : ""}`}
+            >
+              {t("inventory.expiry.withinDays", { days: value })}
+            </button>
+          ))}
+        </div>
+        {expiringBatches.length === 0 ? (
+          <div className="muted text-sm">{t("inventory.expiry.noExpiring")}</div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {expiringBatches.map((batch) => (
+              <div key={batch.id} className="card space-y-1 p-3">
+                <div className="font-medium">
+                  {t("inventory.expiry.batchSummary", {
+                    name: batch.ingredient.name ?? batch.ingredientId,
+                    code: batch.batchCode,
+                    quantity: formatQuantity(batch.quantity),
+                    unit: batch.ingredient.unit ?? "",
+                  })}
+                </div>
+                <div className="muted text-xs">{t("common.labels.date")}: {formatDate(batch.expiryDate)}</div>
+                <span className={`status-badge ${STATUS_CLASS[batch.expiryStatus]}`}>
+                  {t(`inventory.expiry.status.${batch.expiryStatus}`)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="card space-y-3 p-4">
+        <h3 className="font-medium">{t("inventory.batches.listTitle")}</h3>
+        {batches.length === 0 ? (
+          <div className="muted text-sm">{t("inventory.batches.empty")}</div>
+        ) : (
+          <div className="space-y-3">
+            {batches.map((batch) => (
+              <div key={batch.id} className="rounded-lg border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-medium">
+                    {t("inventory.expiry.batchSummary", {
+                      name: batch.ingredient.name ?? batch.ingredientId,
+                      code: batch.batchCode,
+                      quantity: formatQuantity(batch.quantity),
+                      unit: batch.ingredient.unit ?? "",
+                    })}
+                  </div>
+                  <div className="muted text-xs">{formatDate(batch.expiryDate)}</div>
+                </div>
+                <div className="muted text-xs">
+                  {t("inventory.expiry.supplier", {
+                    name: batch.supplier?.name ?? t("inventory.supplierPerformance.unknownSupplier"),
+                  })}
+                </div>
+                {batch.purchaseOrder && (
+                  <div className="muted text-xs">
+                    {t("inventory.expiry.purchaseOrder", { id: batch.purchaseOrder.id })}
+                  </div>
+                )}
+                {batch.unitCost !== null && batch.unitCost !== undefined && (
+                  <div className="muted text-xs">
+                    {t("inventory.batches.fields.unitCost")}: {money(toDecimalNumber(batch.unitCost))}
+                  </div>
+                )}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.001"
+                    className="table-input w-24"
+                    value={usageDrafts[batch.id] ?? ""}
+                    onChange={(event) =>
+                      setUsageDrafts((current) => ({ ...current, [batch.id]: event.target.value }))
+                    }
+                  />
+                  <select
+                    className="table-input w-32"
+                    value={usageTypes[batch.id] ?? "USAGE"}
+                    onChange={(event) =>
+                      setUsageTypes((current) => ({
+                        ...current,
+                        [batch.id]: event.target.value as BatchUsageType,
+                      }))
+                    }
+                  >
+                    {BATCH_USAGE_TYPES.map((value) => (
+                      <option key={value} value={value}>
+                        {t(`inventory.batches.usageTypes.${value}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleUsage(batch)}
+                    disabled={recordUsage.isPending}
+                    className="btn-secondary"
+                  >
+                    {t("inventory.batches.actions.recordUsage")}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {outcome && (
+        <div
+          role={outcome.kind === "failure" ? "alert" : "status"}
+          aria-live={outcome.kind === "failure" ? "assertive" : "polite"}
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        >
+          {outcomeMessage(outcome)}
+        </div>
+      )}
+    </section>
+  );
+}

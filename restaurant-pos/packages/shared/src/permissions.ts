@@ -1,0 +1,76 @@
+export const PERMISSIONS = {
+  dashboard: { view: "dashboard.view" },
+  orders: { view: "orders.view", create: "orders.create", update: "orders.update", cancel: "orders.cancel" },
+  kitchen: { view: "kitchen.view", update: "kitchen.update" },
+  menu: { view: "menu.view", manage: "menu.manage" },
+  tables: { view: "tables.view", manage: "tables.manage" },
+  inventory: { view: "inventory.view", manage: "inventory.manage" },
+  customers: { view: "customers.view", manage: "customers.manage" },
+  staff: { view: "staff.view", manage: "staff.manage" },
+  reports: { view: "reports.view", export: "reports.export" },
+  payments: { view: "payments.view", refund: "payments.refund", cashAdjust: "payments.cashAdjust" },
+  settings: { view: "settings.view", manage: "settings.manage" },
+  branches: { view: "branches.view", manage: "branches.manage" }
+} as const;
+
+export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS][keyof (typeof PERMISSIONS)[keyof typeof PERMISSIONS]];
+
+const all = Object.values(PERMISSIONS).flatMap((group) => Object.values(group));
+
+export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
+  SUPER_ADMIN: ["*"],
+  RESTAURANT_OWNER: ["*"],
+  BRANCH_MANAGER: all.filter((permission) => permission !== "payments.cashAdjust"),
+  CASHIER: [
+    PERMISSIONS.dashboard.view,
+    PERMISSIONS.orders.view,
+    PERMISSIONS.orders.create,
+    PERMISSIONS.orders.update,
+    PERMISSIONS.tables.view,
+    PERMISSIONS.menu.view,
+    PERMISSIONS.customers.view,
+    PERMISSIONS.customers.manage,
+    PERMISSIONS.payments.view,
+    PERMISSIONS.reports.view
+  ],
+  WAITER: [
+    PERMISSIONS.orders.view,
+    PERMISSIONS.orders.create,
+    PERMISSIONS.tables.view,
+    PERMISSIONS.tables.manage,
+    PERMISSIONS.menu.view,
+    PERMISSIONS.kitchen.view
+  ],
+  KITCHEN_STAFF: [PERMISSIONS.kitchen.view, PERMISSIONS.kitchen.update, PERMISSIONS.orders.view],
+  INVENTORY_MANAGER: [
+    PERMISSIONS.dashboard.view,
+    PERMISSIONS.inventory.view,
+    PERMISSIONS.inventory.manage,
+    PERMISSIONS.menu.view,
+    PERMISSIONS.reports.view,
+    PERMISSIONS.reports.export
+  ],
+  ACCOUNTANT: [
+    PERMISSIONS.dashboard.view,
+    PERMISSIONS.payments.view,
+    PERMISSIONS.reports.view,
+    PERMISSIONS.reports.export,
+    PERMISSIONS.customers.view
+  ]
+};
+
+function matches(granted: string, required: string): boolean {
+  if (granted === "*") return true;
+  if (granted === required) return true;
+  if (granted.endsWith(".*")) return required.startsWith(granted.slice(0, -1));
+  return false;
+}
+
+export function hasPermission(granted: readonly string[] | undefined, required: string): boolean {
+  if (!granted) return false;
+  return granted.some((permission) => matches(permission, required));
+}
+
+export function permissionsForRole(roleName: string): string[] {
+  return [...(ROLE_PERMISSIONS[roleName.toUpperCase()] ?? [])];
+}

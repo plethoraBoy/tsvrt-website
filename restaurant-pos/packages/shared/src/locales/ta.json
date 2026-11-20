@@ -1,0 +1,915 @@
+{
+  "app": {
+    "name": "ஸ்கைவ்யூ POS",
+    "tagline": "உங்கள் உணவக நடவடிக்கைகள், ஒத்திசைவில்"
+  },
+  "metadata": {
+    "title": "ஸ்கைவ்யூ POS",
+    "description": "உணவக விற்பனை மற்றும் மேலாண்மை அமைப்பு"
+  },
+  "common": {
+    "actions": {
+      "add": "சேர்",
+      "edit": "திருத்து",
+      "delete": "நீக்கு",
+      "save": "சேமி",
+      "cancel": "ரத்து",
+      "close": "மூடு",
+      "confirm": "உறுதிப்படுத்து",
+      "search": "தேடு",
+      "filter": "வடிகட்டு",
+      "export": "ஏற்றுமதி",
+      "import": "இறக்குமதி",
+      "print": "அச்சு",
+      "refresh": "புதுப்பி",
+      "retry": "மீண்டும் முயற்சி",
+      "back": "பின்",
+      "next": "அடுத்து",
+      "submit": "சமர்ப்பி",
+      "viewAll": "அனைத்தையும் காண்க",
+      "select": "தேர்ந்தெடு",
+      "selectBranch": "கிளையைத் தேர்ந்தெடுக்கவும்",
+      "pay": "கட்டணம்",
+      "recordPayment": "கட்டணத்தைப் பதிவு செய்",
+      "adjust": "சரிசெய்",
+      "yes": "ஆம்",
+      "no": "இல்லை"
+    },
+    "states": {
+      "loading": "ஏற்றுகிறது…",
+      "saving": "சேமிக்கிறது…",
+      "syncing": "ஒத்திசைக்கிறது…",
+      "offline": "இணையமற்றது",
+      "online": "இணையத்தில்",
+      "empty": "காட்ட ஏதும் இல்லை",
+      "error": "ஏதோ தவறு நிகழ்ந்தது",
+      "noResults": "முடிவுகள் இல்லை",
+      "success": "வெற்றிகரமாக சேமிக்கப்பட்டது"
+    },
+    "toast": {
+      "label": "அறிவிப்பு"
+    },
+    "labels": {
+      "name": "பெயர்",
+      "email": "மின்னஞ்சல்",
+      "phone": "தொலைபேசி",
+      "status": "நிலை",
+      "date": "தேதி",
+      "time": "நேரம்",
+      "amount": "தொகை",
+      "quantity": "அளவு",
+      "price": "விலை",
+      "total": "மொத்தம்",
+      "notes": "குறிப்புகள்",
+      "branch": "கிளை",
+      "allBranches": "அனைத்து கிளைகள்",
+      "language": "மொழி",
+      "appearance": "தோற்றம்",
+      "role": "பங்கு",
+      "address": "முகவரி",
+      "unit": "அளவீடு",
+      "minStock": "குறைந்தபட்ச இருப்பு",
+      "costPerUnit": "ஒரு அளவீட்டு விலை",
+      "password": "கடவுச்சொல்",
+      "capacity": "கொள்ளளவு",
+      "from": "இருந்து",
+      "to": "வரை",
+      "variant": "மாற்றுரு",
+      "description": "விளக்கம்",
+      "taxRate": "வரி விகிதம் %",
+      "method": "முறை",
+      "table": "மேசை",
+      "orderNumber": "ஆர்டர் #",
+      "items": "பொருட்கள்",
+      "active": "செயலில்",
+      "inactive": "செயலற்றது",
+      "contact": "தொடர்பு"
+    }
+  },
+  "nav": {
+    "dashboard": "டாஷ்போர்டு",
+    "pos": "POS முனையம்",
+    "orders": "ஆர்டர்கள்",
+    "kitchen": "சமையலறை காட்சி",
+    "menu": "மெனு மேலாண்மை",
+    "tables": "மேசை மேலாண்மை",
+    "inventory": "இருப்பு",
+    "customers": "வாடிக்கையாளர்கள்",
+    "staff": "பணியாளர்கள்",
+    "reports": "அறிக்கைகள்",
+    "settings": "அமைப்புகள்"
+  },
+  "auth": {
+    "title": "உங்கள் உணவகத்தில் உள்நுழையவும்",
+    "subtitle": "தொடர பணியாளர் சான்றுகளைப் பயன்படுத்தவும்.",
+    "email": "வேலை மின்னஞ்சல்",
+    "password": "கடவுச்சொல்",
+    "signIn": "உள்நுழை",
+    "signingIn": "உள்நுழைகிறது…",
+    "invalid": "மின்னஞ்சல் அல்லது கடவுச்சொல் தவறானது.",
+    "signOut": "வெளியேறு",
+    "demoCredentials": "டெமோ: admin@pos.com / password123"
+  },
+  "appearance": {
+    "light": "வெளிச்சம்",
+    "dark": "இருள்",
+    "system": "கணினி"
+  },
+  "languages": {
+    "en": "English",
+    "ta": "தமிழ்"
+  },
+  "dashboard": {
+    "title": "நடவடிக்கைக் கண்ணோட்டம்",
+    "subtitle": "உங்கள் உணவகத்தின் நேரடி செயல்திறன்.",
+    "cards": {
+      "revenue": "நிக வருவாய்",
+      "grossSales": "மொத்த விற்பனை",
+      "orders": "மொத்த ஆர்டர்கள்",
+      "averageOrder": "சராசரி ஆர்டர் மதிப்பு",
+      "pending": "நிலுவையில் உள்ள ஆர்டர்கள்",
+      "completed": "நிறைவடைந்த ஆர்டர்கள்",
+      "cancelled": "ரத்து செய்யப்பட்ட ஆர்டர்கள்",
+      "refunds": "பணம் திருப்பங்கள்",
+      "foodCost": "உணவு செலவு %",
+      "profit": "மொத்த லாபம்"
+    },
+    "sections": {
+      "salesTrend": "விற்பனைப் போக்கு",
+      "orderTrend": "ஆர்டர் போக்கு",
+      "payments": "கட்டணப் பகிர்வு",
+      "topProducts": "அதிகம் விற்பனையாவை",
+      "lowStock": "குறைந்த இருப்பு",
+      "staff": "பணியாளர் செயல்திறன்",
+      "peakHours": "அதிக பரபரப்பு நேரம்",
+      "transactions": "சமீபத்திய பரிவர்த்தனைகள்"
+    },
+    "table": {
+      "orderNumber": "ஆர்டர் #",
+      "table": "மேசை",
+      "total": "மொத்தம்",
+      "status": "நிலை",
+      "time": "நேரம்"
+    },
+    "none": "ஏதும் இல்லை",
+    "empty": "தேர்ந்தெடுக்கப்பட்ட காலத்திற்கு தரவு இல்லை."
+  },
+  "pos": {
+    "title": "விற்பனை முனையம்",
+    "searchPlaceholder": "மெனு பொருட்களைத் தேடுங்கள்…",
+    "categories": "பிரிவுகள்",
+    "all": "அனைத்தும்",
+    "allItems": "அனைத்து பொருட்கள்",
+    "best": "சிறந்தது",
+    "variant": "மாற்றுரு",
+    "orderTypes": {
+      "dineIn": "உணவகத்தில்",
+      "takeaway": "எடுத்துச் செல்ல",
+      "pickup": "பிக்கப்",
+      "delivery": "டெலிவரி",
+      "counter": "கவுண்டர்",
+      "online": "ஆன்லைன்"
+    },
+    "cart": {
+      "title": "தற்போதைய ஆர்டர்",
+      "empty": "ஆர்டரைத் தொடங்க பொருட்களைச் சேர்க்கவும்",
+      "subtotal": "இடைமொத்தம்",
+      "discount": "தள்ளுபடி",
+      "serviceCharge": "சேவைக் கட்டணம்",
+      "deliveryCharge": "டெலிவரி கட்டணம்",
+      "tax": "வரி",
+      "grandTotal": "இறுதி மொத்தம்",
+      "notes": "ஆர்டர் குறிப்புகள்",
+      "hold": "ஆர்டரை நிறுத்தி வை",
+      "resume": "நிறுத்திய ஆர்டரைத் தொடர",
+      "placeOrder": "ஆர்டர் செய்",
+      "clear": "கார்ட்டை அழி",
+      "customize": "தனிப்பயனாக்கு",
+      "specialInstructions": "சிறப்பு அறிவுறுத்தல்கள்",
+      "customer": "வாடிக்கையாளர்",
+      "selectCustomer": "வாடிக்கையாளரைத் தேர்ந்தெடுக்கவும்",
+      "searchCustomer": "வாடிக்கையாளர்களைத் தேடுங்கள்…",
+      "noCustomer": "நடைபாதை வாடிக்கையாளர்",
+      "selectTable": "மேசையைத் தேர்ந்தெடுக்கவும்",
+      "itemNotes": "பொருள் குறிப்புகள்",
+      "orderType": "ஆர்டர் வகை",
+      "removeLine": "{name} ஐ நீக்கு"
+    },
+    "stepper": {
+      "decrease": "அளவைக் குறை",
+      "increase": "அளவை அதிகரி"
+    },
+    "layout": {
+      "enable": "தொடுதல் அமைப்பு",
+      "disable": "இயல்பான அமைப்பு"
+    },
+    "customize": {
+      "title": "பொருளைத் தனிப்பயனாக்கு",
+      "priceChange": "{amount}",
+      "required": "தேவை",
+      "maxSelect": "அதிகபட்சம் {count}",
+      "minSelect": "குறைந்தது {count} ஐத் தேர்ந்தெடுக்கவும்"
+    },
+    "held": {
+      "title": "நிறுத்திய ஆர்டர்கள்",
+      "empty": "நிறுத்திய ஆர்டர்கள் இல்லை",
+      "items": "{count} பொருட்கள்",
+      "resumeDraft": "{label} ஐத் தொடர",
+      "removeDraft": "{label} ஐ நீக்கு",
+      "active": "செயலில் உள்ள வரைவு"
+    },
+    "item": {
+      "veg": "சைவம்",
+      "nonVeg": "அசைவம்",
+      "bestseller": "அதிகம் விற்பனையாவது",
+      "unavailable": "கிடைக்கவில்லை",
+      "add": "பொருளைச் சேர்",
+      "addons": "கூடுதல்கள்"
+    },
+    "tableOption": "மேசை {number} ({capacity}) - {status}",
+    "messages": {
+      "orderPlaced": "ஆர்டர் செய்யப்பட்டது",
+      "orderFailed": "ஆர்டர் தோல்வியடைந்தது",
+      "offlineQueued": "இணையமற்றது: ஆர்டர் ஒத்திசைவுக்கு வரிசையில் உள்ளது",
+      "validationFailed": "ஆர்டர் விவரங்களைச் சரிபார்க்கவும்",
+      "orderHeld": "ஆர்டர் நிறுத்தி வைக்கப்பட்டது",
+      "orderResumed": "ஆர்டர் மீண்டும் தொடங்கப்பட்டது",
+      "draftRemoved": "வரைவு நீக்கப்பட்டது"
+    }
+  },
+  "kitchen": {
+    "title": "சமையலறை காட்சி",
+    "subtitle": "நேரடி ஆர்டர் வரிசை",
+    "all": "அனைத்தும்",
+    "minutes": "{count}நி",
+    "stations": {
+      "main": "முதன்மை சமையலறை",
+      "grill": "க்ரில்",
+      "bakery": "பேக்கரி",
+      "beverages": "பானங்கள்",
+      "desserts": "இனிப்புகள்"
+    },
+    "status": {
+      "new": "புதியது",
+      "accepted": "ஏற்றுக்கொண்டது",
+      "preparing": "தயாரிக்கிறது",
+      "ready": "தயார்",
+      "completed": "நிறைவடைந்தது"
+    },
+    "actions": {
+      "accept": "ஏற்க",
+      "start": "தயாரிக்கத் தொடங்கு",
+      "markReady": "தயார் எனக் குறி",
+      "complete": "நிறைவு செய்"
+    },
+    "filters": {
+      "stationLabel": "நிலையம்",
+      "summary": "{count} டிக்கெட்டுகள்"
+    },
+    "connection": {
+      "live": "நேரடி",
+      "offline": "இணைப்பில்லை"
+    },
+    "alerts": {
+      "delayed": "தாமதம்",
+      "priority": "முன்னுரிமை",
+      "timer": "கடந்த நேரம்",
+      "mute": "அலாரங்களை அடக்கு",
+      "unmute": "அலாரங்களை இயக்கு"
+    },
+    "announcements": {
+      "newTicket": "ஆர்டர் {order} க்கு புதிய டிக்கெட்",
+      "newTickets": "{count} புதிய டிக்கெட்டுகள்",
+      "statusChanged": "ஆர்டர் {order} இப்போது {status}",
+      "delayed": "ஆர்டர் {order} தாமதமாக உள்ளது"
+    },
+    "labels": {
+      "order": "#{number}",
+      "quantity": "{count} x"
+    },
+    "ticket": {
+      "ariaLabel": "ஆர்டர் {order}, {station}, {status}"
+    },
+    "errors": {
+      "loadFailed": "சமையலறை டிக்கெட்டுகளை ஏற்ற முடியவில்லை."
+    },
+    "loading": "டிக்கெட்டுகள் ஏற்றப்படுகின்றன…",
+    "empty": "இந்த நிலையில் டிக்கெட்டுகள் இல்லை."
+  },
+  "orders": {
+    "title": "ஆர்டர்கள்",
+    "all": "அனைத்தும்",
+    "noOrders": "ஆர்டர்கள் இல்லை",
+    "statuses": {
+      "PENDING": "நிலுவையில்",
+      "ACCEPTED": "ஏற்றுக்கொண்டது",
+      "PREPARING": "தயாரிக்கிறது",
+      "READY": "தயார்",
+      "SERVED": "பரிமாறப்பட்டது",
+      "COMPLETED": "நிறைவடைந்தது",
+      "CANCELLED": "ரத்து"
+    },
+    "types": {
+      "DINE_IN": "உணவகத்தில்",
+      "TAKEAWAY": "எடுத்துச் செல்ல",
+      "PICKUP": "பிக்கப்",
+      "DELIVERY": "டெலிவரி",
+      "COUNTER": "கவுண்டர்",
+      "ONLINE": "ஆன்லைன்"
+    },
+    "paymentTitle": "{orderNumber} கட்டணம்",
+    "methods": {
+      "CASH": "ரொக்கம்",
+      "UPI": "UPI",
+      "QR": "QR கட்டணம்",
+      "CARD": "கார்டு",
+      "ONLINE": "ஆன்லைன்",
+      "BANK_TRANSFER": "வங்கி மாற்றம்"
+    },
+    "recordPayment": "கட்டணத்தைப் பதிவு செய்",
+    "paymentRecorded": "கட்டணம் பதிவு செய்யப்பட்டது",
+    "invoice": "இன்வாய்ஸ்",
+    "cgst": "CGST",
+    "sgst": "SGST",
+    "printReceipt": "ரசீதை அச்சிடு",
+    "cancelTitle": "இந்த ஆர்டரை ரத்து செய்யவா?",
+    "cancelDescription": "ஆர்டர் ரத்து செய்யப்பட்டதாக குறிக்கப்படும். இதை மீண்டும் மாற்ற முடியாது."
+  },
+  "menu": {
+    "title": "மெனு மேலாண்மை",
+    "addItem": "மெனு பொருளைச் சேர்",
+    "addCategory": "பிரிவைச் சேர்",
+    "taxPercent": "வரி %",
+    "description": "விளக்கம்",
+    "fields": {
+      "category": "பிரிவு",
+      "cost": "இன் விலை",
+      "price": "விற்பனை விலை",
+      "taxRate": "வரி விகிதம் %",
+      "prepTime": "தயாரிப்பு நேரம் (நி)",
+      "station": "சமையலறை நிலையம்",
+      "available": "கிடைக்கிறது",
+      "veg": "சைவம்",
+      "imageUrl": "பட URL",
+      "imageAlt": "பட விளக்கம்",
+      "imageCredit": "பட உரிமை",
+      "enabled": "இயக்கப்பட்டது",
+      "day": "நாள்",
+      "priceDelta": "விலை மாற்றம்",
+      "sku": "SKU",
+      "required": "கட்டாயம்",
+      "minSelect": "குறைந்தபட்ச தேர்வு",
+      "maxSelect": "அதிகபட்ச தேர்வு"
+    },
+    "stations": {
+      "MAIN": "முதன்மை சமையலறை",
+      "GRILL": "க்ரில்",
+      "BAKERY": "பேக்கரி",
+      "BEVERAGES": "பானங்கள்",
+      "DESSERTS": "இனிப்புகள்"
+    },
+    "values": {
+      "veg": "சைவம்",
+      "nonVeg": "அசைவம்",
+      "available": "கிடைக்கிறது",
+      "unavailable": "கிடைக்கவில்லை"
+    },
+    "sections": {
+      "variants": "மாற்றுருக்கள்",
+      "addons": "கூடுதல் குழுக்கள்",
+      "recipes": "ரெசிபி",
+      "details": "பொருள் விவரங்கள்",
+      "branchPrices": "கிளை விலைகள்",
+      "schedules": "கிடைக்கும் நேரங்கள்"
+    },
+    "actions": {
+      "configure": "அமைக்க",
+      "detachGroup": "கூடுதல் குழுவைப் பிரி",
+      "newAddon": "புதிய கூடுதல்",
+      "attachGroup": "கூடுதல் குழுவை இணை",
+      "newGroup": "புதிய கூடுதல் குழு"
+    },
+    "days": {
+      "SUN": "ஞாயிறு",
+      "MON": "திங்கள்",
+      "TUE": "செவ்வாய்",
+      "WED": "புதன்",
+      "THU": "வியாழன்",
+      "FRI": "வெள்ளி",
+      "SAT": "சனி"
+    },
+    "branchPrices": {
+      "hint": "இந்தப் பொருளுக்குக் கிளை வாரியாக விற்பனை விலையை அமைக்கவும்."
+    },
+    "csv": {
+      "file": "மெனு CSV கோப்பு",
+      "exportFailed": "மெனுவை ஏற்றுமதி செய்ய முடியவில்லை.",
+      "imported": "{total} வரிகள் இறக்குமதி செய்யப்பட்டன: {created} புதியது, {updated} புதுப்பித்தது.",
+      "invalid": "தவறான CSV: {detail}"
+    }
+  },
+  "tables": {
+    "title": "தளம் மற்றும் மேசை மேலாண்மை",
+    "addFloor": "தளத்தைச் சேர்",
+    "addTable": "மேசையைச் சேர்",
+    "table": "மேசை {number}",
+    "capacity": "கொள்ளளவு: {count}",
+    "status": {
+      "AVAILABLE": "கிடைக்கிறது",
+      "OCCUPIED": "பயன்பாட்டில்",
+      "RESERVED": "முன்பதிவு",
+      "CLEANING": "சுத்தம் செய்யப்படுகிறது",
+      "MERGED": "இணைக்கப்பட்டது"
+    },
+    "actions": {
+      "merge": "மேசைகளை இணை",
+      "transfer": "ஆர்டரை மாற்று",
+      "split": "பில் பிரி",
+      "editor": "தளத் திருத்தி"
+    },
+    "editor": {
+      "instructions": "மேசைகளை நகர்த்த இழுக்கவும். இணைக்க இரண்டு அல்லது அதிக மேசைகளைத் தேர்ந்தெடுக்கவும்.",
+      "gridLabel": "தள மேசை கட்டம்",
+      "floor": "தளம்",
+      "moved": "மேசை {number} x {x}, y {y} க்கு நகர்த்தப்பட்டது",
+      "blocked": "அந்த நகர்வு கிடைக்கவில்லை."
+    },
+    "selection": {
+      "count": "{count} தேர்ந்தெடுக்கப்பட்டது"
+    },
+    "merge": {
+      "primary": "முதன்மை மேசை",
+      "unmerge": "{number} ஐப் பிரி",
+      "mergedInto": "மேசை {number} உடன் இணைக்கப்பட்டது"
+    },
+    "transfer": {
+      "link": "ஆர்டரை இணை",
+      "unlink": "{number} இலிருந்து ஆர்டரைப் பிரி",
+      "moveToFloor": "தளத்திற்கு நகர்த்து"
+    },
+    "orders": {
+      "count": "{count} ஆர்டர்கள்"
+    },
+    "validation": {
+      "selectTwo": "குறைந்தது இரண்டு மேசைகளைத் தேர்ந்தெடுக்கவும்.",
+      "transferRequired": "ஆர்டரையும் இலக்கு மேசையையும் தேர்ந்தெடுக்கவும்.",
+      "selectionRequired": "முதலில் ஆர்டரைத் தேர்ந்தெடுக்கவும்.",
+      "duplicateTables": "ஒரே மேசைகள் அனுமதிக்கப்படவில்லை."
+    },
+    "split": {
+      "modeLabel": "பிரிப்பு முறை",
+      "mode": {
+        "equal": "சமம்",
+        "percentage": "சதவீதம்",
+        "custom": "தனிப்பட்ட தொகை"
+      },
+      "count": "பிரிவுகளின் எண்ணிக்கை",
+      "item": "பிரிவு {index}",
+      "percentage": "சதவீதம்",
+      "preview": "பிரிவு முன்னோட்டம்",
+      "create": "பிரிவுகளை உருவாக்கு",
+      "created": "பிரிவுகள் உருவாக்கப்பட்டன",
+      "settled": "தீர்க்கப்பட்டது",
+      "settle": "தீர்க்க",
+      "noSplits": "இந்த ஆர்டருக்கு இன்னும் பிரிவுகள் இல்லை.",
+      "invalidInput": "பிரிவு விவரங்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+      "invalidTotal": "தனிப்பட்ட தொகைகள் ஆர்டர் மொத்தத்திற்குச் சமமாக இருக்க வேண்டும்.",
+      "invalidPercentage": "சதவீதங்கள் 100 ஆக இருக்க வேண்டும்.",
+      "invalidAmount": "செல்லுபடியாகும் பிரிவு தொகையை உள்ளிடவும்."
+    }
+  },
+  "billing": {
+    "title": "பில் மற்றும் கட்டணங்கள்",
+    "invoice": "இன்வாய்ஸ்",
+    "methods": {
+      "cash": "ரொக்கம்",
+      "upi": "UPI",
+      "qr": "QR கட்டணம்",
+      "card": "கார்டு",
+      "online": "ஆன்லைன்",
+      "bankTransfer": "வங்கி மாற்றம்"
+    },
+    "tax": {
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "inclusive": "வரி உள்ளடக்கியது",
+      "exclusive": "வரி விலக்கியது"
+    },
+    "actions": {
+      "recordPayment": "கட்டணத்தைப் பதிவு செய்",
+      "refund": "பணம் திருப்பு",
+      "dailyClose": "நாள் ரொக்க நிலுவை",
+      "shareWhatsApp": "WhatsApp இல் பகிர்"
+    },
+    "receipt": {
+      "title": "ரசீது",
+      "a4": "A4 இன்வாய்ஸ்",
+      "thermal80": "80மிமீ ரசீது",
+      "thermal58": "58மிமீ ரசீது"
+    }
+  },
+  "inventory": {
+    "title": "இருப்பு மற்றும் ரெசிபிகள்",
+    "sections": {
+      "stock": "தற்போதைய இருப்பு",
+      "ingredients": "பொருட்கள்",
+      "suppliers": "வழங்குநர்கள்",
+      "purchaseOrders": "கொள்முதல் ஆர்டர்கள்",
+      "adjustments": "இருப்பு சரிசெய்தல்கள்",
+      "recipes": "ரெசிபிகள்",
+      "batches": "தொகுதிகள்"
+    },
+    "actions": {
+      "addIngredient": "பொருளைச் சேர்",
+      "adjust": "இருப்பைச் சரிசெய்"
+    },
+    "fields": {
+      "unit": "அளவீடு",
+      "minStock": "குறைந்தபட்ச இருப்பு",
+      "costPerUnit": "ஒரு அளவீட்டு விலை",
+      "stock": "இருப்பு: {quantity} {unit}",
+      "adjustQuantity": "+/-",
+      "enterToAdjust": "சரிசெய்ய Enter அழுத்தவும்"
+    },
+    "alerts": {
+      "lowStock": "குறைந்த இருப்பு",
+      "expiring": "விரைவில் காலாவதி"
+    },
+    "stockAlerts": {
+      "filters": {
+        "all": "அனைத்தும்",
+        "out": "இருப்பு இல்லை",
+        "low": "குறைந்த இருப்பு",
+        "ok": "போதுமான இருப்பு"
+      },
+      "levels": {
+        "out": "இருப்பு இல்லை",
+        "low": "குறைந்த இருப்பு",
+        "ok": "இருப்பு உள்ளது"
+      },
+      "noStockRecord": "இந்தக் கிளைக்கு இருப்புப் பதிவு இல்லை."
+    },
+    "supplierPerformance": {
+      "title": "வழங்குநர் செயல்திறன்",
+      "supplier": "வழங்குநர்",
+      "orders": "ஆர்டர்கள்",
+      "lines": "வரிகள்",
+      "totalValue": "மொத்த மதிப்பு",
+      "valueUnavailable": "கிடைக்கவில்லை",
+      "unknownSupplier": "தெரியாத வழங்குநர்"
+    },
+    "receiving": {
+      "selectOrder": "கொள்முதல் ஆர்டரைத் தேர்ந்தெடு",
+      "orderOption": "{supplier} · {id}",
+      "ordered": "ஆர்டர் செய்தது",
+      "received": "பெற்றது",
+      "remaining": "மீதம்",
+      "receiveQuantity": "பெறும் அளவு",
+      "receive": "இருப்பைப் பெறு",
+      "messages": {
+        "success": "{lineCount} வரிகள் பெறப்பட்டன ({quantity} அளவீடுகள்)",
+        "alreadyReceived": "இந்தக் கொள்முதல் ஆர்டர் ஏற்கனவே பெறப்பட்டது.",
+        "missingBranch": "இருப்பைப் பெறுவதற்கு முன் கிளையைத் தேர்ந்தெடுக்கவும்.",
+        "noOrder": "கொள்முதல் ஆர்டரைத் தேர்ந்தெடுக்கவும்.",
+        "noLines": "இந்தக் கொள்முதல் ஆர்டரில் வரிகள் இல்லை.",
+        "invalidQuantity": "{item} க்கு தவறான அளவு.",
+        "failure": "பெறுவது தோல்வியடைந்தது: {detail}"
+      }
+    },
+    "batches": {
+      "title": "பொருள் தொகுதிகள்",
+      "actions": {
+        "create": "தொகுதியை உருவாக்கு",
+        "recordUsage": "பயன்பாட்டைப் பதிவு செய்"
+      },
+      "fields": {
+        "batchCode": "தொகுதி குறியீடு",
+        "ingredient": "பொருள்",
+        "quantity": "அளவு",
+        "expiryDate": "காலாவதி தேதி",
+        "unitCost": "ஒரு அளவீட்டு விலை",
+        "supplier": "வழங்குநர்",
+        "purchaseOrder": "கொள்முதல் ஆர்டர்"
+      },
+      "listTitle": "தொகுதி பட்டியல்",
+      "empty": "இதுவரை தொகுதிகள் பதிவு செய்யப்படவில்லை",
+      "usageTypes": {
+        "USAGE": "பயன்பாடு",
+        "WASTAGE": "வீணாக்கம்",
+        "SPOILAGE": "கெட்டுப்போதல்"
+      },
+      "messages": {
+        "created": "தொகுதி உருவாக்கப்பட்டது",
+        "usageRecorded": "பயன்பாடு பதிவு செய்யப்பட்டது",
+        "failure": "தொகுதியைச் சேமிக்க முடியவில்லை: {detail}",
+        "invalidForm": "தொகுதி விவரங்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்",
+        "missingBranch": "தொகுதிகளை நிர்வகிக்க முன் கிளையைத் தேர்ந்தெடுக்கவும்"
+      }
+    },
+    "expiry": {
+      "title": "காலாவதி கண்காணிப்பு",
+      "withinDays": "{days} நாட்களுக்குள்",
+      "noExpiring": "இந்த காலத்தில் காலாவதியாகும் தொகுதிகள் இல்லை",
+      "batchSummary": "{name} · {code} · {quantity} {unit}",
+      "supplier": "வழங்குநர்: {name}",
+      "purchaseOrder": "கொள்முதல் ஆர்டர்: {id}",
+      "status": {
+        "expired": "காலாவதியானது",
+        "today": "இன்று காலாவதியாகிறது",
+        "soon": "விரைவில் காலாவதியாகிறது"
+      }
+    }
+  },
+  "customers": {
+    "title": "வாடிக்கையாளர்கள்",
+    "viewDetails": "விவரங்களைக் காண்க",
+    "details": "வாடிக்கையாளர் விவரங்கள்",
+    "addCustomer": "வாடிக்கையாளரைச் சேர்",
+    "loyalty": "விசுவாயம்: {points} புள்ளிகள்",
+    "fields": {
+      "loyaltyPoints": "விசுவாயப் புள்ளிகள்",
+      "orderHistory": "ஆர்டர் வரலாறு",
+      "preferences": "விருப்பங்கள்",
+      "birthday": "பிறந்த நாள்",
+      "selectCustomer": "வாடிக்கையாளரைத் தேர்ந்தெடு"
+    },
+    "actions": {
+      "redeem": "புள்ளிகளைப் பயன்படுத்து",
+      "giveFeedback": "கருத்தளி"
+    },
+    "redeem": {
+      "title": "விசுவாயப் புள்ளிகளைப் பயன்படுத்து",
+      "available": "{points} புள்ளிகள் உள்ளன",
+      "confirm": "பயன்படுத்து",
+      "success": "விசுவாயப் புள்ளிகள் பயன்படுத்தப்பட்டன",
+      "errorSelect": "முதலில் வாடிக்கையாளரைத் தேர்ந்தெடுக்கவும்.",
+      "errorInvalid": "முழு எண்ணிக்கையிலான புள்ளிகளை உள்ளிடவும்.",
+      "errorNonPositive": "புள்ளிகள் பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்.",
+      "errorInsufficient": "வாடிக்கையாளரிடம் போதுமான புள்ளிகள் இல்லை.",
+      "errorFailed": "புள்ளிகளைப் பயன்படுத்த முடியவில்லை."
+    },
+    "feedback": {
+      "title": "வாடிக்கையாளர் கருத்து",
+      "rating": "மதிப்பீடு",
+      "ratingValue": "{rating} / 5",
+      "comment": "கருத்து",
+      "success": "கருத்து பதிவு செய்யப்பட்டது",
+      "errorSelect": "முதலில் வாடிக்கையாளரைத் தேர்ந்தெடுக்கவும்.",
+      "errorRating": "1 முதல் 5 வரையிலான மதிப்பீட்டைத் தேர்ந்தெடுக்கவும்.",
+      "errorComment": "கருத்தை உள்ளிடவும்.",
+      "errorFailed": "கருத்தைப் பதிவு செய்ய முடியவில்லை."
+    }
+  },
+  "staff": {
+    "title": "பணியாளர் மேலாண்மை",
+    "addMember": "பணியாளரைச் சேர்",
+    "selectRole": "பங்கைத் தேர்ந்தெடு",
+    "fields": {
+      "clockIn": "வேலையில் நுழை",
+      "clockOut": "வெளியேறு",
+      "shift": "ஷிப்ட்",
+      "attendance": "வருகை",
+      "performance": "விற்பனை செயல்திறன்"
+    },
+    "sections": {
+      "attendance": "வருகை",
+      "performance": "செயல்திறன்"
+    },
+    "attendance": {
+      "notSignedIn": "வேலையில் நுழையவில்லை",
+      "clockedIn": "{time} மணிக்கு வேலையில் நுழைந்தார்",
+      "duration": "{hours}மணி {minutes}நிமி",
+      "error": "வருகையைப் புதுப்பிக்க முடியவில்லை.",
+      "onShift": "வேலையில் உள்ளார்",
+      "offShift": "வேலையில் இல்லை"
+    },
+    "performance": {
+      "totalStaff": "மொத்த பணியாளர்கள்",
+      "activeStaff": "செயலில் உள்ளோர்",
+      "roles": "பங்குகள்",
+      "member": "உறுப்பினர்",
+      "shifts": "ஷிப்டுகள்",
+      "hoursLogged": "பதிவான மணிநேரம்"
+    }
+  },
+  "reports": {
+    "title": "அறிக்கைகள் மற்றும் பகுப்பாய்வு",
+    "actions": {
+      "exportCsv": "CSV ஏற்றுமதி",
+      "exportInventoryCsv": "இருப்பு CSV ஏற்றுமதி",
+      "exportStaffCsv": "பணியாளர் CSV ஏற்றுமதி"
+    },
+    "formats": {
+      "xlsx": "Excel ஏற்றுமதி",
+      "pdf": "PDF ஏற்றுமதி"
+    },
+    "fields": {
+      "reportType": "அறிக்கை வகை",
+      "from": "இருந்து",
+      "to": "வரை",
+      "branch": "கிளை",
+      "category": "பிரிவு",
+      "allCategories": "அனைத்து பிரிவுகள்",
+      "pageSize": "பக்கத்திற்கு வரிசைகள்"
+    },
+    "cards": {
+      "grossSales": "மொத்த விற்பனை",
+      "orders": "மொத்த ஆர்டர்கள்",
+      "averageOrder": "சராசரி ஆர்டர்",
+      "lowStock": "குறைந்த இருப்பு பொருட்கள்",
+      "staffMembers": "பணியாளர்கள்",
+      "inventoryItems": "இருப்பு பொருட்கள்"
+    },
+    "sections": {
+      "salesByDay": "நாள் வாரியாக விற்பனை",
+      "topItems": "சிறந்த பொருட்கள்",
+      "paymentBreakdown": "கட்டணப் பகிர்வு",
+      "records": "விற்பனைப் பதிவுகள்"
+    },
+    "comparison": {
+      "title": "கால ஒப்பீடு",
+      "previous": "முந்தைய காலம்",
+      "sales": "விற்பனை",
+      "orders": "ஆர்டர்கள்",
+      "averageOrder": "சராசரி ஆர்டர்"
+    },
+    "labels": {
+      "sold": "விற்பனை",
+      "noComparison": "ஒப்பீடு கிடைக்கவில்லை",
+      "items": "பொருட்கள்",
+      "page": "பக்கம்",
+      "of": "இல்",
+      "records": "பதிவுகள்"
+    },
+    "types": {
+      "dailySales": "நாள் விற்பனை",
+      "product": "பொருள் செயல்திறன்",
+      "category": "பிரிவு செயல்திறன்",
+      "tax": "வரி அறிக்கை",
+      "payments": "கட்டணங்கள்",
+      "inventory": "இருப்பு",
+      "staff": "பணியாளர் செயல்திறன்",
+      "branches": "கிளை ஒப்பீடு",
+      "profit": "லாபம் மற்றும் நஷ்டம்"
+    }
+  },
+  "settings": {
+    "title": "அமைப்புகள்",
+    "sections": {
+      "general": "பொது",
+      "appearance": "தோற்றம்",
+      "language": "மொழி",
+      "tax": "GST அமைப்பு",
+      "hardware": "வன்பொருள் சாதனங்கள்",
+      "branches": "கிளைகள்",
+      "security": "பாதுகாப்பு"
+    },
+    "fields": {
+      "theme": "தீம்"
+    },
+    "tax": {
+      "title": "வரி அமைப்பு (GST)",
+      "name": "பெயர்",
+      "cgst": "CGST %",
+      "sgst": "SGST %",
+      "igst": "IGST %",
+      "serviceCharge": "சேவைக் கட்டணம் %",
+      "add": "வரி அமைப்பைச் சேர்",
+      "active": "செயலில்",
+      "summary": "CGST {cgst}% | SGST {sgst}% | IGST {igst}% | SC {serviceCharge}%"
+    }
+  },
+  "notifications": {
+    "orderCreated": "புதிய ஆர்டர் {number}",
+    "orderReady": "ஆர்டர் {number} தயார்",
+    "lowStock": "{item} குறைந்தபட்ச இருப்புக்குக் கீழே உள்ளது",
+    "syncComplete": "ஒத்திசைவு நிறைவடைந்தது",
+    "syncFailed": "ஒத்திசைவு தோல்வியடைந்தது — மீண்டும் முயற்சிக்கும்",
+    "paymentRecorded": "கட்டணம் பதிவு செய்யப்பட்டது"
+  },
+  "receipt": {
+    "gstin": "GSTIN",
+    "invoice": "இன்வாய்ஸ்",
+    "table": "மேசை",
+    "cashier": "பணியாளர்",
+    "thankYou": "எங்களுடன் உணவருந்தியதற்கு நன்றி",
+    "labels": {
+      "title": "வரி விலைப்பட்டியல்",
+      "invoiceNumber": "விலைப்பட்டியல்",
+      "issuedAt": "தேதி",
+      "seller": "விற்பனையாளர்",
+      "buyer": "வாங்குபவர்",
+      "gstin": "GSTIN",
+      "placeOfSupply": "வழங்கல் இடம்",
+      "hsnSac": "HSN/SAC",
+      "item": "பொருள்",
+      "quantity": "அளவு",
+      "rate": "விலை",
+      "amount": "தொகை",
+      "subtotal": "இடைத்தொகை",
+      "taxableValue": "வரிவிதிக்கத்தக்க மதிப்பு",
+      "discount": "தள்ளுபடி",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "taxTotal": "வரி",
+      "serviceCharge": "சேவைக் கட்டணம்",
+      "deliveryCharge": "டெலிவரி கட்டணம்",
+      "grandTotal": "மொத்த தொகை",
+      "paid": "செலுத்தியது",
+      "balance": "மீதம்",
+      "paymentMethod": "கட்டண முறை",
+      "table": "மேசை",
+      "cashier": "பணியாளர்",
+      "customer": "வாடிக்கையாளர்",
+      "thankYou": "எங்களுடன் உணவருந்தியதற்கு நன்றி",
+      "currencySymbol": "INR ",
+      "tamilScriptLabel": "தமிழ்",
+      "tamilUnicodeNote": "தமிழ் யூனிக்கோட் எழுத்துகள்; யூனிக்கோட் ஆதரவுள்ள வெப்ப அச்சுப்பொறி அல்லது எழுத்துரு உட்பொதிக்கப்பட்ட PDF ரசீதைப் பயன்படுத்தவும்.",
+      "pdfTamilFallbackNote": "இந்த PDF இல் தமிழ் உரை உட்பொதிக்கப்படவில்லை; யூனிக்கோட் ரசீதைப் பயன்படுத்தவும்.",
+      "whatsappMessage": "விலைப்பட்டியல் {invoiceNumber}, {sellerName} இலிருந்து {total}, {issuedAt}"
+    }
+  },
+  "desktop": {
+    "title": "ரெஸ்டாரண்ட் POS",
+    "error": {
+      "title": "POS ஐ ஏற்ற முடியவில்லை",
+      "message": "உருவாக்கும் போது {url} இல் வெப் ஆப்ஸைத் தொடங்கவும், அல்லது தொகுக்கப்பட்ட Next.js உருவாக்கத்தை resources/web இல் நிறுவவும்.",
+      "hint": "உருவாக்க சேவையக URL"
+    }
+  },
+  "hardware": {
+    "title": "வன்பொருள் சாதனங்கள்",
+    "printer": "அச்சுப்பொறி",
+    "scanner": "பார்கோடு ஸ்கேனர்",
+    "drawer": "பணப்பெட்டி",
+    "customerDisplay": "வாடிக்கையாளர் காட்சி",
+    "connected": "இணைக்கப்பட்டது",
+    "disconnected": "இணைக்கப்படவில்லை",
+    "failed": "சாதனம் கிடைக்கவில்லை — ரசீது மீண்டும் அச்சிடுவதற்கு சேமிக்கப்பட்டது"
+  },
+  "offline": {
+    "title": "இணையமற்ற ஒத்திசைவு",
+    "pending": "{count} செயல்பாடுகள் நிலுவையில்",
+    "syncing": "{count} செயல்பாடுகள் ஒத்திசைக்கப்படுகின்றன",
+    "synced": "அனைத்து மாற்றங்களும் ஒத்திசைக்கப்பட்டன",
+    "conflict": "மோதல் பரிசோதிக்கப்பட வேண்டும்",
+    "failed": "அதிகபட்ச முயற்சிகளுக்குப் பிறகு ஒத்திசைவு தோல்வியடைந்தது"
+  },
+  "syncStatus": {
+    "title": "இணையமற்ற ஒத்திசைவு",
+    "online": "இணையத்தில்",
+    "offline": "இணையத்தில்லை",
+    "empty": "வரிசையில் செயல்பாடுகள் இல்லை.",
+    "status": {
+      "pending": "நிலுவையில்",
+      "syncing": "ஒத்திசைக்கிறது",
+      "synced": "ஒத்திசைக்கப்பட்டது",
+      "conflict": "மோதல்",
+      "failed": "தோல்வி"
+    },
+    "counts": {
+      "pending": "நிலுவையில்",
+      "syncing": "ஒத்திசைக்கிறது",
+      "synced": "ஒத்திசைக்கப்பட்டது",
+      "conflict": "மோதல்கள்",
+      "failed": "தோல்வி"
+    },
+    "nextRetryAt": "அடுத்த முயற்சி: {value}",
+    "lastSyncedAt": "கடைசி ஒத்திசைவு: {value}",
+    "lastError": "கடைசி பிழை: {value}",
+    "storageError": "வரிசை சேமிப்புப் பிழை: {value}",
+    "actions": {
+      "retry": "ஒத்திசைவை மீண்டும் முயற்சி",
+      "useServer": "சேவையகப் பதிப்பைப் பயன்படுத்து",
+      "useLocal": "உள்ளகப் பதிப்பைப் பயன்படுத்து"
+    },
+    "errors": {
+      "actionFailed": "ஒத்திசைவு செயல் தோல்வியடைந்தது.",
+      "syncFailed": "சில செயல்பாடுகளை ஒத்திசைக்க முடியவில்லை."
+    },
+    "conflicts": {
+      "title": "பரிசோதிக்க வேண்டிய மோதல்கள்",
+      "versions": "உள்ளகப் பதிப்பு {local} · சேவையகப் பதிப்பு {remote}"
+    }
+  },
+  "validation": {
+    "id": { "required": "அடையாளம் தேவை" },
+    "money": { "integer": "தொகை முழு பைசாவில் இருக்க வேண்டும்", "negative": "தொகை எதிர்மறையாக இருக்கக்கூடாது" },
+    "rate": { "negative": "விகிதம் எதிர்மறையாக இருக்கக்கூடாது", "tooHigh": "விகிதம் 100ஐ விட அதிகமாக இருக்கக்கூடாது" },
+    "quantity": { "integer": "அளவு முழு எண்ணாக இருக்க வேண்டும்", "positive": "அளவு பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்" },
+    "email": { "invalid": "செல்லுபடியாகும் மின்னஞ்சல் முகவரியை உள்ளிடவும்" },
+    "password": { "min": "கடவுச்சொல் குறைந்தது 8 எழுத்துகளாக இருக்க வேண்டும்" },
+    "refreshToken": { "invalid": "புதுப்பிப்பு டோக்கன் செல்லுபடியற்றது" },
+    "notes": { "tooLong": "குறிப்புகள் மிக நீளமாக உள்ளன" },
+    "order": { "itemsRequired": "குறைந்தது ஒரு பொருளையாவது சேர்க்கவும்" },
+    "idempotency": { "invalid": "செல்லுபடியாகும் செயல்பாட்டு விசை தேவை" },
+    "payment": { "amountRequired": "கட்டணத் தொகை பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்" },
+    "refund": { "amountRequired": "திருப்பத் தொகை பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்", "reasonRequired": "திருப்பக் காரணத்தை உள்ளிடவும்" },
+    "name": { "required": "பெயர் தேவை" },
+    "image": { "invalid": "செல்லுபடியாகும் பட URL ஐ உள்ளிடவும்" },
+    "phone": { "invalid": "செல்லுபடியாகும் தொலைபேசி எண்ணை உள்ளிடவும்" },
+    "stock": { "quantityNonZero": "இருப்பு அளவு பூஜ்ஜியமாக இருக்கக்கூடாது" }
+  }
+}
