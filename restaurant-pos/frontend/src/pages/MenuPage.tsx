@@ -5,11 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { DataState, PageHeader } from "../components/ui/PageStates";
 
-const controlClass =
-  "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
+const controlClass = "control-input";
 
 const primaryButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50";
 
 export default function MenuPage() {
   const { t } = useTranslation();
@@ -105,11 +104,7 @@ export default function MenuPage() {
               </div>
               <div className="mt-3 flex items-center justify-between gap-3">
                 <span className="text-lg font-semibold text-primary tabular-nums">₹{it.price}</span>
-                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                  it.available
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-danger/30 bg-danger/10 text-danger"
-                }`}>
+                <span className={`status-badge px-2.5 py-1 ${it.available ? "status-success" : "status-danger"}`}>
                   {it.available ? "Available" : "Unavailable"}
                 </span>
               </div>

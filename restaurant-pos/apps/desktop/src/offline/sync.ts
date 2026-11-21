@@ -15,7 +15,7 @@ export interface SyncServiceOptions {
 }
 
 interface MappedRequest {
-  method: "POST" | "PATCH";
+  method: "POST" | "PATCH" | "PUT";
   path: string;
   body: unknown;
 }
@@ -29,33 +29,40 @@ function mapOperation(operation: SerializedOfflineOperation): MappedRequest {
     case "RECORD_PAYMENT":
       return { method: "POST", path: API_ROUTES.payments, body: payload };
     case "UPDATE_KITCHEN_STATUS": {
+      const ticketId = String(payload.ticketId ?? "");
+      if (ticketId) {
+        return {
+          method: "PATCH",
+          path: `${API_ROUTES.kitchen}/${encodeURIComponent(ticketId)}`,
+          body: { status: payload.status }
+        };
+      }
+
       const orderId = String(payload.orderId ?? "");
       return {
         method: "PATCH",
         path: `${API_ROUTES.orders}/${encodeURIComponent(orderId)}/status`,
         body: {
           status: payload.status,
-          ...(payload.reason ? { reason: payload.reason } : {}),
-          idempotencyKey: operation.idempotencyKey
+          ...(payload.reason ? { reason: payload.reason } : {})
         }
       };
     }
     case "UPDATE_TABLE": {
       const tableId = String(payload.tableId ?? "");
       return {
-        method: "PATCH",
-        path: `/tables/${encodeURIComponent(tableId)}/status`,
+        method: "PUT",
+        path: `${API_ROUTES.floors}/tables/${encodeURIComponent(tableId)}`,
         body: {
           status: payload.status,
-          ...(payload.orderId ? { orderId: payload.orderId } : {}),
-          idempotencyKey: operation.idempotencyKey
+          ...(payload.orderId ? { orderId: payload.orderId } : {})
         }
       };
     }
     case "STOCK_ADJUSTMENT":
       return {
         method: "POST",
-        path: `${API_ROUTES.inventory}/adjustments`,
+        path: `${API_ROUTES.inventory}/adjust`,
         body: { ...payload, idempotencyKey: operation.idempotencyKey }
       };
   }

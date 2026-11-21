@@ -1,0 +1,1594 @@
+import { create } from "zustand";
+import {
+  autoFixThemeContrast,
+  getAccessibleTextColor,
+  type ContrastTarget,
+} from "@/lib/theme/color";
+
+export const THEME_BUILDER_STORAGE_KEY = "pos_theme_builder_v1";
+export const THEME_BUILDER_LIBRARY_STORAGE_KEY = "pos_theme_builder_library_v1";
+
+export const BUILTIN_NAV_KEYS = [
+  "dashboard",
+  "pos",
+  "orders",
+  "kitchen",
+  "menu",
+  "tables",
+  "inventory",
+  "customers",
+  "staff",
+  "reports",
+  "settings",
+] as const;
+
+export type BuiltInNavKey = (typeof BUILTIN_NAV_KEYS)[number];
+export type ThemeMode = "light" | "dark";
+export type ThemeAppearance = "light" | "dark" | "system" | "auto";
+export type DensityPreset = "compact" | "comfortable" | "spacious";
+export type FontPreset = "inter" | "system" | "tamil" | "serif" | "mono";
+export type SidebarPosition = "left" | "right";
+export type BackgroundTexture = "flat" | "soft" | "tinted";
+export type ToastPosition = "top-right" | "top-center" | "bottom-right" | "bottom-left";
+export type HoverAnimation = "none" | "tint" | "border" | "lift";
+export type RadiusScale = "none" | "xs" | "sm" | "md" | "lg" | "xl";
+
+/** Exact radius values offered by the global radius control. */
+export const RADIUS_SCALE_VALUES: Record<RadiusScale, number> = {
+  none: 0,
+  xs: 2,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 12,
+};
+
+export interface ThemeAccessibilityConfig {
+  /** Recalculate readable foregrounds whenever a background token changes. */
+  autoContrast: boolean;
+  /** WCAG target used by the live checker and the fix actions. */
+  target: ContrastTarget;
+  /** Show inline warnings for manually overridden colours. */
+  warnOnFail: boolean;
+}
+
+export interface ThemeDesignTokensConfig {
+  /** Last applied global radius preset, or custom when edited per component. */
+  radiusScale: RadiusScale | "custom";
+  borderStyle: "solid" | "dashed" | "none";
+  focusOffset: number;
+  anchorGutter: number;
+  /** Explicit readable overlay for image and gradient surfaces. */
+  mediaOverlay: {
+    enabled: boolean;
+    color: string;
+    opacity: number;
+  };
+}
+
+export const COLOR_KEYS = [
+  "background",
+  "foreground",
+  "card",
+  "surface",
+  "secondary",
+  "accent",
+  "primary",
+  "header",
+  "navigation",
+  "textSecondary",
+  "muted",
+  "border",
+  "divider",
+  "hover",
+  "active",
+  "focus",
+  "selection",
+  "link",
+  "buttonPrimary",
+  "buttonPrimaryText",
+  "buttonPrimaryHover",
+  "buttonSecondary",
+  "buttonSecondaryText",
+  "buttonSuccess",
+  "buttonDanger",
+  "buttonWarning",
+  "buttonOutline",
+  "buttonGhost",
+  "buttonBorder",
+  "buttonHover",
+  "buttonActive",
+  "buttonDisabled",
+  "cardBorder",
+  "cardTitle",
+  "cardDescription",
+  "sectionBackground",
+  "sectionBorder",
+  "sectionTitle",
+  "sectionSubtitle",
+  "sidebar",
+  "sidebarForeground",
+  "sidebarMuted",
+  "sidebarActive",
+  "sidebarBorder",
+  "sidebarIcon",
+  "sidebarIndicator",
+  "topbarText",
+  "searchBackground",
+  "searchBorder",
+  "inputBackground",
+  "inputText",
+  "inputPlaceholder",
+  "inputBorder",
+  "inputFocus",
+  "inputError",
+  "inputSuccess",
+  "tableHeader",
+  "tableHeaderText",
+  "tableBody",
+  "tableAlt",
+  "tableHover",
+  "tableBorder",
+  "modalBackground",
+  "backdrop",
+  "dropdownBackground",
+  "tooltipBackground",
+  "tooltipText",
+  "badgeSuccess",
+  "badgeWarning",
+  "badgeDanger",
+  "badgeInfo",
+  "badgeNeutral",
+  "icon",
+  "iconHover",
+  "iconActive",
+] as const;
+
+export type ThemeColorKey = (typeof COLOR_KEYS)[number];
+export type ThemeColors = Record<ThemeColorKey, string>;
+
+/** Tokens that act as a surface behind text or controls. */
+const BACKGROUND_COLOR_KEYS = new Set<ThemeColorKey>([
+  "background", "card", "surface", "secondary", "header", "navigation",
+  "tableHeader", "tableBody", "tableAlt", "tableHover", "dropdownBackground",
+  "modalBackground", "tooltipBackground", "sectionBackground", "sidebar",
+  "buttonPrimary", "buttonPrimaryHover", "buttonSecondary", "buttonHover",
+  "buttonActive", "buttonOutline", "buttonGhost", "buttonDisabled",
+  "inputBackground", "searchBackground", "hover", "active", "selection",
+  "accent",
+]);
+
+export interface ThemeNavPreference {
+  key: BuiltInNavKey;
+  visible: boolean;
+  label: string;
+}
+
+export interface CustomSection {
+  id: string;
+  title: string;
+  body: string;
+  linkLabel: string;
+  href: string;
+  visible: boolean;
+  showInNav: boolean;
+}
+
+export interface ThemeButtonsConfig {
+  height: number;
+  paddingX: number;
+  fontSize: number;
+  fontWeight: number;
+  shadow: boolean;
+  transitionMs: number;
+  iconGap: number;
+  uppercase: boolean;
+}
+
+export interface ThemeCardsConfig {
+  borderWidth: number;
+  headerStyle: "plain" | "bordered" | "tinted";
+  footerStyle: "plain" | "bordered" | "tinted";
+  titleSize: number;
+  descriptionSize: number;
+  elevation: number;
+  hoverEffect: HoverAnimation;
+}
+
+export interface ThemeSectionStyleConfig {
+  backgroundStyle: "surface" | "card" | "transparent";
+  borderWidth: number;
+  align: "left" | "center" | "right";
+  width: "full" | "contained";
+  divider: boolean;
+  shadow: boolean;
+  titleSize: number;
+  subtitleSize: number;
+}
+
+export interface ThemeSidebarConfig {
+  width: number;
+  collapsedWidth: number;
+  itemHeight: number;
+  itemGap: number;
+  iconSize: number;
+  logoSize: number;
+  borderWidth: number;
+  shadow: boolean;
+  indicatorWidth: number;
+  nestedIndent: number;
+  collapseAnimationMs: number;
+  typographySize: number;
+  typographyWeight: number;
+}
+
+export interface ThemeHeaderConfig {
+  height: number;
+  searchRadius: number;
+  alignment: "start" | "center" | "end";
+  sticky: boolean;
+  iconSize: number;
+  actionGap: number;
+  profileRadius: number;
+}
+
+export interface ThemeTypographyConfig {
+  bodyFont: FontPreset;
+  headingFont: FontPreset;
+  baseSize: number;
+  h1: number;
+  h2: number;
+  h3: number;
+  h4: number;
+  h5: number;
+  h6: number;
+  bodySize: number;
+  smallSize: number;
+  weight: number;
+  headingWeight: number;
+  lineHeight: number;
+  letterSpacing: number;
+  textTransform: "none" | "uppercase" | "capitalize";
+  headingColorKey: ThemeColorKey;
+  paragraphColorKey: ThemeColorKey;
+  linkWeight: number;
+  linkUnderline: boolean;
+}
+
+export interface ThemeInputsConfig {
+  radius: number;
+  height: number;
+  paddingX: number;
+  labelSize: number;
+  focusRingWidth: number;
+  disabledOpacity: number;
+  selectRadius: number;
+  checkboxSize: number;
+  switchWidth: number;
+  textareaMinHeight: number;
+}
+
+export interface ThemeTablesConfig {
+  headerSize: number;
+  cellPadding: number;
+  radius: number;
+  borderWidth: number;
+  shadow: boolean;
+  emptyPadding: number;
+  paginationRadius: number;
+  sortIconSize: number;
+}
+
+export interface ThemeOverlaysConfig {
+  modalWidth: number;
+  modalRadius: number;
+  modalShadow: boolean;
+  backdropOpacity: number;
+  popupRadius: number;
+  tooltipRadius: number;
+  drawerWidth: number;
+  animationMs: number;
+}
+
+export interface ThemeBadgesConfig {
+  radius: number;
+  paddingX: number;
+  paddingY: number;
+  fontSize: number;
+  toastPosition: ToastPosition;
+  toastAnimation: "slide" | "fade" | "none";
+  notificationRadius: number;
+}
+
+export interface ThemeIconsConfig {
+  size: number;
+  strokeWidth: number;
+  radius: number;
+  hoverColorKey: ThemeColorKey;
+  activeColorKey: ThemeColorKey;
+  backgroundStyle: "none" | "surface" | "primary";
+}
+
+export interface ThemeLayoutConfig {
+  contentMaxWidth: number;
+  pagePadding: number;
+  pagePaddingLg: number;
+  sectionGap: number;
+  gridGap: number;
+  componentGap: number;
+  verticalRhythm: number;
+  sidebarPosition: SidebarPosition;
+  dashboardColumns: number;
+  borderIntensity: number;
+  shadowIntensity: number;
+  blurIntensity: number;
+  surfaceElevation: number;
+  backgroundTexture: BackgroundTexture;
+  animationIntensity: number;
+  transitionSpeed: number;
+  hoverAnimation: HoverAnimation;
+  pageTransition: "none" | "fade" | "slide";
+  scrollbarStyle: "default" | "thin" | "hidden";
+  focusAccessibility: boolean;
+  reducedMotion: boolean;
+}
+
+export interface ThemeBuilderConfig {
+  themeName: string;
+  appearance: ThemeAppearance;
+  density: DensityPreset;
+  cardPadding: number;
+  cardRadius: number;
+  cardOpacity: number;
+  buttonRadius: number;
+  controlHeight: number;
+  showShadows: boolean;
+  colors: Record<ThemeMode, ThemeColors>;
+  buttons: ThemeButtonsConfig;
+  cards: ThemeCardsConfig;
+  sectionStyle: ThemeSectionStyleConfig;
+  sidebar: ThemeSidebarConfig;
+  header: ThemeHeaderConfig;
+  typography: ThemeTypographyConfig;
+  inputs: ThemeInputsConfig;
+  tables: ThemeTablesConfig;
+  overlays: ThemeOverlaysConfig;
+  badges: ThemeBadgesConfig;
+  icons: ThemeIconsConfig;
+  layout: ThemeLayoutConfig;
+  accessibility: ThemeAccessibilityConfig;
+  designTokens: ThemeDesignTokensConfig;
+  navigation: ThemeNavPreference[];
+  sections: CustomSection[];
+}
+
+export interface SavedTheme {
+  id: string;
+  name: string;
+  config: ThemeBuilderConfig;
+  createdAt: number;
+  favorite: boolean;
+}
+
+export interface ThemeLibrary {
+  themes: SavedTheme[];
+  recentIds: string[];
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+const LIGHT_COLORS: ThemeColors = {
+  background: "#f8fafc",
+  foreground: "#0f172a",
+  card: "#ffffff",
+  surface: "#f1f5f9",
+  secondary: "#e2e8f0",
+  accent: "#eef2ff",
+  primary: "#4f46e5",
+  header: "#ffffff",
+  navigation: "#111827",
+  textSecondary: "#334155",
+  muted: "#475569",
+  border: "#e2e8f0",
+  divider: "#e2e8f0",
+  hover: "#eef2ff",
+  active: "#e0e7ff",
+  focus: "#6366f1",
+  selection: "#e0e7ff",
+  link: "#4338ca",
+  buttonPrimary: "#4f46e5",
+  buttonPrimaryText: "#ffffff",
+  buttonPrimaryHover: "#4338ca",
+  buttonSecondary: "#ffffff",
+  buttonSecondaryText: "#0f172a",
+  buttonSuccess: "#166534",
+  buttonDanger: "#b91c1c",
+  buttonWarning: "#92400e",
+  buttonOutline: "#ffffff",
+  buttonGhost: "#f1f5f9",
+  buttonBorder: "#e2e8f0",
+  buttonHover: "#e2e8f0",
+  buttonActive: "#cbd5e1",
+  buttonDisabled: "#cbd5e1",
+  cardBorder: "#e2e8f0",
+  cardTitle: "#0f172a",
+  cardDescription: "#475569",
+  sectionBackground: "#f8fafc",
+  sectionBorder: "#e2e8f0",
+  sectionTitle: "#0f172a",
+  sectionSubtitle: "#475569",
+  sidebar: "#111827",
+  sidebarForeground: "#f8fafc",
+  sidebarMuted: "#94a3b8",
+  sidebarActive: "#1f2937",
+  sidebarBorder: "#1f2937",
+  sidebarIcon: "#94a3b8",
+  sidebarIndicator: "#818cf8",
+  topbarText: "#334155",
+  searchBackground: "#f1f5f9",
+  searchBorder: "#e2e8f0",
+  inputBackground: "#ffffff",
+  inputText: "#0f172a",
+  inputPlaceholder: "#94a3b8",
+  inputBorder: "#e2e8f0",
+  inputFocus: "#6366f1",
+  inputError: "#b91c1c",
+  inputSuccess: "#166534",
+  tableHeader: "#f1f5f9",
+  tableHeaderText: "#475569",
+  tableBody: "#ffffff",
+  tableAlt: "#f8fafc",
+  tableHover: "#f1f5f9",
+  tableBorder: "#e2e8f0",
+  modalBackground: "#ffffff",
+  backdrop: "#0f172a",
+  dropdownBackground: "#ffffff",
+  tooltipBackground: "#0f172a",
+  tooltipText: "#f8fafc",
+  badgeSuccess: "#166534",
+  badgeWarning: "#92400e",
+  badgeDanger: "#b91c1c",
+  badgeInfo: "#1d4ed8",
+  badgeNeutral: "#475569",
+  icon: "#475569",
+  iconHover: "#0f172a",
+  iconActive: "#4f46e5",
+};
+
+const DARK_COLORS: ThemeColors = {
+  ...LIGHT_COLORS,
+  background: "#0f172a",
+  foreground: "#e2e8f0",
+  card: "#111827",
+  surface: "#1e293b",
+  secondary: "#334155",
+  accent: "#1e293b",
+  header: "#111827",
+  navigation: "#020617",
+  textSecondary: "#cbd5e1",
+  muted: "#94a3b8",
+  border: "#334155",
+  divider: "#1e293b",
+  hover: "#1e293b",
+  active: "#334155",
+  focus: "#818cf8",
+  selection: "#312e81",
+  link: "#a5b4fc",
+  buttonPrimary: "#6366f1",
+  buttonPrimaryText: "#ffffff",
+  buttonPrimaryHover: "#4f46e5",
+  buttonSecondary: "#1e293b",
+  buttonSecondaryText: "#e2e8f0",
+  buttonSuccess: "#4ade80",
+  buttonDanger: "#f87171",
+  buttonWarning: "#fbbf24",
+  buttonOutline: "#111827",
+  buttonGhost: "#1e293b",
+  buttonBorder: "#334155",
+  buttonHover: "#334155",
+  buttonActive: "#475569",
+  buttonDisabled: "#334155",
+  cardBorder: "#334155",
+  cardTitle: "#f8fafc",
+  cardDescription: "#cbd5e1",
+  sectionBackground: "#0f172a",
+  sectionBorder: "#1e293b",
+  sectionTitle: "#f8fafc",
+  sectionSubtitle: "#94a3b8",
+  sidebar: "#020617",
+  sidebarForeground: "#f8fafc",
+  sidebarMuted: "#94a3b8",
+  sidebarActive: "#1e293b",
+  sidebarBorder: "#1e293b",
+  sidebarIcon: "#94a3b8",
+  sidebarIndicator: "#818cf8",
+  topbarText: "#cbd5e1",
+  searchBackground: "#1e293b",
+  searchBorder: "#334155",
+  inputBackground: "#111827",
+  inputText: "#e2e8f0",
+  inputPlaceholder: "#64748b",
+  inputBorder: "#334155",
+  inputFocus: "#818cf8",
+  inputError: "#f87171",
+  inputSuccess: "#4ade80",
+  tableHeader: "#1e293b",
+  tableHeaderText: "#cbd5e1",
+  tableBody: "#111827",
+  tableAlt: "#0f172a",
+  tableHover: "#1e293b",
+  tableBorder: "#334155",
+  modalBackground: "#111827",
+  backdrop: "#020617",
+  dropdownBackground: "#111827",
+  tooltipBackground: "#e2e8f0",
+  tooltipText: "#0f172a",
+  badgeSuccess: "#4ade80",
+  badgeWarning: "#fbbf24",
+  badgeDanger: "#f87171",
+  badgeInfo: "#60a5fa",
+  badgeNeutral: "#94a3b8",
+  icon: "#94a3b8",
+  iconHover: "#f8fafc",
+  iconActive: "#818cf8",
+};
+
+export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
+  themeName: "Balanced",
+  appearance: "system",
+  density: "comfortable",
+  cardPadding: 20,
+  cardRadius: 14,
+  buttonRadius: 10,
+  controlHeight: 40,
+  showShadows: true,
+  cardOpacity: 100,
+  colors: { light: LIGHT_COLORS, dark: DARK_COLORS },
+  buttons: {
+    height: 40,
+    paddingX: 16,
+    fontSize: 14,
+    fontWeight: 600,
+    shadow: false,
+    transitionMs: 150,
+    iconGap: 8,
+    uppercase: false,
+  },
+  cards: {
+    borderWidth: 1,
+    headerStyle: "plain",
+    footerStyle: "plain",
+    titleSize: 16,
+    descriptionSize: 14,
+    elevation: 1,
+    hoverEffect: "none",
+  },
+  sectionStyle: {
+    backgroundStyle: "surface",
+    borderWidth: 1,
+    align: "left",
+    width: "full",
+    divider: true,
+    shadow: false,
+    titleSize: 16,
+    subtitleSize: 14,
+  },
+  sidebar: {
+    width: 264,
+    collapsedWidth: 76,
+    itemHeight: 40,
+    itemGap: 4,
+    iconSize: 18,
+    logoSize: 36,
+    borderWidth: 1,
+    shadow: false,
+    indicatorWidth: 3,
+    nestedIndent: 16,
+    collapseAnimationMs: 200,
+    typographySize: 14,
+    typographyWeight: 500,
+  },
+  header: {
+    height: 64,
+    searchRadius: 10,
+    alignment: "end",
+    sticky: true,
+    iconSize: 18,
+    actionGap: 8,
+    profileRadius: 999,
+  },
+  typography: {
+    bodyFont: "inter",
+    headingFont: "inter",
+    baseSize: 14,
+    h1: 26,
+    h2: 22,
+    h3: 18,
+    h4: 16,
+    h5: 14,
+    h6: 12,
+    bodySize: 14,
+    smallSize: 12,
+    weight: 400,
+    headingWeight: 600,
+    lineHeight: 1.5,
+    letterSpacing: 0,
+    textTransform: "none",
+    headingColorKey: "foreground",
+    paragraphColorKey: "textSecondary",
+    linkWeight: 600,
+    linkUnderline: false,
+  },
+  inputs: {
+    radius: 10,
+    height: 40,
+    paddingX: 12,
+    labelSize: 12,
+    focusRingWidth: 2,
+    disabledOpacity: 0.6,
+    selectRadius: 10,
+    checkboxSize: 16,
+    switchWidth: 36,
+    textareaMinHeight: 96,
+  },
+  tables: {
+    headerSize: 12,
+    cellPadding: 12,
+    radius: 10,
+    borderWidth: 1,
+    shadow: false,
+    emptyPadding: 24,
+    paginationRadius: 10,
+    sortIconSize: 14,
+  },
+  overlays: {
+    modalWidth: 512,
+    modalRadius: 16,
+    modalShadow: true,
+    backdropOpacity: 58,
+    popupRadius: 12,
+    tooltipRadius: 8,
+    drawerWidth: 420,
+    animationMs: 220,
+  },
+  badges: {
+    radius: 999,
+    paddingX: 8,
+    paddingY: 2,
+    fontSize: 12,
+    toastPosition: "top-right",
+    toastAnimation: "slide",
+    notificationRadius: 12,
+  },
+  icons: {
+    size: 18,
+    strokeWidth: 2,
+    radius: 8,
+    hoverColorKey: "iconHover",
+    activeColorKey: "iconActive",
+    backgroundStyle: "none",
+  },
+  layout: {
+    contentMaxWidth: 1600,
+    pagePadding: 16,
+    pagePaddingLg: 24,
+    sectionGap: 20,
+    gridGap: 16,
+    componentGap: 8,
+    verticalRhythm: 20,
+    sidebarPosition: "left",
+    dashboardColumns: 4,
+    borderIntensity: 100,
+    shadowIntensity: 100,
+    blurIntensity: 0,
+    surfaceElevation: 0,
+    backgroundTexture: "flat",
+    animationIntensity: 100,
+    transitionSpeed: 150,
+    hoverAnimation: "tint",
+    pageTransition: "fade",
+    scrollbarStyle: "thin",
+    focusAccessibility: true,
+    reducedMotion: false,
+  },
+  accessibility: {
+    autoContrast: true,
+    target: "AA",
+    warnOnFail: true,
+  },
+  designTokens: {
+    radiusScale: "custom",
+    borderStyle: "solid",
+    focusOffset: 2,
+    anchorGutter: 2,
+    mediaOverlay: {
+      enabled: true,
+      color: "#0f172a",
+      opacity: 45,
+    },
+  },
+  navigation: BUILTIN_NAV_KEYS.map((key) => ({ key, visible: true, label: "" })),
+  sections: [],
+};
+
+export const DEFAULT_THEME_LIBRARY: ThemeLibrary = {
+  themes: [],
+  recentIds: [],
+};
+
+const ENUM_VALUES: Record<string, readonly string[]> = {
+  appearance: ["light", "dark", "system", "auto"],
+  density: ["compact", "comfortable", "spacious"],
+  bodyFont: ["inter", "system", "tamil", "serif", "mono"],
+  headingFont: ["inter", "system", "tamil", "serif", "mono"],
+  textTransform: ["none", "uppercase", "capitalize"],
+  sidebarPosition: ["left", "right"],
+  backgroundTexture: ["flat", "soft", "tinted"],
+  toastPosition: ["top-right", "top-center", "bottom-right", "bottom-left"],
+  toastAnimation: ["slide", "fade", "none"],
+  hoverAnimation: ["none", "tint", "border", "lift"],
+  pageTransition: ["none", "fade", "slide"],
+  scrollbarStyle: ["default", "thin", "hidden"],
+  headerStyle: ["plain", "bordered", "tinted"],
+  footerStyle: ["plain", "bordered", "tinted"],
+  backgroundStyle: ["surface", "card", "transparent"],
+  align: ["left", "center", "right", "start", "end"],
+  width: ["full", "contained"],
+  iconBackgroundStyle: ["none", "surface", "primary"],
+  target: ["AA", "AAA"],
+  radiusScale: ["none", "xs", "sm", "md", "lg", "xl", "custom"],
+  borderStyle: ["solid", "dashed", "none"],
+};
+
+function cloneConfig(config: ThemeBuilderConfig): ThemeBuilderConfig {
+  return JSON.parse(JSON.stringify(config)) as ThemeBuilderConfig;
+}
+
+function cloneLibrary(library: ThemeLibrary): ThemeLibrary {
+  return JSON.parse(JSON.stringify(library)) as ThemeLibrary;
+}
+
+export function createSectionId(): string {
+  const suffix =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `section-${Date.now().toString(36)}-${suffix}`;
+}
+
+function createThemeId(prefix = "theme"): string {
+  const suffix =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `${prefix}-${Date.now().toString(36)}-${suffix}`;
+}
+
+function numberValue(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+  preserveDecimals = false
+): number {
+  const number = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  const clamped = Math.min(max, Math.max(min, number));
+  return preserveDecimals ? Math.round(clamped * 100) / 100 : Math.round(clamped);
+}
+
+function textValue(value: unknown, fallback = "", max = 200): string {
+  return typeof value === "string" ? value.slice(0, max) : fallback;
+}
+
+function booleanValue(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function colorValue(value: unknown, fallback: string): string {
+  return typeof value === "string" && HEX_COLOR.test(value) ? value.toLowerCase() : fallback;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function sanitizeByExample(value: unknown, example: unknown, path: string): unknown {
+  if (typeof example === "number") {
+    const key = path.split(".").pop();
+    const isPercent =
+      path.toLowerCase().endsWith("opacity") || path.endsWith("Intensity");
+    const min = key === "dashboardColumns" ? 1 : 0;
+    const max = isPercent ? 100 : key === "dashboardColumns" ? 6 : 2000;
+    return numberValue(value, example, min, max, true);
+  }
+  if (typeof example === "boolean") return booleanValue(value, example);
+  if (typeof example === "string") {
+    if (HEX_COLOR.test(example)) return colorValue(value, example);
+    const allowed = ENUM_VALUES[path.split(".").pop() ?? ""];
+    if (allowed) return allowed.includes(String(value)) ? String(value) : example;
+    return textValue(value, example, 120);
+  }
+  if (Array.isArray(example)) return value;
+  if (example && typeof example === "object") {
+    const raw = asRecord(value);
+    const template = example as Record<string, unknown>;
+    const output: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(template)) {
+      output[key] = sanitizeByExample(raw[key], child, path ? `${path}.${key}` : key);
+    }
+    return output;
+  }
+  return value;
+}
+
+function sanitizeColors(value: unknown, mode: ThemeMode): ThemeColors {
+  const defaults = DEFAULT_THEME_BUILDER_CONFIG.colors[mode];
+  const raw = asRecord(value);
+  const colors = {} as ThemeColors;
+  COLOR_KEYS.forEach((key) => {
+    colors[key] = colorValue(raw[key], defaults[key]);
+  });
+  return colors;
+}
+
+function sanitizeNavigation(value: unknown): ThemeNavPreference[] {
+  const saved = Array.isArray(value) ? value : [];
+  const savedOrder = new Map<string, number>();
+  const savedEntries = new Map<string, Record<string, unknown>>();
+
+  saved.forEach((entry, index) => {
+    const raw = asRecord(entry);
+    const key = textValue(raw.key);
+    if (!(BUILTIN_NAV_KEYS as readonly string[]).includes(key)) return;
+    if (!savedOrder.has(key)) savedOrder.set(key, index);
+    savedEntries.set(key, raw);
+  });
+
+  const preferences = BUILTIN_NAV_KEYS.map((key) => {
+    const raw = savedEntries.get(key) ?? {};
+    return {
+      key,
+      visible: key === "settings" ? true : booleanValue(raw.visible, true),
+      label: textValue(raw.label, "", 80),
+    };
+  });
+
+  return preferences.sort((left, right) => {
+    const leftOrder = savedOrder.get(left.key) ?? BUILTIN_NAV_KEYS.indexOf(left.key);
+    const rightOrder = savedOrder.get(right.key) ?? BUILTIN_NAV_KEYS.indexOf(right.key);
+    return leftOrder - rightOrder;
+  });
+}
+
+function sanitizeSections(value: unknown): CustomSection[] {
+  if (!Array.isArray(value)) return [];
+  const usedIds = new Set<string>();
+
+  return value.slice(0, 12).flatMap((entry, index) => {
+    const raw = asRecord(entry);
+    const title = textValue(raw.title, "", 120);
+    const body = textValue(raw.body, "", 500);
+    const linkLabel = textValue(raw.linkLabel, "", 80);
+    const href = textValue(raw.href, "", 200);
+    if (!title.trim() && !body.trim() && !linkLabel.trim() && !href.trim()) return [];
+
+    const requestedId = textValue(raw.id, "", 80).replace(/[^a-zA-Z0-9_-]/g, "");
+    let id = requestedId || createSectionId();
+    while (usedIds.has(id)) id = `${id}-${index}`;
+    usedIds.add(id);
+
+    return [
+      {
+        id,
+        title,
+        body,
+        linkLabel,
+        href,
+        visible: booleanValue(raw.visible, true),
+        showInNav: booleanValue(raw.showInNav, false),
+      },
+    ];
+  });
+}
+
+export function sanitizeThemeBuilderConfig(value: unknown): ThemeBuilderConfig {
+  const raw = asRecord(value);
+  const defaults = DEFAULT_THEME_BUILDER_CONFIG;
+  const sanitized = sanitizeByExample(raw, defaults, "") as ThemeBuilderConfig;
+
+  return {
+    ...sanitized,
+    themeName: textValue(raw.themeName, defaults.themeName, 80),
+    colors: {
+      light: sanitizeColors(asRecord(raw.colors).light, "light"),
+      dark: sanitizeColors(asRecord(raw.colors).dark, "dark"),
+    },
+    navigation: sanitizeNavigation(raw.navigation),
+    sections: sanitizeSections(raw.sections),
+  };
+}
+
+function sanitizeSavedTheme(value: unknown): SavedTheme | null {
+  const raw = asRecord(value);
+  const id = textValue(raw.id);
+  const name = textValue(raw.name, "Custom theme", 80);
+  if (!id || !name.trim()) return null;
+  return {
+    id,
+    name,
+    config: sanitizeThemeBuilderConfig(raw.config),
+    createdAt: numberValue(raw.createdAt, Date.now(), 0, Number.MAX_SAFE_INTEGER),
+    favorite: booleanValue(raw.favorite, false),
+  };
+}
+
+function sanitizeLibrary(value: unknown): ThemeLibrary {
+  const raw = asRecord(value);
+  const themes = Array.isArray(raw.themes)
+    ? raw.themes.slice(0, 30).map(sanitizeSavedTheme).filter((item): item is SavedTheme => item !== null)
+    : [];
+  const validIds = new Set(themes.map((theme) => theme.id));
+  const recentIds = Array.isArray(raw.recentIds)
+    ? raw.recentIds.slice(0, 8).map(String).filter((id) => validIds.has(id))
+    : [];
+  return { themes, recentIds };
+}
+
+function readConfig(): ThemeBuilderConfig {
+  if (typeof window === "undefined") return cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+  try {
+    const stored = window.localStorage.getItem(THEME_BUILDER_STORAGE_KEY);
+    return stored
+      ? sanitizeThemeBuilderConfig(JSON.parse(stored) as unknown)
+      : cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+  } catch {
+    return cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+  }
+}
+
+function readLibrary(): ThemeLibrary {
+  if (typeof window === "undefined") return cloneLibrary(DEFAULT_THEME_LIBRARY);
+  try {
+    const stored = window.localStorage.getItem(THEME_BUILDER_LIBRARY_STORAGE_KEY);
+    return stored
+      ? sanitizeLibrary(JSON.parse(stored) as unknown)
+      : cloneLibrary(DEFAULT_THEME_LIBRARY);
+  } catch {
+    return cloneLibrary(DEFAULT_THEME_LIBRARY);
+  }
+}
+
+function writeConfig(config: ThemeBuilderConfig): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_BUILDER_STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // Local preference persistence is best effort.
+  }
+}
+
+function writeLibrary(library: ThemeLibrary): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_BUILDER_LIBRARY_STORAGE_KEY, JSON.stringify(library));
+  } catch {
+    // Local preference persistence is best effort.
+  }
+}
+
+function toRgb(hex: string): { r: number; g: number; b: number } {
+  const value = HEX_COLOR.test(hex) ? hex : "#000000";
+  return {
+    r: Number.parseInt(value.slice(1, 3), 16),
+    g: Number.parseInt(value.slice(3, 5), 16),
+    b: Number.parseInt(value.slice(5, 7), 16),
+  };
+}
+
+function rgba(hex: string, alpha: number): string {
+  const { r, g, b } = toRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${Math.min(1, Math.max(0, alpha))})`;
+}
+
+function shiftHex(hex: string, amount: number): string {
+  const { r, g, b } = toRgb(hex);
+  const channel = (value: number) =>
+    Math.round(Math.min(255, Math.max(0, value + amount * 255)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(r)}${channel(g)}${channel(b)}`;
+}
+
+/** Resolve a button text token against every state background it appears on. */
+function accessibleButtonText(
+  colors: ThemeColors,
+  textKey: ThemeColorKey,
+  target: ContrastTarget
+): string {
+  return autoFixThemeContrast(
+    {
+      [textKey]: colors[textKey],
+      buttonPrimary: colors.buttonPrimary,
+      buttonPrimaryHover: colors.buttonPrimaryHover,
+      buttonSecondary: colors.buttonSecondary,
+      buttonHover: colors.buttonHover,
+      buttonActive: colors.buttonActive,
+    },
+    target,
+    "text"
+  ).colors[textKey];
+}
+
+function kebab(value: string): string {
+  return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+const FONT_STACKS: Record<FontPreset, string> = {
+  inter: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+  system: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  tamil: '"Noto Sans Tamil", "Inter", system-ui, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+};
+
+/** Applies the builder configuration to the existing global design tokens. */
+export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: ThemeMode): void {
+  if (typeof document === "undefined") return;
+
+  const root = document.documentElement;
+  const style = root.style;
+  const set = (name: string, value: string) => style.setProperty(name, value);
+  if (config.appearance === "light" || config.appearance === "dark") {
+    root.dataset.theme = config.appearance;
+    root.style.colorScheme = config.appearance;
+  }
+  const builderTheme =
+    config.appearance === "light" || config.appearance === "dark" ? config.appearance : resolvedTheme;
+  const colors = config.colors[builderTheme] ?? DEFAULT_THEME_BUILDER_CONFIG.colors[builderTheme];
+  const alpha = Math.min(1, Math.max(0.4, config.cardOpacity / 100));
+
+  COLOR_KEYS.forEach((key) => set(`--theme-${kebab(key)}`, colors[key]));
+
+  set("--background", rgba(colors.background, 1));
+  set("--foreground", colors.foreground);
+  set("--card", rgba(colors.card, alpha));
+  set("--surface", rgba(colors.surface, alpha));
+  set("--secondary-surface", rgba(colors.surface, alpha));
+  set("--divider", rgba(colors.divider, 1));
+  set("--border", rgba(colors.border, 1));
+  set("--primary", colors.primary);
+  set("--primary-hover", colors.buttonPrimaryHover || shiftHex(colors.primary, -0.08));
+  set("--primary-light", rgba(colors.accent, 0.55));
+  set("--accent", rgba(colors.accent, 0.75));
+  set("--primary-contrast", getAccessibleTextColor(colors.primary, { preferred: colors.foreground }));
+  set("--muted", colors.muted);
+  set("--subtle", rgba(colors.muted, 0.75));
+  set("--sidebar", colors.sidebar);
+  set("--sidebar-foreground", colors.sidebarForeground);
+  set("--sidebar-muted", colors.sidebarMuted);
+  set("--sidebar-active", colors.sidebarActive);
+  set("--sidebar-border", colors.sidebarBorder);
+  set("--overlay", rgba(colors.backdrop, config.overlays.backdropOpacity / 100));
+
+  set("--success", colors.badgeSuccess);
+  set("--success-bg", rgba(colors.badgeSuccess, 0.12));
+  set("--warning", colors.badgeWarning);
+  set("--warning-bg", rgba(colors.badgeWarning, 0.12));
+  set("--danger", colors.badgeDanger);
+  set("--danger-bg", rgba(colors.badgeDanger, 0.12));
+  set("--info", colors.badgeInfo);
+  set("--info-bg", rgba(colors.badgeInfo, 0.12));
+  set("--theme-input-error", colors.inputError);
+  set("--theme-input-success", colors.inputSuccess);
+  set("--theme-table-header-bg", colors.tableHeader);
+  set("--theme-table-header-fg", colors.tableHeaderText);
+  set("--theme-table-body-bg", colors.tableBody);
+  set("--theme-table-alt-bg", colors.tableAlt);
+  set("--theme-table-hover-bg", colors.tableHover);
+  set("--theme-table-border-color", colors.tableBorder);
+  set("--theme-input-bg", colors.inputBackground);
+  set("--theme-input-fg", colors.inputText);
+  set("--theme-input-placeholder", colors.inputPlaceholder);
+  set("--theme-input-border-color", colors.inputBorder);
+  set("--theme-input-focus-color", colors.inputFocus);
+  set("--theme-search-bg", colors.searchBackground);
+  set("--theme-search-border", colors.searchBorder);
+  set("--theme-topbar-color", colors.topbarText);
+  set("--theme-header-bg", colors.header);
+  set("--theme-navigation-bg", colors.navigation);
+  set("--theme-modal-bg", colors.modalBackground);
+  set("--theme-dropdown-bg", colors.dropdownBackground);
+  set("--theme-tooltip-bg", colors.tooltipBackground);
+  set("--theme-tooltip-fg", colors.tooltipText);
+  set("--theme-badge-neutral", colors.badgeNeutral);
+  set("--theme-card-border-color", colors.cardBorder);
+  set("--theme-card-title-color", colors.cardTitle);
+  set("--theme-card-description-color", colors.cardDescription);
+  set("--theme-sidebar-icon-color", colors.sidebarIcon);
+  set("--theme-sidebar-indicator-color", colors.sidebarIndicator);
+  set("--theme-section-bg", config.sectionStyle.backgroundStyle === "card" ? colors.card : config.sectionStyle.backgroundStyle === "transparent" ? "transparent" : colors.sectionBackground);
+  set("--theme-section-border-color", colors.sectionBorder);
+  set("--theme-section-title-color", colors.sectionTitle);
+  set("--theme-section-subtitle-color", colors.sectionSubtitle);
+  set("--theme-section-border-width", `${config.sectionStyle.borderWidth}px`);
+  set("--theme-section-title-size", `${config.sectionStyle.titleSize}px`);
+  set("--theme-section-subtitle-size", `${config.sectionStyle.subtitleSize}px`);
+  set("--theme-section-align", config.sectionStyle.align);
+  set("--theme-section-width", config.sectionStyle.width);
+  set("--theme-card-shadow", config.cards.elevation > 0 ? "var(--shadow-card-value)" : "none");
+  set("--theme-modal-shadow", config.overlays.modalShadow ? "var(--shadow-lift-value)" : "none");
+  set("--theme-table-shadow", config.tables.shadow ? "var(--shadow-sm-value)" : "none");
+
+  const densityScale = config.density === "compact" ? 0.85 : config.density === "spacious" ? 1.18 : 1;
+  set("--theme-density-scale", String(densityScale));
+
+  set("--theme-font-body", FONT_STACKS[config.typography.bodyFont]);
+  set("--theme-font-heading", FONT_STACKS[config.typography.headingFont]);
+  set("--theme-font-size-base", `${config.typography.baseSize}px`);
+  set("--theme-font-size-h1", `${config.typography.h1}px`);
+  set("--theme-font-size-h2", `${config.typography.h2}px`);
+  set("--theme-font-size-h3", `${config.typography.h3}px`);
+  set("--theme-font-size-h4", `${config.typography.h4}px`);
+  set("--theme-font-size-h5", `${config.typography.h5}px`);
+  set("--theme-font-size-h6", `${config.typography.h6}px`);
+  set("--theme-font-size-body", `${config.typography.bodySize}px`);
+  set("--theme-font-size-small", `${config.typography.smallSize}px`);
+  set("--theme-font-weight", String(config.typography.weight));
+  set("--theme-font-weight-heading", String(config.typography.headingWeight));
+  set("--theme-line-height", String(config.typography.lineHeight));
+  set("--theme-letter-spacing", `${config.typography.letterSpacing}px`);
+  set("--theme-text-transform", config.typography.textTransform);
+  set("--theme-heading-color", colors[config.typography.headingColorKey]);
+  set("--theme-paragraph-color", colors[config.typography.paragraphColorKey]);
+  set("--theme-link-weight", String(config.typography.linkWeight));
+  set("--theme-link-decoration", config.typography.linkUnderline ? "underline" : "none");
+
+  set("--theme-card-padding", `${config.cardPadding}px`);
+  set("--theme-card-radius", `${config.cardRadius}px`);
+  set("--theme-card-border-width", `${config.cards.borderWidth}px`);
+  set("--theme-card-title-size", `${config.cards.titleSize}px`);
+  set("--theme-card-description-size", `${config.cards.descriptionSize}px`);
+  set("--theme-button-radius", `${config.buttonRadius}px`);
+  set("--theme-control-height", `${config.controlHeight}px`);
+  set("--theme-button-height", `${config.buttons.height}px`);
+  set("--theme-button-padding-x", `${config.buttons.paddingX}px`);
+  set("--theme-button-font-size", `${config.buttons.fontSize}px`);
+  set("--theme-button-font-weight", String(config.buttons.fontWeight));
+  set("--theme-button-transition-ms", `${config.buttons.transitionMs}ms`);
+  set("--theme-button-icon-gap", `${config.buttons.iconGap}px`);
+  set("--theme-button-text-transform", config.buttons.uppercase ? "uppercase" : "none");
+  set("--theme-button-shadow", config.buttons.shadow ? "var(--shadow-sm-value)" : "none");
+  if (config.accessibility.autoContrast) {
+    const target = config.accessibility.target;
+    set("--theme-button-primary-text", accessibleButtonText(colors, "buttonPrimaryText", target));
+    set("--theme-button-secondary-text", accessibleButtonText(colors, "buttonSecondaryText", target));
+    set(
+      "--theme-button-success-text",
+      getAccessibleTextColor(colors.buttonSuccess, { target: target === "AAA" ? 7 : 4.5 })
+    );
+    set(
+      "--theme-button-danger-text",
+      getAccessibleTextColor(colors.buttonDanger, { target: target === "AAA" ? 7 : 4.5 })
+    );
+    set(
+      "--theme-button-warning-text",
+      getAccessibleTextColor(colors.buttonWarning, { target: target === "AAA" ? 7 : 4.5 })
+    );
+  } else {
+    // Manual mode: honour the stored tokens exactly, but still give the
+    // browser a readable fallback for state buttons that have no token.
+    set("--theme-button-primary-text", colors.buttonPrimaryText);
+    set("--theme-button-secondary-text", colors.buttonSecondaryText);
+  }
+  set("--theme-focus-offset", `${config.designTokens.focusOffset}px`);
+  set("--theme-anchor-gutter", `${config.designTokens.anchorGutter}px`);
+  set("--theme-border-style", config.designTokens.borderStyle);
+  set("--theme-media-overlay-color", config.designTokens.mediaOverlay.color);
+  set(
+    "--theme-media-overlay-opacity",
+    config.designTokens.mediaOverlay.enabled
+      ? String(config.designTokens.mediaOverlay.opacity / 100)
+      : "0"
+  );
+  if (config.designTokens.radiusScale !== "custom") {
+    const radius = `${RADIUS_SCALE_VALUES[config.designTokens.radiusScale]}px`;
+    set("--radius-none", "0px");
+    set("--radius-sm", radius);
+    set("--radius-md", radius);
+    set("--radius-lg", radius);
+    set("--radius-xl", radius);
+  }
+
+  set("--theme-page-padding", `${config.layout.pagePadding}px`);
+  set("--theme-page-padding-lg", `${config.layout.pagePaddingLg}px`);
+  set("--theme-section-gap", `${config.layout.sectionGap}px`);
+  set("--theme-grid-gap", `${config.layout.gridGap}px`);
+  set("--theme-component-gap", `${config.layout.componentGap}px`);
+  set("--theme-vertical-rhythm", `${config.layout.verticalRhythm}px`);
+  set("--theme-content-max-width", `${config.layout.contentMaxWidth}px`);
+  set("--theme-dashboard-columns", String(config.layout.dashboardColumns));
+  set("--theme-sidebar-width", `${config.sidebar.width}px`);
+  set("--theme-sidebar-collapsed-width", `${config.sidebar.collapsedWidth}px`);
+  set("--theme-sidebar-item-height", `${config.sidebar.itemHeight}px`);
+  set("--theme-sidebar-item-gap", `${config.sidebar.itemGap}px`);
+  set("--theme-sidebar-icon-size", `${config.sidebar.iconSize}px`);
+  set("--theme-sidebar-logo-size", `${config.sidebar.logoSize}px`);
+  set("--theme-sidebar-border-width", `${config.sidebar.borderWidth}px`);
+  set("--theme-sidebar-indicator-width", `${config.sidebar.indicatorWidth}px`);
+  set("--theme-sidebar-nested-indent", `${config.sidebar.nestedIndent}px`);
+  set("--theme-sidebar-collapse-ms", `${config.sidebar.collapseAnimationMs}ms`);
+  set("--theme-sidebar-font-size", `${config.sidebar.typographySize}px`);
+  set("--theme-sidebar-font-weight", String(config.sidebar.typographyWeight));
+  set("--theme-header-height", `${config.header.height}px`);
+  set("--theme-header-search-radius", `${config.header.searchRadius}px`);
+  set("--theme-header-icon-size", `${config.header.iconSize}px`);
+  set("--theme-header-action-gap", `${config.header.actionGap}px`);
+  set("--theme-header-profile-radius", `${config.header.profileRadius}px`);
+  set("--theme-input-radius", `${config.inputs.radius}px`);
+  set("--theme-input-height", `${config.inputs.height}px`);
+  set("--theme-input-padding-x", `${config.inputs.paddingX}px`);
+  set("--theme-label-size", `${config.inputs.labelSize}px`);
+  set("--theme-focus-ring-width", `${config.inputs.focusRingWidth}px`);
+  set("--theme-disabled-opacity", String(config.inputs.disabledOpacity));
+  set("--theme-select-radius", `${config.inputs.selectRadius}px`);
+  set("--theme-checkbox-size", `${config.inputs.checkboxSize}px`);
+  set("--theme-switch-width", `${config.inputs.switchWidth}px`);
+  set("--theme-textarea-min-height", `${config.inputs.textareaMinHeight}px`);
+  set("--theme-table-header-size", `${config.tables.headerSize}px`);
+  set("--theme-table-cell-padding", `${config.tables.cellPadding}px`);
+  set("--theme-table-radius", `${config.tables.radius}px`);
+  set("--theme-table-border-width", `${config.tables.borderWidth}px`);
+  set("--theme-table-empty-padding", `${config.tables.emptyPadding}px`);
+  set("--theme-table-pagination-radius", `${config.tables.paginationRadius}px`);
+  set("--theme-table-sort-icon-size", `${config.tables.sortIconSize}px`);
+  set("--theme-modal-width", `${config.overlays.modalWidth}px`);
+  set("--theme-modal-radius", `${config.overlays.modalRadius}px`);
+  set("--theme-popup-radius", `${config.overlays.popupRadius}px`);
+  set("--theme-tooltip-radius", `${config.overlays.tooltipRadius}px`);
+  set("--theme-drawer-width", `${config.overlays.drawerWidth}px`);
+  set("--theme-overlay-animation-ms", `${config.overlays.animationMs}ms`);
+  set("--theme-badge-radius", `${config.badges.radius}px`);
+  set("--theme-badge-padding-x", `${config.badges.paddingX}px`);
+  set("--theme-badge-padding-y", `${config.badges.paddingY}px`);
+  set("--theme-badge-font-size", `${config.badges.fontSize}px`);
+  set("--theme-notification-radius", `${config.badges.notificationRadius}px`);
+  set("--theme-toast-position", config.badges.toastPosition);
+  set("--theme-toast-animation", config.badges.toastAnimation);
+  set("--theme-icon-size", `${config.icons.size}px`);
+  set("--theme-icon-stroke", String(config.icons.strokeWidth));
+  set("--theme-icon-radius", `${config.icons.radius}px`);
+  set("--theme-icon-color", colors.icon);
+  set("--theme-icon-hover-color", colors[config.icons.hoverColorKey]);
+  set("--theme-icon-active-color", colors[config.icons.activeColorKey]);
+  set("--theme-icon-background", config.icons.backgroundStyle === "primary" ? colors.primary : config.icons.backgroundStyle === "surface" ? colors.surface : "transparent");
+  set("--theme-transition-speed", `${config.layout.transitionSpeed}ms`);
+  set("--theme-animation-intensity", String(config.layout.animationIntensity / 100));
+  set("--theme-border-intensity", String(config.layout.borderIntensity / 100));
+  set("--theme-blur-intensity", `${config.layout.blurIntensity}px`);
+  set("--theme-surface-elevation", String(config.layout.surfaceElevation));
+  set("--theme-background-texture", config.layout.backgroundTexture);
+  set("--theme-hover-animation", config.layout.hoverAnimation);
+  set("--theme-page-transition", config.layout.pageTransition);
+  set("--theme-scrollbar-style", config.layout.scrollbarStyle);
+
+  root.dataset.sidebarPosition = config.layout.sidebarPosition;
+  root.dataset.density = config.density;
+  root.dataset.appearance = config.appearance;
+  root.dataset.reducedMotion = config.layout.reducedMotion ? "true" : "false";
+  root.dataset.focusMode = config.layout.focusAccessibility ? "true" : "false";
+  root.dataset.stickyHeader = config.header.sticky ? "true" : "false";
+  root.dataset.headerAlignment = config.header.alignment;
+  root.dataset.sectionWidth = config.sectionStyle.width;
+  root.dataset.toastPosition = config.badges.toastPosition;
+  root.dataset.backgroundTexture = config.layout.backgroundTexture;
+  root.dataset.scrollbarStyle = config.layout.scrollbarStyle;
+  root.dataset.hoverAnimation = config.layout.hoverAnimation;
+  root.dataset.pageTransition = config.layout.pageTransition;
+  root.dataset.builderAppearance = config.appearance;
+
+  const shadowScale = config.layout.shadowIntensity / 100;
+  if (config.showShadows && shadowScale > 0) {
+    [
+      "--shadow-card-value",
+      "--shadow-lift-value",
+      "--shadow-sm-value",
+      "--shadow-md-value",
+      "--shadow-lg-value",
+    ].forEach((name) => style.removeProperty(name));
+    if (shadowScale !== 1) {
+      set("--shadow-card-value", `0 1px 2px rgba(15,23,42,${0.05 * shadowScale}), 0 8px 24px rgba(15,23,42,${0.06 * shadowScale})`);
+      set("--shadow-lift-value", `0 12px 32px rgba(15,23,42,${0.12 * shadowScale})`);
+      set("--shadow-sm-value", `0 1px 2px rgba(15,23,42,${0.06 * shadowScale})`);
+      set("--shadow-md-value", `0 6px 16px rgba(15,23,42,${0.09 * shadowScale})`);
+      set("--shadow-lg-value", `0 12px 32px rgba(15,23,42,${0.12 * shadowScale})`);
+    }
+  } else {
+    ["--shadow-card-value", "--shadow-lift-value", "--shadow-sm-value", "--shadow-md-value", "--shadow-lg-value"].forEach(
+      (name) => set(name, "none")
+    );
+  }
+}
+
+export function safeInternalHref(href: string): string | null {
+  const value = href.trim();
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
+
+export function setThemeBuilderValue(
+  source: ThemeBuilderConfig,
+  path: string,
+  value: unknown
+): ThemeBuilderConfig {
+  const next = cloneConfig(source);
+  const segments = path.split(".");
+  let cursor: Record<string, unknown> = next as unknown as Record<string, unknown>;
+  segments.slice(0, -1).forEach((segment) => {
+    const child = cursor[segment];
+    if (child && typeof child === "object") cursor = child as Record<string, unknown>;
+  });
+  cursor[segments[segments.length - 1]] = value;
+  return next;
+}
+
+export function getThemeBuilderValue(source: ThemeBuilderConfig, path: string): unknown {
+  return path.split(".").reduce<unknown>((value, segment) => {
+    if (value && typeof value === "object" && segment in value) {
+      return (value as Record<string, unknown>)[segment];
+    }
+    return undefined;
+  }, source);
+}
+
+interface ThemeBuilderState {
+  config: ThemeBuilderConfig;
+  previewConfig: ThemeBuilderConfig | null;
+  library: ThemeLibrary;
+  hydrated: boolean;
+  autoSave: boolean;
+  dirty: boolean;
+  past: ThemeBuilderConfig[];
+  future: ThemeBuilderConfig[];
+  hydrate: () => void;
+  beginPreview: (config: ThemeBuilderConfig) => void;
+  endPreview: () => void;
+  update: (updater: (config: ThemeBuilderConfig) => ThemeBuilderConfig) => void;
+  reset: () => void;
+  resetField: (path: string) => void;
+  undo: () => void;
+  redo: () => void;
+  setAutoSave: (value: boolean) => void;
+  persist: () => void;
+  applyRadiusScale: (scale: RadiusScale) => void;
+  /** Set one colour token, revalidating related foregrounds when it is a surface. */
+  setColor: (mode: ThemeMode, key: ThemeColorKey, value: string) => void;
+  /** Minimally adjust failing foreground tokens to meet the WCAG target. */
+  fixContrast: (scope?: "text" | "all", mode?: ThemeMode) => void;
+  saveTheme: (name: string) => string | null;
+  applySavedTheme: (id: string) => void;
+  duplicateTheme: (id: string) => void;
+  renameTheme: (id: string, name: string) => void;
+  deleteTheme: (id: string) => void;
+  toggleFavorite: (id: string) => void;
+  importConfig: (json: string) => boolean;
+  exportConfig: () => string;
+}
+
+const HISTORY_LIMIT = 60;
+
+export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
+  const commit = (next: ThemeBuilderConfig, recordHistory = true) => {
+    const state = get();
+    const sanitized = sanitizeThemeBuilderConfig(next);
+    if (state.autoSave) writeConfig(sanitized);
+    set({
+      config: sanitized,
+      previewConfig: null,
+      dirty: !state.autoSave,
+      past: recordHistory ? [...state.past, state.config].slice(-HISTORY_LIMIT) : state.past,
+      future: recordHistory ? [] : state.future,
+    });
+  };
+
+  const commitLibrary = (library: ThemeLibrary) => {
+    writeLibrary(library);
+    set({ library });
+  };
+
+  return {
+    config: cloneConfig(DEFAULT_THEME_BUILDER_CONFIG),
+    previewConfig: null,
+    library: cloneLibrary(DEFAULT_THEME_LIBRARY),
+    hydrated: false,
+    autoSave: true,
+    dirty: false,
+    past: [],
+    future: [],
+    hydrate: () => {
+      if (get().hydrated) return;
+      set({ config: readConfig(), library: readLibrary(), hydrated: true });
+    },
+    beginPreview: (config) => set({ previewConfig: sanitizeThemeBuilderConfig(config) }),
+    endPreview: () => set({ previewConfig: null }),
+    update: (updater) => commit(updater(get().config)),
+    reset: () => {
+      const next = cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+      writeConfig(next);
+      const state = get();
+      set({
+        config: next,
+        previewConfig: null,
+        dirty: false,
+        past: [...state.past, state.config].slice(-HISTORY_LIMIT),
+        future: [],
+      });
+    },
+    resetField: (path) => {
+      const fallback = getThemeBuilderValue(DEFAULT_THEME_BUILDER_CONFIG, path);
+      if (fallback === undefined) return;
+      commit(setThemeBuilderValue(get().config, path, fallback));
+    },
+    undo: () => {
+      const state = get();
+      if (state.past.length === 0) return;
+      const previous = state.past[state.past.length - 1];
+      if (state.autoSave) writeConfig(previous);
+      set({
+        config: previous,
+        past: state.past.slice(0, -1),
+        future: [state.config, ...state.future].slice(0, HISTORY_LIMIT),
+        dirty: !state.autoSave,
+      });
+    },
+    redo: () => {
+      const state = get();
+      if (state.future.length === 0) return;
+      const next = state.future[0];
+      if (state.autoSave) writeConfig(next);
+      set({
+        config: next,
+        past: [...state.past, state.config].slice(-HISTORY_LIMIT),
+        future: state.future.slice(1),
+        dirty: !state.autoSave,
+      });
+    },
+    setAutoSave: (value) => {
+      set({ autoSave: value, dirty: value ? false : get().dirty });
+      if (value) writeConfig(get().config);
+    },
+    persist: () => {
+      writeConfig(get().config);
+      set({ dirty: false });
+    },
+    applyRadiusScale: (scale) => {
+      const radius = RADIUS_SCALE_VALUES[scale];
+      const current = get().config;
+      commit({
+        ...current,
+        cardRadius: radius,
+        buttonRadius: radius,
+        inputs: { ...current.inputs, radius, selectRadius: radius },
+        tables: { ...current.tables, radius, paginationRadius: radius },
+        overlays: {
+          ...current.overlays,
+          modalRadius: radius,
+          popupRadius: radius,
+          tooltipRadius: radius,
+        },
+        badges: { ...current.badges, radius },
+        icons: { ...current.icons, radius },
+        header: { ...current.header, searchRadius: radius },
+        designTokens: { ...current.designTokens, radiusScale: scale },
+      });
+    },
+    setColor: (mode, key, value) => {
+      const current = get().config;
+      const raw = colorValue(value, current.colors[mode][key]);
+      const next: ThemeColors = { ...current.colors[mode], [key]: raw };
+      const colors = current.accessibility.autoContrast && BACKGROUND_COLOR_KEYS.has(key)
+        ? (autoFixThemeContrast(next, current.accessibility.target, "text").colors as ThemeColors)
+        : next;
+      commit({ ...current, colors: { ...current.colors, [mode]: colors } });
+    },
+    fixContrast: (scope = "all", mode) => {
+      const current = get().config;
+      const colors = { ...current.colors };
+      const modes: ThemeMode[] = mode ? [mode] : ["light", "dark"];
+      modes.forEach((entry) => {
+        colors[entry] = autoFixThemeContrast(
+          colors[entry],
+          current.accessibility.target,
+          scope
+        ).colors as ThemeColors;
+      });
+      commit({ ...current, colors });
+    },
+    saveTheme: (name) => {
+      const trimmed = name.trim();
+      if (!trimmed) return null;
+      const id = createThemeId("saved");
+      const library = get().library;
+      const theme: SavedTheme = {
+        id,
+        name: trimmed.slice(0, 80),
+        config: cloneConfig(get().config),
+        createdAt: Date.now(),
+        favorite: false,
+      };
+      commitLibrary({
+        ...library,
+        themes: [theme, ...library.themes].slice(0, 30),
+        recentIds: [id, ...library.recentIds.filter((entry) => entry !== id)].slice(0, 8),
+      });
+      return id;
+    },
+    applySavedTheme: (id) => {
+      const theme = get().library.themes.find((item) => item.id === id);
+      if (!theme) return;
+      const library = get().library;
+      commit(cloneConfig(theme.config));
+      commitLibrary({
+        ...library,
+        recentIds: [id, ...library.recentIds.filter((entry) => entry !== id)].slice(0, 8),
+      });
+    },
+    duplicateTheme: (id) => {
+      const library = get().library;
+      const theme = library.themes.find((item) => item.id === id);
+      if (!theme) return;
+      const duplicateId = createThemeId("copy");
+      const duplicate: SavedTheme = {
+        ...theme,
+        id: duplicateId,
+        name: `${theme.name} copy`.slice(0, 80),
+        config: cloneConfig(theme.config),
+        createdAt: Date.now(),
+        favorite: false,
+      };
+      commitLibrary({ ...library, themes: [duplicate, ...library.themes].slice(0, 30) });
+    },
+    renameTheme: (id, name) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      const library = get().library;
+      commitLibrary({
+        ...library,
+        themes: library.themes.map((theme) =>
+          theme.id === id ? { ...theme, name: trimmed.slice(0, 80) } : theme
+        ),
+      });
+    },
+    deleteTheme: (id) => {
+      const library = get().library;
+      commitLibrary({
+        ...library,
+        themes: library.themes.filter((theme) => theme.id !== id),
+        recentIds: library.recentIds.filter((entry) => entry !== id),
+      });
+    },
+    toggleFavorite: (id) => {
+      const library = get().library;
+      commitLibrary({
+        ...library,
+        themes: library.themes.map((theme) =>
+          theme.id === id ? { ...theme, favorite: !theme.favorite } : theme
+        ),
+      });
+    },
+    importConfig: (json) => {
+      try {
+        const parsed = JSON.parse(json) as unknown;
+        const raw = asRecord(parsed);
+        const candidate = raw.config ?? parsed;
+        commit(sanitizeThemeBuilderConfig(candidate));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    exportConfig: () => JSON.stringify({ config: get().config }, null, 2),
+  };
+});

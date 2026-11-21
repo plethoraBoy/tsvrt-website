@@ -37,10 +37,10 @@ billing.
 ## Migrations
 
 ```bash
-pnpm prisma:generate
-pnpm prisma:migrate       # development
-pnpm exec prisma migrate deploy  # production/CI
-pnpm prisma:seed          # development only
+yarn prisma:generate
+yarn prisma:migrate       # development
+yarn workspace @restaurant-pos/backend exec prisma migrate deploy  # production/CI
+yarn prisma:seed          # development only
 ```
 
 If a SQLite-to-PostgreSQL migration is required, use the PostgreSQL schema variant in `database/`

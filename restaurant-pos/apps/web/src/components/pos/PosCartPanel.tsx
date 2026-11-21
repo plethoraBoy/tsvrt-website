@@ -10,7 +10,17 @@ import {
 } from "@restaurant-pos/pos-core";
 import { ORDER_TYPES, type OrderType } from "@restaurant-pos/types";
 import {
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownTrigger,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@restaurant-pos/ui";
+import {
   Banknote,
+  ChevronDown,
   CircleUserRound,
   ClipboardList,
   MapPin,
@@ -80,11 +90,20 @@ export default function PosCartPanel({
   }, [customers, customerSearch]);
 
   const itemCount = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const selectedTable = tables.find((table) => table.id === cart.tableId);
+  const selectTableLabel = t("pos.cart.selectTable");
+  const tableOptionLabel = (table: (typeof tables)[number]) =>
+    t("pos.tableOption", {
+      number: table.number,
+      capacity: table.capacity,
+      status: t(`tables.status.${table.status}`, { defaultValue: table.status }),
+    });
+
   const inputClass = cn(
-    "w-full rounded-xl border border-line bg-card px-3 text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10",
-    largeControls ? "min-h-14 py-3 text-base" : "py-2.5 text-xs",
+    "control-input",
+    largeControls ? "h-12 text-sm" : "h-9 text-xs",
   );
-  const labelClass = "mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-muted";
+  const labelClass = "field-label flex items-center gap-1.5";
 
   const chargeFields: Array<{
     key: ChargeAmountKey;
@@ -99,88 +118,82 @@ export default function PosCartPanel({
   return (
     <aside
       aria-label={t("pos.cart.title")}
-      className={cn(
-        "min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-card",
-        className,
-      )}
+      className={cn("card flex min-h-0 flex-col", className)}
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-gradient-to-br from-card to-surface px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-            <ShoppingBag size={largeControls ? 22 : 18} aria-hidden />
+      <header className="panel-header shrink-0 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
+            <ShoppingBag size={18} aria-hidden />
           </span>
-          <h2 className="text-base font-extrabold tracking-tight">{t("pos.cart.title")}</h2>
+          <h2 className="section-title text-sm">{t("pos.cart.title")}</h2>
         </div>
-        <span className="grid min-w-8 place-items-center rounded-xl bg-primary px-2 py-1 text-xs font-extrabold tabular-nums text-primary-contrast shadow-card">
-          {itemCount}
-        </span>
+        <span className="status-badge status-info tabular-nums">{itemCount}</span>
       </header>
 
-      <div className="shrink-0 space-y-3 border-b border-line bg-surface/60 p-4">
+      <div className="shrink-0 space-y-3 border-b border-line bg-surface p-3">
         <div>
-          <div className={labelClass}>
-            {t("pos.cart.orderType", { defaultValue: "Order type" })}
-          </div>
-          <div
-            className="grid grid-cols-5 gap-1.5"
-            role="tablist"
-            aria-label={t("pos.cart.orderType", { defaultValue: "Order type" })}
+          <div className={labelClass}>{t("pos.cart.orderType", { defaultValue: "Order type" })}</div>
+          <Tabs
+            value={cart.orderType}
+            onValueChange={(value) => cart.setOrderType(value as OrderType)}
+            variant="secondary"
+            align="start"
           >
-            {ORDER_TYPES.map((type) => {
-              const active = cart.orderType === type;
-              return (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
+            <TabsList label={t("pos.cart.orderType", { defaultValue: "Order type" })}>
+              {ORDER_TYPES.map((type) => (
+                <TabsTrigger
                   key={type}
+                  value={type}
                   className={cn(
-                    "rounded-xl border font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
-                    largeControls ? "min-h-14 px-1 text-xs" : "px-1 py-2 text-[11px]",
-                    active
-                      ? "border-transparent bg-primary text-primary-contrast shadow-card"
-                      : "border-line bg-card text-muted hover:border-primary/40 hover:text-foreground",
+                    "justify-center px-1",
+                    largeControls ? "h-12 text-xs" : "h-8 text-caption",
                   )}
-                  onClick={() => cart.setOrderType(type)}
                 >
                   {t(`pos.orderTypes.${ORDER_TYPE_KEYS[type]}`)}
-                </button>
-              );
-            })}
-          </div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
 
         {cart.orderType === "DINE_IN" && (
-          <label className="block">
+          <div>
             <span className={labelClass}>
-              <MapPin size={12} aria-hidden /> {t("common.labels.table")}
+              <MapPin size={14} aria-hidden /> {t("common.labels.table")}
             </span>
-            <select
-              className={inputClass}
-              value={cart.tableId ?? ""}
-              onChange={(event) => cart.setTableId(event.target.value || undefined)}
+            <Dropdown
+              selectionMode="single"
+              selectedKeys={new Set(cart.tableId ? [cart.tableId] : [""])}
+              onSelectionChange={(keys) => cart.setTableId([...keys][0] || undefined)}
             >
-              <option value="">{t("pos.cart.selectTable")}</option>
-              {tables.map((table) => (
-                <option key={table.id} value={table.id}>
-                  {t("pos.tableOption", {
-                    number: table.number,
-                    capacity: table.capacity,
-                    status: t(`tables.status.${table.status}`, { defaultValue: table.status }),
-                  })}
-                </option>
-              ))}
-            </select>
-          </label>
+              <DropdownTrigger className={cn(inputClass, "flex w-full items-center justify-between gap-2 text-left")}>
+                <span className="min-w-0 truncate">{selectedTable ? tableOptionLabel(selectedTable) : selectTableLabel}</span>
+                <ChevronDown size={14} aria-hidden className="shrink-0 text-muted" />
+              </DropdownTrigger>
+              <DropdownContent label={t("common.labels.table")}>
+                <DropdownItem id="" onSelect={() => cart.setTableId(undefined)}>
+                  {selectTableLabel}
+                </DropdownItem>
+                {tables.map((table) => (
+                  <DropdownItem key={table.id} id={table.id} onSelect={() => cart.setTableId(table.id)}>
+                    {tableOptionLabel(table)}
+                  </DropdownItem>
+                ))}
+              </DropdownContent>
+            </Dropdown>
+          </div>
         )}
 
         <div className="relative">
           <span className={labelClass}>
-            <CircleUserRound size={12} aria-hidden /> {t("pos.cart.customer")}
+            <CircleUserRound size={14} aria-hidden /> {t("pos.cart.customer")}
           </span>
-          <div className="flex items-center overflow-hidden rounded-xl border border-line bg-card transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+          <div className="flex items-center overflow-hidden rounded-[var(--radius-md)] border border-line bg-card transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
             <input
-              className={cn("min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted", largeControls ? "min-h-14 text-base" : "py-2.5 text-xs")}
+              className={cn(
+                "min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-muted",
+                largeControls ? "h-12 text-sm" : "h-9 text-xs",
+              )}
               value={showCustomers ? customerSearch : (cart.customerName ?? "")}
               onFocus={() => setShowCustomers(true)}
               onChange={(event) => {
@@ -193,7 +206,7 @@ export default function PosCartPanel({
             {cart.customerId && (
               <button
                 type="button"
-                className="grid size-10 shrink-0 place-items-center text-muted transition hover:text-danger focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+                className="btn-ghost size-9 shrink-0 p-0 text-danger hover:bg-danger-bg hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 onClick={() => {
                   cart.setCustomer(undefined);
                   setCustomerSearch("");
@@ -206,7 +219,7 @@ export default function PosCartPanel({
           </div>
           {showCustomers && (
             <div
-              className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-56 space-y-0.5 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-lift"
+              className="dropdown__popover absolute inset-x-0 top-full z-30 mt-1.5 max-h-56 space-y-0.5"
               role="listbox"
             >
               <button
@@ -219,7 +232,10 @@ export default function PosCartPanel({
                   setCustomerSearch("");
                   setShowCustomers(false);
                 }}
-                className="flex w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-muted transition hover:bg-primary/10 hover:text-primary"
+                className={cn(
+                  "dropdown__item",
+                  !cart.customerId ? "bg-accent text-primary" : "text-muted",
+                )}
               >
                 {t("pos.cart.noCustomer")}
               </button>
@@ -235,10 +251,15 @@ export default function PosCartPanel({
                     setCustomerSearch(customer.name);
                     setShowCustomers(false);
                   }}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-foreground transition hover:bg-primary/10 hover:text-primary"
+                  className={cn(
+                    "dropdown__item justify-between",
+                    cart.customerId === customer.id ? "bg-accent text-primary" : "text-foreground",
+                  )}
                 >
                   <span>{customer.name}</span>
-                  {customer.phone && <small className="text-[10px] font-medium text-muted">{customer.phone}</small>}
+                  {customer.phone && (
+                    <small className="text-micro font-medium text-muted tabular-nums">{customer.phone}</small>
+                  )}
                 </button>
               ))}
             </div>
@@ -246,18 +267,18 @@ export default function PosCartPanel({
         </div>
 
         {activeDraftLabel && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-bold text-primary">
+          <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-primary/30 bg-accent px-3 py-2 text-xs font-semibold text-primary">
             <span>{t("pos.held.active", { defaultValue: "Active draft" })}</span>
             <span className="min-w-0 truncate">{activeDraftLabel}</span>
           </div>
         )}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background p-4">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background p-3">
         {cart.lines.length === 0 ? (
-          <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-card p-6 text-center text-muted">
-            <span className="rounded-2xl bg-primary/10 p-3 text-primary">
-              <ShoppingBag size={26} aria-hidden />
+          <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-line bg-card p-6 text-center text-muted">
+            <span className="grid size-9 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
+              <ShoppingBag size={18} aria-hidden />
             </span>
             <p className="text-sm font-semibold">{t("pos.cart.empty")}</p>
           </div>
@@ -266,45 +287,45 @@ export default function PosCartPanel({
             const name = localizedItemName(line, locale);
             return (
               <article
-                className="rounded-2xl border border-line bg-card p-3 shadow-sm transition hover:border-primary/30"
+                className="rounded-[var(--radius-md)] border border-line bg-card p-2.5 transition-colors hover:border-primary/40"
                 key={line.key}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 title={name} className="truncate text-sm font-bold">
+                    <h3 title={name} className="truncate text-sm font-semibold">
                       {name}
                     </h3>
                     {line.variantName && (
-                      <span className="mt-0.5 block text-[11px] text-muted">{line.variantName}</span>
+                      <span className="mt-0.5 block text-caption text-muted">{line.variantName}</span>
                     )}
                     {line.addonNames.length > 0 && (
-                      <span className="mt-0.5 block text-[11px] text-muted">
+                      <span className="mt-0.5 block text-caption text-muted">
                         {line.addonNames.join(", ")}
                       </span>
                     )}
                     {line.notes && (
-                      <span className="mt-0.5 block text-[11px] italic text-muted">{line.notes}</span>
+                      <span className="mt-0.5 block text-caption italic text-muted">{line.notes}</span>
                     )}
                   </div>
                   <button
                     type="button"
-                    className="grid size-9 shrink-0 place-items-center rounded-lg text-terracotta transition hover:bg-terracotta/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-terracotta/20"
+                    className="btn-ghost size-8 shrink-0 p-0 text-danger hover:bg-danger-bg hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     onClick={() => cart.removeLine(line.key)}
                     aria-label={t("pos.cart.removeLine", {
                       name,
                       defaultValue: "Remove {name}",
                     })}
                   >
-                    <Trash2 size={largeControls ? 18 : 15} aria-hidden />
+                    <Trash2 size={16} aria-hidden />
                   </button>
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-2">
+                <div className="mt-2.5 flex items-center justify-between gap-2">
                   <PosStepper
                     value={line.quantity}
                     onChange={(next) => cart.changeQuantity(line.key, next - line.quantity)}
                     largeControls={largeControls}
                   />
-                  <strong className="text-sm font-extrabold tabular-nums">
+                  <strong className="text-sm font-semibold tabular-nums">
                     {formatMinor(lineTotalMinor(line), locale)}
                   </strong>
                 </div>
@@ -314,11 +335,11 @@ export default function PosCartPanel({
         )}
       </div>
 
-      <div className="max-h-[62%] shrink-0 space-y-3 overflow-y-auto border-t border-line bg-card p-4">
+      <div className="max-h-[62%] shrink-0 space-y-3 overflow-y-auto border-t border-line bg-card p-3">
         <label className="block">
           <span className={labelClass}>{t("pos.cart.notes")}</span>
           <textarea
-            className={cn(inputClass, "resize-none")}
+            className={cn(inputClass, "h-auto resize-none py-2")}
             value={cart.notes}
             maxLength={1000}
             onChange={(event) => cart.setNotes(event.target.value)}
@@ -332,16 +353,16 @@ export default function PosCartPanel({
           {chargeFields.map(({ key, label, icon: Icon }) => (
             <label
               key={key}
-              className="space-y-1.5 rounded-xl border border-line bg-surface p-2 transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10"
+              className="space-y-1.5 rounded-[var(--radius-md)] border border-line bg-surface p-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20"
             >
-              <span className="flex items-center gap-1 text-[10px] font-bold text-muted">
-                <Icon size={12} aria-hidden /> {label}
+              <span className="flex items-center gap-1 text-caption font-semibold text-muted">
+                <Icon size={14} aria-hidden /> {label}
               </span>
               <input
                 type="number"
                 min="0"
                 step="0.01"
-                className="w-full bg-transparent text-right text-xs font-bold tabular-nums text-foreground outline-none"
+                className="w-full bg-transparent text-right text-xs font-semibold tabular-nums text-foreground outline-none"
                 value={minorToRupeeInput(cart.charges[key])}
                 onChange={(event) => cart.setCharge(key, parseRupeesToMinor(event.target.value))}
                 aria-label={label}
@@ -350,36 +371,36 @@ export default function PosCartPanel({
           ))}
         </div>
 
-        <div className="space-y-2 rounded-2xl bg-[linear-gradient(140deg,#14362b,#214f3f_55%,#7d4a35)] p-4 text-ivory shadow-card">
+        <div className="pos-total-panel space-y-1.5 p-3">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-ivory/65">{t("pos.cart.subtotal")}</span>
-            <span className="font-bold tabular-nums">{formatMinor(totals?.subtotalMinor ?? 0, locale)}</span>
+            <span className="text-muted">{t("pos.cart.subtotal")}</span>
+            <span className="font-semibold tabular-nums">{formatMinor(totals?.subtotalMinor ?? 0, locale)}</span>
           </div>
           {(totals?.discountMinor ?? 0) > 0 && (
-            <div className="flex items-center justify-between gap-2 text-xs text-[#a7f3d0]">
+            <div className="flex items-center justify-between gap-2 text-xs text-success">
               <span>{t("pos.cart.discount")}</span>
-              <span className="font-bold tabular-nums">−{formatMinor(totals?.discountMinor ?? 0, locale)}</span>
+              <span className="font-semibold tabular-nums">−{formatMinor(totals?.discountMinor ?? 0, locale)}</span>
             </div>
           )}
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-ivory/65">{t("pos.cart.tax")}</span>
-            <span className="font-bold tabular-nums">{formatMinor(totals?.taxMinor ?? 0, locale)}</span>
+            <span className="text-muted">{t("pos.cart.tax")}</span>
+            <span className="font-semibold tabular-nums">{formatMinor(totals?.taxMinor ?? 0, locale)}</span>
           </div>
           {(totals?.serviceChargeMinor ?? 0) > 0 && (
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-ivory/65">{t("pos.cart.serviceCharge")}</span>
-              <span className="font-bold tabular-nums">{formatMinor(totals?.serviceChargeMinor ?? 0, locale)}</span>
+              <span className="text-muted">{t("pos.cart.serviceCharge")}</span>
+              <span className="font-semibold tabular-nums">{formatMinor(totals?.serviceChargeMinor ?? 0, locale)}</span>
             </div>
           )}
           {(totals?.deliveryChargeMinor ?? 0) > 0 && (
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-ivory/65">{t("pos.cart.deliveryCharge")}</span>
-              <span className="font-bold tabular-nums">{formatMinor(totals?.deliveryChargeMinor ?? 0, locale)}</span>
+              <span className="text-muted">{t("pos.cart.deliveryCharge")}</span>
+              <span className="font-semibold tabular-nums">{formatMinor(totals?.deliveryChargeMinor ?? 0, locale)}</span>
             </div>
           )}
-          <div className="mt-1 flex items-center justify-between gap-2 border-t border-ivory/15 pt-3">
-            <span className="text-sm font-bold">{t("pos.cart.grandTotal")}</span>
-            <strong className="text-xl font-extrabold tracking-tight tabular-nums text-[#a7f3d0]">
+          <div className="mt-1 flex items-end justify-between gap-2 border-t border-line pt-2.5">
+            <span className="text-sm font-semibold">{t("pos.cart.grandTotal")}</span>
+            <strong className="metric-value mt-0 text-metric">
               {formatMinor(totals?.totalMinor ?? 0, locale)}
             </strong>
           </div>
@@ -389,8 +410,8 @@ export default function PosCartPanel({
           <button
             type="button"
             className={cn(
-              "inline-flex w-full items-center justify-between rounded-2xl bg-primary px-5 font-bold text-primary-contrast shadow-lift transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-50",
-              largeControls ? "min-h-16 text-base" : "min-h-12 text-sm",
+              "btn-primary w-full justify-between px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+              largeControls ? "h-14 text-base" : "h-12 text-sm",
             )}
             disabled={cart.lines.length === 0 || placing}
             onClick={onPlaceOrder}
@@ -402,8 +423,8 @@ export default function PosCartPanel({
             <button
               type="button"
               className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 font-bold text-muted transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50",
-                largeControls ? "min-h-14 text-sm" : "py-2.5 text-xs",
+                "btn-secondary flex-1 px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+                largeControls ? "h-12 text-sm" : "h-9 text-xs",
               )}
               disabled={cart.lines.length === 0 || placing}
               onClick={onHold}
@@ -413,8 +434,8 @@ export default function PosCartPanel({
             <button
               type="button"
               className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 font-bold text-muted transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50",
-                largeControls ? "min-h-14 text-sm" : "py-2.5 text-xs",
+                "btn-secondary flex-1 px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+                largeControls ? "h-12 text-sm" : "h-9 text-xs",
               )}
               disabled={(cart.lines.length === 0 && !cart.notes) || placing}
               onClick={onClear}

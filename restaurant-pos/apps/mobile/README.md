@@ -8,14 +8,14 @@ without modifying them.
 ## Prerequisites
 
 - Node `^22.13.0 || ^24.3.0` (SDK 58 requirement)
-- pnpm 10 (the repository declares `packageManager: pnpm@10.15.0`)
+- Yarn 4.18.1 (the repository declares `packageManager: yarn@4.18.1`)
 - Android Studio / Xcode for local simulators, or an EAS account for cloud builds
-- Expo CLI ships with the project; EAS is invoked on demand via `pnpm dlx eas-cli`
+- Expo CLI ships with the project; EAS is invoked on demand via `yarn dlx eas-cli`
 
 Install from the `restaurant-pos` workspace root:
 
 ```bash
-pnpm install
+yarn install
 ```
 
 ## Configure the API URL
@@ -41,10 +41,10 @@ Useful values:
 From `restaurant-pos/apps/mobile`:
 
 ```bash
-pnpm start       # Expo dev server
-pnpm android     # Android emulator/device
-pnpm ios         # iOS simulator (macOS only)
-pnpm web         # Metro web target (optional)
+yarn start       # Expo dev server
+yarn android     # Android emulator/device
+yarn ios         # iOS simulator (macOS only)
+yarn web         # Metro web target (optional)
 ```
 
 Expo Go works for most screens, but push notifications and a production-like native build require
@@ -55,41 +55,41 @@ the development client produced by EAS.
 Initialize EAS once from this directory:
 
 ```bash
-pnpm dlx eas-cli init
-pnpm dlx eas-cli secret:create --scope project --name EXPO_PUBLIC_API_BASE_URL --value https://api.example.com/api
+yarn dlx eas-cli init
+yarn dlx eas-cli secret:create --scope project --name EXPO_PUBLIC_API_BASE_URL --value https://api.example.com/api
 ```
 
 Then use the provided scripts:
 
 ```bash
-pnpm build:development   # development client (simulator builds included)
-pnpm build:preview       # internal APK (Android) + IPA (iOS)
-pnpm build:production    # store-ready AAB + IPA
+yarn build:development   # development client (simulator builds included)
+yarn build:preview       # internal APK (Android) + IPA (iOS)
+yarn build:production    # store-ready AAB + IPA
 ```
 
 Generate a directly installable Android APK (preview/internal distribution):
 
 ```bash
-pnpm dlx eas-cli build -p android --profile preview --output ./build-preview.apk
+yarn dlx eas-cli build -p android --profile preview --output ./build-preview.apk
 ```
 
 Generate a Play Store AAB:
 
 ```bash
-pnpm dlx eas-cli build -p android --profile production --output ./build-production.aab
+yarn dlx eas-cli build -p android --profile production --output ./build-production.aab
 ```
 
 Generate an iOS IPA for TestFlight (macOS not required; EAS builds in the cloud):
 
 ```bash
-pnpm dlx eas-cli build -p ios --profile production --output ./build-production.ipa
+yarn dlx eas-cli build -p ios --profile production --output ./build-production.ipa
 ```
 
 Submit the production build:
 
 ```bash
-pnpm dlx eas-cli submit -p android --profile production
-pnpm dlx eas-cli submit -p ios --profile production
+yarn dlx eas-cli submit -p android --profile production
+yarn dlx eas-cli submit -p ios --profile production
 ```
 
 ## Scripts
@@ -107,7 +107,7 @@ pnpm dlx eas-cli submit -p ios --profile production
 | `build:preview` | `eas build --profile preview --platform all` | Internal build |
 | `build:production` | `eas build --profile production --platform all` | Store build |
 
-Run `pnpm typecheck`, `pnpm lint`, and `pnpm doctor` before submitting a build.
+Run `yarn typecheck`, `yarn lint`, and `yarn doctor` before submitting a build.
 
 ## Feature map
 

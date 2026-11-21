@@ -1,9 +1,9 @@
 import { ORDER_STATUSES, type OrderStatus } from "@restaurant-pos/types";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
-import { Badge, Card, EmptyState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
+import { Card, Chip, EmptyState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
 import { useOrders } from "@/hooks/useApiQueries";
 import { formatMoney } from "@/lib/money";
 import { useLocale, useT } from "@/providers/LocaleProvider";
@@ -74,37 +74,37 @@ export default function OrdersScreen() {
         ]}
         value={status}
         onChange={setStatus}
+        variant="primary"
       />
 
       {query.isLoading ? <LoadingState /> : null}
       {rows.length === 0 && !query.isLoading ? <EmptyState message={t("orders.noOrders")} /> : null}
 
       {rows.map((order) => (
-        <Pressable
+        <Card
           key={order.id}
           onPress={() => router.push({ pathname: "/order-detail", params: { id: order.id } })}
+          accessibilityLabel={`${order.orderNumber} · ${t(`orders.statuses.${order.status}`)}`}
         >
-          <Card>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-              <View>
-                <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700" }}>
-                  {order.orderNumber}
-                </Text>
-                <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4 }}>
-                  {order.tableNumber ? `${t("common.labels.table")} ${order.tableNumber} · ` : ""}
-                  {new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")}
-                </Text>
-              </View>
-              <View style={{ alignItems: "flex-end", gap: 6 }}>
-                <Text style={{ color: colors.foreground, fontWeight: "700" }}>
-                  {formatMoney(order.totalMinor, locale)}
-                </Text>
-                <Badge label={t(`orders.statuses.${order.status}`)} tone={statusTone(order.status)} />
-                {!order.synced ? <Badge label={t("common.states.offline")} tone="warning" /> : null}
-              </View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+            <View>
+              <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700" }}>
+                {order.orderNumber}
+              </Text>
+              <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4 }}>
+                {order.tableNumber ? `${t("common.labels.table")} ${order.tableNumber} · ` : ""}
+                {new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")}
+              </Text>
             </View>
-          </Card>
-        </Pressable>
+            <View style={{ alignItems: "flex-end", gap: 6 }}>
+              <Text style={{ color: colors.foreground, fontWeight: "700" }}>
+                {formatMoney(order.totalMinor, locale)}
+              </Text>
+              <Chip label={t(`orders.statuses.${order.status}`)} tone={statusTone(order.status)} dot />
+              {!order.synced ? <Chip label={t("common.states.offline")} tone="warning" variant="solid" /> : null}
+            </View>
+          </View>
+        </Card>
       ))}
     </Screen>
   );

@@ -1,0 +1,5954 @@
+[
+  {
+    "width": 390,
+    "route": "/en/login",
+    "name": "login",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "BUTTON",
+        "label": "Show password",
+        "w": 29,
+        "h": 29
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en",
+    "name": "dashboard",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 136,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/pos",
+    "name": "pos",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [
+      {
+        "from": 1,
+        "to": 3,
+        "text": "Butter Chicken"
+      }
+    ],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Touch layout",
+        "w": 119,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Current order (0)",
+        "w": 165,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "All",
+        "w": 92,
+        "h": 32
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/orders",
+    "name": "orders",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "All",
+        "w": 22,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Pending",
+        "w": 53,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Accepted",
+        "w": 59,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/kitchen",
+    "name": "kitchen",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Mute alerts",
+        "w": 114,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "All",
+        "w": 22,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Main kitchen",
+        "w": 78,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/menu",
+    "name": "menu",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add menu item",
+        "w": 143,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Import",
+        "w": 94,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Export",
+        "w": 92,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/tables",
+    "name": "tables",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ground Floor",
+        "w": 80,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Rooftop",
+        "w": 52,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add table",
+        "w": 358,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/inventory",
+    "name": "inventory",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Current stock",
+        "w": 81,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ingredients",
+        "w": 70,
+        "h": 38
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Batches",
+        "w": 50,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/customers",
+    "name": "customers",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add customer",
+        "w": 135,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Redeem points",
+        "w": 107,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Give feedback",
+        "w": 103,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/staff",
+    "name": "staff",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add staff member",
+        "w": 358,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Clock in",
+        "w": 82,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/reports",
+    "name": "reports",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Export CSV",
+        "w": 119,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Export inventory CSV",
+        "w": 176,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Export staff CSV",
+        "w": 148,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/en/settings",
+    "name": "settings",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Close",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open navigation",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 316,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 316,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add tax config",
+        "w": 125,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 390,
+    "route": "/ta",
+    "name": "tamil",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "ஸ்கைவ்யூ POS",
+        "w": 192,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "மூடு",
+        "w": 30,
+        "h": 30
+      },
+      {
+        "tag": "BUTTON",
+        "label": "சேவை",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "டாஷ்போர்டு",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS முனையம்",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "ஆர்டர்கள்",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "சமையலறை காட்சி",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "நடவடிக்கைகள்",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "மெனு மேலாண்மை",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "மேசை மேலாண்மை",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "இருப்பு",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வணிகம்",
+        "w": 271,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "வாடிக்கையாளர்கள்",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "பணியாளர்கள்",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "அறிக்கைகள்",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "அமைப்புகள்",
+        "w": 271,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வழிசெலுத்தலைத் திற",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தேடு",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "அறிவிப்புகள்",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தீம் உருவாக்கியைத் திற",
+        "w": 34,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வடிவமைப்பு கட்டுப்பாடுகளைத் திற",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "A",
+        "label": "சமையலறை காட்சி",
+        "w": 189,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/login",
+    "name": "login",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "BUTTON",
+        "label": "Show password",
+        "w": 29,
+        "h": 29
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en",
+    "name": "dashboard",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 136,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/pos",
+    "name": "pos",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [
+      {
+        "from": 1,
+        "to": 3,
+        "text": "Butter Chicken"
+      }
+    ],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Touch layout",
+        "w": 119,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/orders",
+    "name": "orders",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "All",
+        "w": 22,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/kitchen",
+    "name": "kitchen",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Mute alerts",
+        "w": 114,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/menu",
+    "name": "menu",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add menu item",
+        "w": 157,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/tables",
+    "name": "tables",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ground Floor",
+        "w": 80,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/inventory",
+    "name": "inventory",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Current stock",
+        "w": 81,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/customers",
+    "name": "customers",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add customer",
+        "w": 147,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/staff",
+    "name": "staff",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add staff member",
+        "w": 171,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/reports",
+    "name": "reports",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Export CSV",
+        "w": 129,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/en/settings",
+    "name": "settings",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 430,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 768,
+    "route": "/ta",
+    "name": "tamil",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "ஸ்கைவ்யூ POS",
+        "w": 192,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "சேவை",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "டாஷ்போர்டு",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS முனையம்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "ஆர்டர்கள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "சமையலறை காட்சி",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "நடவடிக்கைகள்",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "மெனு மேலாண்மை",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "மேசை மேலாண்மை",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "இருப்பு",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வணிகம்",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "வாடிக்கையாளர்கள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "பணியாளர்கள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "அறிக்கைகள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "அமைப்புகள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "பக்கப்பட்டியைச் சுருக்கு",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தேடு",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "விரைவு செயல்கள்",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "அறிவிப்புகள்",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "மொழி",
+        "w": 88,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தோற்றம்",
+        "w": 104,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தீம் உருவாக்கியைத் திற",
+        "w": 42,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வடிவமைப்பு கட்டுப்பாடுகளைத் திற",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "A",
+        "label": "சமையலறை காட்சி",
+        "w": 189,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/login",
+    "name": "login",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "BUTTON",
+        "label": "Show password",
+        "w": 29,
+        "h": 29
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en",
+    "name": "dashboard",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 136,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/pos",
+    "name": "pos",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [
+      {
+        "from": 1,
+        "to": 3,
+        "text": "Butter Chicken"
+      }
+    ],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Touch layout",
+        "w": 119,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/orders",
+    "name": "orders",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "All",
+        "w": 22,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/kitchen",
+    "name": "kitchen",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Mute alerts",
+        "w": 114,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/menu",
+    "name": "menu",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add menu item",
+        "w": 157,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/tables",
+    "name": "tables",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ground Floor",
+        "w": 80,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/inventory",
+    "name": "inventory",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Current stock",
+        "w": 81,
+        "h": 38
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/customers",
+    "name": "customers",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add customer",
+        "w": 147,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/staff",
+    "name": "staff",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add staff member",
+        "w": 171,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/reports",
+    "name": "reports",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Export CSV",
+        "w": 129,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/en/settings",
+    "name": "settings",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "Skyview POS",
+        "w": 141,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "SERVICE",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Dashboard",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS Terminal",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Orders",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Kitchen Display",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "OPERATIONS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Menu Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Table Management",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Inventory",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "BUSINESS",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "Customers",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Staff",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Reports",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "Settings",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Collapse sidebar",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Search\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Quick actions",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Notifications",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Language",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open theme builder",
+        "w": 129,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Open design controls",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Appearance",
+        "w": 854,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  },
+  {
+    "width": 1440,
+    "route": "/ta",
+    "name": "tamil",
+    "unlabeledButtons": [],
+    "unlabeledInputs": [],
+    "imagesWithoutAlt": [],
+    "headingJumps": [],
+    "duplicateIds": [],
+    "smallTargets": [
+      {
+        "tag": "A",
+        "label": "ஸ்கைவ்யூ POS",
+        "w": 192,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "சேவை",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "டாஷ்போர்டு",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "POS முனையம்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "ஆர்டர்கள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "சமையலறை காட்சி",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "நடவடிக்கைகள்",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "மெனு மேலாண்மை",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "மேசை மேலாண்மை",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "இருப்பு",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வணிகம்",
+        "w": 247,
+        "h": 23
+      },
+      {
+        "tag": "A",
+        "label": "வாடிக்கையாளர்கள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "பணியாளர்கள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "அறிக்கைகள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "A",
+        "label": "அமைப்புகள்",
+        "w": 247,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "பக்கப்பட்டியைச் சுருக்கு",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தேடு\nCtrl K",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "BUTTON",
+        "label": "விரைவு செயல்கள்",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "அறிவிப்புகள்",
+        "w": 36,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "மொழி",
+        "w": 88,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தோற்றம்",
+        "w": 104,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "தீம் உருவாக்கியைத் திற",
+        "w": 145,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "வடிவமைப்பு கட்டுப்பாடுகளைத் திற",
+        "w": 40,
+        "h": 48
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Admin User",
+        "w": 36,
+        "h": 36
+      },
+      {
+        "tag": "A",
+        "label": "சமையலறை காட்சி",
+        "w": 189,
+        "h": 40
+      }
+    ],
+    "contrast": [],
+    "consoleErrors": []
+  }
+]

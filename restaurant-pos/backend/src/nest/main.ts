@@ -8,7 +8,12 @@ import { AppModule } from "./app.module";
 import { decimalReplacer } from "./common/money";
 import { initSocket } from "../lib/socket.js";
 
-export async function createNestApp() {
+interface CreateNestAppOptions {
+  /** The Express gateway initializes Socket.IO on the shared public server. */
+  initSocketServer?: boolean;
+}
+
+export async function createNestApp(options: CreateNestAppOptions = {}) {
   const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:3000";
   const app = await NestFactory.create(AppModule, { cors: { origin: corsOrigin, credentials: true } });
   const config = app.get(ConfigService);
@@ -43,7 +48,9 @@ export async function createNestApp() {
     next();
   });
 
-  initSocket(app.getHttpServer(), config.get<string>("corsOrigin") || corsOrigin);
+  if (options.initSocketServer !== false) {
+    initSocket(app.getHttpServer(), config.get<string>("corsOrigin") || corsOrigin);
+  }
 
   if (config.get<boolean>("swaggerEnabled")) {
     const document = new DocumentBuilder()

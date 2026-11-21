@@ -13,6 +13,8 @@ router.get("/", async (req, res) => {
   if (search) where.name = { contains: search };
   res.json(await prisma.menuItem.findMany({ where, include: { category: true, variants: true, addonGroups: { include: { addonGroup: { include: { addons: true } } } } }, orderBy: { name: "asc" } }));
 });
+// Static addon routes must precede /:id so "addon-groups" is not treated as an id.
+router.get("/addon-groups", async (_req, res) => res.json(await prisma.addonGroup.findMany({ include: { addons: true } })));
 router.get("/:id", async (req, res) => res.json(await prisma.menuItem.findUnique({ where: { id: req.params.id }, include: { category: true, variants: true, addonGroups: { include: { addonGroup: { include: { addons: true } } } }, recipes: { include: { items: { include: { ingredient: true } } } } } })));
 router.post("/", async (req, res) => res.status(201).json(await prisma.menuItem.create({ data: req.body })));
 router.put("/:id", async (req, res) => res.json(await prisma.menuItem.update({ where: { id: req.params.id }, data: req.body })));
@@ -23,7 +25,6 @@ router.post("/:id/variants", async (req, res) => res.status(201).json(await pris
 router.delete("/variants/:vid", async (req, res) => { await prisma.menuVariant.delete({ where: { id: req.params.vid } }); res.status(204).end(); });
 
 // addon groups
-router.get("/addon-groups", async (_req, res) => res.json(await prisma.addonGroup.findMany({ include: { addons: true } })));
 router.post("/addon-groups", async (req, res) => res.status(201).json(await prisma.addonGroup.create({ data: req.body })));
 router.post("/addon-groups/:gid/addons", async (req, res) => res.status(201).json(await prisma.addon.create({ data: { ...req.body, groupId: req.params.gid } })));
 router.post("/:id/addon-groups/:gid", async (req, res) => res.status(201).json(await prisma.menuItemAddonGroup.create({ data: { menuItemId: req.params.id, addonGroupId: req.params.gid } })));

@@ -112,3 +112,39 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 export type MenuItemInput = z.infer<typeof menuItemSchema>;
+
+export function parseHex(hex: string): { r: number; g: number; b: number } | null {
+  const normalized = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) return null;
+  return {
+    r: parseInt(normalized.slice(0, 2), 16),
+    g: parseInt(normalized.slice(2, 4), 16),
+    b: parseInt(normalized.slice(4, 6), 16)
+  };
+}
+
+export function relativeLuminance(color: { r: number; g: number; b: number }): number {
+  const sRGB = (channel: number) => {
+    const linear = channel / 255;
+    return linear <= 0.03928 ? linear / 12.92 : ((linear + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * sRGB(color.r) + 0.7152 * sRGB(color.g) + 0.0722 * sRGB(color.b);
+}
+
+export function contrastRatio(foreground: string, background: string): number | null {
+  const fg = parseHex(foreground);
+  const bg = parseHex(background);
+  if (!fg || !bg) return null;
+  const l1 = relativeLuminance(fg);
+  const l2 = relativeLuminance(bg);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export type WCAGLevel = "AA" | "AAA";
+
+export function meetsWCAG(ratio: number, level: WCAGLevel, largeText = false): boolean {
+  if (level === "AAA") return largeText ? ratio >= 4.5 : ratio >= 7;
+  return largeText ? ratio >= 3 : ratio >= 4.5;
+}

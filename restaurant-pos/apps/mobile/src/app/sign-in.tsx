@@ -9,8 +9,8 @@ export default function SignInScreen() {
   const { signIn, signInOffline } = useAuth();
   const t = useT();
   const { colors, radii } = useAppTheme();
-  const [email, setEmail] = useState("admin@pos.com");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,9 +67,6 @@ export default function SignInScreen() {
           onPress={() => void signInOffline()}
         />
       </View>
-      <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 24 }}>
-        {t("auth.demoCredentials")}
-      </Text>
     </Screen>
   );
 }

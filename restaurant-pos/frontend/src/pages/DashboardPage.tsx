@@ -82,7 +82,7 @@ export default function DashboardPage() {
 
           <Panel title={t("dashboard.recentTransactions")} bodyClassName="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="table">
                 <thead>
                   <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-muted">
                     <th className="px-5 py-3">Order #</th>

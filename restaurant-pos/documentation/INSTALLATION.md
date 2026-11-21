@@ -1,12 +1,13 @@
 # Installation
 
-If a global `pnpm` is unavailable, use `npx --yes pnpm@10.15.0 <command>` everywhere below.
+The repository pins Yarn 4.18.1 through Corepack. Enable it once as shown below, then run the
+commands from `restaurant-pos/`.
 
-## Corepack / pnpm
+## Corepack / Yarn 4.18.1
 
 ```bash
 corepack enable
-corepack prepare pnpm@10.15.0 --activate
+corepack prepare yarn@4.18.1 --activate
 ```
 
 ## Local development (SQLite demo)
@@ -14,11 +15,11 @@ corepack prepare pnpm@10.15.0 --activate
 ```bash
 cd restaurant-pos
 cp .env.example .env
-pnpm install
-pnpm prisma:generate
-pnpm prisma:migrate
-pnpm prisma:seed
-pnpm dev
+yarn install
+yarn prisma:generate
+yarn prisma:migrate
+yarn prisma:seed
+yarn dev
 ```
 
 Web: http://localhost:3000. Backend: http://localhost:4000. Swagger: http://localhost:4000/docs.
@@ -38,16 +39,16 @@ PostgreSQL. For a real PostgreSQL deployment:
 3. Set `DATABASE_PROVIDER=postgresql`, `DATABASE_URL=postgresql://...`, and strong distinct values for
    `JWT_SECRET` and `JWT_REFRESH_SECRET`.
 4. Against an empty database, generate the initial PostgreSQL migration with
-   `pnpm --filter @restaurant-pos/backend exec prisma migrate dev --name init`, review it, and commit
+   `yarn workspace @restaurant-pos/backend exec prisma migrate dev --name init`, review it, and commit
    the generated migration. The repository's existing `migration.sql` files are SQLite-flavoured.
 5. For additive migrations that include a `migration.postgres.sql` file (for example menu scheduling
    and branch pricing), apply the PostgreSQL files in timestamp order with `psql -f` before starting
    the API. Use `prisma migrate deploy` only with a PostgreSQL-generated migration history.
-6. In CI/CD use `pnpm --filter @restaurant-pos/backend exec prisma migrate deploy` against that
+6. In CI/CD use `yarn workspace @restaurant-pos/backend exec prisma migrate deploy` against that
    PostgreSQL migration history.
-7. Seed only a fresh demo environment with `pnpm prisma:seed`; production data must not be seeded.
-8. Build and start with `pnpm build`, `pnpm --filter @restaurant-pos/backend start`, and
-   `pnpm --filter @restaurant-pos/web start`.
+7. Seed only a fresh demo environment with `yarn prisma:seed`; production data must not be seeded.
+8. Build and start with `yarn build`, `yarn workspace @restaurant-pos/backend start`, and
+   `yarn workspace @restaurant-pos/web start`.
 
 PostgreSQL migration execution against a live server is still pending final acceptance.
 
@@ -56,15 +57,15 @@ PostgreSQL migration execution against a live server is still pending final acce
 See `apps/mobile/README.md`. Start Metro with:
 
 ```bash
-pnpm --filter @restaurant-pos/mobile start
+yarn workspace @restaurant-pos/mobile start
 ```
 
 EAS builds require an Expo account:
 
 ```bash
-pnpm --filter @restaurant-pos/mobile build:development
-pnpm --filter @restaurant-pos/mobile build:preview
-pnpm --filter @restaurant-pos/mobile build:production
+yarn workspace @restaurant-pos/mobile build:development
+yarn workspace @restaurant-pos/mobile build:preview
+yarn workspace @restaurant-pos/mobile build:production
 ```
 
 ## Desktop
@@ -72,7 +73,7 @@ pnpm --filter @restaurant-pos/mobile build:production
 See `apps/desktop/README.md`. Windows installer:
 
 ```bash
-pnpm --filter @restaurant-pos/desktop build:win
+yarn workspace @restaurant-pos/desktop build:win
 ```
 
 Artifacts are written to `apps/desktop/dist-installers/`. Set `POS_UPDATE_URL` for a real release

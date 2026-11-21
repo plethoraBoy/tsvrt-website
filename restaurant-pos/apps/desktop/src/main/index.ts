@@ -40,12 +40,14 @@ async function openWindow(): Promise<void> {
   });
 }
 
-const hasLock = electron.app.requestSingleInstanceLock(() => {
+electron.app.on("second-instance", () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
     mainWindow.focus();
   }
 });
+
+const hasLock = electron.app.requestSingleInstanceLock();
 
 if (!hasLock) {
   electron.app.quit();

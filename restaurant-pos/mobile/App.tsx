@@ -6,8 +6,8 @@ const API = "http://localhost:4000/api";
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
-  const [email, setEmail] = useState("cashier@pos.com");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [items, setItems] = useState<any[]>([]);
   const [cart, setCart] = useState<any[]>([]);
 

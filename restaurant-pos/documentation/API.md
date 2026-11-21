@@ -1,9 +1,9 @@
 # API documentation
 
-The authoritative OpenAPI/Swagger document is served by the NestJS application at `/docs`. This file
-summarizes the implemented REST contract used by web, mobile, and desktop. The Nest application is the
-default server; the Express-compatible `dev:express`/`start:express` aliases expose the same `/api`
-prefix for legacy callers.
+The authoritative OpenAPI/Swagger document is served through the Express gateway at `/docs`. This file
+summarizes the implemented REST contract used by web, mobile, and desktop. The default `dev`/`start`
+scripts run the Express gateway, which mounts the full Nest domain application behind the same `/api`
+prefix; `dev:nest`/`start:nest` and `dev:express`/`start:express` remain available as explicit aliases.
 
 ## Base URL
 

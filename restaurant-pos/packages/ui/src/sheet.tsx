@@ -17,14 +17,14 @@ export const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm", className)}
+    className={cn("fixed inset-0 z-[var(--z-sheet)] bg-[var(--overlay)]", className)}
     {...props}
   />
 ));
 SheetOverlay.displayName = "SheetOverlay";
 
 export const sheetContentVariants = cva(
-  "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[var(--shadow-md)] focus:outline-none",
+  "fixed z-[var(--z-sheet)] flex flex-col gap-4 overflow-y-auto bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[var(--shadow-md)] focus:outline-none",
   {
     variants: {
       side: {
@@ -45,14 +45,16 @@ export interface SheetContentProps
   /** Translated accessible label for the built-in icon-only close button. */
   closeLabel: string;
   showClose?: boolean;
+  /** Extra classes for the backdrop, e.g. to align it with a docked panel. */
+  overlayClassName?: string;
 }
 
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ className, children, side = "right", closeLabel, showClose = true, ...props }, ref) => (
+>(({ className, children, side = "right", closeLabel, showClose = true, overlayClassName, ...props }, ref) => (
   <SheetPortal>
-    <SheetOverlay />
+    <SheetOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(sheetContentVariants({ side }), className)}
@@ -63,7 +65,7 @@ export const SheetContent = React.forwardRef<
         <DialogPrimitive.Close
           type="button"
           aria-label={closeLabel}
-          className="absolute right-4 top-4 grid size-8 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          className="absolute right-4 top-4 grid size-8 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           <X size={18} aria-hidden="true" />
         </DialogPrimitive.Close>
@@ -95,7 +97,7 @@ export const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-bold tracking-tight", className)}
+    className={cn("text-lg font-semibold tracking-tight", className)}
     {...props}
   />
 ));

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMoney } from "@/lib/format";
 import { summarizeSupplierPerformance } from "@/lib/inventory/supplierSummary";
 import type { PurchaseOrderRecord, SupplierRecord } from "@/lib/inventory/types";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 
 interface SupplierPerformanceSummaryProps {
   orders: readonly PurchaseOrderRecord[];
@@ -26,43 +27,48 @@ export default function SupplierPerformanceSummary({
     [orders, suppliers],
   );
 
-  if (loading) return <div className="muted text-sm">{t("common.states.loading")}</div>;
-  if (error) return <div className="text-sm">{t("common.states.error")}</div>;
+  if (loading) return <LoadingState label={t("common.states.loading")} />;
+  if (error) return <ErrorState label={t("common.states.error")} />;
 
   return (
-    <section className="card overflow-x-auto p-4">
-      <h2 className="section-title">{t("inventory.supplierPerformance.title")}</h2>
-
-      {summaries.length === 0 ? (
-        <div className="muted text-sm">{t("common.states.empty")}</div>
-      ) : (
-        <table className="table">
-          <thead className="muted text-xs">
-            <tr>
-              <th>{t("inventory.supplierPerformance.supplier")}</th>
-              <th>{t("inventory.supplierPerformance.orders")}</th>
-              <th>{t("inventory.supplierPerformance.lines")}</th>
-              <th>{t("inventory.supplierPerformance.totalValue")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {summaries.map((summary) => (
-              <tr key={summary.supplierId}>
-                <td className="py-2 font-medium">
-                  {summary.supplierName ?? t("inventory.supplierPerformance.unknownSupplier")}
-                </td>
-                <td>{summary.orderCount}</td>
-                <td>{summary.lineCount}</td>
-                <td>
-                  {summary.totalValue === undefined
-                    ? t("inventory.supplierPerformance.valueUnavailable")
-                    : money(summary.totalValue)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+    <section className="panel">
+      <div className="panel-header">
+        <h2 className="section-title">{t("inventory.supplierPerformance.title")}</h2>
+      </div>
+      <div className="panel-body">
+        {summaries.length === 0 ? (
+          <EmptyState label={t("common.states.empty")} />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t("inventory.supplierPerformance.supplier")}</th>
+                  <th>{t("inventory.supplierPerformance.orders")}</th>
+                  <th>{t("inventory.supplierPerformance.lines")}</th>
+                  <th>{t("inventory.supplierPerformance.totalValue")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaries.map((summary) => (
+                  <tr key={summary.supplierId}>
+                    <td className="font-medium">
+                      {summary.supplierName ?? t("inventory.supplierPerformance.unknownSupplier")}
+                    </td>
+                    <td className="tabular-nums">{summary.orderCount}</td>
+                    <td className="tabular-nums">{summary.lineCount}</td>
+                    <td className="tabular-nums">
+                      {summary.totalValue === undefined
+                        ? t("inventory.supplierPerformance.valueUnavailable")
+                        : money(summary.totalValue)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

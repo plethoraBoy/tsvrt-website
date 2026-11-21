@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  contrastRatio,
   createOrderSchema,
   loginSchema,
+  meetsWCAG,
   recordPaymentSchema,
   refundSchema,
   taxRuleSchema
@@ -53,5 +55,28 @@ describe("shared validation schemas", () => {
 
   it("rejects impossible tax rates", () => {
     expect(taxRuleSchema.safeParse({ ...taxRule, cgstRate: 101 }).success).toBe(false);
+  });
+});
+
+describe("WCAG contrast validation", () => {
+  it("computes contrast ratio for white on black", () => {
+    expect(contrastRatio("#ffffff", "#000000")).toBeCloseTo(21, 1);
+  });
+
+  it("computes contrast ratio for black on white", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+  });
+
+  it("returns null for invalid hex colors", () => {
+    expect(contrastRatio("not-a-color", "#ffffff")).toBeNull();
+    expect(contrastRatio("#ffffff", "bad")).toBeNull();
+  });
+
+  it("evaluates AA normal text threshold", () => {
+    expect(meetsWCAG(4.5, "AA")).toBe(true);
+    expect(meetsWCAG(4.4, "AA")).toBe(false);
+    expect(meetsWCAG(7, "AAA")).toBe(true);
+    expect(meetsWCAG(3, "AA", true)).toBe(true);
+    expect(meetsWCAG(2.9, "AA", true)).toBe(false);
   });
 });

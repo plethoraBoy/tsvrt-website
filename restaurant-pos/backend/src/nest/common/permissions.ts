@@ -1,5 +1,5 @@
 /** Local copy of the shared permission vocabulary (packages/shared) kept
- * dependency-free so the backend still installs with standalone npm. */
+ * dependency-free so the backend installs with any package manager. */
 export const PERMISSIONS = {
   dashboard: { view: "dashboard.view" },
   orders: { view: "orders.view", create: "orders.create", update: "orders.update", cancel: "orders.cancel" },

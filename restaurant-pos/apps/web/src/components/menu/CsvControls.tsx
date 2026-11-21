@@ -62,15 +62,28 @@ export function CsvControls({ onImported }: { onImported: () => void }) {
   };
 
   return (
-    <div className="card flex flex-wrap items-center gap-2 p-3">
-      <input className="control-input text-sm" type="file" accept=".csv,text/csv" onChange={onFileChange} aria-label={t("menu.csv.file")} />
-      <button type="button" className="btn-secondary text-sm" disabled={!file || busy} onClick={() => void importCsv()}>
-        <Upload size={14} className="mr-1 inline" /> {t("common.actions.import")}
-      </button>
-      <button type="button" className="btn-secondary text-sm" disabled={busy} onClick={() => void exportCsv()}>
-        <Download size={14} className="mr-1 inline" /> {t("common.actions.export")}
-      </button>
-      {message ? <span className="muted text-xs">{message}</span> : null}
-    </div>
+    <section className="panel">
+      <div className="panel-header">
+        <h2 className="section-title">{t("menu.csv.file")}</h2>
+      </div>
+      <div className="panel-body space-y-3">
+        <div className="toolbar">
+          <input
+            className="control-input max-w-80 text-xs"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={onFileChange}
+            aria-label={t("menu.csv.file")}
+          />
+          <button type="button" className="btn-secondary text-xs" disabled={!file || busy} onClick={() => void importCsv()}>
+            <Upload size={14} aria-hidden="true" /> {t("common.actions.import")}
+          </button>
+          <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => void exportCsv()}>
+            <Download size={14} aria-hidden="true" /> {t("common.actions.export")}
+          </button>
+        </div>
+        {message ? <p className="field-help">{message}</p> : null}
+      </div>
+    </section>
   );
 }

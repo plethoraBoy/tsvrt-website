@@ -4,6 +4,17 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
+import {
+  Badge,
+  Button,
+  Field,
+  Input,
+  Kbd,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { useMoney } from "@/lib/format";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
@@ -83,51 +94,54 @@ export default function InventoryPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5">
-      <div className="flex flex-col gap-4 border-b border-line pb-5">
+    <Tabs
+      value={tab}
+      onValueChange={(value) => setTab(value as (typeof tabs)[number])}
+      variant="secondary"
+      align="start"
+      className="mx-auto w-full max-w-[var(--layout-content-max-width)] gap-5"
+    >
+      <div className="page-header">
         <h1 className="page-title">{t("inventory.title")}</h1>
-        <div className="card flex flex-wrap gap-1.5 p-3" role="group" aria-label={t("inventory.title")}>
-          {tabs.map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={tab === value}
-              onClick={() => setTab(value)}
-              className={tab === value ? "chip chip-active text-xs" : "chip text-xs transition motion-reduce:transition-none hover:border-primary/40 hover:text-primary sm:text-sm"}
-            >
-              {t(`inventory.sections.${value}`)}
-            </button>
-          ))}
+        <div className="card p-2">
+          <TabsList label={t("inventory.title")}>
+            {tabs.map((value) => (
+              <TabsTrigger key={value} value={value}>
+                {t(`inventory.sections.${value}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
       </div>
 
-      {tab === "ingredients" && (
-        <div className="space-y-3">
-          <div className="flex justify-start">
-            <button
-              type="button"
-              onClick={() => setShowIngredient(true)}
-              className="btn-primary self-start text-xs sm:text-sm"
-            >
+      <TabsContent value="ingredients" className="space-y-4">
+          <div className="toolbar">
+            <Button type="button" onClick={() => setShowIngredient(true)} className="text-xs sm:text-sm">
               <Plus size={16} aria-hidden="true" /> {t("inventory.actions.addIngredient")}
-            </button>
+            </Button>
           </div>
           {ingredientsQuery.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
           {ingredientsQuery.isError ? <ErrorState label={t("common.states.error")} /> : null}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {ingredients.map((ingredient) => (
-              <article
-                key={ingredient.id}
-                className="card space-y-2 p-4 transition duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-card"
-              >
-                <h2 className="font-semibold">{ingredient.name}</h2>
-                <div className="flex flex-wrap gap-x-2 text-xs text-muted tabular-nums">
-                  <span className="rounded-md bg-surface px-2 py-0.5 font-medium text-foreground">{ingredient.unit}</span>
-                  <span>| {t("common.labels.minStock")}: {ingredient.minStock} |</span>
+              <article key={ingredient.id} className="card space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="truncate text-sm font-semibold text-foreground">{ingredient.name}</h2>
+                  <Badge tone="info">{ingredient.unit}</Badge>
                 </div>
-                <p className="text-sm font-semibold text-primary tabular-nums">
-                  {t("inventory.fields.costPerUnit")}: {money(Number(ingredient.costPerUnit || 0))}
-                </p>
+                <div className="divider" />
+                <dl className="grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="eyebrow">{t("common.labels.minStock")}</dt>
+                    <dd className="mt-1 text-sm font-medium tabular-nums text-foreground">{ingredient.minStock}</dd>
+                  </div>
+                  <div>
+                    <dt className="eyebrow">{t("inventory.fields.costPerUnit")}</dt>
+                    <dd className="mt-1 text-sm font-medium tabular-nums text-foreground">
+                      {money(Number(ingredient.costPerUnit || 0))}
+                    </dd>
+                  </div>
+                </dl>
               </article>
             ))}
             {!ingredientsQuery.isLoading && !ingredientsQuery.isError && !ingredients.length ? (
@@ -137,77 +151,86 @@ export default function InventoryPage() {
           {showIngredient && (
             <div className="modal-backdrop">
               <div className="modal" role="dialog" aria-modal="true" aria-labelledby="ingredient-title">
-                <h2 id="ingredient-title" className="border-b border-line pb-3 text-lg font-bold">
-                  {t("inventory.actions.addIngredient")}
-                </h2>
-                <input
-                  className="control-input"
-                  placeholder={t("common.labels.name")}
-                  aria-label={t("common.labels.name")}
-                  value={ingredientForm.name}
-                  onChange={(event) =>
-                    setIngredientForm({ ...ingredientForm, name: event.target.value })
-                  }
-                />
-                <input
-                  className="control-input"
-                  placeholder={t("inventory.fields.unit")}
-                  aria-label={t("inventory.fields.unit")}
-                  value={ingredientForm.unit}
-                  onChange={(event) =>
-                    setIngredientForm({ ...ingredientForm, unit: event.target.value })
-                  }
-                />
-                <input
-                  className="control-input tabular-nums"
-                  type="number"
-                  placeholder={t("common.labels.minStock")}
-                  aria-label={t("common.labels.minStock")}
-                  value={ingredientForm.minStock}
-                  onChange={(event) =>
-                    setIngredientForm({
-                      ...ingredientForm,
-                      minStock: Number(event.target.value),
-                    })
-                  }
-                />
-                <input
-                  className="control-input tabular-nums"
-                  type="number"
-                  placeholder={t("inventory.fields.costPerUnit")}
-                  aria-label={t("inventory.fields.costPerUnit")}
-                  value={ingredientForm.costPerUnit}
-                  onChange={(event) =>
-                    setIngredientForm({
-                      ...ingredientForm,
-                      costPerUnit: Number(event.target.value),
-                    })
-                  }
-                />
-                <div className="flex gap-2 border-t border-line pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowIngredient(false)}
-                    className="btn-secondary flex-1"
-                  >
+                <div className="border-b border-line pb-4">
+                  <h2 id="ingredient-title" className="text-base font-semibold text-foreground">
+                    {t("inventory.actions.addIngredient")}
+                  </h2>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t("common.labels.name")} htmlFor="ingredient-name" className="sm:col-span-2">
+                    <Input
+                      id="ingredient-name"
+                      placeholder={t("common.labels.name")}
+                      aria-label={t("common.labels.name")}
+                      value={ingredientForm.name}
+                      onChange={(event) =>
+                        setIngredientForm({ ...ingredientForm, name: event.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field label={t("inventory.fields.unit")} htmlFor="ingredient-unit">
+                    <Input
+                      id="ingredient-unit"
+                      placeholder={t("inventory.fields.unit")}
+                      aria-label={t("inventory.fields.unit")}
+                      value={ingredientForm.unit}
+                      onChange={(event) =>
+                        setIngredientForm({ ...ingredientForm, unit: event.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field label={t("common.labels.minStock")} htmlFor="ingredient-min-stock">
+                    <Input
+                      id="ingredient-min-stock"
+                      className="tabular-nums"
+                      type="number"
+                      placeholder={t("common.labels.minStock")}
+                      aria-label={t("common.labels.minStock")}
+                      value={ingredientForm.minStock}
+                      onChange={(event) =>
+                        setIngredientForm({
+                          ...ingredientForm,
+                          minStock: Number(event.target.value),
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field label={t("inventory.fields.costPerUnit")} htmlFor="ingredient-cost" className="sm:col-span-2">
+                    <Input
+                      id="ingredient-cost"
+                      className="tabular-nums"
+                      type="number"
+                      placeholder={t("inventory.fields.costPerUnit")}
+                      aria-label={t("inventory.fields.costPerUnit")}
+                      value={ingredientForm.costPerUnit}
+                      onChange={(event) =>
+                        setIngredientForm({
+                          ...ingredientForm,
+                          costPerUnit: Number(event.target.value),
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+                <div className="toolbar mt-5 border-t border-line pt-4">
+                  <Button type="button" variant="outline" onClick={() => setShowIngredient(false)} className="flex-1">
                     {t("common.actions.cancel")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => saveIngredient.mutate()}
                     disabled={!ingredientForm.name || !ingredientForm.unit}
-                    className="btn-primary flex-1"
+                    className="flex-1"
                   >
                     {t("common.actions.save")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
           )}
-        </div>
-      )}
+      </TabsContent>
 
-      {tab === "batches" && (
+      <TabsContent value="batches">
         <IngredientBatchPanel
           branchId={branchId}
           ingredients={ingredients}
@@ -216,10 +239,9 @@ export default function InventoryPage() {
           loading={ingredientsQuery.isLoading || suppliersQuery.isLoading || purchaseOrdersQuery.isLoading}
           error={ingredientsQuery.isError || suppliersQuery.isError || purchaseOrdersQuery.isError}
         />
-      )}
+      </TabsContent>
 
-      {tab === "stock" && (
-        <div className="space-y-4">
+      <TabsContent value="stock" className="space-y-4">
           <LowStockAlerts
             ingredients={ingredients}
             inventory={inventory}
@@ -230,34 +252,36 @@ export default function InventoryPage() {
           {inventoryQuery.isError ? <ErrorState label={t("common.states.error")} /> : null}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {inventory.map((item) => (
-              <article
-                key={item.id ?? item.ingredientId}
-                className="card space-y-3 p-4 transition duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-card"
-              >
-                <h2 className="font-semibold">{item.ingredient?.name}</h2>
-                <p className="text-sm font-medium text-foreground tabular-nums">
+              <article key={item.id ?? item.ingredientId} className="card space-y-3 p-4">
+                <h2 className="truncate text-sm font-semibold text-foreground">{item.ingredient?.name}</h2>
+                <p className="text-sm font-medium tabular-nums text-foreground">
                   {t("inventory.fields.stock", {
                     quantity: toDecimalNumber(item.quantity),
                     unit: item.ingredient?.unit || "",
                   })}
                 </p>
-                <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                  <input
-                    type="number"
-                    className="table-input w-24 tabular-nums"
-                    placeholder={t("inventory.fields.adjustQuantity")}
-                    aria-label={t("inventory.fields.adjustQuantity")}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        adjust.mutate({
-                          ingredientId: item.ingredientId,
-                          quantity: Number(event.currentTarget.value),
-                        });
-                        event.currentTarget.value = "";
-                      }
-                    }}
-                  />
-                  <span className="text-xs text-muted">{t("inventory.fields.enterToAdjust")}</span>
+                <div className="space-y-2 border-t border-line pt-3">
+                  <label className="block">
+                    <span className="field-label">{t("inventory.fields.adjustQuantity")}</span>
+                    <input
+                      type="number"
+                      className="table-input w-28 tabular-nums"
+                      placeholder={t("inventory.fields.adjustQuantity")}
+                      aria-label={t("inventory.fields.adjustQuantity")}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          adjust.mutate({
+                            ingredientId: item.ingredientId,
+                            quantity: Number(event.currentTarget.value),
+                          });
+                          event.currentTarget.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                  <p className="field-help flex items-center gap-1.5">
+                    <Kbd>Enter</Kbd> {t("inventory.fields.enterToAdjust")}
+                  </p>
                 </div>
               </article>
             ))}
@@ -265,11 +289,9 @@ export default function InventoryPage() {
               <EmptyState label={t("common.states.empty")} className="sm:col-span-2 xl:col-span-3" />
             ) : null}
           </div>
-        </div>
-      )}
+      </TabsContent>
 
-      {tab === "suppliers" && (
-        <div className="space-y-4">
+      <TabsContent value="suppliers" className="space-y-4">
           <SupplierPerformanceSummary
             orders={purchaseOrders}
             suppliers={suppliers}
@@ -280,31 +302,39 @@ export default function InventoryPage() {
           {suppliersQuery.isError ? <ErrorState label={t("common.states.error")} /> : null}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {suppliers.map((supplier) => (
-              <article
-                key={supplier.id}
-                className="card space-y-2 p-4 transition duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-card"
-              >
-                <h2 className="font-semibold">{supplier.name}</h2>
-                <div className="text-xs text-muted tabular-nums">
-                  {supplier.contact} | {supplier.phone} | {supplier.email}
-                </div>
+              <article key={supplier.id} className="card space-y-2 p-4">
+                <h2 className="truncate text-sm font-semibold text-foreground">{supplier.name}</h2>
+                <div className="divider" />
+                <dl className="space-y-1.5 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="eyebrow">{t("common.labels.contact")}</dt>
+                    <dd className="truncate text-right text-foreground">{supplier.contact}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="eyebrow">{t("common.labels.phone")}</dt>
+                    <dd className="tabular-nums text-foreground">{supplier.phone}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="eyebrow">{t("common.labels.email")}</dt>
+                    <dd className="truncate text-right text-foreground">{supplier.email}</dd>
+                  </div>
+                </dl>
               </article>
             ))}
             {!suppliersQuery.isLoading && !suppliersQuery.isError && !suppliers.length ? (
               <EmptyState label={t("common.states.empty")} className="sm:col-span-2 xl:col-span-3" />
             ) : null}
           </div>
-        </div>
-      )}
+      </TabsContent>
 
-      {tab === "purchaseOrders" && (
+      <TabsContent value="purchaseOrders">
         <PurchaseOrderReceivePanel
           orders={purchaseOrders}
           branchId={branchId}
           loading={purchaseOrdersQuery.isLoading}
           error={purchaseOrdersQuery.isError}
         />
-      )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }

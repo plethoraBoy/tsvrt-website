@@ -6,6 +6,7 @@ import { socket } from "../lib/socket";
 import { useTranslation } from "react-i18next";
 import { Clock, CheckCircle } from "lucide-react";
 import { DataState, PageHeader } from "../components/ui/PageStates";
+import { useNow } from "../hooks/useNow";
 
 const actionClass =
   "inline-flex flex-1 items-center justify-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-50";
@@ -14,6 +15,7 @@ export default function KitchenPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const branchId = useAuthStore((s) => s.user?.branchId);
+  const now = useNow();
   const [station, setStation] = useState<string>("");
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["kitchen", branchId, station], queryFn: async () => (await api.get("/kitchen/tickets", { params: { branchId, station: station || undefined } })).data });
 
@@ -42,11 +44,7 @@ export default function KitchenPage() {
               type="button"
               onClick={() => setStation("")}
               aria-pressed={!station}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                !station
-                  ? "border-primary bg-primary text-primary-contrast shadow-card"
-                  : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-              }`}
+              className="chip"
             >
               All
             </button>
@@ -56,11 +54,7 @@ export default function KitchenPage() {
                 type="button"
                 onClick={() => setStation(s)}
                 aria-pressed={station === s}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  station === s
-                    ? "border-primary bg-primary text-primary-contrast shadow-card"
-                    : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-                }`}
+                className="chip"
               >
                 {s}
               </button>
@@ -84,7 +78,7 @@ export default function KitchenPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {(data || []).map((ticket: any) => {
             const order = ticket.order;
-            const age = Math.floor((Date.now() - new Date(ticket.createdAt).getTime()) / 60000);
+            const age = Math.floor((now - new Date(ticket.createdAt).getTime()) / 60000);
             return (
               <article
                 key={ticket.id}
@@ -105,7 +99,7 @@ export default function KitchenPage() {
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-                  <span className="rounded-full bg-surface px-2 py-0.5 font-semibold uppercase tracking-wide">{ticket.station}</span>
+                  <span className="status-badge uppercase tracking-wide">{ticket.station}</span>
                   <span className="font-medium">{ticket.status}</span>
                 </div>
                 <ul className="my-3 flex-1 space-y-2 border-y border-line py-3 text-sm">

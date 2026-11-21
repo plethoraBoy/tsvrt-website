@@ -14,28 +14,39 @@ export function ImageMetadataFields({
   const update = (key: keyof ImageMetadata, next: string) => onChange({ ...value, [key]: next });
 
   return (
-    <div className="space-y-2">
-      <input
-        className="control-input"
-        placeholder={t("menu.fields.imageUrl")}
-        value={value.imageUrl}
-        onChange={(event) => update("imageUrl", event.target.value)}
-      />
-      <input
-        className="control-input"
-        placeholder={t("menu.fields.imageAlt")}
-        value={value.imageAlt}
-        onChange={(event) => update("imageAlt", event.target.value)}
-      />
-      <input
-        className="control-input"
-        placeholder={t("menu.fields.imageCredit")}
-        value={value.imageCredit}
-        onChange={(event) => update("imageCredit", event.target.value)}
-      />
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block">
+        <span className="field-label">{t("menu.fields.imageUrl")}</span>
+        <input
+          className="control-input"
+          placeholder={t("menu.fields.imageUrl")}
+          value={value.imageUrl}
+          onChange={(event) => update("imageUrl", event.target.value)}
+        />
+      </label>
+      <label className="block">
+        <span className="field-label">{t("menu.fields.imageAlt")}</span>
+        <input
+          className="control-input"
+          placeholder={t("menu.fields.imageAlt")}
+          value={value.imageAlt}
+          onChange={(event) => update("imageAlt", event.target.value)}
+        />
+      </label>
+      <label className="block sm:col-span-2">
+        <span className="field-label">{t("menu.fields.imageCredit")}</span>
+        <input
+          className="control-input"
+          placeholder={t("menu.fields.imageCredit")}
+          value={value.imageCredit}
+          onChange={(event) => update("imageCredit", event.target.value)}
+        />
+      </label>
       {value.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={value.imageUrl} alt={value.imageAlt} className="h-24 w-full rounded-lg object-cover" />
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface sm:col-span-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value.imageUrl} alt={value.imageAlt} className="h-24 w-full object-cover" />
+        </div>
       ) : null}
     </div>
   );

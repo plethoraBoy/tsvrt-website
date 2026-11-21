@@ -1,7 +1,24 @@
 {
   "app": {
     "name": "Skyview POS",
-    "tagline": "Restaurant operations, in sync"
+    "tagline": "Restaurant operations, in sync",
+    "groups": {
+      "service": "Service",
+      "operations": "Operations",
+      "business": "Business"
+    },
+    "shell": {
+      "tagline": "Restaurant OS",
+      "primaryNavigation": "Primary navigation",
+      "openNavigation": "Open navigation",
+      "expandSidebar": "Expand sidebar",
+      "collapseSidebar": "Collapse sidebar",
+      "mainBranch": "Main branch",
+      "quickActions": "Quick actions",
+      "notifications": "Notifications",
+      "noMatchingScreens": "No matching screens",
+      "allCaughtUp": "You are all caught up."
+    }
   },
   "metadata": {
     "title": "Skyview POS",
@@ -106,16 +123,19 @@
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "invalid": "Email or password is incorrect.",
-    "signOut": "Sign out",
-    "demoCredentials": "Demo: admin@pos.com / password123"
+    "signOut": "Sign out"
   },
   "appearance": {
+    "label": "Appearance",
     "light": "Light",
     "dark": "Dark",
     "system": "System"
   },
   "languages": {
+    "label": "Language",
     "en": "English",
     "ta": "தமிழ்"
   },
@@ -410,6 +430,7 @@
   },
   "tables": {
     "title": "Floor & table management",
+    "subtitle": "Arrange tables and manage seating from one place.",
     "addFloor": "Add floor",
     "addTable": "Add table",
     "table": "Table {number}",
@@ -421,11 +442,21 @@
       "CLEANING": "Cleaning",
       "MERGED": "Merged"
     },
+    "shape": {
+      "square": "Square",
+      "round": "Round",
+      "rectangle": "Rectangle"
+    },
     "actions": {
       "merge": "Merge tables",
       "transfer": "Transfer order",
       "split": "Split bill",
       "editor": "Floor editor"
+    },
+    "create": {
+      "number": "Table number",
+      "shape": "Shape",
+      "autoPosition": "A free spot on the floor is assigned automatically."
     },
     "editor": {
       "instructions": "Drag tables to reposition them. Select two or more tables to merge them.",
@@ -454,7 +485,16 @@
       "selectTwo": "Select at least two tables.",
       "transferRequired": "Select an order and a destination table.",
       "selectionRequired": "Select an order first.",
-      "duplicateTables": "Duplicate tables are not allowed."
+      "duplicateTables": "Duplicate tables are not allowed.",
+      "numberRequired": "Enter a table number.",
+      "numberTooLong": "Table number is too long.",
+      "capacityInvalid": "Capacity must be between 1 and 50.",
+      "tableNumberExists": "A table with this number already exists on this floor.",
+      "noFreePosition": "There is no free space left on this floor.",
+      "invalidInput": "Check the details and try again."
+    },
+    "error": {
+      "createFailed": "Could not add the table."
     },
     "split": {
       "modeLabel": "Split mode",
@@ -778,6 +818,195 @@
       "add": "Add tax config",
       "active": "active",
       "summary": "CGST {cgst}% | SGST {sgst}% | IGST {igst}% | SC {serviceCharge}%"
+    }
+  },
+  "themeBuilder": {
+    "title": "Theme builder",
+    "open": "Open theme builder",
+    "subtitle": "Tune the interface and preview changes instantly. Saved in this browser.",
+    "saved": "Saved locally",
+    "reset": "Reset",
+    "tabs": {
+      "presets": "Presets",
+      "design": "Design",
+      "colors": "Colors",
+      "components": "Components",
+      "layout": "Layout",
+      "typography": "Typography",
+      "effects": "Effects",
+      "advanced": "Advanced",
+      "navigation": "Navigation",
+      "sections": "Sections",
+      "accessibility": "Contrast & accessibility"
+    },
+    "accessibility": {
+      "autoContrast": "Auto contrast",
+      "target": "WCAG target",
+      "warnOnFail": "Warn on failing colors",
+      "fixAll": "Fix All Colors",
+      "liveChecker": "Live contrast checker",
+      "foreground": "Foreground",
+      "background": "Background",
+      "ratio": "Contrast ratio",
+      "suggestions": "Suggested accessible colors",
+      "fixContrast": "Fix Contrast",
+      "componentAudit": "Component contrast audit"
+    },
+    "presets": {
+      "title": "Layout presets",
+      "compact": "Compact",
+      "balanced": "Balanced",
+      "spacious": "Spacious",
+      "professionalBlue": "Professional Blue",
+      "modernIndigo": "Modern Indigo",
+      "midnightDark": "Midnight Dark",
+      "minimalWhite": "Minimal White",
+      "slateProfessional": "Slate Professional",
+      "emeraldBusiness": "Emerald Business",
+      "royalPurple": "Royal Purple",
+      "warmNeutral": "Warm Neutral",
+      "oceanBlue": "Ocean Blue",
+      "modernGraphite": "Modern Graphite"
+    },
+    "fields": {
+      "cardSize": "Card padding",
+      "cardOpacity": "Card transparency",
+      "buttonRadius": "Button radius",
+      "controlHeight": "Control height",
+      "pagePadding": "Page padding",
+      "sectionGap": "Section spacing",
+      "shadows": "Card shadows",
+      "background": "Background",
+      "foreground": "Text",
+      "card": "Card surface",
+      "surface": "Muted surface",
+      "primary": "Primary",
+      "border": "Border",
+      "muted": "Muted text",
+      "sidebarBackground": "Sidebar background",
+      "sidebarForeground": "Sidebar text",
+      "sidebarMuted": "Sidebar muted text",
+      "sidebarActive": "Sidebar active item",
+      "sidebarBorder": "Sidebar border",
+      "label": "Custom label",
+      "visible": "Visible",
+      "title": "Title",
+      "linkLabel": "Link label",
+      "body": "Description",
+      "linkHref": "Link path",
+      "showInNav": "Show in navigation"
+    },
+    "help": {
+      "cardSize": "Padding inside cards and panels.",
+      "cardOpacity": "Lower values make cards more transparent.",
+      "buttonRadius": "Corner radius for buttons and inputs.",
+      "controlHeight": "Height of buttons and form controls.",
+      "pagePadding": "Outer spacing of every page.",
+      "sectionGap": "Vertical spacing between page sections.",
+      "shadows": "Use the standard card and control shadows.",
+      "href": "Use an internal path such as /orders. External links are ignored."
+    },
+    "colors": {
+      "title": "Color system",
+      "description": "Set light and dark mode colors. Primary color updates related accents automatically.",
+      "sidebarTitle": "Left navigation colors",
+      "sidebarDescription": "These colors apply to the dark left sidebar. Switch the color mode above to edit each mode separately."
+    },
+    "modes": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "navigation": {
+      "title": "Navigation contents",
+      "description": "Rename, reorder, or hide built-in items. Settings stays available.",
+      "locked": "Always visible",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "customGroup": "Custom"
+    },
+    "sections": {
+      "title": "Custom sections",
+      "description": "Create dashboard sections and optionally show them in the sidebar.",
+      "add": "Add section",
+      "empty": "No custom sections yet. Add one to see it on the dashboard.",
+      "newTitle": "New section",
+      "dashboardBadge": "Custom",
+      "moveUp": "Move section up",
+      "moveDown": "Move section down",
+      "delete": "Delete section"
+    },
+    "preview": {
+      "title": "Live preview",
+      "cardTitle": "Sample card",
+      "cardBody": "These styles update as you change the controls above.",
+      "primary": "Primary action",
+      "secondary": "Secondary action",
+      "navItem": "Navigation item"
+    },
+    "controlCenter": {
+      "actions": {
+        "apply": "Apply",
+        "saveTheme": "Save theme",
+        "copy": "Copy JSON",
+        "import": "Import theme",
+        "export": "Export theme",
+        "undo": "Undo",
+        "redo": "Redo",
+        "resetAll": "Reset all",
+        "resetField": "Reset",
+        "duplicate": "Duplicate",
+        "rename": "Rename",
+        "favorite": "Favorite",
+        "collapse": "Collapse drawer",
+        "expand": "Expand drawer",
+        "floating": "Open design controls",
+        "autoSave": "Auto-save",
+        "preview": "Preview before apply"
+      },
+      "status": {
+        "saved": "Saved locally",
+        "unsaved": "Unsaved changes",
+        "none": "No saved themes yet",
+        "importError": "That file is not a valid theme.",
+        "importSuccess": "Theme imported",
+        "copied": "Copied",
+        "resetTitle": "Reset all customizations?",
+        "resetBody": "This restores the default theme. Saved themes and colors are kept.",
+        "noComparison": "Choose a saved theme to compare.",
+        "rename": "Rename theme",
+        "deleteTitle": "Delete saved theme?",
+        "deleteBody": "This removes the saved copy only. Your current theme is not changed.",
+        "importTitle": "Import theme JSON",
+        "importBody": "Paste a theme export or choose a JSON file, then preview it before applying."
+      },
+      "sections": {
+        "colors": "Colors",
+        "components": "Components",
+        "layout": "Layout",
+        "typography": "Typography",
+        "effects": "Effects",
+        "advanced": "Advanced",
+        "core": "Core palette",
+        "state": "State colors",
+        "buttons": "Buttons",
+        "cards": "Cards",
+        "sidebar": "Sidebar",
+        "header": "Header",
+        "inputs": "Inputs and forms",
+        "tables": "Tables",
+        "overlays": "Modals and popups",
+        "badges": "Badges and notifications",
+        "icons": "Icons",
+        "fonts": "Font family",
+        "sizes": "Font sizes",
+        "text": "Text style",
+        "density": "Density and spacing",
+        "structure": "Structure",
+        "motion": "Motion and accessibility",
+        "presets": "Theme presets",
+        "library": "Saved themes",
+        "comparison": "Compare themes"
+      }
     }
   },
   "notifications": {

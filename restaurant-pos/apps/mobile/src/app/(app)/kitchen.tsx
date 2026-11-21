@@ -4,7 +4,7 @@ import { KITCHEN_STATION_LABEL_KEYS } from "@restaurant-pos/shared";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
-import { Badge, Button, Card, EmptyState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
+import { Button, Card, Chip, EmptyState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useKitchenTickets, useUpdateKitchenStatus, type KitchenTicket } from "@/hooks/useApiQueries";
 import { useNotificationStore } from "@/stores/notifications";
@@ -73,6 +73,7 @@ export default function KitchenScreen() {
         ]}
         value={station}
         onChange={setStation}
+        variant="primary"
       />
 
       {tickets.isLoading ? <LoadingState /> : null}
@@ -95,7 +96,7 @@ export default function KitchenScreen() {
                 </Text>
               </View>
               <View style={{ alignItems: "flex-end", gap: 6 }}>
-                <Badge label={t(`kitchen.status.${ticket.status.toLowerCase()}`)} tone="info" />
+                <Chip label={t(`kitchen.status.${ticket.status.toLowerCase()}`)} tone="info" dot />
                 <Text style={{ color: colors.warning, fontSize: 12 }}>{elapsed(ticket.createdAt)}</Text>
               </View>
             </View>

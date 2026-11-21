@@ -12,7 +12,7 @@ rmSync(testDb, { force: true });
 const env = { ...process.env, DATABASE_URL: "file:./test.db" };
 const commandOptions = { cwd: backendRoot, env, stdio: "inherit" as const, shell: true };
 
-execSync("npx prisma migrate deploy", commandOptions);
-execSync("npx tsx prisma/seed.ts", commandOptions);
+execSync("yarn prisma migrate deploy", commandOptions);
+execSync("yarn tsx prisma/seed.ts", commandOptions);
 
 console.log("Test database ready: prisma/test.db");

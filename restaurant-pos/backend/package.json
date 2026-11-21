@@ -3,12 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/nest/main.ts",
+    "dev": "tsx watch src/gateway.ts",
+    "dev:gateway": "tsx watch src/gateway.ts",
     "dev:nest": "tsx watch src/nest/main.ts",
     "dev:express": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "start": "node dist/nest/main.js",
+    "start": "node dist/gateway.js",
+    "start:gateway": "node dist/gateway.js",
     "start:nest": "node dist/nest/main.js",
     "start:express": "node dist/server.js",
     "prisma:generate": "prisma generate",
@@ -42,7 +44,7 @@
     "regenerator-runtime": "^0.14.1",
     "rxjs": "^7.8.2",
     "socket.io": "^4.7.5",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "optionalDependencies": {
     "ioredis": "^5.7.0"

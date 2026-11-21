@@ -5,21 +5,23 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { DataState, PageHeader } from "../components/ui/PageStates";
 
-const controlClass =
-  "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
+const controlClass = "control-input";
 
 export default function StaffPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [show, setShow] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "password123", roleId: "", branchId: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", roleId: "", branchId: "" });
 
   const { data: users, isPending, isError, refetch } = useQuery({ queryKey: ["users"], queryFn: async () => (await api.get("/users")).data });
   const { data: roles } = useQuery({ queryKey: ["roles"], queryFn: async () => (await api.get("/users/roles")).data });
   const { data: branches } = useQuery({ queryKey: ["branches"], queryFn: async () => (await api.get("/branches")).data });
 
   const save = useMutation({
-    mutationFn: async () => (await api.post("/users", form)).data,
+    mutationFn: async () => {
+      if (!form.password.trim()) throw new Error("Password is required");
+      return (await api.post("/users", form)).data;
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["users"] }); setShow(false); },
   });
 
@@ -31,7 +33,7 @@ export default function StaffPage() {
           <button
             type="button"
             onClick={() => setShow(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift"
           >
             <Plus size={16} aria-hidden="true" /> {t("common.add")}
           </button>
@@ -57,11 +59,7 @@ export default function StaffPage() {
               <div className="mt-1 text-xs text-muted">{u.email}</div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                 <span className="text-xs text-muted">{u.role?.name} · {u.branch?.name || "All branches"}</span>
-                <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                  u.active
-                    ? "border-success/30 bg-success/10 text-success"
-                    : "border-danger/30 bg-danger/10 text-danger"
-                }`}>
+                <span className={`status-badge ${u.active ? "status-success" : "status-danger"}`}>
                   {u.active ? "Active" : "Inactive"}
                 </span>
               </div>
@@ -95,11 +93,14 @@ export default function StaffPage() {
               <option value="">All Branches</option>
               {(branches || []).map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
+            {save.isError ? (
+              <p className="text-xs text-danger" role="alert">{save.error.message}</p>
+            ) : null}
             <div className="flex gap-2 pt-1">
               <button type="button" onClick={() => setShow(false)} className="flex-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary">
                 {t("common.cancel")}
               </button>
-              <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50">
+              <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50">
                 {t("common.save")}
               </button>
             </div>

@@ -3,7 +3,7 @@ import { TABLE_STATUSES, type TableStatus } from "@restaurant-pos/types";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
-import { Badge, Button, Card, EmptyState, LoadingState, Screen, ScreenTitle, SectionTitle, Segmented } from "@/components/ui";
+import { Button, ButtonGroup, Card, Chip, EmptyState, LoadingState, Screen, ScreenTitle, SectionTitle, Segmented } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useFloors, useUpdateTableStatus } from "@/hooks/useApiQueries";
 import { useNotificationStore } from "@/stores/notifications";
@@ -56,6 +56,7 @@ export default function TablesScreen() {
         ]}
         value={filter}
         onChange={setFilter}
+        variant="primary"
       />
 
       {floors.isLoading ? <LoadingState /> : null}
@@ -72,21 +73,21 @@ export default function TablesScreen() {
                     <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 16 }}>
                       {t("tables.table", { number: table.number })}
                     </Text>
-                    <Badge label={t(`tables.status.${table.status}`)} tone={tone(table.status)} />
+                    <Chip label={t(`tables.status.${table.status}`)} tone={tone(table.status)} dot />
                   </View>
                   <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 6 }}>
                     {t("tables.capacity", { count: table.capacity })}
                   </Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+                  <ButtonGroup variant="secondary" size="sm" fullWidth style={{ marginTop: 12 }}>
                     {TABLE_STATUSES.filter((status) => status !== table.status).map((status) => (
                       <Button
                         key={status}
                         label={t(`tables.status.${status}`)}
-                        variant="ghost"
                         onPress={() => void changeStatus(table.id, status)}
+                        style={{ flex: 1 }}
                       />
                     ))}
-                  </View>
+                  </ButtonGroup>
                 </Card>
               ))}
             </View>

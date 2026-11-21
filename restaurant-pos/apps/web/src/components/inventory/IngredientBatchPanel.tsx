@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import { Alert, Badge, Button, type BadgeTone } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import { useMoney } from "@/lib/format";
@@ -26,6 +27,7 @@ import type {
   SupplierRecord,
   BatchUsageResult,
 } from "@/lib/inventory/types";
+import { ErrorState, LoadingState } from "@/components/common/PageStates";
 
 interface IngredientBatchPanelProps {
   branchId?: string;
@@ -49,10 +51,16 @@ interface UsageVariables {
 }
 
 const EXPIRY_WINDOWS = [3, 7, 14, 30] as const;
-const STATUS_CLASS: Record<BatchExpiryStatus, string> = {
-  expired: "border-red-500 text-red-700",
-  today: "border-amber-500 text-amber-700",
-  soon: "border-sky-500 text-sky-700",
+const STATUS_TONE: Record<BatchExpiryStatus, BadgeTone> = {
+  expired: "danger",
+  today: "warning",
+  soon: "info",
+};
+const OUTCOME_TONE: Record<Outcome["kind"], "success" | "danger" | "warning"> = {
+  created: "success",
+  usage: "success",
+  failure: "danger",
+  invalid: "warning",
 };
 
 function errorDetail(error: unknown, fallback: string): string {
@@ -182,244 +190,265 @@ export default function IngredientBatchPanel({
 
   if (!branchId) {
     return (
-      <section className="card space-y-3 p-4">
-        <h2 className="section-title">{t("inventory.batches.title")}</h2>
-        <div className="muted text-sm">{t("inventory.batches.messages.missingBranch")}</div>
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="section-title">{t("inventory.batches.title")}</h2>
+        </div>
+        <div className="panel-body">
+          <p className="field-help">{t("inventory.batches.messages.missingBranch")}</p>
+        </div>
       </section>
     );
   }
 
   if (loading || batchesQuery.isLoading || expiringQuery.isLoading) {
-    return <div className="muted text-sm">{t("common.states.loading")}</div>;
+    return <LoadingState label={t("common.states.loading")} />;
   }
   if (error || batchesQuery.isError || expiringQuery.isError) {
-    return <div className="text-sm">{t("common.states.error")}</div>;
+    return <ErrorState label={t("common.states.error")} />;
   }
 
   return (
     <section className="space-y-4">
-      <h2 className="section-title">{t("inventory.batches.title")}</h2>
-
-      <div className="card space-y-3 p-4">
-        <h3 className="font-medium">{t("inventory.batches.actions.create")}</h3>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.batches.fields.batchCode")}</span>
-            <input
-              className="control-input mt-1 w-full"
-              value={draft.batchCode}
-              onChange={(event) => setDraft({ ...draft, batchCode: event.target.value })}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.batches.fields.ingredient")}</span>
-            <select
-              className="control-input mt-1 w-full"
-              value={draft.ingredientId}
-              onChange={(event) => setDraft({ ...draft, ingredientId: event.target.value })}
-            >
-              <option value="">{t("common.actions.select")}</option>
-              {ingredients.map((ingredient) => (
-                <option key={ingredient.id} value={ingredient.id}>
-                  {ingredient.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.batches.fields.quantity")}</span>
-            <input
-              type="number"
-              min={0}
-              step="0.001"
-              className="control-input mt-1 w-full"
-              value={draft.quantity}
-              onChange={(event) => setDraft({ ...draft, quantity: event.target.value })}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.batches.fields.expiryDate")}</span>
-            <input
-              type="date"
-              className="control-input mt-1 w-full"
-              value={draft.expiryDate}
-              onChange={(event) => setDraft({ ...draft, expiryDate: event.target.value })}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.batches.fields.unitCost")}</span>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              className="control-input mt-1 w-full"
-              value={draft.unitCost}
-              onChange={(event) => setDraft({ ...draft, unitCost: event.target.value })}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.batches.fields.supplier")}</span>
-            <select
-              className="control-input mt-1 w-full"
-              value={draft.supplierId}
-              onChange={(event) => setDraft({ ...draft, supplierId: event.target.value })}
-            >
-              <option value="">{t("common.actions.select")}</option>
-              {suppliers.map((supplier) => (
-                <option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm md:col-span-2">
-            <span className="muted text-xs">{t("inventory.batches.fields.purchaseOrder")}</span>
-            <select
-              className="control-input mt-1 w-full"
-              value={draft.purchaseOrderId}
-              onChange={(event) => setDraft({ ...draft, purchaseOrderId: event.target.value })}
-            >
-              <option value="">{t("common.actions.select")}</option>
-              {purchaseOrders.map((order) => (
-                <option key={order.id} value={order.id}>
-                  {t("inventory.expiry.purchaseOrder", { id: order.id })}
-                </option>
-              ))}
-            </select>
-          </label>
+      <div className="panel">
+        <div className="panel-header">
+          <h2 className="section-title">{t("inventory.batches.actions.create")}</h2>
         </div>
-        <button
-          type="button"
-          onClick={handleCreate}
-          disabled={createBatch.isPending}
-          className="btn-primary"
-        >
-          {createBatch.isPending ? t("common.states.saving") : t("inventory.batches.actions.create")}
-        </button>
+        <div className="panel-body space-y-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="block">
+              <span className="field-label">{t("inventory.batches.fields.batchCode")}</span>
+              <input
+                className="control-input"
+                value={draft.batchCode}
+                onChange={(event) => setDraft({ ...draft, batchCode: event.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("inventory.batches.fields.ingredient")}</span>
+              <select
+                className="control-input"
+                value={draft.ingredientId}
+                onChange={(event) => setDraft({ ...draft, ingredientId: event.target.value })}
+              >
+                <option value="">{t("common.actions.select")}</option>
+                {ingredients.map((ingredient) => (
+                  <option key={ingredient.id} value={ingredient.id}>
+                    {ingredient.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="field-label">{t("inventory.batches.fields.quantity")}</span>
+              <input
+                type="number"
+                min={0}
+                step="0.001"
+                className="control-input tabular-nums"
+                value={draft.quantity}
+                onChange={(event) => setDraft({ ...draft, quantity: event.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("inventory.batches.fields.expiryDate")}</span>
+              <input
+                type="date"
+                className="control-input tabular-nums"
+                value={draft.expiryDate}
+                onChange={(event) => setDraft({ ...draft, expiryDate: event.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("inventory.batches.fields.unitCost")}</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                className="control-input tabular-nums"
+                value={draft.unitCost}
+                onChange={(event) => setDraft({ ...draft, unitCost: event.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("inventory.batches.fields.supplier")}</span>
+              <select
+                className="control-input"
+                value={draft.supplierId}
+                onChange={(event) => setDraft({ ...draft, supplierId: event.target.value })}
+              >
+                <option value="">{t("common.actions.select")}</option>
+                {suppliers.map((supplier) => (
+                  <option key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block md:col-span-2">
+              <span className="field-label">{t("inventory.batches.fields.purchaseOrder")}</span>
+              <select
+                className="control-input"
+                value={draft.purchaseOrderId}
+                onChange={(event) => setDraft({ ...draft, purchaseOrderId: event.target.value })}
+              >
+                <option value="">{t("common.actions.select")}</option>
+                {purchaseOrders.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    {t("inventory.expiry.purchaseOrder", { id: order.id })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="toolbar border-t border-line pt-4">
+            <Button
+              type="button"
+              onClick={handleCreate}
+              disabled={createBatch.isPending}
+            >
+              {createBatch.isPending ? t("common.states.saving") : t("inventory.batches.actions.create")}
+            </Button>
+          </div>
+        </div>
       </div>
 
-      <div className="card space-y-3 p-4">
-        <h3 className="font-medium">{t("inventory.expiry.title")}</h3>
-        <div className="flex flex-wrap gap-2">
-          {EXPIRY_WINDOWS.map((value) => (
-            <button
-              type="button"
-              key={value}
-              onClick={() => setDays(value)}
-              className={`chip ${days === value ? "chip-active" : ""}`}
-            >
-              {t("inventory.expiry.withinDays", { days: value })}
-            </button>
-          ))}
+      <div className="panel">
+        <div className="panel-header">
+          <h2 className="section-title">{t("inventory.expiry.title")}</h2>
         </div>
-        {expiringBatches.length === 0 ? (
-          <div className="muted text-sm">{t("inventory.expiry.noExpiring")}</div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {expiringBatches.map((batch) => (
-              <div key={batch.id} className="card space-y-1 p-3">
-                <div className="font-medium">
-                  {t("inventory.expiry.batchSummary", {
-                    name: batch.ingredient.name ?? batch.ingredientId,
-                    code: batch.batchCode,
-                    quantity: formatQuantity(batch.quantity),
-                    unit: batch.ingredient.unit ?? "",
-                  })}
-                </div>
-                <div className="muted text-xs">{t("common.labels.date")}: {formatDate(batch.expiryDate)}</div>
-                <span className={`status-badge ${STATUS_CLASS[batch.expiryStatus]}`}>
-                  {t(`inventory.expiry.status.${batch.expiryStatus}`)}
-                </span>
-              </div>
+        <div className="panel-body space-y-4">
+          <div className="toolbar">
+            {EXPIRY_WINDOWS.map((value) => (
+              <Button
+                type="button"
+                key={value}
+                size="sm"
+                variant={days === value ? "primary" : "outline"}
+                onClick={() => setDays(value)}
+              >
+                {t("inventory.expiry.withinDays", { days: value })}
+              </Button>
             ))}
           </div>
-        )}
-      </div>
-
-      <div className="card space-y-3 p-4">
-        <h3 className="font-medium">{t("inventory.batches.listTitle")}</h3>
-        {batches.length === 0 ? (
-          <div className="muted text-sm">{t("inventory.batches.empty")}</div>
-        ) : (
-          <div className="space-y-3">
-            {batches.map((batch) => (
-              <div key={batch.id} className="rounded-lg border border-slate-200 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-medium">
+          {expiringBatches.length === 0 ? (
+            <p className="field-help">{t("inventory.expiry.noExpiring")}</p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {expiringBatches.map((batch) => (
+                <article key={batch.id} className="space-y-2 rounded-[var(--radius-md)] border border-line bg-surface p-3">
+                  <p className="text-sm font-medium text-foreground">
                     {t("inventory.expiry.batchSummary", {
                       name: batch.ingredient.name ?? batch.ingredientId,
                       code: batch.batchCode,
                       quantity: formatQuantity(batch.quantity),
                       unit: batch.ingredient.unit ?? "",
                     })}
+                  </p>
+                  <div className="toolbar justify-between gap-2">
+                    <span className="field-help tabular-nums">
+                      {t("common.labels.date")}: {formatDate(batch.expiryDate)}
+                    </span>
+                    <Badge tone={STATUS_TONE[batch.expiryStatus]}>
+                      {t(`inventory.expiry.status.${batch.expiryStatus}`)}
+                    </Badge>
                   </div>
-                  <div className="muted text-xs">{formatDate(batch.expiryDate)}</div>
-                </div>
-                <div className="muted text-xs">
-                  {t("inventory.expiry.supplier", {
-                    name: batch.supplier?.name ?? t("inventory.supplierPerformance.unknownSupplier"),
-                  })}
-                </div>
-                {batch.purchaseOrder && (
-                  <div className="muted text-xs">
-                    {t("inventory.expiry.purchaseOrder", { id: batch.purchaseOrder.id })}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-header">
+          <h2 className="section-title">{t("inventory.batches.listTitle")}</h2>
+        </div>
+        <div className="panel-body">
+          {batches.length === 0 ? (
+            <p className="field-help">{t("inventory.batches.empty")}</p>
+          ) : (
+            <div className="space-y-3">
+              {batches.map((batch) => (
+                <article key={batch.id} className="space-y-2 rounded-[var(--radius-md)] border border-line bg-surface p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium text-foreground">
+                      {t("inventory.expiry.batchSummary", {
+                        name: batch.ingredient.name ?? batch.ingredientId,
+                        code: batch.batchCode,
+                        quantity: formatQuantity(batch.quantity),
+                        unit: batch.ingredient.unit ?? "",
+                      })}
+                    </h3>
+                    <span className="field-help tabular-nums">{formatDate(batch.expiryDate)}</span>
                   </div>
-                )}
-                {batch.unitCost !== null && batch.unitCost !== undefined && (
-                  <div className="muted text-xs">
-                    {t("inventory.batches.fields.unitCost")}: {money(toDecimalNumber(batch.unitCost))}
+                  <div className="field-help">
+                    {t("inventory.expiry.supplier", {
+                      name: batch.supplier?.name ?? t("inventory.supplierPerformance.unknownSupplier"),
+                    })}
                   </div>
-                )}
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.001"
-                    className="table-input w-24"
-                    value={usageDrafts[batch.id] ?? ""}
-                    onChange={(event) =>
-                      setUsageDrafts((current) => ({ ...current, [batch.id]: event.target.value }))
-                    }
-                  />
-                  <select
-                    className="table-input w-32"
-                    value={usageTypes[batch.id] ?? "USAGE"}
-                    onChange={(event) =>
-                      setUsageTypes((current) => ({
-                        ...current,
-                        [batch.id]: event.target.value as BatchUsageType,
-                      }))
-                    }
-                  >
-                    {BATCH_USAGE_TYPES.map((value) => (
-                      <option key={value} value={value}>
-                        {t(`inventory.batches.usageTypes.${value}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => handleUsage(batch)}
-                    disabled={recordUsage.isPending}
-                    className="btn-secondary"
-                  >
-                    {t("inventory.batches.actions.recordUsage")}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                  {batch.purchaseOrder && (
+                    <div className="field-help">
+                      {t("inventory.expiry.purchaseOrder", { id: batch.purchaseOrder.id })}
+                    </div>
+                  )}
+                  {batch.unitCost !== null && batch.unitCost !== undefined && (
+                    <div className="field-help tabular-nums">
+                      {t("inventory.batches.fields.unitCost")}: {money(toDecimalNumber(batch.unitCost))}
+                    </div>
+                  )}
+                  <div className="toolbar flex-wrap border-t border-line pt-3">
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.001"
+                      className="table-input w-24 tabular-nums"
+                      value={usageDrafts[batch.id] ?? ""}
+                      onChange={(event) =>
+                        setUsageDrafts((current) => ({ ...current, [batch.id]: event.target.value }))
+                      }
+                    />
+                    <select
+                      className="table-input w-32"
+                      value={usageTypes[batch.id] ?? "USAGE"}
+                      onChange={(event) =>
+                        setUsageTypes((current) => ({
+                          ...current,
+                          [batch.id]: event.target.value as BatchUsageType,
+                        }))
+                      }
+                    >
+                      {BATCH_USAGE_TYPES.map((value) => (
+                        <option key={value} value={value}>
+                          {t(`inventory.batches.usageTypes.${value}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleUsage(batch)}
+                      disabled={recordUsage.isPending}
+                    >
+                      {t("inventory.batches.actions.recordUsage")}
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {outcome && (
-        <div
+        <Alert
           role={outcome.kind === "failure" ? "alert" : "status"}
           aria-live={outcome.kind === "failure" ? "assertive" : "polite"}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        >
-          {outcomeMessage(outcome)}
-        </div>
+          tone={OUTCOME_TONE[outcome.kind]}
+          title={outcomeMessage(outcome)}
+          className="px-3 py-2"
+        />
       )}
     </section>
   );

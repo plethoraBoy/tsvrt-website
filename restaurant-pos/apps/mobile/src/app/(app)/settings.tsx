@@ -1,6 +1,8 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { APPEARANCE_MODES, LOCALES, type AppearanceMode, type Locale } from "@restaurant-pos/configuration";
 import { Text, View } from "react-native";
-import { Badge, Button, Card, KeyValue, Screen, ScreenTitle, SectionTitle } from "@/components/ui";
+import { Dropdown } from "@/components/Dropdown";
+import { Button, Card, Chip, KeyValue, Screen, ScreenTitle, SectionTitle, TableRow } from "@/components/ui";
 import { apiBaseUrl } from "@/lib/api";
 import { translate, LOCALE_DISPLAY_NAMES } from "@/lib/i18n";
 import { useBranches } from "@/hooks/useApiQueries";
@@ -28,45 +30,52 @@ export default function SettingsScreen() {
 
       <SectionTitle title={t("settings.sections.appearance")} />
       <Card>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {APPEARANCE_MODES.map((mode: AppearanceMode) => (
-            <Button
-              key={mode}
-              label={translate("en", `appearance.${mode}`)}
-              variant={appearance === mode ? "primary" : "secondary"}
-              onPress={() => void setAppearance(mode)}
-            />
-          ))}
-        </View>
+        <Dropdown
+          label={t("settings.sections.appearance")}
+          valueLabel={translate("en", `appearance.${appearance}`)}
+          items={APPEARANCE_MODES.map((mode: AppearanceMode) => ({
+            key: mode,
+            label: translate("en", `appearance.${mode}`),
+            icon: <MaterialCommunityIcons name="theme-light-dark" size={18} color={colors.primary} />,
+            selected: appearance === mode,
+            onPress: () => void setAppearance(mode),
+          }))}
+        />
       </Card>
 
       <SectionTitle title={t("settings.sections.language")} />
       <Card>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {LOCALES.map((option: Locale) => (
-            <Button
-              key={option}
-              label={LOCALE_DISPLAY_NAMES[option]}
-              variant={locale === option ? "primary" : "secondary"}
-              onPress={() => void setLocale(option)}
-            />
-          ))}
-        </View>
+        <Dropdown
+          label={t("settings.sections.language")}
+          valueLabel={LOCALE_DISPLAY_NAMES[locale]}
+          items={LOCALES.map((option: Locale) => ({
+            key: option,
+            label: LOCALE_DISPLAY_NAMES[option],
+            icon: <MaterialCommunityIcons name="translate" size={18} color={colors.primary} />,
+            selected: locale === option,
+            onPress: () => void setLocale(option),
+          }))}
+        />
       </Card>
 
       <SectionTitle title={t("settings.sections.branches")} />
       <Card>
         {branches.data?.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {branches.data.map((branch) => (
-              <Button
-                key={branch.id}
-                label={branch.name}
-                variant={branchId === branch.id ? "primary" : "secondary"}
-                onPress={() => void setBranchId(branch.id)}
-              />
-            ))}
-          </View>
+          <Dropdown
+            label={t("settings.sections.branches")}
+            valueLabel={
+              branches.data.find((branch) => branch.id === branchId)?.name ??
+              t("common.states.offline")
+            }
+            items={branches.data.map((branch) => ({
+              key: branch.id,
+              label: branch.name,
+              description: branch.code,
+              icon: <MaterialCommunityIcons name="storefront" size={18} color={colors.primary} />,
+              selected: branchId === branch.id,
+              onPress: () => void setBranchId(branch.id),
+            }))}
+          />
         ) : (
           <Text style={{ color: colors.mutedForeground }}>{t("common.states.offline")}</Text>
         )}
@@ -86,22 +95,16 @@ export default function SettingsScreen() {
           />
         </View>
         {operations.slice(0, 10).map((operation) => (
-          <View
+          <TableRow
             key={operation.id}
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              paddingVertical: 8,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            }}
-          >
-            <Text style={{ color: colors.foreground, fontSize: 12 }}>{operation.type}</Text>
-            <Badge
-              label={operation.status}
-              tone={operation.status === "FAILED" ? "danger" : operation.status === "SYNCED" ? "success" : "warning"}
-            />
-          </View>
+            title={<Text style={{ color: colors.foreground, fontSize: 12 }}>{operation.type}</Text>}
+            trailing={
+              <Chip
+                label={operation.status}
+                tone={operation.status === "FAILED" ? "danger" : operation.status === "SYNCED" ? "success" : "warning"}
+              />
+            }
+          />
         ))}
       </Card>
 

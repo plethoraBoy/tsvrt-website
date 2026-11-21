@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Radio } from "lucide-react";
+import { Badge } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import {
@@ -192,31 +193,31 @@ export default function KitchenBoard({ branchId }: KitchenBoardProps) {
 
   return (
     <div
-      className="mx-auto w-full max-w-[1800px] space-y-4"
+      className="mx-auto w-full max-w-[var(--layout-content-wide-max-width)] space-y-4"
       data-testid="kitchen-board"
       data-connected={connected ? "true" : "false"}
     >
-      <header className="flex flex-col gap-4 rounded-card border border-forest-deep/20 bg-forest-deep p-4 text-ivory shadow-lift sm:flex-row sm:items-center sm:justify-between">
+      <header className="panel flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">{t("kitchen.title")}</h1>
-          <p className="text-sm text-ivory/70">{t("kitchen.subtitle")}</p>
+          <h1 className="page-title">{t("kitchen.title")}</h1>
+          <p className="page-subtitle mt-0">{t("kitchen.subtitle")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="inline-flex items-center gap-2 rounded-full border border-ivory/20 bg-ivory/10 px-3 py-1.5 text-xs font-semibold tabular-nums"
+        <div className="toolbar">
+          <Badge
+            tone={connected ? "success" : "neutral"}
             data-testid="kitchen-connection"
             aria-live="polite"
           >
-            <Radio size={12} className="text-ivory/80" aria-hidden="true" />
+            <Radio size={12} aria-hidden="true" />
             {connected
               ? t("kitchen.connection.live")
               : t("kitchen.connection.offline")}
-          </span>
+          </Badge>
           <SoundToggle muted={muted} onToggle={toggleSound} />
         </div>
       </header>
 
-      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
         <StationFilter value={station} onChange={setStation} />
         <p className="shrink-0 text-xs font-medium text-muted tabular-nums">
           {t("kitchen.filters.summary", { count: visibleTickets.length })}

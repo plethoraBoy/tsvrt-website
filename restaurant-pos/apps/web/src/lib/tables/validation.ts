@@ -1,6 +1,18 @@
 import { z } from "zod";
+import { GRID_COLUMNS, GRID_ROWS } from "./layout";
+import { CREATABLE_TABLE_STATUSES, TABLE_SHAPES } from "./types";
 
 const id = z.string().trim().min(1);
+
+export const createTableSchema = z.object({
+  floorId: id,
+  number: z.string().trim().min(1, "tables.validation.numberRequired").max(20, "tables.validation.numberTooLong"),
+  capacity: z.number().int().min(1, "tables.validation.capacityInvalid").max(50, "tables.validation.capacityInvalid"),
+  status: z.enum(CREATABLE_TABLE_STATUSES),
+  shape: z.enum(TABLE_SHAPES),
+  posX: z.number().int().min(0).max(GRID_COLUMNS - 1),
+  posY: z.number().int().min(0).max(GRID_ROWS - 1),
+});
 
 export const mergeSelectionSchema = z.object({
   tableIds: z.array(id).min(2).max(20).refine((ids) => new Set(ids).size === ids.length, "tables.validation.duplicateTables"),
@@ -52,6 +64,7 @@ export const settleSplitPayloadSchema = z.object({
   reference: z.string().trim().max(120).optional(),
 });
 
+export type CreateTableInput = z.infer<typeof createTableSchema>;
 export type MergeSelection = z.infer<typeof mergeSelectionSchema>;
 export type TransferOrderInput = z.infer<typeof transferOrderSchema>;
 export type LinkOrderInput = z.infer<typeof linkOrderSchema>;

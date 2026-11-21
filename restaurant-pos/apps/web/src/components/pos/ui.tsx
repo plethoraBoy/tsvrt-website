@@ -31,21 +31,21 @@ export function Toast({
   return (
     <div
       className={cn(
-        "animate-fade-in fixed bottom-5 right-5 z-[60] flex max-w-[min(28rem,calc(100vw-2.5rem))] items-center gap-3 rounded-2xl border-l-4 bg-charcoal px-4 py-3 text-ivory shadow-lift",
+        "fixed bottom-5 right-5 z-[var(--z-toast)] flex max-w-[var(--layout-toast-compact-max-width)] items-center gap-3 rounded-[var(--radius-lg)] border border-line border-l-4 bg-card px-4 py-3 text-foreground shadow-card",
         toneStyles[message.tone],
       )}
       role="status"
       aria-live="polite"
     >
-      <Icon size={18} aria-hidden />
+      <Icon size={18} aria-hidden className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1 text-sm font-medium">{message.text}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="rounded-md p-1 text-ivory/60 transition hover:bg-ivory/10 hover:text-ivory"
+        className="btn-ghost size-8 shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
       >
-        <X size={15} aria-hidden />
+        <X size={16} aria-hidden />
       </button>
     </div>
   );
@@ -63,12 +63,12 @@ export function Stepper({
   compact?: boolean;
 }) {
   const buttonClass = cn(
-    "grid place-items-center rounded-lg text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-30",
+    "grid shrink-0 place-items-center rounded-[var(--radius-sm)] text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
     compact ? "size-7" : "size-9",
   );
 
   return (
-    <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+    <div className="inline-flex items-center rounded-[var(--radius-md)] border border-line bg-surface p-0.5">
       <button
         type="button"
         className={buttonClass}
@@ -76,11 +76,23 @@ export function Stepper({
         disabled={value <= min}
         aria-label="Decrease quantity"
       >
-        <Minus size={compact ? 13 : 16} aria-hidden />
+        <Minus size={compact ? 14 : 16} aria-hidden />
       </button>
-      <span className={cn("min-w-6 text-center font-bold tabular-nums", compact && "text-xs")}>{value}</span>
-      <button type="button" className={buttonClass} onClick={() => onChange(value + 1)} aria-label="Increase quantity">
-        <Plus size={compact ? 13 : 16} aria-hidden />
+      <span
+        className={cn(
+          "min-w-6 text-center font-semibold tabular-nums",
+          compact && "text-xs",
+        )}
+      >
+        {value}
+      </span>
+      <button
+        type="button"
+        className={buttonClass}
+        onClick={() => onChange(value + 1)}
+        aria-label="Increase quantity"
+      >
+        <Plus size={compact ? 14 : 16} aria-hidden />
       </button>
     </div>
   );
@@ -89,7 +101,7 @@ export function Stepper({
 export function ItemCount({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="absolute right-3 top-3 z-10 grid min-w-7 place-items-center rounded-full border-2 border-ivory bg-success px-1.5 py-0.5 text-xs font-extrabold tabular-nums text-white shadow-card">
+    <span className="status-badge status-success absolute right-2 top-2 z-10 min-w-6 justify-center px-1.5 tabular-nums">
       {count}
     </span>
   );

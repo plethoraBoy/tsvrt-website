@@ -57,6 +57,7 @@ export default function PosTerminalEnhanced() {
   const largeControls = layoutMode === "touch";
 
   const { categories, menuItems, floors, customers, taxRule } = usePosData(branchId);
+  const dataError = categories.isError || menuItems.isError || floors.isError || customers.isError;
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [search, setSearch] = useState("");
   const [customizing, setCustomizing] = useState<PosMenuItemView | null>(null);
@@ -278,49 +279,41 @@ export default function PosTerminalEnhanced() {
 
   return (
     <PosTouchLayoutFrame>
-      <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-4 overflow-hidden rounded-3xl border border-forest-deep/20 bg-[linear-gradient(115deg,#14362b_0%,#1f4d3d_48%,#94553a_130%)] p-5 text-ivory shadow-lift">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-32 size-80 rounded-full border border-ivory/10"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-40 left-1/4 size-72 rounded-full border border-ivory/5"
-        />
-        <div className="relative flex min-w-0 items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-ivory/20 bg-ivory/10 shadow-card backdrop-blur">
-            <UtensilsCrossed size={21} aria-hidden />
+      <header className="pos-header p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active text-sidebar-foreground">
+            <UtensilsCrossed size={18} aria-hidden />
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-xl font-extrabold tracking-tight">{t("pos.title")}</h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[#a7f3d0]">
-                <CircleDot size={10} aria-hidden /> {t("common.states.online")}
+              <h1 className="truncate text-lg font-semibold tracking-tight">{t("pos.title")}</h1>
+              <span className="status-badge status-success gap-1.5 px-2 py-0.5 text-micro font-semibold uppercase tracking-wide">
+                <CircleDot size={12} aria-hidden /> {t("common.states.online")}
               </span>
             </div>
-            <p className="mt-1 text-xs text-ivory/65">{t("app.tagline")}</p>
+            <p className="mt-0.5 text-xs text-sidebar-muted">{t("app.tagline")}</p>
           </div>
         </div>
 
-        <div className="relative flex items-center gap-2">
-          <div className="hidden min-w-[5.5rem] flex-col items-end rounded-2xl border border-ivory/15 bg-ivory/10 px-4 py-2 backdrop-blur sm:flex">
-            <strong className="text-base font-extrabold tabular-nums text-ivory">{activeCount}</strong>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-ivory/60">
+        <div className="flex items-center gap-2">
+          <div className="hidden min-w-[var(--layout-pos-badge-min-width-sm)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 sm:flex">
+            <strong className="text-base font-semibold tabular-nums text-sidebar-foreground">{activeCount}</strong>
+            <span className="text-micro font-semibold uppercase tracking-wide text-sidebar-muted">
               {t("common.labels.items")}
             </span>
           </div>
-          <div className="hidden min-w-[7rem] flex-col items-end rounded-2xl border border-ivory/15 bg-ivory/10 px-4 py-2 backdrop-blur sm:flex">
-            <strong className="text-base font-extrabold tabular-nums text-ivory">
+          <div className="hidden min-w-[var(--layout-pos-badge-min-width-lg)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 sm:flex">
+            <strong className="text-base font-semibold tabular-nums text-sidebar-foreground">
               {formatMinor(totals?.totalMinor ?? 0, locale)}
             </strong>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-ivory/60">
+            <span className="text-micro font-semibold uppercase tracking-wide text-sidebar-muted">
               {t("pos.cart.grandTotal")}
             </span>
           </div>
           <TouchLayoutToggle />
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-xl border border-ivory/25 bg-ivory/15 px-3 py-2.5 text-xs font-bold text-ivory transition hover:bg-ivory/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ivory/30 lg:hidden"
+            className="btn-secondary h-10 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 lg:hidden"
             onClick={() => setMobileView((view) => (view === "menu" ? "cart" : "menu"))}
           >
             {mobileView === "menu" ? (
@@ -334,15 +327,15 @@ export default function PosTerminalEnhanced() {
 
       <div
         className={cn(
-          "grid min-h-0 flex-1 gap-4",
+          "grid min-h-0 flex-1 gap-3",
           largeControls
-            ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_28rem]"
-            : "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_25rem]",
+            ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-lg)]"
+            : "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-sm)] xl:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-md)]",
         )}
       >
         <div
           className={cn(
-            "flex min-h-0 flex-col gap-4",
+            "flex min-h-0 flex-col gap-3",
             mobileView === "cart" ? "hidden lg:flex" : "flex",
           )}
         >
@@ -355,6 +348,7 @@ export default function PosTerminalEnhanced() {
             search={search}
             onSearchChange={setSearch}
             loading={menuItems.isLoading}
+            error={dataError}
             onSelect={setCustomizing}
             cartCounts={cartCounts}
             largeControls={largeControls}

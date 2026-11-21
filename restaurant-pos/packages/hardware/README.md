@@ -105,8 +105,8 @@ Tamil handling is deliberately honest:
 ## Checks
 
 ```bash
-npx --yes pnpm@10.15.0 --filter @restaurant-pos/hardware typecheck
-npx --yes pnpm@10.15.0 --filter @restaurant-pos/hardware test
+yarn workspace @restaurant-pos/hardware typecheck
+yarn workspace @restaurant-pos/hardware test
 ```
 
 Tests are pure Vitest unit tests with injected transport doubles; no browser, IPC, native module or physical hardware is required.

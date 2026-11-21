@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Edit, Plus, Settings, Trash2 } from "lucide-react";
+import { Badge, Button, Checkbox, Field, Input, TextArea } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { useMoney } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
@@ -119,90 +120,113 @@ export default function MenuPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5">
-      <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-5">
+      <div className="page-header">
         <h1 className="page-title">{t("menu.title")}</h1>
-        <button type="button" onClick={openNew} className="btn-primary self-start text-xs sm:text-sm">
-          <Plus size={16} aria-hidden="true" /> {t("menu.addItem")}
-        </button>
+        <div className="toolbar">
+          <Button type="button" onClick={openNew} className="text-xs sm:text-sm">
+            <Plus size={16} aria-hidden="true" /> {t("menu.addItem")}
+          </Button>
+        </div>
       </div>
 
       <CsvControls onImported={refreshMenu} />
 
-      <div className="card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {(categories ?? []).map((category) => (
-            <span key={category.id} className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium">
-              {category.name}{" "}
-              <span className="font-bold text-primary tabular-nums">({category.items?.length ?? 0})</span>
-            </span>
-          ))}
+      <section className="panel">
+        <div className="panel-body space-y-4">
+          <div className="space-y-2">
+            <span className="eyebrow">{t("menu.fields.category")}</span>
+            <div className="toolbar">
+              {(categories ?? []).map((category) => (
+                <Badge key={category.id} variant="outline" className="h-8 text-xs">
+                  {category.name}{" "}
+                  <Badge tone="info" className="tabular-nums">{category.items?.length ?? 0}</Badge>
+                </Badge>
+              ))}
+            </div>
+          </div>
+          <div className="divider" />
+          <div className="space-y-2">
+            <span className="field-label">{t("menu.addCategory")}</span>
+            <div className="toolbar">
+              <Input
+                className="min-w-48 flex-1 text-sm lg:max-w-64"
+                placeholder={t("menu.addCategory")}
+                aria-label={t("menu.addCategory")}
+                value={categoryName}
+                onChange={(event) => setCategoryName(event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => saveCategory.mutate()}
+                disabled={!categoryName}
+                className="text-xs sm:text-sm"
+              >
+                <Plus size={14} aria-hidden="true" /> {t("common.actions.add")}
+              </Button>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <input
-            className="control-input min-w-48 flex-1 text-sm lg:max-w-64"
-            placeholder={t("menu.addCategory")}
-            aria-label={t("menu.addCategory")}
-            value={categoryName}
-            onChange={(event) => setCategoryName(event.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => saveCategory.mutate()}
-            disabled={!categoryName}
-            className="btn-secondary text-xs sm:text-sm"
-          >
-            {t("common.actions.add")}
-          </button>
-        </div>
-      </div>
+      </section>
 
       {isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
       {isError ? <ErrorState label={t("common.states.error")} /> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {(items ?? []).map((item) => (
-          <article
-            key={item.id}
-            className="card flex flex-col gap-2 p-4 transition duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-card"
-          >
+          <article key={item.id} className="card flex flex-col gap-3 p-4">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="font-semibold leading-snug">{item.name}</h2>
-              <div className="flex shrink-0 gap-1">
-                <button
+              <div className="min-w-0 space-y-1.5">
+                <h2 className="truncate text-sm font-semibold text-foreground">{item.name}</h2>
+                <div className="toolbar gap-1.5">
+                  <Badge>{item.category?.name}</Badge>
+                  <Badge tone={item.isVeg ? "success" : "warning"}>
+                    {t(item.isVeg ? "menu.values.veg" : "menu.values.nonVeg")}
+                  </Badge>
+                  <Badge tone="info">{t(`menu.stations.${item.station || "MAIN"}`)}</Badge>
+                </div>
+              </div>
+              <div className="toolbar shrink-0 gap-1">
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon-sm"
                   onClick={() => openEdit(item)}
-                  className="rounded-lg border border-line bg-surface p-1.5 transition motion-reduce:transition-none hover:border-primary hover:text-primary"
                   aria-label={t("common.actions.edit")}
                 >
                   <Edit size={14} aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon-sm"
                   onClick={() => setSelectedItemId(item.id)}
-                  className="rounded-lg border border-line bg-surface p-1.5 transition motion-reduce:transition-none hover:border-primary hover:text-primary"
                   aria-label={t("menu.actions.configure")}
                 >
                   <Settings size={14} aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="danger-soft"
+                  size="icon-sm"
                   onClick={() => remove.mutate(item.id)}
-                  className="rounded-lg border border-line bg-surface p-1.5 text-danger transition motion-reduce:transition-none hover:border-danger"
                   aria-label={t("common.actions.delete")}
                 >
                   <Trash2 size={14} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </div>
-            <p className="text-xs text-muted">
-              {item.category?.name} | {t(item.isVeg ? "menu.values.veg" : "menu.values.nonVeg")} |{" "}
-              {t(`menu.stations.${item.station || "MAIN"}`)}
-            </p>
-            <p className="text-lg font-bold tabular-nums">{money(Number(item.price || 0))}</p>
-            <p className={`text-xs font-semibold ${item.available ? "text-success" : "text-danger"}`}>
-              {t(item.available ? "menu.values.available" : "menu.values.unavailable")}
-            </p>
+            <div className="divider" />
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <span className="eyebrow">{t("menu.fields.price")}</span>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">{money(Number(item.price || 0))}</p>
+              </div>
+              <Badge tone={item.available ? "success" : "danger"}>
+                {t(item.available ? "menu.values.available" : "menu.values.unavailable")}
+              </Badge>
+            </div>
           </article>
         ))}
         {!isLoading && !isError && !(items ?? []).length ? (
@@ -212,7 +236,10 @@ export default function MenuPage() {
 
       {selectedItemId ? (
         <section className="space-y-3">
-          <h2 className="section-title">{t("menu.sections.details")}</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="section-title">{t("menu.sections.details")}</h2>
+            <div className="divider flex-1" />
+          </div>
           <VariantAddonEditor itemId={selectedItemId} />
           <ScheduleEditor itemId={selectedItemId} />
           <BranchPriceEditor itemId={selectedItemId} />
@@ -222,101 +249,110 @@ export default function MenuPage() {
       {editing ? (
         <div className="modal-backdrop">
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="menu-item-title">
-            <h2 id="menu-item-title" className="border-b border-line pb-3 text-lg font-bold">
-              {editing.id ? t("common.actions.edit") : t("common.actions.add")}
-            </h2>
-            <input
-              className="control-input"
-              placeholder={t("common.labels.name")}
-              aria-label={t("common.labels.name")}
-              value={form.name}
-              onChange={(event) => setForm({ ...form, name: event.target.value })}
-            />
-            <select
-              className="control-input"
-              value={form.categoryId}
-              aria-label={t("menu.fields.category")}
-              onChange={(event) => setForm({ ...form, categoryId: event.target.value })}
-            >
-              {(categories ?? []).map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            <input
-              className="control-input tabular-nums"
-              type="number"
-              placeholder={t("menu.fields.price")}
-              aria-label={t("menu.fields.price")}
-              value={form.price}
-              onChange={(event) => setForm({ ...form, price: Number(event.target.value) })}
-            />
-            <input
-              className="control-input tabular-nums"
-              type="number"
-              placeholder={t("common.labels.taxRate")}
-              aria-label={t("common.labels.taxRate")}
-              value={form.taxRate}
-              onChange={(event) => setForm({ ...form, taxRate: Number(event.target.value) })}
-            />
-            <select
-              className="control-input"
-              value={form.station}
-              aria-label={t("menu.fields.station")}
-              onChange={(event) => setForm({ ...form, station: event.target.value })}
-            >
-              {stations.map((station) => (
-                <option key={station} value={station}>
-                  {t(`menu.stations.${station}`)}
-                </option>
-              ))}
-            </select>
-            <textarea
-              className="control-input"
-              placeholder={t("menu.description")}
-              aria-label={t("menu.description")}
-              value={form.description}
-              onChange={(event) => setForm({ ...form, description: event.target.value })}
-            />
-            <ImageMetadataFields
-              value={imageValue()}
-              onChange={(metadata) => setForm({ ...form, ...metadata })}
-            />
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.isVeg}
-                  onChange={(event) => setForm({ ...form, isVeg: event.target.checked })}
-                />
-                {t("menu.fields.veg")}
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.available}
-                  onChange={(event) => setForm({ ...form, available: event.target.checked })}
-                />
-                {t("menu.fields.available")}
-              </label>
+            <div className="border-b border-line pb-4">
+              <h2 id="menu-item-title" className="text-base font-semibold text-foreground">
+                {editing.id ? t("common.actions.edit") : t("common.actions.add")}
+              </h2>
+              <p className="field-help">{t("menu.title")}</p>
             </div>
-            <div className="flex gap-2 border-t border-line pt-3">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="btn-secondary flex-1"
-              >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("common.labels.name")} htmlFor="menu-item-name" className="sm:col-span-2">
+                <Input
+                  id="menu-item-name"
+                  placeholder={t("common.labels.name")}
+                  aria-label={t("common.labels.name")}
+                  value={form.name}
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                />
+              </Field>
+              <Field label={t("menu.fields.category")} htmlFor="menu-item-category">
+                <select
+                  id="menu-item-category"
+                  className="control-input"
+                  value={form.categoryId}
+                  aria-label={t("menu.fields.category")}
+                  onChange={(event) => setForm({ ...form, categoryId: event.target.value })}
+                >
+                  {(categories ?? []).map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t("menu.fields.station")} htmlFor="menu-item-station">
+                <select
+                  id="menu-item-station"
+                  className="control-input"
+                  value={form.station}
+                  aria-label={t("menu.fields.station")}
+                  onChange={(event) => setForm({ ...form, station: event.target.value })}
+                >
+                  {stations.map((station) => (
+                    <option key={station} value={station}>
+                      {t(`menu.stations.${station}`)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t("menu.fields.price")} htmlFor="menu-item-price">
+                <Input
+                  id="menu-item-price"
+                  className="tabular-nums"
+                  type="number"
+                  placeholder={t("menu.fields.price")}
+                  aria-label={t("menu.fields.price")}
+                  value={form.price}
+                  onChange={(event) => setForm({ ...form, price: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label={t("common.labels.taxRate")} htmlFor="menu-item-tax">
+                <Input
+                  id="menu-item-tax"
+                  className="tabular-nums"
+                  type="number"
+                  placeholder={t("common.labels.taxRate")}
+                  aria-label={t("common.labels.taxRate")}
+                  value={form.taxRate}
+                  onChange={(event) => setForm({ ...form, taxRate: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label={t("menu.description")} htmlFor="menu-item-description" className="sm:col-span-2">
+                <TextArea
+                  id="menu-item-description"
+                  className="min-h-20"
+                  placeholder={t("menu.description")}
+                  aria-label={t("menu.description")}
+                  value={form.description}
+                  onChange={(event) => setForm({ ...form, description: event.target.value })}
+                />
+              </Field>
+              <div className="sm:col-span-2">
+                <ImageMetadataFields
+                  value={imageValue()}
+                  onChange={(metadata) => setForm({ ...form, ...metadata })}
+                />
+              </div>
+              <div className="toolbar gap-4 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2.5 sm:col-span-2">
+                <Checkbox
+                  label={t("menu.fields.veg")}
+                  checked={form.isVeg}
+                  onCheckedChange={(checked) => setForm({ ...form, isVeg: checked })}
+                />
+                <Checkbox
+                  label={t("menu.fields.available")}
+                  checked={form.available}
+                  onCheckedChange={(checked) => setForm({ ...form, available: checked })}
+                />
+              </div>
+            </div>
+            <div className="toolbar mt-5 border-t border-line pt-4">
+              <Button type="button" variant="outline" onClick={() => setEditing(null)} className="flex-1">
                 {t("common.actions.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={() => save.mutate()}
-                disabled={!form.name}
-                className="btn-primary flex-1"
-              >
+              </Button>
+              <Button type="button" onClick={() => save.mutate()} disabled={!form.name} className="flex-1">
                 {t("common.actions.save")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

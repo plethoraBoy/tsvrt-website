@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { queryClient } from "@/lib/queryClient";
+import { paletteFor } from "@/lib/theme";
 import { translate } from "@/lib/i18n";
 import { registerForPushNotifications } from "@/lib/notifications";
 import { readOfflineSession } from "@/lib/offlineSession";
@@ -17,10 +18,18 @@ import { SyncProvider } from "./SyncProvider";
 import { ThemeProvider } from "./ThemeProvider";
 
 function Splash() {
+  const splashColors = paletteFor("light");
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#0B1120" }}>
-      <ActivityIndicator color="#3B82F6" />
-      <Text style={{ marginTop: 16, color: "#F8FAFC", fontSize: 16 }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: splashColors.foreground,
+      }}
+    >
+      <ActivityIndicator color={splashColors.primary} />
+      <Text style={{ marginTop: 16, color: splashColors.card, fontSize: 16 }}>
         {translate("en", "app.name")}
       </Text>
     </View>

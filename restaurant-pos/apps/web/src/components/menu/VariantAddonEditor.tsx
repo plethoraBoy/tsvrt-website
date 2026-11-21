@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
+import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import {
   attachAddonGroup,
   createAddon,
@@ -56,8 +57,14 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
   const [addonNew, setAddonNew] = useState<Record<string, AddonDraft>>({});
   const [attachId, setAttachId] = useState("");
 
-  const { data: item } = useQuery({ queryKey: ["menuItem", itemId], queryFn: () => fetchMenuItem(itemId) });
-  const { data: allGroups } = useQuery({ queryKey: ["addonGroups"], queryFn: fetchAddonGroups });
+  const { data: item, isLoading: itemLoading, isError: itemError } = useQuery({
+    queryKey: ["menuItem", itemId],
+    queryFn: () => fetchMenuItem(itemId),
+  });
+  const { data: allGroups, isLoading: groupsLoading, isError: groupsError } = useQuery({
+    queryKey: ["addonGroups"],
+    queryFn: fetchAddonGroups,
+  });
 
   const refresh = () => {
     setVariantDrafts({});
@@ -132,154 +139,223 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
   const attachedGroups: ApiAddonGroup[] = (item?.addonGroups ?? []).map((link) => link.addonGroup);
   const attachable = (allGroups ?? []).filter((group) => !attachedGroups.some((attached) => attached.id === group.id));
 
+  if (itemError || groupsError) return <ErrorState label={t("common.states.error")} />;
+  if (itemLoading || groupsLoading) return <LoadingState label={t("common.states.loading")} />;
+
   return (
     <div className="space-y-4">
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold">{t("menu.sections.variants")}</h2>
-        {(item?.variants ?? []).map((variant) => {
-          const draft = variantDrafts[variant.id] ?? {
-            name: variant.name,
-            priceDelta: String(toNumber(variant.priceDelta)),
-            sku: variant.sku ?? "",
-            available: variant.available,
-          };
-          const patch = (next: Partial<VariantDraft>) =>
-            setVariantDrafts((current) => ({ ...current, [variant.id]: { ...draft, ...next } }));
-          return (
-            <div key={variant.id} className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border)] p-2 md:grid-cols-5">
-              <input className="control-input text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
-              <input className="control-input text-sm" type="number" step="0.01" value={draft.priceDelta} onChange={(event) => patch({ priceDelta: event.target.value })} aria-label={t("menu.fields.priceDelta")} />
-              <input className="control-input text-sm" value={draft.sku} onChange={(event) => patch({ sku: event.target.value })} aria-label={t("menu.fields.sku")} />
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={draft.available} onChange={(event) => patch({ available: event.target.checked })} />
-                {t("menu.fields.available")}
-              </label>
-              <div className="flex gap-1">
-                <button type="button" className="btn-secondary text-sm" onClick={() => saveVariant.mutate({ id: variant.id, draft })}>
-                  {t("common.actions.save")}
-                </button>
-                <button type="button" onClick={() => removeVariant.mutate(variant.id)} aria-label={t("common.actions.delete")}>
-                  <Trash2 size={14} className="text-danger" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <input className="control-input text-sm" placeholder={t("common.labels.name")} value={variantNew.name} onChange={(event) => setVariantNew({ ...variantNew, name: event.target.value })} />
-          <input className="control-input text-sm" type="number" step="0.01" placeholder={t("menu.fields.priceDelta")} value={variantNew.priceDelta} onChange={(event) => setVariantNew({ ...variantNew, priceDelta: event.target.value })} />
-          <input className="control-input text-sm" placeholder={t("menu.fields.sku")} value={variantNew.sku} onChange={(event) => setVariantNew({ ...variantNew, sku: event.target.value })} />
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={variantNew.available} onChange={(event) => setVariantNew({ ...variantNew, available: event.target.checked })} />
-            {t("menu.fields.available")}
-          </label>
-          <button type="button" className="btn-primary flex items-center justify-center gap-1 text-sm" disabled={!variantNew.name} onClick={() => addVariant.mutate()}>
-            <Plus size={14} /> {t("common.actions.add")}
-          </button>
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="section-title">{t("menu.sections.variants")}</h2>
         </div>
-      </section>
-
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold">{t("menu.sections.addons")}</h2>
-
-        {attachedGroups.map((group) => {
-          const draft = groupDrafts[group.id] ?? {
-            name: group.name,
-            required: group.required,
-            minSelect: group.minSelect,
-            maxSelect: group.maxSelect,
-          };
-          const patch = (next: Partial<GroupDraft>) =>
-            setGroupDrafts((current) => ({ ...current, [group.id]: { ...draft, ...next } }));
-          const pendingAddon = addonNew[group.id] ?? newAddon;
-
-          return (
-            <div key={group.id} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        <div className="panel-body space-y-3">
+          {(item?.variants ?? []).map((variant) => {
+            const draft = variantDrafts[variant.id] ?? {
+              name: variant.name,
+              priceDelta: String(toNumber(variant.priceDelta)),
+              sku: variant.sku ?? "",
+              available: variant.available,
+            };
+            const patch = (next: Partial<VariantDraft>) =>
+              setVariantDrafts((current) => ({ ...current, [variant.id]: { ...draft, ...next } }));
+            return (
+              <div key={variant.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-5">
                 <input className="control-input text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={draft.required} onChange={(event) => patch({ required: event.target.checked })} />
-                  {t("menu.fields.required")}
+                <input className="control-input text-sm tabular-nums" type="number" step="0.01" value={draft.priceDelta} onChange={(event) => patch({ priceDelta: event.target.value })} aria-label={t("menu.fields.priceDelta")} />
+                <input className="control-input text-sm" value={draft.sku} onChange={(event) => patch({ sku: event.target.value })} aria-label={t("menu.fields.sku")} />
+                <label className="inline-flex items-center gap-2 text-sm text-foreground">
+                  <input type="checkbox" checked={draft.available} onChange={(event) => patch({ available: event.target.checked })} />
+                  {t("menu.fields.available")}
                 </label>
-                <input className="control-input text-sm" type="number" min={0} value={draft.minSelect} onChange={(event) => patch({ minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
-                <input className="control-input text-sm" type="number" min={0} value={draft.maxSelect} onChange={(event) => patch({ maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
-                <div className="flex gap-1">
-                  <button type="button" className="btn-secondary text-sm" onClick={() => saveGroup.mutate({ id: group.id, draft })}>
+                <div className="toolbar justify-end">
+                  <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveVariant.mutate({ id: variant.id, draft })}>
                     {t("common.actions.save")}
                   </button>
-                  <button type="button" onClick={() => detach.mutate(group.id)} aria-label={t("menu.actions.detachGroup")}>
-                    <Trash2 size={14} />
-                  </button>
-                  <button type="button" onClick={() => removeGroup.mutate(group.id)} aria-label={t("common.actions.delete")}>
-                    <Trash2 size={14} className="text-danger" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => removeVariant.mutate(variant.id)}
+                    aria-label={t("common.actions.delete")}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-danger transition-colors hover:border-danger"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
-
-              {group.addons.map((addon) => {
-                const addonDraft = addonDrafts[addon.id] ?? {
-                  name: addon.name,
-                  price: String(toNumber(addon.price)),
-                  available: addon.available,
-                };
-                const patchAddon = (next: Partial<AddonDraft>) =>
-                  setAddonDrafts((current) => ({ ...current, [addon.id]: { ...addonDraft, ...next } }));
-                return (
-                  <div key={addon.id} className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                    <input className="control-input text-sm" value={addonDraft.name} onChange={(event) => patchAddon({ name: event.target.value })} aria-label={t("common.labels.name")} />
-                    <input className="control-input text-sm" type="number" step="0.01" value={addonDraft.price} onChange={(event) => patchAddon({ price: event.target.value })} aria-label={t("common.labels.price")} />
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={addonDraft.available} onChange={(event) => patchAddon({ available: event.target.checked })} />
-                      {t("menu.fields.available")}
-                    </label>
-                    <div className="flex gap-1">
-                      <button type="button" className="btn-secondary text-sm" onClick={() => saveAddon.mutate({ id: addon.id, draft: addonDraft })}>
-                        {t("common.actions.save")}
-                      </button>
-                      <button type="button" onClick={() => removeAddon.mutate(addon.id)} aria-label={t("common.actions.delete")}>
-                        <Trash2 size={14} className="text-danger" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                <input className="control-input text-sm" placeholder={t("menu.actions.newAddon")} value={pendingAddon.name} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, name: event.target.value } }))} />
-                <input className="control-input text-sm" type="number" step="0.01" placeholder={t("common.labels.price")} value={pendingAddon.price} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, price: event.target.value } }))} />
-                <span />
-                <button type="button" className="btn-primary flex items-center justify-center gap-1 text-sm" disabled={!pendingAddon.name} onClick={() => addAddon.mutate({ groupId: group.id, draft: pendingAddon })}>
-                  <Plus size={14} /> {t("common.actions.add")}
-                </button>
-              </div>
+            );
+          })}
+          <div className="grid grid-cols-2 gap-2 border-t border-line pt-4 md:grid-cols-5">
+            <label className="block">
+              <span className="field-label">{t("common.labels.name")}</span>
+              <input className="control-input text-sm" placeholder={t("common.labels.name")} value={variantNew.name} onChange={(event) => setVariantNew({ ...variantNew, name: event.target.value })} />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("menu.fields.priceDelta")}</span>
+              <input className="control-input text-sm tabular-nums" type="number" step="0.01" placeholder={t("menu.fields.priceDelta")} value={variantNew.priceDelta} onChange={(event) => setVariantNew({ ...variantNew, priceDelta: event.target.value })} />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("menu.fields.sku")}</span>
+              <input className="control-input text-sm" placeholder={t("menu.fields.sku")} value={variantNew.sku} onChange={(event) => setVariantNew({ ...variantNew, sku: event.target.value })} />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("menu.fields.available")}</span>
+              <span className="flex h-10 items-center">
+                <input type="checkbox" checked={variantNew.available} onChange={(event) => setVariantNew({ ...variantNew, available: event.target.checked })} />
+              </span>
+            </label>
+            <div className="flex items-end">
+              <button type="button" className="btn-primary h-10 w-full gap-1 text-xs" disabled={!variantNew.name} onClick={() => addVariant.mutate()}>
+                <Plus size={14} aria-hidden="true" /> {t("common.actions.add")}
+              </button>
             </div>
-          );
-        })}
-
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-          <select className="control-input text-sm" value={attachId} onChange={(event) => setAttachId(event.target.value)} aria-label={t("menu.actions.attachGroup")}>
-            <option value="">{t("menu.actions.attachGroup")}</option>
-            {attachable.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="btn-secondary text-sm" disabled={!attachId} onClick={() => attach.mutate()}>
-            {t("menu.actions.attachGroup")}
-          </button>
-          <button type="button" className="btn-primary text-sm" disabled={!groupNew.name} onClick={() => addGroup.mutate()}>
-            {t("menu.actions.newGroup")}
-          </button>
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <input className="control-input text-sm" placeholder={t("menu.actions.newGroup")} value={groupNew.name} onChange={(event) => setGroupNew({ ...groupNew, name: event.target.value })} />
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={groupNew.required} onChange={(event) => setGroupNew({ ...groupNew, required: event.target.checked })} />
-            {t("menu.fields.required")}
-          </label>
-          <input className="control-input text-sm" type="number" min={0} value={groupNew.minSelect} onChange={(event) => setGroupNew({ ...groupNew, minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
-          <input className="control-input text-sm" type="number" min={0} value={groupNew.maxSelect} onChange={(event) => setGroupNew({ ...groupNew, maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
+      </section>
+
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="section-title">{t("menu.sections.addons")}</h2>
+        </div>
+        <div className="panel-body space-y-3">
+          {attachedGroups.map((group) => {
+            const draft = groupDrafts[group.id] ?? {
+              name: group.name,
+              required: group.required,
+              minSelect: group.minSelect,
+              maxSelect: group.maxSelect,
+            };
+            const patch = (next: Partial<GroupDraft>) =>
+              setGroupDrafts((current) => ({ ...current, [group.id]: { ...draft, ...next } }));
+            const pendingAddon = addonNew[group.id] ?? newAddon;
+
+            return (
+              <div key={group.id} className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface p-3">
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+                  <input className="control-input text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
+                  <label className="inline-flex items-center gap-2 text-sm text-foreground">
+                    <input type="checkbox" checked={draft.required} onChange={(event) => patch({ required: event.target.checked })} />
+                    {t("menu.fields.required")}
+                  </label>
+                  <input className="control-input text-sm tabular-nums" type="number" min={0} value={draft.minSelect} onChange={(event) => patch({ minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
+                  <input className="control-input text-sm tabular-nums" type="number" min={0} value={draft.maxSelect} onChange={(event) => patch({ maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
+                  <div className="toolbar justify-end">
+                    <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveGroup.mutate({ id: group.id, draft })}>
+                      {t("common.actions.save")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => detach.mutate(group.id)}
+                      aria-label={t("menu.actions.detachGroup")}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-muted transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeGroup.mutate(group.id)}
+                      aria-label={t("common.actions.delete")}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-danger transition-colors hover:border-danger"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {group.addons.map((addon) => {
+                  const addonDraft = addonDrafts[addon.id] ?? {
+                    name: addon.name,
+                    price: String(toNumber(addon.price)),
+                    available: addon.available,
+                  };
+                  const patchAddon = (next: Partial<AddonDraft>) =>
+                    setAddonDrafts((current) => ({ ...current, [addon.id]: { ...addonDraft, ...next } }));
+                  return (
+                    <div key={addon.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-card p-2 md:grid-cols-4">
+                      <input className="control-input text-sm" value={addonDraft.name} onChange={(event) => patchAddon({ name: event.target.value })} aria-label={t("common.labels.name")} />
+                      <input className="control-input text-sm tabular-nums" type="number" step="0.01" value={addonDraft.price} onChange={(event) => patchAddon({ price: event.target.value })} aria-label={t("common.labels.price")} />
+                      <label className="inline-flex items-center gap-2 text-sm text-foreground">
+                        <input type="checkbox" checked={addonDraft.available} onChange={(event) => patchAddon({ available: event.target.checked })} />
+                        {t("menu.fields.available")}
+                      </label>
+                      <div className="toolbar justify-end">
+                        <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveAddon.mutate({ id: addon.id, draft: addonDraft })}>
+                          {t("common.actions.save")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeAddon.mutate(addon.id)}
+                          aria-label={t("common.actions.delete")}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-danger transition-colors hover:border-danger"
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-4">
+                  <label className="block">
+                    <span className="field-label">{t("menu.actions.newAddon")}</span>
+                    <input className="control-input text-sm" placeholder={t("menu.actions.newAddon")} value={pendingAddon.name} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, name: event.target.value } }))} />
+                  </label>
+                  <label className="block">
+                    <span className="field-label">{t("common.labels.price")}</span>
+                    <input className="control-input text-sm tabular-nums" type="number" step="0.01" placeholder={t("common.labels.price")} value={pendingAddon.price} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, price: event.target.value } }))} />
+                  </label>
+                  <span />
+                  <div className="flex items-end">
+                    <button type="button" className="btn-primary h-10 w-full gap-1 text-xs" disabled={!pendingAddon.name} onClick={() => addAddon.mutate({ groupId: group.id, draft: pendingAddon })}>
+                      <Plus size={14} aria-hidden="true" /> {t("common.actions.add")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="grid gap-2 border-t border-line pt-4 md:grid-cols-3">
+            <label className="block">
+              <span className="field-label">{t("menu.actions.attachGroup")}</span>
+              <select className="control-input text-sm" value={attachId} onChange={(event) => setAttachId(event.target.value)} aria-label={t("menu.actions.attachGroup")}>
+                <option value="">{t("menu.actions.attachGroup")}</option>
+                {attachable.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-end">
+              <button type="button" className="btn-secondary h-10 w-full text-xs" disabled={!attachId} onClick={() => attach.mutate()}>
+                {t("menu.actions.attachGroup")}
+              </button>
+            </div>
+            <div className="flex items-end">
+              <button type="button" className="btn-primary h-10 w-full text-xs" disabled={!groupNew.name} onClick={() => addGroup.mutate()}>
+                {t("menu.actions.newGroup")}
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <label className="block">
+              <span className="field-label">{t("menu.actions.newGroup")}</span>
+              <input className="control-input text-sm" placeholder={t("menu.actions.newGroup")} value={groupNew.name} onChange={(event) => setGroupNew({ ...groupNew, name: event.target.value })} />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("menu.fields.required")}</span>
+              <span className="flex h-10 items-center">
+                <input type="checkbox" checked={groupNew.required} onChange={(event) => setGroupNew({ ...groupNew, required: event.target.checked })} />
+              </span>
+            </label>
+            <label className="block">
+              <span className="field-label">{t("menu.fields.minSelect")}</span>
+              <input className="control-input text-sm tabular-nums" type="number" min={0} value={groupNew.minSelect} onChange={(event) => setGroupNew({ ...groupNew, minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
+            </label>
+            <label className="block">
+              <span className="field-label">{t("menu.fields.maxSelect")}</span>
+              <input className="control-input text-sm tabular-nums" type="number" min={0} value={groupNew.maxSelect} onChange={(event) => setGroupNew({ ...groupNew, maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
+            </label>
+          </div>
         </div>
       </section>
     </div>

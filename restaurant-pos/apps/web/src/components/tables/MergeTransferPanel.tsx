@@ -124,14 +124,18 @@ export function MergeTransferPanel({
   };
 
   return (
-    <div className="card space-y-4 p-4">
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold">{t("tables.actions.merge")}</h2>
-        <p className="muted text-sm">{t("tables.selection.count", { count: selectedTables.length })}</p>
+    <div className="panel">
+      <div className="panel-header">
+        <h2 className="section-title">{t("tables.actions.merge")}</h2>
+        <span className="text-xs text-muted tabular-nums">
+          {t("tables.selection.count", { count: selectedTables.length })}
+        </span>
+      </div>
+      <div className="panel-body space-y-4">
         {selectedTables.length >= 2 ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="space-y-1 text-xs font-medium text-muted">
-              <span className="block">{t("tables.merge.primary")}</span>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <label className="min-w-0">
+              <span className="field-label">{t("tables.merge.primary")}</span>
               <select
                 className="control-input"
                 value={primaryTableId}
@@ -144,7 +148,7 @@ export function MergeTransferPanel({
                 ))}
               </select>
             </label>
-            <button type="button" className="btn-primary" disabled={busy} onClick={handleMerge}>
+            <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={handleMerge}>
               {t("tables.actions.merge")}
             </button>
           </div>
@@ -154,84 +158,89 @@ export function MergeTransferPanel({
             {t("tables.merge.unmerge", { number: primaryNumber })}
           </button>
         ) : null}
-      </div>
 
-      <div className="space-y-2 border-t border-line pt-3">
-        <h2 className="text-sm font-semibold">{t("tables.actions.transfer")}</h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-medium text-muted">
-            <span className="block">{t("common.labels.orderNumber")}</span>
-            <select className="control-input w-full" value={orderId} onChange={(event) => {
-              setOrderId(event.target.value);
-              setDestinationTableId("");
-            }}>
-              <option value="">{t("common.actions.select")}</option>
-              {orders.map((order) => (
-                <option key={order.id} value={order.id}>
-                  {order.orderNumber}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-xs font-medium text-muted">
-            <span className="block">{t("common.labels.to")}</span>
-            <select
-              className="control-input w-full"
-              value={destinationTableId}
-              onChange={(event) => setDestinationTableId(event.target.value)}
-            >
-              <option value="">{t("common.actions.select")}</option>
-              {transferTargets.map((table) => (
-                <option key={table.id} value={table.id}>
-                  {t("tables.table", { number: table.number })}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" disabled={busy} onClick={handleTransfer}>
-            {t("tables.actions.transfer")}
-          </button>
-          <button type="button" className="btn-secondary" disabled={busy || !selectedTables[0]} onClick={handleLink}>
-            {t("tables.transfer.link")}
-          </button>
-          <button type="button" className="btn-secondary" disabled={busy || !unlinkTarget} onClick={handleUnlink}>
-            {t("tables.transfer.unlink", { number: unlinkTarget?.number ?? "" })}
-          </button>
-        </div>
-      </div>
+        <div className="divider" />
 
-      {selectedTables[0] ? (
-        <div className="space-y-2 border-t border-line pt-3">
-          <h2 className="text-sm font-semibold">{t("tables.transfer.moveToFloor")}</h2>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="space-y-1 text-xs font-medium text-muted">
-              <span className="block">{t("tables.editor.floor")}</span>
-              <select
-                className="control-input"
-                value={targetFloorId}
-                onChange={(event) => setFloorOverride(event.target.value)}
-              >
-                {floors.map((floor) => (
-                  <option key={floor.id} value={floor.id}>
-                    {floor.name}
+        <div className="space-y-2">
+          <h3 className="eyebrow">{t("tables.actions.transfer")}</h3>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="space-y-0">
+              <span className="field-label">{t("common.labels.orderNumber")}</span>
+              <select className="control-input w-full" value={orderId} onChange={(event) => {
+                setOrderId(event.target.value);
+                setDestinationTableId("");
+              }}>
+                <option value="">{t("common.actions.select")}</option>
+                {orders.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    {order.orderNumber}
                   </option>
                 ))}
               </select>
             </label>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={handleMoveTable}>
-              {t("common.actions.save")}
+            <label className="space-y-0">
+              <span className="field-label">{t("common.labels.to")}</span>
+              <select
+                className="control-input w-full"
+                value={destinationTableId}
+                onChange={(event) => setDestinationTableId(event.target.value)}
+              >
+                <option value="">{t("common.actions.select")}</option>
+                {transferTargets.map((table) => (
+                  <option key={table.id} value={table.id}>
+                    {t("tables.table", { number: table.number })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="toolbar">
+            <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={handleTransfer}>
+              {t("tables.actions.transfer")}
+            </button>
+            <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy || !selectedTables[0]} onClick={handleLink}>
+              {t("tables.transfer.link")}
+            </button>
+            <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy || !unlinkTarget} onClick={handleUnlink}>
+              {t("tables.transfer.unlink", { number: unlinkTarget?.number ?? "" })}
             </button>
           </div>
         </div>
-      ) : null}
 
-      {error ? (
-        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-xs font-medium text-danger">
-          {error}
-        </p>
-      ) : null}
+        {selectedTables[0] ? (
+          <>
+            <div className="divider" />
+            <div className="space-y-2">
+              <h3 className="eyebrow">{t("tables.transfer.moveToFloor")}</h3>
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                <label className="min-w-0">
+                  <span className="field-label">{t("tables.editor.floor")}</span>
+                  <select
+                    className="control-input"
+                    value={targetFloorId}
+                    onChange={(event) => setFloorOverride(event.target.value)}
+                  >
+                    {floors.map((floor) => (
+                      <option key={floor.id} value={floor.id}>
+                        {floor.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy} onClick={handleMoveTable}>
+                  {t("common.actions.save")}
+                </button>
+              </div>
+            </div>
+          </>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs font-medium text-danger">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -13,6 +13,7 @@ const light = {
   secondary: RESTAURANT_PALETTE.light.secondary,
   muted: RESTAURANT_PALETTE.light.muted,
   mutedForeground: RESTAURANT_PALETTE.light.mutedForeground,
+  subtle: RESTAURANT_PALETTE.light.subtle,
   accent: RESTAURANT_PALETTE.light.accent,
   destructive: RESTAURANT_PALETTE.light.destructive,
   border: RESTAURANT_PALETTE.light.border,
@@ -33,6 +34,7 @@ const dark = {
   secondary: RESTAURANT_PALETTE.dark.secondary,
   muted: RESTAURANT_PALETTE.dark.muted,
   mutedForeground: RESTAURANT_PALETTE.dark.mutedForeground,
+  subtle: RESTAURANT_PALETTE.dark.subtle,
   accent: RESTAURANT_PALETTE.dark.accent,
   destructive: RESTAURANT_PALETTE.dark.destructive,
   border: RESTAURANT_PALETTE.dark.border,
@@ -45,8 +47,8 @@ const dark = {
 
 export const THEME_PALETTES: Record<ResolvedTheme, ThemeColors> = { light, dark };
 
-/** Softer, more modern radii than the original mobile starter. */
-export const THEME_RADII = { sm: 8, md: 12, lg: 16, xl: 22 } as const;
+/** Radii mirror the shared web/SPA token scale. */
+export const THEME_RADII = { sm: 8, md: 10, lg: 14, xl: 16 } as const;
 export const THEME_SPACING = { page: 16, panel: 12, card: 14 } as const;
 
 export function paletteFor(theme: ResolvedTheme): ThemeColors {

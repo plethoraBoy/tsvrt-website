@@ -15,20 +15,31 @@ import {
 import { ORDER_TYPE_LABEL_KEYS } from "@restaurant-pos/shared";
 import { ORDER_TYPES } from "@restaurant-pos/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
+  Alert,
   Badge,
   Button,
   Card,
+  Checkbox,
+  CloseButton,
   EmptyState,
+  Input,
   KeyValue,
+  LinkButton,
   LoadingState,
+  NumberValue,
   Screen,
   ScreenTitle,
   SearchField,
   Segmented,
   SectionTitle,
+  Select,
+  Separator,
+  Stepper,
+  TagGroup,
+  TextArea,
 } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
 import {
@@ -61,22 +72,29 @@ function ChargeInput({
   onChange: (minor: number) => void;
 }) {
   const { colors, radii } = useAppTheme();
+  const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(() => minorToRupeeInput(minor));
-
-  useEffect(() => {
-    if (parseRupeesToMinor(draft) !== minor) setDraft(minorToRupeeInput(minor));
-  }, [draft, minor]);
+  const value = focused ? draft : minorToRupeeInput(minor);
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
       <Text style={{ color: colors.mutedForeground, fontSize: 13, flex: 1 }}>{label}</Text>
       <TextInput
-        value={draft}
+        value={value}
+        onFocus={() => {
+          setDraft(minorToRupeeInput(minor));
+          setFocused(true);
+        }}
         onChangeText={(text) => {
           setDraft(text);
           onChange(parseRupeesToMinor(text));
         }}
-        onBlur={() => setDraft(minorToRupeeInput(parseRupeesToMinor(draft)))}
+        onBlur={() => {
+          const normalized = parseRupeesToMinor(draft);
+          setDraft(minorToRupeeInput(normalized));
+          setFocused(false);
+          onChange(normalized);
+        }}
         keyboardType="decimal-pad"
         placeholder="0.00"
         placeholderTextColor={colors.mutedForeground}
@@ -271,22 +289,7 @@ export default function PosScreen() {
       <ScreenTitle title={t("pos.title")} subtitle={t("app.tagline")} />
       <SyncBanner />
       {notice ? (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            borderLeftWidth: 3,
-            borderLeftColor: noticeError ? colors.destructive : colors.success,
-            backgroundColor: colors.secondary,
-            borderRadius: radii.md,
-            paddingHorizontal: 10,
-            paddingVertical: 8,
-            marginBottom: 10,
-          }}
-        >
-          <Text style={{ color: colors.foreground, fontSize: 13, flexShrink: 1 }}>{notice}</Text>
-        </View>
+        <Alert tone={noticeError ? "danger" : "success"} title={notice} />
       ) : null}
       {cart.held ? (
         <View
@@ -302,9 +305,7 @@ export default function PosScreen() {
           }}
         >
           <Text style={{ color: colors.foreground, fontSize: 12 }}>{t("pos.messages.orderHeld")}</Text>
-          <Pressable onPress={onResume} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "700" }}>{t("pos.cart.resume")}</Text>
-          </Pressable>
+          <Button label={t("pos.cart.resume")} variant="tertiary" size="sm" onPress={onResume} />
         </View>
       ) : null}
 
@@ -312,7 +313,8 @@ export default function PosScreen() {
         {/* Menu pane */}
         <View style={{ flex: 3, minWidth: 0 }}>
           <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
-          <Segmented
+          <TagGroup
+            label={t("pos.categories")}
             options={[
               { label: t("pos.all"), value: "all" },
               ...(categories.data ?? []).map((category) => ({
@@ -320,10 +322,15 @@ export default function PosScreen() {
                 value: category.id,
               })),
             ]}
-            value={categoryId}
-            onChange={setCategoryId}
+            selectedValues={[categoryId]}
+            onSelectionChange={(values) => setCategoryId(values[0] ?? "all")}
+            selectionMode="single"
+            style={{ marginBottom: 12 }}
           />
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            {menu.isError ? (
+              <Alert tone="danger" title={t("common.states.error")} />
+            ) : null}
             {menu.isLoading ? <LoadingState /> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 12 }}>
               {visibleItems.map((item) => (
@@ -360,9 +367,12 @@ export default function PosScreen() {
                       {item.description}
                     </Text>
                   ) : null}
-                  <Text style={{ color: colors.primary, fontWeight: "700", fontSize: 15, marginTop: 8 }}>
-                    {formatMinor(item.priceMinor, locale)}
-                  </Text>
+                  <NumberValue
+                    minor={item.priceMinor}
+                    locale={locale}
+                    tone="primary"
+                    style={{ marginTop: 8 }}
+                  />
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 }}>
                     <View
                       style={{
@@ -381,7 +391,9 @@ export default function PosScreen() {
                   {!item.available ? <View style={{ marginTop: 6 }}><Badge label={t("pos.item.unavailable")} tone="danger" /></View> : null}
                 </Pressable>
               ))}
-              {!menu.isLoading && visibleItems.length === 0 ? <EmptyState message={t("common.states.noResults")} /> : null}
+              {!menu.isError && !menu.isLoading && visibleItems.length === 0 ? (
+                <EmptyState message={t("common.states.noResults")} />
+              ) : null}
             </View>
           </ScrollView>
         </View>
@@ -395,6 +407,7 @@ export default function PosScreen() {
             options={ORDER_TYPES.map((type) => ({ label: t(ORDER_TYPE_LABEL_KEYS[type]), value: type }))}
             value={cart.orderType}
             onChange={(value) => void cart.setOrderType(value)}
+            variant="secondary"
           />
           {cart.orderType === "DINE_IN" ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
@@ -425,54 +438,39 @@ export default function PosScreen() {
           ) : null}
 
           <View style={{ marginBottom: 10 }}>
-            <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13, marginBottom: 6 }}>
-              {t("pos.cart.customer")}
-            </Text>
-            <TextInput
+            <Input
               value={customerSearch}
               onChangeText={setCustomerSearch}
               placeholder={t("pos.cart.searchCustomer")}
-              placeholderTextColor={colors.mutedForeground}
-              style={{
-                height: 36,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: radii.sm,
-                backgroundColor: colors.card,
-                color: colors.foreground,
-                paddingHorizontal: 10,
-                marginBottom: 6,
-                fontSize: 13,
-              }}
+              accessibilityLabel={t("pos.cart.searchCustomer")}
+              variant="secondary"
+              size="sm"
+              style={{ marginBottom: 6 }}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                {(customers.data ?? []).map((customer) => {
-                  const selected = cart.customerId === customer.id;
-                  return (
-                    <Pressable
-                      key={customer.id}
-                      onPress={() => void cart.setCustomer({ id: customer.id, name: customer.name })}
-                      style={{
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: radii.sm,
-                        backgroundColor: selected ? colors.primary : colors.card,
-                        borderWidth: 1,
-                        borderColor: selected ? colors.primary : colors.border,
-                      }}
-                    >
-                      <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 12 }}>
-                        {customer.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-                {!customers.isLoading && (customers.data ?? []).length === 0 ? (
-                  <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{t("pos.cart.noCustomer")}</Text>
-                ) : null}
-              </View>
-            </ScrollView>
+            <Select
+              label={t("pos.cart.customer")}
+              placeholder={t("pos.cart.selectCustomer")}
+              options={[
+                { label: t("pos.cart.noCustomer"), value: "" },
+                ...(customers.data ?? []).map((customer) => ({
+                  label: customer.name,
+                  value: customer.id,
+                })),
+              ]}
+              value={cart.customerId ?? ""}
+              onValueChange={(value) =>
+                void cart.setCustomer(
+                  value
+                    ? {
+                        id: value,
+                        name:
+                          customers.data?.find((customer) => customer.id === value)?.name ?? value,
+                      }
+                    : undefined,
+                )
+              }
+              disabled={customers.isLoading}
+            />
             {cart.customerName ? (
               <Text style={{ color: colors.primary, fontSize: 11, marginTop: 4 }}>{cart.customerName}</Text>
             ) : null}
@@ -486,9 +484,11 @@ export default function PosScreen() {
                   <Text style={{ color: colors.foreground, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
                     {localizedItemName(line, locale)}
                   </Text>
-                  <Text style={{ color: colors.foreground, fontWeight: "600" }}>
-                    {formatMinor((line.unitPriceMinor + line.addonTotalMinor) * line.quantity, locale)}
-                  </Text>
+                  <NumberValue
+                    minor={(line.unitPriceMinor + line.addonTotalMinor) * line.quantity}
+                    locale={locale}
+                    size="sm"
+                  />
                 </View>
                 {line.variantName || line.addonNames.length > 0 ? (
                   <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 2 }} numberOfLines={2}>
@@ -501,15 +501,15 @@ export default function PosScreen() {
                   </Text>
                 ) : null}
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <Pressable onPress={() => void cart.changeQuantity(line.key, -1)} hitSlop={8}>
-                      <Text style={{ color: colors.primary, fontSize: 22, lineHeight: 24 }}>−</Text>
-                    </Pressable>
-                    <Text style={{ color: colors.foreground, minWidth: 18, textAlign: "center" }}>{line.quantity}</Text>
-                    <Pressable onPress={() => void cart.changeQuantity(line.key, 1)} hitSlop={8}>
-                      <Text style={{ color: colors.primary, fontSize: 22, lineHeight: 24 }}>+</Text>
-                    </Pressable>
-                  </View>
+                  <Stepper
+                    value={line.quantity}
+                    onValueChange={(value) => void cart.changeQuantity(line.key, value - line.quantity)}
+                    min={0}
+                    size="sm"
+                    label={t("common.labels.quantity")}
+                    decreaseLabel={t("pos.stepper.decrease")}
+                    increaseLabel={t("pos.stepper.increase")}
+                  />
                   <Pressable onPress={() => void cart.removeLine(line.key)} hitSlop={8}>
                     <Text style={{ color: colors.destructive, fontSize: 12 }}>{t("common.actions.delete")}</Text>
                   </Pressable>
@@ -517,22 +517,14 @@ export default function PosScreen() {
               </View>
             ))}
 
-            <TextInput
+            <TextArea
               value={cart.notes}
               onChangeText={(value) => void cart.setNotes(value)}
               placeholder={t("pos.cart.notes")}
-              placeholderTextColor={colors.mutedForeground}
-              style={{
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: radii.sm,
-                color: colors.foreground,
-                padding: 8,
-                minHeight: 50,
-                marginBottom: 12,
-                textAlignVertical: "top",
-              }}
-              multiline
+              accessibilityLabel={t("pos.cart.notes")}
+              minHeight={50}
+              variant="secondary"
+              style={{ marginBottom: 12 }}
             />
 
             <SectionTitle title="Charges (₹)" />
@@ -572,7 +564,7 @@ export default function PosScreen() {
                 {totals.deliveryChargeMinor > 0 ? (
                   <KeyValue label={t("pos.cart.deliveryCharge")} value={formatMinor(totals.deliveryChargeMinor, locale)} />
                 ) : null}
-                <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 6 }} />
+                <Separator style={{ marginVertical: 6 }} />
                 <KeyValue label={t("pos.cart.grandTotal")} value={formatMinor(totals.totalMinor, locale)} />
               </Card>
             ) : null}
@@ -609,11 +601,24 @@ export default function PosScreen() {
         <Screen>
           {customizing ? (
             <>
-              <ScreenTitle title={localizedItemName(customizing, locale)} subtitle={t("pos.item.add")} />
+              <ScreenTitle
+                title={localizedItemName(customizing, locale)}
+                subtitle={t("pos.item.add")}
+                action={
+                  <CloseButton
+                    onPress={() => setCustomizing(null)}
+                    accessibilityLabel={t("common.actions.close")}
+                  />
+                }
+              />
               {preview ? (
-                <Text style={{ color: colors.primary, fontWeight: "700", fontSize: 18, marginBottom: 12 }}>
-                  {formatMinor(preview.unitPriceMinor + preview.addonTotalMinor, locale)}
-                </Text>
+                <NumberValue
+                  minor={preview.unitPriceMinor + preview.addonTotalMinor}
+                  locale={locale}
+                  tone="primary"
+                  size="lg"
+                  style={{ marginBottom: 12 }}
+                />
               ) : null}
               {availableVariants.length > 0 ? (
                 <>
@@ -622,6 +627,7 @@ export default function PosScreen() {
                     options={availableVariants.map((variant) => ({ label: variant.name, value: variant.id }))}
                     value={variantId ?? availableVariants[0]?.id ?? ""}
                     onChange={setVariantId}
+                    variant="primary"
                   />
                 </>
               ) : null}
@@ -634,41 +640,23 @@ export default function PosScreen() {
                       {group.addons.map((addon) => {
                         const checked = addonIds.includes(addon.id);
                         return (
-                          <Pressable
+                          <Checkbox
                             key={addon.id}
-                            onPress={() => toggleAddon(addon)}
+                            checked={checked}
                             disabled={!addon.available}
-                            style={{
-                              flexDirection: "row",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              paddingVertical: 10,
-                              opacity: addon.available ? 1 : 0.5,
-                            }}
-                          >
-                            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
-                              <View
-                                style={{
-                                  width: 18,
-                                  height: 18,
-                                  borderRadius: radii.sm,
-                                  borderWidth: 1,
-                                  borderColor: checked ? colors.primary : colors.border,
-                                  backgroundColor: checked ? colors.primary : colors.card,
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                }}
-                              >
-                                {checked ? (
-                                  <Text style={{ color: colors.primaryForeground, fontSize: 12, fontWeight: "700" }}>✓</Text>
-                                ) : null}
+                            onPress={() => toggleAddon(addon)}
+                            size="sm"
+                            accessibilityLabel={addon.name}
+                            style={{ paddingVertical: 10 }}
+                            label={
+                              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flex: 1 }}>
+                                <Text style={{ color: checked ? colors.primary : colors.foreground, flexShrink: 1 }} numberOfLines={2}>
+                                  {addon.name}
+                                </Text>
+                                <Text style={{ color: colors.mutedForeground }}>{formatMinor(addon.priceMinor, locale)}</Text>
                               </View>
-                              <Text style={{ color: checked ? colors.primary : colors.foreground, flexShrink: 1 }} numberOfLines={2}>
-                                {addon.name}
-                              </Text>
-                            </View>
-                            <Text style={{ color: colors.mutedForeground }}>{formatMinor(addon.priceMinor, locale)}</Text>
-                          </Pressable>
+                            }
+                          />
                         );
                       })}
                     </View>
@@ -676,36 +664,31 @@ export default function PosScreen() {
                 </>
               ) : null}
               <SectionTitle title={t("common.labels.quantity")} />
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 12 }}>
-                <Pressable onPress={() => setQuantity((current) => Math.max(1, current - 1))} hitSlop={8}>
-                  <Text style={{ color: colors.primary, fontSize: 28 }}>−</Text>
-                </Pressable>
-                <Text style={{ color: colors.foreground, fontSize: 18 }}>{quantity}</Text>
-                <Pressable onPress={() => setQuantity((current) => current + 1)} hitSlop={8}>
-                  <Text style={{ color: colors.primary, fontSize: 28 }}>+</Text>
-                </Pressable>
-              </View>
+              <Stepper
+                value={quantity}
+                onValueChange={setQuantity}
+                min={1}
+                label={t("common.labels.quantity")}
+                decreaseLabel={t("pos.stepper.decrease")}
+                increaseLabel={t("pos.stepper.increase")}
+                style={{ marginBottom: 12 }}
+              />
               <SectionTitle title={t("pos.cart.itemNotes")} />
-              <TextInput
+              <TextArea
                 value={lineNotes}
                 onChangeText={setLineNotes}
                 placeholder={t("pos.cart.itemNotes")}
-                placeholderTextColor={colors.mutedForeground}
-                multiline
-                style={{
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  borderRadius: radii.sm,
-                  color: colors.foreground,
-                  padding: 10,
-                  minHeight: 60,
-                  marginBottom: 16,
-                  textAlignVertical: "top",
-                }}
+                accessibilityLabel={t("pos.cart.itemNotes")}
+                variant="secondary"
+                minHeight={60}
+                style={{ marginBottom: 16 }}
               />
               <Button label={t("pos.item.add")} onPress={() => void confirmAdd()} />
               <View style={{ marginTop: 10, marginBottom: 24 }}>
-                <Button label={t("common.actions.cancel")} variant="ghost" onPress={() => setCustomizing(null)} />
+                <LinkButton
+                  label={t("common.actions.cancel")}
+                  onPress={() => setCustomizing(null)}
+                />
               </View>
             </>
           ) : null}

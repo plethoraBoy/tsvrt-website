@@ -15,7 +15,7 @@ Secure Electron shell for the Restaurant POS web application. The renderer is al
 The shell loads `http://localhost:3000/` in development. Start the web and backend apps separately, then:
 
 ```bash
-pnpm --filter @restaurant-pos/desktop dev
+yarn workspace @restaurant-pos/desktop dev
 ```
 
 Useful environment overrides:
@@ -47,7 +47,7 @@ The desktop app does not contain a copied frontend. Package one of these outputs
 ### Next.js standalone (preferred)
 
 1. In the web app, set `output: "standalone"` and build it. This setting lives in `apps/web/next.config.ts`, which is outside this package's permitted change scope, so it must be enabled there separately.
-2. Run `npm run prepare:web` in this directory (or run any packaging script, which calls it automatically). It copies the standalone output plus `.next/static` and `public` into `resources/web`:
+2. Run `yarn run prepare:web` in this directory (or run any packaging script, which calls it automatically). It copies the standalone output plus `.next/static` and `public` into `resources/web`:
 
 ```text
 apps/desktop/resources/web/
@@ -70,14 +70,14 @@ If the web app uses `output: "export"`, copy the export contents so `resources/w
 ## Build and install
 
 ```bash
-pnpm --filter @restaurant-pos/desktop build          # compile main + preload to dist/
-pnpm --filter @restaurant-pos/desktop prepare:web    # copy Next.js output into resources/web
-pnpm --filter @restaurant-pos/desktop build:win      # Windows NSIS installer (x64, arm64)
-pnpm --filter @restaurant-pos/desktop build:mac      # macOS dmg + universal zip
-pnpm --filter @restaurant-pos/desktop build:linux    # Linux AppImage + deb
-pnpm --filter @restaurant-pos/desktop build:unpacked # directory build for smoke testing
-pnpm --filter @restaurant-pos/desktop typecheck
-pnpm --filter @restaurant-pos/desktop test
+yarn workspace @restaurant-pos/desktop build          # compile main + preload to dist/
+yarn workspace @restaurant-pos/desktop prepare:web    # copy Next.js output into resources/web
+yarn workspace @restaurant-pos/desktop build:win      # Windows NSIS installer (x64, arm64)
+yarn workspace @restaurant-pos/desktop build:mac      # macOS dmg + universal zip
+yarn workspace @restaurant-pos/desktop build:linux    # Linux AppImage + deb
+yarn workspace @restaurant-pos/desktop build:unpacked # directory build for smoke testing
+yarn workspace @restaurant-pos/desktop typecheck
+yarn workspace @restaurant-pos/desktop test
 ```
 
 Installers are written to `apps/desktop/dist-installers`. Windows uses per-user NSIS by default with optional installation-directory selection and desktop/start-menu shortcuts. macOS and Linux targets are configured in `electron-builder.yml`.

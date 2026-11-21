@@ -2,41 +2,50 @@
   "name": "@restaurant-pos/root",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@10.15.0",
+  "packageManager": "yarn@4.18.1",
   "engines": {
     "node": ">=20.19.0"
   },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "frontend",
+    "backend",
+    "tests"
+  ],
   "scripts": {
-    "dev": "corepack pnpm --parallel --filter @restaurant-pos/backend --filter @restaurant-pos/web dev",
-    "dev:web": "corepack pnpm --filter @restaurant-pos/web dev",
-    "dev:backend": "corepack pnpm --filter @restaurant-pos/backend dev",
-    "dev:mobile": "corepack pnpm --filter @restaurant-pos/mobile start",
-    "dev:desktop": "corepack pnpm --filter @restaurant-pos/desktop dev",
-    "build": "corepack pnpm -r build",
-    "build:web": "corepack pnpm --filter @restaurant-pos/web build",
-    "build:backend": "corepack pnpm --filter @restaurant-pos/backend build",
-    "build:desktop": "corepack pnpm --filter @restaurant-pos/web build && corepack pnpm --filter @restaurant-pos/desktop build:win",
-    "test": "corepack pnpm --filter @restaurant-pos/business-logic test && corepack pnpm --filter @restaurant-pos/validation test && corepack pnpm --filter @restaurant-pos/configuration test && corepack pnpm --filter @restaurant-pos/hardware test && corepack pnpm --filter @restaurant-pos/receipts test && corepack pnpm --filter @restaurant-pos/pos-core test && corepack pnpm --filter @restaurant-pos/web test && corepack pnpm --filter @restaurant-pos/desktop test && corepack pnpm --filter @restaurant-pos/backend test",
-    "test:workflow": "corepack pnpm --filter @restaurant-pos/tests test:workflow",
-    "lint": "corepack pnpm -r lint",
-    "typecheck": "corepack pnpm -r typecheck",
-    "prisma:generate": "corepack pnpm --filter @restaurant-pos/backend prisma:generate",
-    "prisma:migrate": "corepack pnpm --filter @restaurant-pos/backend prisma:migrate",
-    "prisma:seed": "corepack pnpm --filter @restaurant-pos/backend prisma:seed",
+    "dev": "yarn workspaces foreach --all --parallel --interlaced --include @restaurant-pos/backend --include @restaurant-pos/web run dev",
+    "dev:web": "yarn workspace @restaurant-pos/web dev",
+    "dev:backend": "yarn workspace @restaurant-pos/backend dev",
+    "dev:mobile": "yarn workspace @restaurant-pos/mobile start",
+    "dev:desktop": "yarn workspace @restaurant-pos/desktop dev",
+    "build": "yarn workspaces foreach --all --topological run build",
+    "build:web": "yarn workspace @restaurant-pos/web build",
+    "build:backend": "yarn workspace @restaurant-pos/backend build",
+    "build:desktop": "yarn workspace @restaurant-pos/web build && yarn workspace @restaurant-pos/desktop build:win",
+    "build:apk": "yarn workspace @restaurant-pos/mobile build:apk",
+    "test": "yarn workspaces foreach --all --topological run test",
+    "test:workflow": "yarn workspace @restaurant-pos/tests test:workflow",
+    "lint": "yarn workspaces foreach --all run lint",
+    "typecheck": "yarn workspaces foreach --all run typecheck",
+    "prisma:generate": "yarn workspace @restaurant-pos/backend prisma:generate",
+    "prisma:migrate": "yarn workspace @restaurant-pos/backend prisma:migrate",
+    "prisma:seed": "yarn workspace @restaurant-pos/backend prisma:seed",
     "backup:db": "node scripts/backup-db.mjs",
     "security:audit": "node scripts/security-audit.mjs",
     "i18n:audit": "node scripts/i18n-audit.mjs && node scripts/i18n-usage-audit.mjs",
-    "clean": "corepack pnpm -r exec rimraf .next dist node_modules"
+    "design:audit": "node scripts/design-system-audit.mjs",
+    "clean": "yarn workspaces foreach --all exec rimraf .next dist node_modules"
   },
   "devDependencies": {
     "rimraf": "^6.0.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.6"
   },
-  "pnpm": {
-    "overrides": {
-      "tar": "^7.5.21",
-      "tinypool": "^2.1.2"
-    }
+  "resolutions": {
+    "tar": "^7.5.21",
+    "tinypool": "^2.1.2",
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1"
   }
 }

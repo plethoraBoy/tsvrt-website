@@ -68,7 +68,7 @@ export function DataState({
 }: DataStateProps) {
   if (loading) {
     return (
-      <div role="status" className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
+      <div role="status" className="flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-primary" aria-hidden="true" />
         <p className="text-sm text-muted">{loadingLabel}</p>
       </div>
@@ -77,7 +77,7 @@ export function DataState({
 
   if (error) {
     return (
-      <div role="alert" className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-danger/30 bg-danger/5 px-4 py-10 text-center">
+      <div role="alert" className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-danger/30 bg-danger/5 px-4 py-10 text-center">
         <AlertCircle size={20} className="text-danger" aria-hidden="true" />
         <p className="text-sm font-medium text-danger">{errorLabel}</p>
         {onRetry && (
@@ -95,7 +95,7 @@ export function DataState({
 
   if (empty) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
         <Inbox size={20} className="text-muted" aria-hidden="true" />
         <p className="text-sm text-muted">{emptyLabel}</p>
       </div>

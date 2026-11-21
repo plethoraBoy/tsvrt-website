@@ -21,7 +21,7 @@ interface ItemCustomizerProps {
   onAdd: (line: PosCartLine) => void;
 }
 
-const labelClass = "mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-muted";
+const labelClass = "field-label";
 
 export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCustomizerProps) {
   const t = useTranslations();
@@ -60,30 +60,28 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-overlay p-3 backdrop-blur-md sm:p-5"
+      className="modal-backdrop p-3 sm:p-5"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
-        className="animate-fade-in flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-card text-foreground shadow-lift outline-none"
+        className="modal max-h-[var(--layout-modal-max-height-lg)] max-w-2xl gap-0 overflow-hidden p-0 shadow-card outline-none"
         role="dialog"
         aria-modal="true"
         aria-label={localizedItemName(item, locale)}
         tabIndex={-1}
         ref={dialogRef}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line bg-card px-5 py-4">
           <div className="min-w-0">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
-              {t("pos.item.add")}
-            </div>
-            <h2 className="mt-1.5 text-xl font-extrabold tracking-tight sm:text-2xl">
+            <div className="eyebrow text-primary">{t("pos.item.add")}</div>
+            <h2 className="section-title mt-1 text-lg">
               {localizedItemName(item, locale)}
             </h2>
-            {item.description && <p className="mt-2 text-sm text-muted">{item.description}</p>}
+            {item.description && <p className="mt-1 text-sm text-muted">{item.description}</p>}
           </div>
           <button
             type="button"
-            className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-card text-muted transition hover:bg-primary/10 hover:text-primary"
+            className="btn-ghost size-9 shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             onClick={onClose}
             aria-label={t("common.actions.close")}
           >
@@ -91,10 +89,10 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-surface p-4 sm:p-5">
           {item.variants.length > 0 && (
             <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2.5 text-sm font-bold">{t("pos.variant")}</legend>
+              <legend className="field-label text-sm text-foreground">{t("pos.variant")}</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {item.variants.map((variant) => {
                   const selected = variantId === variant.id;
@@ -105,21 +103,21 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
                       disabled={!variant.available}
                       aria-pressed={selected}
                       className={cn(
-                        "relative flex min-h-16 flex-col items-start gap-1 rounded-2xl border p-3 pr-9 text-left text-sm font-semibold transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40",
+                        "relative flex min-h-14 flex-col items-start gap-1 rounded-[var(--radius-md)] border border-line bg-card p-3 pr-8 text-left font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                         selected
-                          ? "border-primary bg-primary/10 text-primary ring-4 ring-primary/10"
-                          : "border-line bg-surface text-foreground hover:border-primary",
+                          ? "border-primary bg-accent text-primary"
+                          : "text-foreground hover:border-primary/50",
                       )}
                       onClick={() => setVariantId(variant.id)}
                     >
-                      <span>{variant.name}</span>
+                      <span className="text-xs">{variant.name}</span>
                       {variant.priceDeltaMinor !== 0 && (
-                        <small className="text-xs font-bold text-muted">
+                        <small className="text-caption font-semibold text-muted tabular-nums">
                           {variant.priceDeltaMinor > 0 ? "+" : ""}
                           {formatMinor(variant.priceDeltaMinor, locale)}
                         </small>
                       )}
-                      {selected && <Check size={15} className="absolute right-3 top-3" aria-hidden />}
+                      {selected && <Check size={16} className="absolute right-2.5 top-2.5" aria-hidden />}
                     </button>
                   );
                 })}
@@ -129,10 +127,12 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
 
           {item.addonGroups.map((group) => (
             <fieldset className="m-0 border-0 p-0" key={group.id}>
-              <legend className="mb-2.5 text-sm font-bold">
-                {group.name}
-                {group.required && <span className="text-terracotta"> *</span>}
-                {group.maxSelect > 0 && <small className="text-xs font-medium text-muted"> · max {group.maxSelect}</small>}
+              <legend className="field-label flex flex-wrap items-center gap-1 text-sm text-foreground">
+                <span>{group.name}</span>
+                {group.required && <span className="text-danger"> *</span>}
+                {group.maxSelect > 0 && (
+                  <small className="text-caption font-medium text-muted"> · max {group.maxSelect}</small>
+                )}
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {group.addons.map((addon) => {
@@ -143,19 +143,21 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
                       key={addon.id}
                       disabled={!addon.available}
                       className={cn(
-                        "relative flex min-h-16 flex-col items-start gap-1 rounded-2xl border p-3 pr-9 text-left text-sm font-semibold transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-40",
+                        "relative flex min-h-14 flex-col items-start gap-1 rounded-[var(--radius-md)] border border-line bg-card p-3 pr-8 text-left font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                         selected
-                          ? "border-primary bg-primary/10 text-primary ring-4 ring-primary/10"
-                          : "border-line bg-surface text-foreground hover:border-primary",
+                          ? "border-primary bg-accent text-primary"
+                          : "text-foreground hover:border-primary/50",
                       )}
                       aria-pressed={selected}
                       onClick={() => toggleAddon(addon.id, group.maxSelect)}
                     >
-                      <span>{addon.name}</span>
+                      <span className="text-xs">{addon.name}</span>
                       {addon.priceMinor !== 0 && (
-                        <small className="text-xs font-bold text-muted">+{formatMinor(addon.priceMinor, locale)}</small>
+                        <small className="text-caption font-semibold text-muted tabular-nums">
+                          +{formatMinor(addon.priceMinor, locale)}
+                        </small>
                       )}
-                      {selected && <Check size={15} className="absolute right-3 top-3" aria-hidden />}
+                      {selected && <Check size={16} className="absolute right-2.5 top-2.5" aria-hidden />}
                     </button>
                   );
                 })}
@@ -171,7 +173,7 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
             <label className="min-w-48 flex-1">
               <span className={labelClass}>{t("pos.cart.itemNotes")}</span>
               <input
-                className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                className="control-input"
                 value={notes}
                 maxLength={1000}
                 onChange={(event) => setNotes(event.target.value)}
@@ -181,17 +183,17 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
           </div>
         </div>
 
-        <footer className="flex shrink-0 gap-2 border-t border-line bg-surface p-4 sm:p-5">
+        <footer className="flex shrink-0 gap-2 border-t border-line bg-card px-4 py-3 sm:px-5">
           <button
             type="button"
-            className="inline-flex items-center justify-center rounded-xl border border-line bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:border-primary hover:text-primary"
+            className="btn-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             onClick={onClose}
           >
             {t("common.actions.cancel")}
           </button>
           <button
             type="button"
-            className="inline-flex min-h-12 flex-1 items-center justify-between rounded-xl bg-primary px-5 text-sm font-bold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift"
+            className="btn-primary h-12 flex-1 justify-between px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             onClick={() => {
               onAdd(preview);
               onClose();

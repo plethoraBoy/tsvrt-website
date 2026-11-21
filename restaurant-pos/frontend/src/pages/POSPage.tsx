@@ -119,7 +119,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-overlay p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-overlay p-4 "
       onClick={onCancel}
     >
       <div
@@ -164,11 +164,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
                       disabled={!variant.available}
                       onClick={() => setVariantId(variant.id)}
                       aria-pressed={selected}
-                      className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                        selected
-                          ? "border-primary bg-primary text-primary-contrast shadow-card"
-                          : "border-line bg-card text-foreground hover:border-primary hover:text-primary"
-                      }`}
+                      className="chip gap-1.5 text-sm"
                     >
                       {selected && <Check size={13} />}
                       {variant.name}
@@ -207,11 +203,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
                       disabled={!addon.available}
                       onClick={() => toggleAddon(addon)}
                       aria-pressed={selected}
-                      className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                        selected
-                          ? "border-primary bg-primary text-primary-contrast shadow-card"
-                          : "border-line bg-card text-foreground hover:border-primary hover:text-primary"
-                      }`}
+                      className="chip gap-1.5 text-sm"
                     >
                       {selected && <Check size={13} />}
                       {addon.name}
@@ -235,7 +227,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder={t("pos.cart.itemNotes", { defaultValue: "e.g. less spicy" })}
-              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
+              className="control-input"
             />
           </section>
         </div>
@@ -270,7 +262,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
               <div className="text-xs text-muted tabular-nums">
                 {formatMinor(unitMinor, "en")} / each
               </div>
-              <div className="text-lg font-bold text-primary tabular-nums">{formatMinor(unitMinor * quantity, "en")}</div>
+              <div className="text-lg font-semibold text-primary tabular-nums">{formatMinor(unitMinor * quantity, "en")}</div>
             </div>
           </div>
           <div className="flex gap-2">
@@ -488,14 +480,14 @@ export default function POSPage() {
       banner.kind === "success" ? CircleCheck : banner.kind === "offline" ? WifiOff : AlertCircle;
     const tone =
       banner.kind === "success"
-        ? "border-success/30 bg-success/10 text-success"
+        ? "alert-success"
         : banner.kind === "offline"
-          ? "border-warning/30 bg-warning/10 text-warning"
-          : "border-danger/30 bg-danger/10 text-danger";
+          ? "alert-warning"
+          : "alert-danger";
     return (
       <div
         role={banner.kind === "error" ? "alert" : "status"}
-        className={`mt-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${tone}`}
+        className={`alert mt-3 text-xs ${tone}`}
       >
         <Icon size={15} className="mt-0.5 shrink-0" />
         <span className="flex-1 leading-snug">{banner.text}</span>
@@ -538,7 +530,7 @@ export default function POSPage() {
         {/* Menu browser */}
         <section className="flex min-h-[26rem] min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-line bg-card shadow-card lg:min-h-0">
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="sticky top-0 z-10 space-y-3 border-b border-line bg-card/95 p-3 backdrop-blur-xl">
+            <div className="sticky top-0 z-10 space-y-3 border-b border-line bg-card p-3">
               <div className="relative">
                 <Search
                   size={16}
@@ -550,7 +542,7 @@ export default function POSPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={t("pos.searchPlaceholder", { defaultValue: "Search menu..." })}
                   aria-label={t("pos.searchPlaceholder", { defaultValue: "Search menu..." })}
-                  className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
+                  className="control-input h-9 pl-9"
                 />
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1">
@@ -558,11 +550,7 @@ export default function POSPage() {
                   type="button"
                   onClick={() => setCategoryId(undefined)}
                   aria-pressed={!categoryId}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    !categoryId
-                      ? "border-primary bg-primary text-primary-contrast shadow-card"
-                      : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-                  }`}
+                  className="chip"
                 >
                   {t("pos.all", { defaultValue: "All" })}
                 </button>
@@ -572,11 +560,7 @@ export default function POSPage() {
                     type="button"
                     onClick={() => setCategoryId(category.id)}
                     aria-pressed={categoryId === category.id}
-                    className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      categoryId === category.id
-                        ? "border-primary bg-primary text-primary-contrast shadow-card"
-                        : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-                    }`}
+                    className="chip"
                   >
                     {category.name}
                   </button>
@@ -591,9 +575,9 @@ export default function POSPage() {
                   type="button"
                   disabled={!item.available}
                   onClick={() => setModalItem(item)}
-                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-card text-left transition duration-200 ${
+                  className={`group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border bg-card text-left transition duration-200 ${
                     item.available
-                      ? "border-line hover:-translate-y-0.5 hover:border-primary hover:shadow-lift"
+                      ? "border-line hover:border-primary"
                       : "cursor-not-allowed border-line opacity-50"
                   }`}
                 >
@@ -628,7 +612,7 @@ export default function POSPage() {
                       <div className="line-clamp-1 text-xs text-muted">{item.description}</div>
                     )}
                     <div className="mt-auto flex items-center justify-between pt-2">
-                      <span className="font-bold text-primary tabular-nums">{formatMinor(item.priceMinor, "en")}</span>
+                      <span className="font-semibold text-primary tabular-nums">{formatMinor(item.priceMinor, "en")}</span>
                       {item.available && (
                         <span className="rounded-full bg-accent/10 p-1.5 text-accent transition group-hover:bg-primary group-hover:text-primary-contrast">
                           <Plus size={13} />
@@ -693,11 +677,7 @@ export default function POSPage() {
                     type="button"
                     onClick={() => cart.setOrderType(option.value)}
                     aria-pressed={cart.orderType === option.value}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
-                      cart.orderType === option.value
-                        ? "border-primary bg-primary text-primary-contrast shadow-card"
-                        : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-                    }`}
+                    className="chip h-7 px-2.5"
                   >
                     {option.label}
                   </button>
@@ -711,7 +691,7 @@ export default function POSPage() {
                   <select
                     value={cart.tableId ?? ""}
                     onChange={(event) => cart.setTableId(event.target.value || undefined)}
-                    className="mt-1 w-full rounded-xl border border-line bg-surface px-2 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    className="control-input mt-1"
                   >
                     <option value="">Select table</option>
                     {tables.map((table) => (
@@ -725,7 +705,7 @@ export default function POSPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-line bg-surface/50 p-3">
+            <section className="rounded-[var(--radius-lg)] border border-line bg-surface/50 p-3">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                   <Users size={14} aria-hidden="true" />
@@ -753,7 +733,7 @@ export default function POSPage() {
                   onChange={(event) => setCustomerSearch(event.target.value)}
                   placeholder={t("pos.cart.searchCustomer", { defaultValue: "Search customer..." })}
                   aria-label={t("pos.cart.searchCustomer", { defaultValue: "Search customer..." })}
-                  className="w-full rounded-xl border border-line bg-card py-1.5 pl-8 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
+                  className="control-input h-8 pl-8"
                 />
               </div>
               {customerSearch.trim().length > 0 && (
@@ -783,7 +763,7 @@ export default function POSPage() {
 
             <section className="space-y-2">
               {cart.lines.length === 0 && (
-                <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line bg-surface/40 px-4 py-8 text-center">
+                <div className="flex flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-line bg-surface/40 px-4 py-8 text-center">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-muted">
                     <ShoppingCart size={18} aria-hidden="true" />
                   </span>
@@ -793,7 +773,7 @@ export default function POSPage() {
                 </div>
               )}
               {cart.lines.map((line) => (
-                <div key={line.key} className="rounded-2xl border border-line bg-card p-2.5 transition hover:border-primary/40">
+                <div key={line.key} className="rounded-[var(--radius-lg)] border border-line bg-card p-2.5 transition hover:border-primary/40">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold text-foreground">{line.name}</div>
@@ -833,13 +813,13 @@ export default function POSPage() {
                         <Plus size={13} />
                       </button>
                     </div>
-                    <span className="text-sm font-bold text-foreground tabular-nums">{formatMinor(lineTotalMinor(line), "en")}</span>
+                    <span className="text-sm font-semibold text-foreground tabular-nums">{formatMinor(lineTotalMinor(line), "en")}</span>
                   </div>
                 </div>
               ))}
             </section>
 
-            <section className="space-y-2 rounded-2xl border border-line bg-surface/50 p-3">
+            <section className="space-y-2 rounded-[var(--radius-lg)] border border-line bg-surface/50 p-3">
               {[
                 {
                   label: t("pos.cart.discount", { defaultValue: "Discount" }),
@@ -866,7 +846,7 @@ export default function POSPage() {
                     value={charge.value}
                     onChange={(event) => cart.setCharge(charge.key, parseRupeesToMinor(event.target.value))}
                     aria-label={charge.label}
-                    className="w-24 rounded-lg border border-line bg-card px-2 py-1 text-right text-sm text-foreground tabular-nums outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    className="control-input h-8 w-24 px-2 text-right text-sm tabular-nums"
                   />
                 </label>
               ))}
@@ -880,7 +860,7 @@ export default function POSPage() {
               placeholder={t("pos.cart.itemNotes", { defaultValue: "Order notes" })}
               aria-label={t("pos.cart.itemNotes", { defaultValue: "Order notes" })}
               rows={2}
-              className="w-full resize-none rounded-xl border border-line bg-card px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
+              className="control-input h-auto resize-none py-2"
             />
 
             {totals ? (
@@ -929,7 +909,7 @@ export default function POSPage() {
                   <span className="text-sm font-semibold text-foreground">
                     {t("pos.total", { defaultValue: "Total" })}
                   </span>
-                  <span className="text-lg font-bold text-primary tabular-nums">
+                  <span className="text-lg font-semibold text-primary tabular-nums">
                     {formatMinor(totals.totalMinor, "en")}
                   </span>
                 </div>

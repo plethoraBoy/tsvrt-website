@@ -5,20 +5,19 @@ import { useAuthStore } from "../store/authStore";
 import { useTranslation } from "react-i18next";
 import { DataState, PageHeader } from "../components/ui/PageStates";
 
-const controlClass =
-  "rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10";
+const controlClass = "control-input";
 
 const secondaryButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50";
 
 const primaryButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50";
 
 function statusTone(status: string) {
-  if (status === "COMPLETED" || status === "SERVED") return "border-success/30 bg-success/10 text-success";
-  if (status === "CANCELLED") return "border-danger/30 bg-danger/10 text-danger";
-  if (status === "READY" || status === "PREPARING") return "border-warning/30 bg-warning/10 text-warning";
-  return "border-info/30 bg-info/10 text-info";
+  if (status === "COMPLETED" || status === "SERVED") return "status-success";
+  if (status === "CANCELLED") return "status-danger";
+  if (status === "READY" || status === "PREPARING") return "status-warning";
+  return "status-info";
 }
 
 export default function OrdersPage() {
@@ -58,7 +57,7 @@ export default function OrdersPage() {
           <label className="flex items-center gap-2 text-xs font-medium text-muted">
             <span className="sr-only">{t("common.actions.search", { defaultValue: "Filter by status" })}</span>
             <select
-              className={`${controlClass} py-1.5`}
+              className={`${controlClass} h-8 py-1.5`}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               aria-label={t("common.status", { defaultValue: "Status" })}
@@ -100,9 +99,9 @@ export default function OrdersPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusTone(o.status)}`}>{o.status}</span>
+                  <span className={`status-badge px-2.5 py-1 ${statusTone(o.status)}`}>{o.status}</span>
                   <select
-                    className={`${controlClass} py-1.5 text-xs`}
+                    className={`${controlClass} h-8 py-1.5 text-xs`}
                     value={o.status}
                     onChange={(e) => updateStatus.mutate({ id: o.id, status: e.target.value })}
                     aria-label={t("common.status", { defaultValue: "Status" })}
