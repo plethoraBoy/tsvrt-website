@@ -86,12 +86,72 @@ describe("Nest payment service", () => {
     const restored = await prisma.inventory.findUniqueOrThrow({ where: location });
     expect(D(restored.quantity).minus(before.quantity).toNumber()).toBeCloseTo(0, 5);
 
-    await payments.refund({ orderId: order.id, amount, reason: "Repeat full refund" });
+    await expect(
+      payments.refund({ orderId: order.id, amount, reason: "Repeat full refund" })
+    ).rejects.toThrow("Refund exceeds the outstanding paid amount");
     const restoredAgain = await prisma.inventory.findUniqueOrThrow({ where: location });
     expect(D(restoredAgain.quantity).minus(restored.quantity).toNumber()).toBeCloseTo(0, 5);
     expect(
       await prisma.stockAdjustment.count({ where: { reason: orderStockReversalReason(order.id) } })
     ).toBe(2);
+    expect(await prisma.refund.count({ where: { orderId: order.id } })).toBe(1);
+  });
+
+  it("does not complete an order after the first of two part payments", async () => {
+    const branch = await prisma.branch.findFirstOrThrow();
+    const order = await orders.create(
+      { branchId: branch.id, items: [{ menuItemId: "item-0", quantity: 1 }] },
+      undefined,
+      "nest-part-payment-order"
+    );
+    const half = D(order.total).dividedBy(2).toDecimalPlaces(2);
+
+    await payments.record(
+      { orderId: order.id, method: "CASH", amount: str(half) },
+      "nest-part-payment-1",
+      undefined
+    );
+    const afterFirst = await prisma.order.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { invoice: true },
+    });
+    expect(afterFirst.status).not.toBe("COMPLETED");
+    expect(afterFirst.invoice).toBeNull();
+
+    await payments.record(
+      { orderId: order.id, method: "UPI", amount: str(D(order.total).minus(half)) },
+      "nest-part-payment-2",
+      undefined
+    );
+    const afterSecond = await prisma.order.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { invoice: true },
+    });
+    expect(afterSecond.status).toBe("COMPLETED");
+    expect(afterSecond.invoice).toBeTruthy();
+  });
+
+  it("rejects a refund larger than the amount actually paid", async () => {
+    const branch = await prisma.branch.findFirstOrThrow();
+    const order = await orders.create(
+      { branchId: branch.id, items: [{ menuItemId: "item-0", quantity: 1 }] },
+      undefined,
+      "nest-over-refund-order"
+    );
+    await payments.record(
+      { orderId: order.id, method: "CASH", amount: str(D(order.total).dividedBy(2)) },
+      "nest-over-refund-payment",
+      undefined
+    );
+
+    await expect(
+      payments.refund(
+        { orderId: order.id, amount: str(D(order.total)), reason: "Over refund" },
+        undefined,
+        "nest-over-refund-key"
+      )
+    ).rejects.toThrow("Refund exceeds the outstanding paid amount");
+    expect(await prisma.refund.count({ where: { orderId: order.id } })).toBe(0);
   });
 
   it("replays a refund with the same Idempotency-Key without creating a second refund", async () => {
@@ -100,6 +160,11 @@ describe("Nest payment service", () => {
       { branchId: branch.id, items: [{ menuItemId: "item-0", quantity: 1 }] },
       undefined,
       "nest-refund-idempotency-order"
+    );
+    await payments.record(
+      { orderId: order.id, method: "CASH", amount: str(order.total) },
+      "nest-refund-idempotency-payment",
+      undefined
     );
     const payload = { orderId: order.id, amount: str(order.total), reason: "Idempotent refund" };
 

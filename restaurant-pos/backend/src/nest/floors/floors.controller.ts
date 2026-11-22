@@ -7,6 +7,7 @@ import { PERMISSIONS } from "../common/permissions";
 import { FloorsService } from "./floors.service";
 import { parseInput } from "./floors.validation";
 import {
+  createTableSchema,
   mergeTablesSchema,
   moveTableToFloorSchema,
   saveLayoutSchema,
@@ -95,8 +96,8 @@ export class FloorsController {
 
   @Post("tables")
   @Permissions(PERMISSIONS.tables.manage)
-  createTable(@Body() body: Record<string, unknown>) {
-    return this.prisma.diningTable.create({ data: body as any });
+  createTable(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    return this.floors.createTable(parseInput(createTableSchema, body), { userId: user?.id }, user?.branchId);
   }
 
   @Put("tables/:id")

@@ -35,9 +35,13 @@ model RolePermission {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
+  /// Lowercase login handle. Nullable so existing accounts keep working until edited.
+  username     String?  @unique
   name         String
   passwordHash String
   phone        String?
+  /// Fixed monthly gross salary used for payroll reporting.
+  monthlySalary Decimal @default(0)
   roleId       String
   role         Role     @relation(fields: [roleId], references: [id])
   branchId     String?
@@ -51,6 +55,7 @@ model User {
   orders       Order[]  @relation("CreatedBy")
   auditLogs    AuditLog[]
   refreshTokens RefreshToken[]
+  passwordResetOtps PasswordResetOtp[]
   lastLoginAt  DateTime?
   deletedAt    DateTime?
 
@@ -641,6 +646,22 @@ model RefreshToken {
 
   @@index([userId])
   @@index([familyId])
+  @@index([expiresAt])
+}
+
+/// Hashed, short-lived one-time codes used by the self-service password reset flow.
+model PasswordResetOtp {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, usedAt])
   @@index([expiresAt])
 }
 

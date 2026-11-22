@@ -7,8 +7,7 @@ import { useLocaleStore } from "../store/localeStore";
 import type { Theme } from "../store/themeStore";
 import { DataState, PageHeader, Panel } from "../components/ui/PageStates";
 
-const controlClass =
-  "rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
+const controlClass = "control-input";
 
 export default function SettingsPage() {
   const { t } = useTranslation();
@@ -64,7 +63,7 @@ export default function SettingsPage() {
           type="button"
           onClick={() => saveTax.mutate()}
           disabled={saveTax.isPending}
-          className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50"
+          className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50"
         >
           Add Tax Config
         </button>
@@ -89,7 +88,7 @@ export default function SettingsPage() {
                     CGST {tx.cgst}% · SGST {tx.sgst}% · IGST {tx.igst}% · SC {tx.serviceCharge}%
                   </span>
                   {tx.active && (
-                    <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
+                    <span className="status-badge status-success">
                       active
                     </span>
                   )}

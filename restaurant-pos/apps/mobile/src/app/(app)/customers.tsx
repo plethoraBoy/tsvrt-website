@@ -2,8 +2,8 @@ import { API_ROUTES } from "@restaurant-pos/configuration";
 import { customerSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Modal, Text, TextInput, View } from "react-native";
-import { Button, Card, EmptyState, KeyValue, LoadingState, Screen, ScreenTitle, SearchField } from "@/components/ui";
+import { Modal, Text, View } from "react-native";
+import { Alert, Button, Card, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCustomers } from "@/hooks/useApiQueries";
 import { useT } from "@/providers/LocaleProvider";
@@ -11,7 +11,7 @@ import { useAppTheme } from "@/providers/ThemeProvider";
 
 export default function CustomersScreen() {
   const t = useT();
-  const { colors, radii } = useAppTheme();
+  const { colors } = useAppTheme();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -68,9 +68,9 @@ export default function CustomersScreen() {
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowForm(false)}>
         <Screen>
           <ScreenTitle title={t("customers.addCustomer")} />
-          <TextInput value={name} onChangeText={setName} placeholder={t("common.labels.name")} placeholderTextColor={colors.mutedForeground} style={field(colors, radii.md)} />
-          <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t("common.labels.phone")} placeholderTextColor={colors.mutedForeground} style={field(colors, radii.md)} />
-          {error ? <Text style={{ color: colors.destructive, marginBottom: 8 }}>{error}</Text> : null}
+          <Input label={t("common.labels.name")} value={name} onChangeText={setName} placeholder={t("common.labels.name")} invalid={Boolean(error)} />
+          <Input label={t("common.labels.phone")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t("common.labels.phone")} />
+          {error ? <Alert tone="danger" title={error} /> : null}
           <Button label={t("common.actions.save")} onPress={() => void submit()} loading={createCustomer.isPending} />
           <View style={{ marginTop: 10 }}>
             <Button label={t("common.actions.cancel")} variant="ghost" onPress={() => setShowForm(false)} />
@@ -79,17 +79,4 @@ export default function CustomersScreen() {
       </Modal>
     </Screen>
   );
-}
-
-function field(colors: { border: string; card: string; foreground: string; mutedForeground: string }, radius: number) {
-  return {
-    height: 44,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    borderRadius: radius,
-    color: colors.foreground,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-  };
 }

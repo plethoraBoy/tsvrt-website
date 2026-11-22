@@ -5,6 +5,7 @@ import { OrdersService, type CreateOrderInput } from "./orders.service";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
+import { scopedBranchId } from "../common/branch-scope";
 import { parseInput } from "../floors/floors.validation";
 import {
   createSplitsSchema,
@@ -22,8 +23,13 @@ export class OrdersController {
   @Get()
   @ApiOperation({ summary: "List recent orders" })
   @Permissions(PERMISSIONS.orders.view)
-  list(@Query("branchId") branchId?: string, @Query("status") status?: string, @Query("type") type?: string) {
-    return this.orders.list({ branchId, status, type });
+  list(
+    @Query("branchId") branchId: string | undefined,
+    @Query("status") status: string | undefined,
+    @Query("type") type: string | undefined,
+    @CurrentUser() user: AuthenticatedUser
+  ) {
+    return this.orders.list({ branchId: scopedBranchId(user, branchId), status, type });
   }
 
   @Get("by-tables")
@@ -49,8 +55,12 @@ export class OrdersController {
     @Req() request: Request
   ) {
     const key = request.headers["idempotency-key"];
+    const scopedBody: CreateOrderInput = {
+      ...body,
+      branchId: scopedBranchId(user, body.branchId) ?? body.branchId,
+    };
     return this.orders.create(
-      body,
+      scopedBody,
       user,
       typeof key === "string" ? key : undefined,
       { ip: request.ip, userAgent: request.headers["user-agent"] }

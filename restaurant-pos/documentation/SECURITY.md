@@ -2,7 +2,7 @@
 
 ## Transport and HTTP hardening
 
-The Nest API uses Helmet for security headers, including a restrictive Content Security Policy. The policy
+The mounted Nest domain API uses Helmet for security headers, including a restrictive Content Security Policy. The policy
 allows same-origin assets, inline Swagger UI assets, jsDelivr/Google Fonts for documentation, and the
 configured `CORS_ORIGIN`. `frame-ancestors 'none'`, `object-src 'none'`, and `base-uri 'self'` are set.
 COEP is disabled and COOP is set to `same-origin` by Helmet defaults so the browser POS client and
@@ -32,11 +32,13 @@ development-only.
 Run the workspace audit from `restaurant-pos/`:
 
 ```bash
-AUDIT_LEVEL=high npx --yes pnpm@10.15.0 security:audit
+AUDIT_LEVEL=high yarn security:audit
 ```
 
-The script wraps `pnpm audit --audit-level=<level>` and exits nonzero when a finding at or above the
-threshold is present. Run it in CI and resolve high/critical findings before release.
+The repo's `security:audit` script uses `AUDIT_LEVEL` (default `high`) as the failure threshold and
+exits nonzero when a finding at or above that level is present. Set `AUDIT_LEVEL` to change the
+threshold; Yarn 4 has no equivalent CLI audit-level flag. Run it in CI and resolve high/critical
+findings before release.
 
 ## Backups
 
@@ -45,10 +47,10 @@ ignored by Git. Create a timestamped backup with:
 
 ```bash
 # SQLite: reads DATABASE_URL from .env or backend/.env
-npx --yes pnpm@10.15.0 backup:db
+yarn backup:db
 
 # PostgreSQL: pg_dump must be installed; DATABASE_URL must be set
-DATABASE_PROVIDER=postgresql DATABASE_URL='postgresql://...' npx --yes pnpm@10.15.0 backup:db
+DATABASE_PROVIDER=postgresql DATABASE_URL='postgresql://...' yarn backup:db
 ```
 
 Backups are written to `backups/`. Copy them to durable, access-controlled storage; local backups are not

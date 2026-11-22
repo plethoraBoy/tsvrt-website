@@ -7,13 +7,13 @@ import { useSync } from "@/providers/SyncProvider";
 export function SyncBanner() {
   const online = useOnlineStatus();
   const { pending, syncing, syncNow } = useSync();
-  const { colors, radii } = useAppTheme();
+  const { colors, radii, isDark } = useAppTheme();
   const t = useT();
 
   if (online && pending === 0) return null;
 
   const background = online ? colors.secondary : colors.warning;
-  const foreground = online ? colors.foreground : "#FFFFFF";
+  const foreground = online ? colors.foreground : isDark ? colors.background : colors.primaryForeground;
 
   return (
     <Pressable

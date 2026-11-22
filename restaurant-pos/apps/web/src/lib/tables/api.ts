@@ -10,6 +10,7 @@ import type {
   SplitPlan,
   TableStatus,
 } from "./types";
+import type { CreateTableInput } from "./validation";
 
 export async function fetchFloors(branchId?: string): Promise<Floor[]> {
   return (await api.get<Floor[]>("/floors", { params: { branchId } })).data;
@@ -23,6 +24,10 @@ export async function fetchOrdersByTables(tableIds: readonly string[]): Promise<
   return (await api.get<OrderSummary[]>("/orders/by-tables", { params: { tableIds: tableIds.join(",") } })).data;
 }
 
+export async function createTable(payload: CreateTableInput): Promise<DiningTable> {
+  return (await api.post<DiningTable>("/floors/tables", payload)).data;
+}
+
 export async function updateTablePosition(id: string, point: GridPoint): Promise<DiningTable> {
   return (await api.patch<DiningTable>(`/floors/tables/${id}/position`, point)).data;
 }
@@ -33,6 +38,10 @@ export async function updateTableStatus(id: string, status: TableStatus): Promis
 
 export async function moveTableToFloor(id: string, floorId: string): Promise<DiningTable> {
   return (await api.patch<DiningTable>(`/floors/tables/${id}/floor`, { floorId })).data;
+}
+
+export async function deleteTable(id: string): Promise<void> {
+  await api.delete(`/floors/tables/${id}`);
 }
 
 export async function mergeTables(input: {

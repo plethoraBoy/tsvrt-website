@@ -1,11 +1,20 @@
-import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { createHash, randomUUID } from "crypto";
-import bcrypt from "bcryptjs";
+import { BadRequestException, Inject, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
+import { createHash, randomInt, randomUUID } from "crypto";
+import { comparePassword, hashPassword } from "../../utils/password.js";
+import { normalizeLoginIdentifier } from "../../utils/user-identifier.js";
 import { signAccess, signRefresh, verifyAccess, verifyRefresh } from "../../utils/jwt.js";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService, AuditContext } from "../audit/audit.service";
+import { MailService } from "../mail/mail.service";
+import { resolveEffectivePermissions } from "../common/effective-permissions";
+import type { AuthenticatedUser } from "../common/decorators/current-user.decorator";
+import { toPublicUser } from "../../utils/public-user.js";
 
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const PASSWORD_RESET_RESULT = { success: true as const };
 
 interface AccessPayload {
   sub: string;
@@ -22,9 +31,11 @@ export interface AuthResponse {
     id: string;
     name: string;
     email: string;
+    username: string | null;
     role: string;
     branchId: string | null;
     branchName: string | null;
+    permissions: string[];
   };
   accessToken: string;
   refreshToken: string;
@@ -32,9 +43,12 @@ export interface AuthResponse {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(AuditService) private readonly audit: AuditService
+    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(MailService) private readonly mail: MailService
   ) {}
 
   private hash(token: string): string {
@@ -63,31 +77,132 @@ export class AuthService {
     return { accessToken: signAccess(payload), refreshToken };
   }
 
-  async login(email: string, password: string, context: AuditContext = {}): Promise<AuthResponse> {
-    const user = await this.prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+  /**
+   * Look up by the single login field. Both the raw and normalized values are
+   * checked so accounts created before email normalization still sign in.
+   */
+  private findLoginUser(identifier: string) {
+    const normalized = normalizeLoginIdentifier(identifier);
+    const raw = identifier.trim();
+    return this.prisma.user.findFirst({
+      where: {
+        active: true,
+        deletedAt: null,
+        OR: [
+          ...(raw ? [{ email: raw }] : []),
+          { email: normalized },
+          { username: normalized },
+        ],
+      },
       include: { role: true, branch: true },
     });
-    if (!user || !user.active || user.deletedAt) throw new UnauthorizedException("Invalid credentials");
-    const matches = await bcrypt.compare(password, user.passwordHash);
+  }
+
+  async login(identifier: string, password: string, context: AuditContext = {}): Promise<AuthResponse> {
+    const user = await this.findLoginUser(identifier);
+    if (!user) throw new UnauthorizedException("Invalid credentials");
+    const matches = await comparePassword(password, user.passwordHash);
     if (!matches) throw new UnauthorizedException("Invalid credentials");
 
     const familyId = randomUUID();
     const tokens = await this.issueTokenPair(user, familyId, context);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    await this.audit.record("LOGIN", "User", user.id, { email: user.email }, { ...context, userId: user.id });
+    await this.audit.record("LOGIN", "User", user.id, { identifier: normalizeLoginIdentifier(identifier) }, { ...context, userId: user.id });
 
     return {
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
+        username: user.username ?? null,
         role: user.role.name,
         branchId: user.branchId,
         branchName: user.branch?.name ?? null,
+        permissions: await resolveEffectivePermissions(this.prisma, user.roleId, user.role.name),
       },
       ...tokens,
     };
+  }
+
+  /** Returns the same result whether or not the account exists (no enumeration). */
+  async requestPasswordReset(email: string, context: AuditContext = {}): Promise<{ success: true }> {
+    const normalized = normalizeLoginIdentifier(email);
+    const user = await this.prisma.user.findFirst({
+      where: { active: true, deletedAt: null, OR: [{ email }, { email: normalized }] },
+    });
+    if (!user) return PASSWORD_RESET_RESULT;
+
+    const recent = await this.prisma.passwordResetOtp.findFirst({
+      where: { userId: user.id, createdAt: { gte: new Date(Date.now() - OTP_RESEND_COOLDOWN_MS) } },
+    });
+    if (recent) return PASSWORD_RESET_RESULT;
+
+    await this.prisma.passwordResetOtp.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const record = await this.prisma.passwordResetOtp.create({
+      data: {
+        userId: user.id,
+        email: normalized,
+        codeHash: await hashPassword(code),
+        expiresAt: new Date(Date.now() + OTP_TTL_MS),
+      },
+    });
+
+    try {
+      await this.mail.sendPasswordResetOtp(user.email, code);
+      await this.audit.record("PASSWORD_RESET_REQUESTED", "User", user.id, { email: normalized }, { ...context, userId: user.id });
+    } catch (error) {
+      // Do not leave an undeliverable code active; the user can request another.
+      await this.prisma.passwordResetOtp.update({ where: { id: record.id }, data: { usedAt: new Date() } });
+      this.logger.error(`Could not deliver password reset code to ${normalized}: ${String(error)}`);
+    }
+
+    return PASSWORD_RESET_RESULT;
+  }
+
+  async confirmPasswordReset(email: string, otp: string, newPassword: string, context: AuditContext = {}): Promise<{ success: true }> {
+    const invalid = new BadRequestException("validation.passwordReset.invalid");
+    const normalized = normalizeLoginIdentifier(email);
+    const user = await this.prisma.user.findFirst({
+      where: { active: true, deletedAt: null, OR: [{ email }, { email: normalized }] },
+    });
+    if (!user) throw invalid;
+
+    const record = await this.prisma.passwordResetOtp.findFirst({
+      where: {
+        userId: user.id,
+        email: normalized,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!record || record.attempts >= OTP_MAX_ATTEMPTS) throw invalid;
+
+    if (!(await comparePassword(otp, record.codeHash))) {
+      await this.prisma.passwordResetOtp.update({ where: { id: record.id }, data: { attempts: { increment: 1 } } });
+      throw invalid;
+    }
+
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      const update = await tx.passwordResetOtp.updateMany({
+        where: { id: record.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (update.count !== 1) return false;
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(newPassword) } });
+      // A password reset ends all existing sessions for this staff member.
+      await tx.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      return true;
+    });
+    if (!claimed) throw invalid;
+
+    await this.audit.record("PASSWORD_RESET_COMPLETED", "User", user.id, { email: normalized }, { ...context, userId: user.id });
+    return PASSWORD_RESET_RESULT;
   }
 
   async refresh(refreshToken: string, context: AuditContext = {}): Promise<{ accessToken: string; refreshToken: string }> {
@@ -163,6 +278,16 @@ export class AuthService {
 
   private async revokeFamily(familyId: string): Promise<void> {
     await this.prisma.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+
+  async me(user: AuthenticatedUser) {
+    const publicUser = toPublicUser(user);
+    return {
+      user: {
+        ...publicUser,
+        permissions: await resolveEffectivePermissions(this.prisma, user.roleId, publicUser.role),
+      },
+    };
   }
 
   verifyAccess(token: string) {

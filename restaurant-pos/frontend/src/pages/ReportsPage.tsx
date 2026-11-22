@@ -6,11 +6,14 @@ import { useTranslation } from "react-i18next";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { DataState, PageHeader, Panel } from "../components/ui/PageStates";
 
+const TODAY_ISO = new Date().toISOString().slice(0, 10);
+const WEEK_AGO_ISO = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+
 export default function ReportsPage() {
   const { t } = useTranslation();
   const branchId = useAuthStore((s) => s.user?.branchId);
-  const [from, setFrom] = useState(new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10));
-  const [to, setTo] = useState(new Date().toISOString().slice(0, 10));
+  const [from, setFrom] = useState(WEEK_AGO_ISO);
+  const [to, setTo] = useState(TODAY_ISO);
 
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["sales", branchId, from, to], queryFn: async () => (await api.get("/reports/sales", { params: { branchId, from, to } })).data });
 
@@ -24,8 +27,7 @@ export default function ReportsPage() {
     const a = document.createElement("a"); a.href = url; a.download = "sales.csv"; a.click();
   };
 
-  const dateInputClass =
-    "rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground tabular-nums outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10";
+  const dateInputClass = "control-input w-auto tabular-nums";
 
   return (
     <div className="space-y-5">
@@ -35,7 +37,7 @@ export default function ReportsPage() {
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift"
           >
             Export CSV
           </button>

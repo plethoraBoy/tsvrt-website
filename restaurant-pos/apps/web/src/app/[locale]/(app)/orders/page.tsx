@@ -3,13 +3,25 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { CircleX } from "lucide-react";
+import { ChevronDown, CircleX, Printer } from "lucide-react";
 import {
+  Badge,
+  Button,
   ConfirmationDialog,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownTrigger,
+  Field,
+  Input,
+  Tabs,
+  type BadgeTone,
+  TabsList,
+  TabsTrigger,
   Tooltip,
   useToast,
 } from "@restaurant-pos/ui";
@@ -18,6 +30,7 @@ import { useDateTime, useMoney } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/PageStates";
 import { DialogActions } from "@/components/common/DialogActions";
+import { setHash, useHash } from "@/hooks/useHash";
 
 const statuses = ["PENDING", "ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"] as const;
 const methods = ["CASH", "UPI", "CARD", "QR", "ONLINE"] as const;
@@ -50,36 +63,18 @@ interface InvoiceRecord {
   sgst: string | number;
 }
 
-const statusTone: Record<string, string> = {
-  PENDING: "border-warning/30 bg-warning/10 text-warning",
-  ACCEPTED: "border-info/30 bg-info/10 text-info",
-  PREPARING: "border-accent/30 bg-accent/10 text-accent",
-  READY: "border-gold/30 bg-gold/10 text-gold",
-  SERVED: "border-primary/30 bg-primary/10 text-primary",
-  COMPLETED: "border-success/30 bg-success/10 text-success",
-  CANCELLED: "border-danger/30 bg-danger/10 text-danger",
+const statusBadgeTone: Record<string, BadgeTone> = {
+  PENDING: "warning",
+  ACCEPTED: "info",
+  PREPARING: "info",
+  READY: "warning",
+  SERVED: "info",
+  COMPLETED: "success",
+  CANCELLED: "danger",
 };
 
-const railTone: Record<string, string> = {
-  PENDING: "bg-warning",
-  ACCEPTED: "bg-info",
-  PREPARING: "bg-accent",
-  READY: "bg-gold",
-  SERVED: "bg-primary",
-  COMPLETED: "bg-success",
-  CANCELLED: "bg-danger",
-};
-
-const activeChipClass = "chip chip-active text-xs";
-const chipClass =
-  "chip text-xs transition hover:border-primary/40 hover:text-primary sm:text-sm";
-
-function toneFor(status: string): string {
-  return statusTone[status] ?? "border-line bg-surface text-muted";
-}
-
-function railFor(status: string): string {
-  return railTone[status] ?? "bg-primary";
+function badgeToneFor(status: string): BadgeTone {
+  return statusBadgeTone[status] ?? "neutral";
 }
 
 export default function OrdersPage() {
@@ -89,7 +84,12 @@ export default function OrdersPage() {
   const formatDateTime = useDateTime();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
-  const [status, setStatus] = useState("");
+  // Sidebar process links use /orders#<STATUS> to open a focused queue;
+  // changing the status filter writes the same hash back to the URL.
+  const hash = useHash();
+  const status = (statuses as readonly string[]).includes(hash) ? hash : "";
+  const setStatus = (value: string) => setHash(value);
+
   const [payOrder, setPayOrder] = useState<OrderRecord | null>(null);
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   const [amount, setAmount] = useState(0);
@@ -131,33 +131,27 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5">
-      <div className="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <h1 className="page-title">{t("orders.title")}</h1>
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label={t("common.labels.status")}
-        >
-          <button
-            type="button"
-            onClick={() => setStatus("")}
-            className={!status ? activeChipClass : chipClass}
-            aria-pressed={!status}
+    <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-5">
+      <div className="page-header flex-col! items-stretch! justify-start! xl:flex-row! xl:items-end! xl:justify-between!">
+        <div className="min-w-0">
+          <h1 className="page-title">{t("orders.title")}</h1>
+        </div>
+        <div className="card min-w-0 max-w-full overflow-hidden px-3 py-2.5">
+          <Tabs
+            value={status}
+            onValueChange={setStatus}
+            variant="secondary"
+            align="start"
           >
-            {t("orders.all")}
-          </button>
-          {statuses.map((value) => (
-            <button
-              type="button"
-              key={value}
-              onClick={() => setStatus(value)}
-              className={status === value ? activeChipClass : chipClass}
-              aria-pressed={status === value}
-            >
-              {t(`orders.statuses.${value}`)}
-            </button>
-          ))}
+            <TabsList label={t("common.labels.status")}>
+              <TabsTrigger value="">{t("orders.all")}</TabsTrigger>
+              {statuses.map((value) => (
+                <TabsTrigger key={value} value={value}>
+                  {t(`orders.statuses.${value}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
       </div>
 
@@ -166,18 +160,15 @@ export default function OrdersPage() {
 
       <div className="grid gap-3 xl:grid-cols-2">
         {(data || []).map((order) => (
-          <div
+          <article
             key={order.id}
-            className="card relative overflow-hidden p-4 transition duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-lift"
+            className="card p-4"
           >
-            <span className={`absolute inset-y-0 left-0 w-1 ${railFor(order.status)}`} aria-hidden="true" />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-bold tabular-nums">{order.orderNumber}</span>
-                  <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-muted">
-                    {t(`orders.types.${order.type}`)}
-                  </span>
+                  <span className="text-base font-semibold tabular-nums">{order.orderNumber}</span>
+                  <Badge>{t(`orders.types.${order.type}`)}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                   <span className="tabular-nums">
@@ -192,51 +183,60 @@ export default function OrdersPage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`inline-flex items-center rounded-full border px-2 py-1 text-xs font-semibold ${toneFor(order.status)}`}>
+                <Badge tone={badgeToneFor(order.status)}>
                   {t(`orders.statuses.${order.status}`)}
-                </span>
-                <select
-                  className="control-input min-w-36 text-xs"
-                  value={order.status}
-                  aria-label={t("common.labels.status")}
-                  onChange={(event) =>
-                    requestStatusChange(order, event.target.value as OrderStatus)
-                  }
+                </Badge>
+                <Dropdown
+                  selectionMode="single"
+                  selectedKeys={new Set([order.status])}
+                  onSelectionChange={(keys) => {
+                    const next = [...keys][0] as OrderStatus | undefined;
+                    if (next) requestStatusChange(order, next);
+                  }}
                 >
-                  {statuses.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`orders.statuses.${value}`)}
-                    </option>
-                  ))}
-                </select>
+                  <DropdownTrigger className="control-input w-full min-w-0 flex h-9 min-w-36 items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate">{t(`orders.statuses.${order.status}`)}</span>
+                    <ChevronDown size={14} aria-hidden className="shrink-0 text-muted" />
+                  </DropdownTrigger>
+                  <DropdownContent label={t("common.labels.status")}>
+                    {statuses.map((value) => (
+                      <DropdownItem key={value} id={value}>
+                        {t(`orders.statuses.${value}`)}
+                      </DropdownItem>
+                    ))}
+                  </DropdownContent>
+                </Dropdown>
                 {order.status !== "COMPLETED" && order.status !== "CANCELLED" ? (
                   <>
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
                       onClick={() => {
                         setPayOrder(order);
                         setAmount(Number(order.total || 0));
                         setInvoice(null);
                       }}
-                      className="btn-primary px-3 py-2 text-xs"
+                      className="text-xs"
                     >
                       {t("common.actions.pay")}
-                    </button>
+                    </Button>
                     <Tooltip content={t("orders.statuses.CANCELLED")}>
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        isIconOnly
                         aria-label={t("orders.statuses.CANCELLED")}
                         onClick={() => setCancelOrder(order)}
-                        className="btn-secondary grid size-9 place-items-center p-0"
+                        className="size-9"
                       >
                         <CircleX size={16} aria-hidden="true" />
-                      </button>
+                      </Button>
                     </Tooltip>
                   </>
                 ) : null}
               </div>
             </div>
-            <ul className="mt-3 divide-y divide-line/70 text-sm">
+            <ul className="mt-3 divide-y divide-line text-sm">
               {(order.items || []).map((item) => (
                 <li key={item.id} className="flex justify-between gap-3 py-1.5">
                   <span className="text-foreground">
@@ -249,10 +249,10 @@ export default function OrdersPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </article>
         ))}
         {!isLoading && !data?.length && !isError ? (
-          <EmptyState label={t("orders.noOrders")} />
+          <EmptyState label={t("orders.noOrders")} className="xl:col-span-2" />
         ) : null}
       </div>
 
@@ -268,28 +268,39 @@ export default function OrdersPage() {
               {t("orders.paymentTitle", { orderNumber: payOrder?.orderNumber ?? "" })}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted tabular-nums">
-            {t("common.labels.total")}: {money(Number(payOrder?.total || 0))}
-          </p>
-          <select
-            className="control-input"
-            value={method}
-            aria-label={t("common.labels.method")}
-            onChange={(event) => setMethod(event.target.value as PaymentMethod)}
-          >
-            {methods.map((value) => (
-              <option key={value} value={value}>
-                {t(`orders.methods.${value}`)}
-              </option>
-            ))}
-          </select>
-          <input
-            className="control-input tabular-nums"
-            type="number"
-            value={amount}
-            aria-label={t("common.labels.amount")}
-            onChange={(event) => setAmount(Number(event.target.value))}
-          />
+          <div className="rounded-[var(--radius-md)] border border-line bg-surface p-4 text-sm">
+            <div className="flex justify-between gap-3">
+              <span className="muted">{t("common.labels.total")}</span>
+              <span className="font-semibold tabular-nums">
+                {money(Number(payOrder?.total || 0))}
+              </span>
+            </div>
+          </div>
+          <Field label={t("common.labels.method")} htmlFor="payment-method">
+            <select
+              id="payment-method"
+              className="control-input w-full min-w-0 w-full min-w-0"
+              value={method}
+              aria-label={t("common.labels.method")}
+              onChange={(event) => setMethod(event.target.value as PaymentMethod)}
+            >
+              {methods.map((value) => (
+                <option key={value} value={value}>
+                  {t(`orders.methods.${value}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t("common.labels.amount")} htmlFor="payment-amount">
+            <Input
+              id="payment-amount"
+              className="tabular-nums"
+              type="number"
+              value={amount}
+              aria-label={t("common.labels.amount")}
+              onChange={(event) => setAmount(Number(event.target.value))}
+            />
+          </Field>
           <DialogActions
             cancelLabel={t("common.actions.cancel")}
             confirmLabel={t("orders.recordPayment")}
@@ -298,18 +309,20 @@ export default function OrdersPage() {
             disabled={pay.isPending}
           />
           {invoice ? (
-            <div className="space-y-2 border-t border-line pt-3 text-sm">
+            <div className="space-y-2 rounded-[var(--radius-md)] border border-line bg-surface p-4 text-sm">
+              <div className="eyebrow">{t("orders.invoice")}</div>
               <div className="flex justify-between gap-2">
-                <span className="text-muted">{t("orders.invoice")}</span>
+                <span className="muted">{t("orders.invoice")}</span>
                 <span className="font-semibold tabular-nums">{invoice.invoiceNumber}</span>
               </div>
               <div className="flex flex-wrap gap-x-3 text-muted tabular-nums">
                 <span>{t("orders.cgst")}: {money(Number(invoice.cgst || 0))}</span>
                 <span>{t("orders.sgst")}: {money(Number(invoice.sgst || 0))}</span>
               </div>
-              <button type="button" onClick={() => window.print()} className="btn-secondary">
+              <Button type="button" variant="outline" onClick={() => window.print()}>
+                <Printer size={14} aria-hidden="true" />
                 {t("orders.printReceipt")}
-              </button>
+              </Button>
             </div>
           ) : null}
         </DialogContent>

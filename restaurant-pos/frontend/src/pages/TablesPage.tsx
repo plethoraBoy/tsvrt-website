@@ -28,6 +28,13 @@ export default function TablesPage() {
     CLEANING: "border-info/30 bg-info/10 text-info",
   };
 
+  const statusTone: Record<string, string> = {
+    AVAILABLE: "status-success",
+    OCCUPIED: "status-danger",
+    RESERVED: "status-warning",
+    CLEANING: "status-info",
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader title={t("nav.tables")} description={t("pos.selectTable", { defaultValue: "Manage floor plans and table status" })} />
@@ -39,11 +46,7 @@ export default function TablesPage() {
             type="button"
             onClick={() => setFloorId(f.id)}
             aria-pressed={selectedFloor === f.id}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              selectedFloor === f.id
-                ? "border-primary bg-primary text-primary-contrast shadow-card"
-                : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-            }`}
+            className="chip"
           >
             {f.name}
           </button>
@@ -68,12 +71,12 @@ export default function TablesPage() {
               <div className="font-semibold text-foreground">Table {tb.number}</div>
               <div className="mt-1 text-xs text-muted">Cap: {tb.capacity}</div>
               <div className="mt-2">
-                <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${statusColor[tb.status] || "border-line bg-surface text-muted"}`}>
+                <span className={`status-badge ${statusTone[tb.status] || "status-neutral"}`}>
                   {tb.status}
                 </span>
               </div>
               <select
-                className="mt-3 w-full rounded-xl border border-line bg-surface px-2 py-1.5 text-xs text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                className="control-input mt-3 h-8 px-2 text-xs"
                 value={tb.status}
                 onChange={(e) => updateTable.mutate({ id: tb.id, status: e.target.value })}
                 aria-label={t("common.status", { defaultValue: "Status" })}

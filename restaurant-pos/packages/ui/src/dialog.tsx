@@ -17,7 +17,7 @@ export const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm",
+      "fixed inset-0 z-[var(--z-dialog)] bg-[var(--overlay)]",
       className
     )}
     {...props}
@@ -41,7 +41,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[var(--shadow-md)] focus:outline-none",
+        "fixed left-1/2 top-1/2 z-[var(--z-dialog-foreground)] flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[var(--shadow-md)] focus:outline-none",
         className
       )}
       {...props}
@@ -51,7 +51,7 @@ export const DialogContent = React.forwardRef<
         <DialogPrimitive.Close
           type="button"
           aria-label={closeLabel}
-          className="absolute right-4 top-4 grid size-8 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          className="absolute right-4 top-4 grid size-8 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           <X size={18} aria-hidden="true" />
         </DialogPrimitive.Close>
@@ -87,7 +87,7 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-bold tracking-tight", className)}
+    className={cn("text-lg font-semibold tracking-tight", className)}
     {...props}
   />
 ));

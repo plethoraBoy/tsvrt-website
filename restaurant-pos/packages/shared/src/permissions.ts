@@ -6,20 +6,56 @@ export const PERMISSIONS = {
   tables: { view: "tables.view", manage: "tables.manage" },
   inventory: { view: "inventory.view", manage: "inventory.manage" },
   customers: { view: "customers.view", manage: "customers.manage" },
-  staff: { view: "staff.view", manage: "staff.manage" },
+  staff: {
+    view: "staff.view",
+    manage: "staff.manage",
+    create: "staff.create",
+    update: "staff.update",
+    delete: "staff.delete",
+  },
   reports: { view: "reports.view", export: "reports.export" },
-  payments: { view: "payments.view", refund: "payments.refund", cashAdjust: "payments.cashAdjust" },
+  payments: { view: "payments.view", create: "payments.create", refund: "payments.refund", cashAdjust: "payments.cashAdjust" },
   settings: { view: "settings.view", manage: "settings.manage" },
-  branches: { view: "branches.view", manage: "branches.manage" }
+  branches: { view: "branches.view", manage: "branches.manage" },
+  roles: { view: "roles.view", create: "roles.create", update: "roles.update", delete: "roles.delete" },
+  permissions: { view: "permissions.view" },
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS][keyof (typeof PERMISSIONS)[keyof typeof PERMISSIONS]];
 
-const all = Object.values(PERMISSIONS).flatMap((group) => Object.values(group));
+/** Permissions that only a superadmin may hold, regardless of other grants. */
+export const ADMIN_ONLY_PERMISSIONS: ReadonlySet<string> = new Set([
+  PERMISSIONS.roles.view,
+  PERMISSIONS.roles.create,
+  PERMISSIONS.roles.update,
+  PERMISSIONS.roles.delete,
+  PERMISSIONS.permissions.view,
+]);
+
+/** Legacy "manage" grants also satisfy the granular create/update/delete checks. */
+export const PERMISSION_ALIASES: Record<string, readonly string[]> = {
+  [PERMISSIONS.staff.manage]: [
+    PERMISSIONS.staff.create,
+    PERMISSIONS.staff.update,
+    PERMISSIONS.staff.delete,
+  ],
+};
+
+export const ALL_PERMISSION_KEYS: readonly string[] = Object.values(PERMISSIONS).flatMap((group) =>
+  Object.values(group),
+);
+
+export const OPERATIONAL_PERMISSION_KEYS: readonly string[] = ALL_PERMISSION_KEYS.filter(
+  (permission) => !ADMIN_ONLY_PERMISSIONS.has(permission),
+);
+
+const all = OPERATIONAL_PERMISSION_KEYS;
 
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   SUPER_ADMIN: ["*"],
-  RESTAURANT_OWNER: ["*"],
+  // Alias kept so an explicitly named "SUPERADMIN" role behaves identically.
+  SUPERADMIN: ["*"],
+  RESTAURANT_OWNER: all.filter((permission) => !ADMIN_ONLY_PERMISSIONS.has(permission)),
   BRANCH_MANAGER: all.filter((permission) => permission !== "payments.cashAdjust"),
   CASHIER: [
     PERMISSIONS.dashboard.view,
@@ -31,7 +67,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.customers.view,
     PERMISSIONS.customers.manage,
     PERMISSIONS.payments.view,
-    PERMISSIONS.reports.view
+    PERMISSIONS.payments.create,
+    PERMISSIONS.reports.view,
   ],
   WAITER: [
     PERMISSIONS.orders.view,
@@ -39,7 +76,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.tables.view,
     PERMISSIONS.tables.manage,
     PERMISSIONS.menu.view,
-    PERMISSIONS.kitchen.view
+    PERMISSIONS.kitchen.view,
   ],
   KITCHEN_STAFF: [PERMISSIONS.kitchen.view, PERMISSIONS.kitchen.update, PERMISSIONS.orders.view],
   INVENTORY_MANAGER: [
@@ -48,15 +85,16 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.inventory.manage,
     PERMISSIONS.menu.view,
     PERMISSIONS.reports.view,
-    PERMISSIONS.reports.export
+    PERMISSIONS.reports.export,
   ],
   ACCOUNTANT: [
     PERMISSIONS.dashboard.view,
     PERMISSIONS.payments.view,
+    PERMISSIONS.payments.create,
     PERMISSIONS.reports.view,
     PERMISSIONS.reports.export,
-    PERMISSIONS.customers.view
-  ]
+    PERMISSIONS.customers.view,
+  ],
 };
 
 function matches(granted: string, required: string): boolean {
@@ -68,9 +106,32 @@ function matches(granted: string, required: string): boolean {
 
 export function hasPermission(granted: readonly string[] | undefined, required: string): boolean {
   if (!granted) return false;
-  return granted.some((permission) => matches(permission, required));
+  return granted.some(
+    (permission) =>
+      matches(permission, required) ||
+      (PERMISSION_ALIASES[permission] ?? []).some((alias) => matches(alias, required)),
+  );
+}
+
+/**
+ * Role names are stored as display strings ("Super Admin") but the permission
+ * vocabulary uses uppercase keys ("SUPER_ADMIN"). Normalize both spellings.
+ */
+export function normalizeRoleName(roleName: string): string {
+  return roleName
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+export function isSuperAdminRole(roleName: string | null | undefined): boolean {
+  if (!roleName) return false;
+  const normalized = normalizeRoleName(roleName);
+  return normalized === "SUPER_ADMIN" || normalized === "SUPERADMIN";
 }
 
 export function permissionsForRole(roleName: string): string[] {
-  return [...(ROLE_PERMISSIONS[roleName.toUpperCase()] ?? [])];
+  const normalized = normalizeRoleName(roleName);
+  return [...(ROLE_PERMISSIONS[normalized] ?? [])];
 }

@@ -9,6 +9,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  ErrorMessage,
+  Field,
+  TextArea,
 } from "@restaurant-pos/ui";
 import { DialogActions } from "@/components/common/DialogActions";
 import api from "@/lib/api";
@@ -77,69 +80,72 @@ export default function FeedbackDialog({
           <DialogTitle>{t("customers.feedback.title")}</DialogTitle>
         </DialogHeader>
 
-        <label className="flex flex-col gap-1 text-sm">
-          {t("customers.fields.selectCustomer")}
-          <select
-            className="control-input"
-            value={customerId}
-            onChange={(event) => {
-              setCustomerId(event.target.value);
-              setValidationError(null);
-            }}
-          >
-            <option value="">{t("customers.fields.selectCustomer")}</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="grid gap-4">
+          <Field label={t("customers.fields.selectCustomer")} htmlFor="feedback-customer">
+            <select
+              id="feedback-customer"
+              className="control-input w-full min-w-0 w-full min-w-0"
+              value={customerId}
+              onChange={(event) => {
+                setCustomerId(event.target.value);
+                setValidationError(null);
+              }}
+            >
+              <option value="">{t("customers.fields.selectCustomer")}</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                </option>
+              ))}
+            </select>
+          </Field>
 
-        <div className="flex flex-col gap-1 text-sm">
-          {t("customers.feedback.rating")}
-          <div className="flex gap-1" role="group" aria-label={t("customers.feedback.rating")}>
-            {ratings.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-label={t("customers.feedback.ratingValue", { rating: value })}
-                aria-pressed={rating === value}
-                onClick={() => {
-                  setRating(value);
-                  setValidationError(null);
-                }}
-                className="rounded p-1"
-                style={{ color: rating >= value ? "var(--accent)" : "var(--muted)" }}
-              >
-                <Star size={22} fill={rating >= value ? "currentColor" : "none"} aria-hidden />
-              </button>
-            ))}
+          <div>
+            <span className="field-label">{t("customers.feedback.rating")}</span>
+            <div
+              className="flex items-center gap-1 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2"
+              role="group"
+              aria-label={t("customers.feedback.rating")}
+            >
+              {ratings.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={t("customers.feedback.ratingValue", { rating: value })}
+                  aria-pressed={rating === value}
+                  onClick={() => {
+                    setRating(value);
+                    setValidationError(null);
+                  }}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] transition-colors ${
+                    rating >= value ? "text-primary" : "text-muted"
+                  }`}
+                >
+                  <Star size={18} fill={rating >= value ? "currentColor" : "none"} aria-hidden />
+                </button>
+              ))}
+            </div>
           </div>
+
+          <Field label={t("customers.feedback.comment")} htmlFor="feedback-comment">
+            <TextArea
+              id="feedback-comment"
+              className="min-h-20"
+              value={comment}
+              maxLength={MAX_FEEDBACK_COMMENT_LENGTH}
+              onChange={(event) => {
+                setComment(event.target.value);
+                setValidationError(null);
+              }}
+            />
+          </Field>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          {t("customers.feedback.comment")}
-          <textarea
-            className="control-input min-h-20"
-            value={comment}
-            maxLength={MAX_FEEDBACK_COMMENT_LENGTH}
-            onChange={(event) => {
-              setComment(event.target.value);
-              setValidationError(null);
-            }}
-          />
-        </label>
-
         {validationError && (
-          <div className="text-xs" style={{ color: "var(--danger)" }} role="alert">
-            {t(errorKeys[validationError])}
-          </div>
+          <ErrorMessage>{t(errorKeys[validationError])}</ErrorMessage>
         )}
         {saveFeedback.isError && (
-          <div className="text-xs" style={{ color: "var(--danger)" }} role="alert">
-            {t("customers.feedback.errorFailed")}
-          </div>
+          <ErrorMessage>{t("customers.feedback.errorFailed")}</ErrorMessage>
         )}
 
         <DialogActions

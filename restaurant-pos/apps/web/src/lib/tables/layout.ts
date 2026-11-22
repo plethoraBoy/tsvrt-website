@@ -1,6 +1,7 @@
 export const GRID_COLUMNS = 12;
 export const GRID_ROWS = 12;
-export const CELL_HEIGHT_PX = 64;
+/** Tall enough for a table label, optional merge label and a status control. */
+export const CELL_HEIGHT_PX = 124;
 
 export interface GridPoint {
   posX: number;

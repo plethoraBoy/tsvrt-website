@@ -50,6 +50,7 @@ describe("report export helpers", () => {
 
   it("narrows arbitrary select values to supported report types", () => {
     expect(isReportExportType("staff")).toBe(true);
+    expect(isReportExportType("summary")).toBe(true);
     expect(isReportExportType("unknown")).toBe(false);
   });
 
@@ -58,6 +59,7 @@ describe("report export helpers", () => {
       sales: "reports.types.dailySales",
       inventory: "reports.types.inventory",
       staff: "reports.types.staff",
+      summary: "reports.types.allSummaries",
     });
     expect(REPORT_EXPORT_FORMAT_LABEL_KEYS.xlsx).toBe("reports.formats.xlsx");
     expect(REPORT_EXPORT_FORMAT_LABEL_KEYS.pdf).toBe("reports.formats.pdf");

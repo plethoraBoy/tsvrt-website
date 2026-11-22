@@ -4,8 +4,8 @@ import { PAYMENT_METHODS, type PaymentMethod } from "@restaurant-pos/types";
 import { recordPaymentSchema, type RecordPaymentInput } from "@restaurant-pos/validation";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
-import { Badge, Button, Card, EmptyState, KeyValue, LoadingState, Screen, ScreenTitle, SectionTitle, Segmented } from "@/components/ui";
+import { Text, View } from "react-native";
+import { Alert, Button, Card, Chip, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SectionTitle, Segmented } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useOrderPayments, useOrders, useRecordPayment, useUpdateOrderStatus } from "@/hooks/useApiQueries";
@@ -20,7 +20,7 @@ export default function OrderDetailScreen() {
   const id = params.id ?? "";
   const t = useT();
   const { locale } = useLocale();
-  const { colors, radii } = useAppTheme();
+  const { colors } = useAppTheme();
   const online = useOnlineStatus();
 
   const orders = useOrders();
@@ -84,7 +84,7 @@ export default function OrderDetailScreen() {
     <Screen>
       <ScreenTitle title={t("orders.paymentTitle", { orderNumber: order?.orderNumber ?? id })} />
       <SyncBanner />
-      {notice ? <Text style={{ color: colors.success, marginBottom: 10 }}>{notice}</Text> : null}
+      {notice ? <Alert tone="success" title={notice} /> : null}
 
       {orders.isLoading ? <LoadingState /> : null}
       {!orders.isLoading && !order ? <EmptyState message={t("orders.noOrders")} /> : null}
@@ -96,7 +96,7 @@ export default function OrderDetailScreen() {
               <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: "700" }}>
                 {order.orderNumber}
               </Text>
-              <Badge label={t(`orders.statuses.${order.status}`)} tone="info" />
+              <Chip label={t(`orders.statuses.${order.status}`)} tone="info" dot />
             </View>
             <KeyValue label={t("common.labels.table")} value={order.table?.number ?? t("dashboard.none")} />
             <KeyValue label={t("common.labels.date")} value={new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")} />
@@ -125,24 +125,12 @@ export default function OrderDetailScreen() {
 
           <SectionTitle title={t("orders.recordPayment")} />
           <Card>
-            <Text style={{ color: colors.mutedForeground, fontSize: 12, marginBottom: 8 }}>
-              {t("common.labels.amount")}
-            </Text>
-            <TextInput
+            <Input
+              label={t("common.labels.amount")}
               value={amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               placeholder={(totalMinor / 100).toFixed(2)}
-              placeholderTextColor={colors.mutedForeground}
-              style={{
-                height: 44,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: radii.md,
-                paddingHorizontal: 12,
-                color: colors.foreground,
-                marginBottom: 12,
-              }}
             />
             <Segmented
               options={PAYMENT_METHODS.map((value) => ({
@@ -151,6 +139,7 @@ export default function OrderDetailScreen() {
               }))}
               value={method}
               onChange={setMethod}
+              variant="primary"
             />
             <Button
               label={t("common.actions.recordPayment")}

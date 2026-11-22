@@ -1,6 +1,6 @@
 # Restaurant POS & Management Ecosystem
 
-A production-oriented, isolated restaurant POS platform built as a pnpm monorepo. The existing
+A production-oriented, isolated restaurant POS platform built as a Yarn 4 monorepo. The existing
 website at the repository root is intentionally untouched; every file for this product lives under
 `restaurant-pos/`.
 
@@ -14,7 +14,7 @@ and workflow checks pass.
 ## Capability highlights
 
 - Next.js web POS/admin, Expo mobile client, and Electron desktop shell from one workspace
-- NestJS REST API with PostgreSQL/Prisma, optional Redis, Socket.IO, RBAC, and Swagger
+- Express gateway with modular Nest domain services, PostgreSQL/Prisma, optional Redis, Socket.IO, RBAC, and Swagger
 - GST-compliant invoices, EN/TA receipts (embedded Tamil PDF fonts), thermal output, and WhatsApp links
 - Offline-first queues with IndexedDB/SQLite/desktop persistence and idempotent sync
 - KDS station routing, table/floor management, inventory batches, loyalty, attendance, and report exports
@@ -28,7 +28,7 @@ restaurant-pos/
 │   ├── web/          Next.js App Router web POS and admin UI
 │   ├── mobile/       Expo / React Native native Android and iOS clients
 │   └── desktop/      Electron desktop shell with hardware bridge
-├── backend/          NestJS REST API (Express adapter), Prisma, Socket.IO
+├── backend/          Express gateway + Nest domain services, Prisma, Socket.IO
 ├── database/         PostgreSQL/SQLite schema and migration references
 ├── packages/
 │   ├── ui/           Web-only design system primitives
@@ -45,22 +45,24 @@ restaurant-pos/
 ├── tests/            End-to-end workflow and system tests
 ├── .env.example
 ├── package.json
-├── pnpm-workspace.yaml
+├── yarn.lock
 └── README.md
 ```
+
+Workspaces are declared in the root `package.json` and dependencies are pinned in `yarn.lock`.
 
 ## Prerequisites
 
 - Node.js >= 20.19
-- pnpm 10 (the repo declares `packageManager: pnpm@10.15.0`)
+- Yarn 4.18.1 (the repo declares `packageManager: yarn@4.18.1`)
 - PostgreSQL 15+ for production (SQLite is allowed for local development/testing)
 - Optional Redis for cache/background jobs
 
-Enable pnpm with Corepack if it is not installed globally:
+Enable Yarn 4.18.1 with Corepack if it is not installed globally:
 
 ```bash
 corepack enable
-corepack prepare pnpm@10.15.0 --activate
+corepack prepare yarn@4.18.1 --activate
 ```
 
 ## Install
@@ -68,27 +70,27 @@ corepack prepare pnpm@10.15.0 --activate
 ```bash
 cd restaurant-pos
 cp .env.example .env
-pnpm install
-pnpm prisma:generate
-pnpm prisma:migrate
-pnpm prisma:seed
+yarn install
+yarn prisma:generate
+yarn prisma:migrate
+yarn prisma:seed
 ```
 
 ## Development
 
 ```bash
-pnpm dev            # backend + web, in parallel
-pnpm dev:web
-pnpm dev:backend
-pnpm dev:mobile
-pnpm dev:desktop
+yarn dev            # backend + web, in parallel
+yarn dev:web
+yarn dev:backend
+yarn dev:mobile
+yarn dev:desktop
 ```
 
 Default URLs:
 
 - Web: http://localhost:3000
 - Backend: http://localhost:4000
-- Swagger (Nest app): http://localhost:4000/docs
+- Swagger (via Express gateway): http://localhost:4000/docs
 
 Development seed credentials:
 
@@ -101,24 +103,24 @@ Seed data is for development/demo only. Never use these credentials in productio
 ## Testing and builds
 
 ```bash
-pnpm test           # shared packages, web, desktop, and backend suites
-pnpm typecheck
-pnpm build
-pnpm i18n:audit     # EN/TA catalog parity and static web key usage
-pnpm security:audit # dependency audit (AUDIT_LEVEL=high recommended)
+yarn test           # shared packages, web, desktop, and backend suites
+yarn typecheck
+yarn build
+yarn i18n:audit     # EN/TA catalog parity and static web key usage
+yarn security:audit # dependency audit (AUDIT_LEVEL=high recommended)
 ```
 
 The end-to-end workflow test is gated by a live API URL:
 
 ```bash
 # with the backend running on port 4000
-POS_E2E_BASE_URL=http://127.0.0.1:4000 pnpm test:workflow
+POS_E2E_BASE_URL=http://127.0.0.1:4000 yarn test:workflow
 ```
 
 Production web start uses the prepared standalone server:
 
 ```bash
-pnpm --filter @restaurant-pos/web start
+yarn workspace @restaurant-pos/web start
 ```
 
 Individual platform build commands are documented in:
@@ -130,7 +132,7 @@ Individual platform build commands are documented in:
 
 ## Key design decisions
 
-- **NestJS with the Express adapter** provides modular NestJS architecture while keeping Express-compatible middleware and semantics.
+- **Express gateway with mounted Nest domain services** keeps a single public HTTP/Socket.IO entrypoint while preserving modular, test-covered business logic.
 - **Money is integer minor units (paise) in shared logic** and `Decimal` in the production database schema. Floating point is never used as the authoritative financial representation.
 - **GST is rule-driven** with CGST/SGST/IGST, inclusive/exclusive pricing, and decimal-safe allocation.
 - **Appearance is exactly Light, Dark, or System.** No additional themes.

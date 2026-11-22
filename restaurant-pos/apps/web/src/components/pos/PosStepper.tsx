@@ -20,15 +20,15 @@ export default function PosStepper({
   const t = useTranslations();
 
   const buttonClass = cn(
-    "grid shrink-0 place-items-center rounded-xl text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
-    largeControls ? "size-12" : "size-9",
+    "grid shrink-0 place-items-center rounded-[var(--radius-sm)] text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
+    largeControls ? "size-12" : "size-8",
   );
 
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-2xl border border-line bg-surface p-1",
-        largeControls && "gap-2 p-1.5",
+        "inline-flex items-center rounded-[var(--radius-md)] border border-line bg-surface p-0.5",
+        largeControls && "p-1",
       )}
       role="group"
       aria-label={t("common.labels.quantity")}
@@ -40,12 +40,12 @@ export default function PosStepper({
         disabled={value <= min}
         aria-label={t("pos.stepper.decrease", { defaultValue: "Decrease quantity" })}
       >
-        <Minus size={largeControls ? 20 : 16} aria-hidden />
+        <Minus size={largeControls ? 18 : 16} aria-hidden />
       </button>
       <output
         className={cn(
-          "min-w-8 text-center font-extrabold tabular-nums",
-          largeControls ? "text-xl" : "text-sm",
+          "min-w-8 text-center font-semibold tabular-nums",
+          largeControls ? "text-base" : "text-sm",
         )}
         aria-live="polite"
       >
@@ -57,7 +57,7 @@ export default function PosStepper({
         onClick={() => onChange(value + 1)}
         aria-label={t("pos.stepper.increase", { defaultValue: "Increase quantity" })}
       >
-        <Plus size={largeControls ? 20 : 16} aria-hidden />
+        <Plus size={largeControls ? 18 : 16} aria-hidden />
       </button>
     </div>
   );

@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { Badge, Card, EmptyState, KeyValue, LoadingState, Screen, ScreenTitle } from "@/components/ui";
+import { Avatar, Card, Chip, EmptyState, KeyValue, LoadingState, Screen, ScreenTitle } from "@/components/ui";
 import { useStaff } from "@/hooks/useApiQueries";
 import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -18,11 +18,17 @@ export default function StaffScreen() {
       ) : null}
       {(staff.data ?? []).map((member) => (
         <Card key={member.id}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700" }}>{member.name}</Text>
-            <Badge
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
+              <Avatar name={member.name} size={36} />
+              <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+                {member.name}
+              </Text>
+            </View>
+            <Chip
               label={member.active ? t("common.labels.active") : t("common.labels.inactive")}
               tone={member.active ? "success" : "danger"}
+              dot
             />
           </View>
           <KeyValue label={t("common.labels.email")} value={member.email} />

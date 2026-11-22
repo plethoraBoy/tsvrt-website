@@ -8,18 +8,18 @@ An unchecked item is not claimed as complete, even when related code exists.
 
 Last verified on 2026-11-21:
 
-- `npx --yes pnpm@10.15.0 install` — passed.
-- `npx --yes pnpm@10.15.0 typecheck` — passed.
-- `npx --yes pnpm@10.15.0 test` — passed (business-logic 10, validation 4, backend 24).
-- `npx --yes pnpm@10.15.0 build` — passed.
-- `npx --yes pnpm@10.15.0 --filter @restaurant-pos/tests test:workflow` with
+- `yarn install` — passed.
+- `yarn typecheck` — passed.
+- `yarn test` — passed (business-logic 10, validation 4, backend 24).
+- `yarn build` — passed.
+- `yarn workspace @restaurant-pos/tests test:workflow` with
   `POS_E2E_BASE_URL=http://127.0.0.1:4000` and the backend running — passed (1 test).
-- `npx --yes pnpm@10.15.0 --filter @restaurant-pos/web start` — `/en/login` 200, hashed static
+- `yarn workspace @restaurant-pos/web start` — `/en/login` 200, hashed static
   asset 200, `/api/auth/me` proxied to the backend and returned 401 without a token.
-- `npx --yes pnpm@10.15.0 --filter @restaurant-pos/desktop build:win` — Windows NSIS installers
+- `yarn workspace @restaurant-pos/desktop build:win` — Windows NSIS installers
   built; packaged `resources/web` contains the nested standalone server plus `.next/static` and
   `public`.
-- `npx --yes pnpm@10.15.0 --filter @restaurant-pos/mobile build` — Android `expo export` passed;
+- `yarn workspace @restaurant-pos/mobile build` — Android `expo export` passed;
   `typecheck`, `lint`, `doctor` (20/20), and the 160-key i18n audit passed earlier.
 - Outer repository `git status --short` shows only `?? restaurant-pos/`; no existing website file
   was modified.
@@ -38,7 +38,8 @@ emits decorator metadata and does not produce those warnings.
 ## Phase 2 – Monorepo initialization and Next.js configuration
 
 - [x] Added root `package.json` with isolated workspace scripts.
-- [x] Added `pnpm-workspace.yaml` covering apps, packages, backend, and tests.
+- [x] Defined Yarn workspaces for apps, packages, backend, and tests in the root `package.json`,
+      with dependencies locked in `yarn.lock`.
 - [x] Added root `.gitignore` for all POS build artifacts and secrets.
 - [x] Moved `frontend-next/` to `apps/web/`.
 - [x] Moved `mobile/` to `apps/mobile/`.
@@ -215,7 +216,7 @@ emits decorator metadata and does not produce those warnings.
       order deduction, cancellation reversal, payments, and full-refund reversal.
 - [x] Desktop unit tests pass (15), including localized offline error-page rendering.
 - [x] Complete login → order → kitchen → bill → payment → inventory → analytics workflow test passed
-      against the live Nest API.
+      against the live Express gateway and mounted Nest domain API.
 - [x] Add offline sync, hardware, and PDF receipt unit tests; real-device checks remain environment-dependent.
 - [ ] Add a browser-driven multi-client KDS synchronization test.
 
@@ -238,10 +239,10 @@ The workflow test is skipped unless a live API base URL is provided:
 
 ```bash
 # Terminal 1
-npx --yes pnpm@10.15.0 --filter @restaurant-pos/backend start
+yarn workspace @restaurant-pos/backend start
 
 # Terminal 2
-POS_E2E_BASE_URL=http://127.0.0.1:4000 npx --yes pnpm@10.15.0 --filter @restaurant-pos/tests test:workflow
+POS_E2E_BASE_URL=http://127.0.0.1:4000 yarn workspace @restaurant-pos/tests test:workflow
 ```
 
 Demo credentials are `admin@pos.com` / `password123`. Demo data is development-only and must never

@@ -3,8 +3,8 @@ import { API_ROUTES } from "@restaurant-pos/configuration";
 import { stockAdjustmentSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Modal, Text, TextInput, View } from "react-native";
-import { Badge, Button, Card, EmptyState, KeyValue, LoadingState, Screen, ScreenTitle } from "@/components/ui";
+import { Modal, Text, View } from "react-native";
+import { Alert, Button, Card, Chip, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
 import { api } from "@/lib/api";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -88,7 +88,7 @@ export default function InventoryScreen() {
         action={<Button label={t("inventory.actions.adjust")} onPress={() => setShowForm(true)} />}
       />
       <SyncBanner />
-      {notice ? <Text style={{ color: colors.success, marginBottom: 8 }}>{notice}</Text> : null}
+      {notice ? <Alert tone="success" title={notice} /> : null}
 
       {inventory.isLoading ? <LoadingState /> : null}
       {!inventory.isLoading && (inventory.data ?? []).length === 0 ? (
@@ -105,7 +105,7 @@ export default function InventoryScreen() {
               <Text style={{ color: colors.foreground, fontWeight: "700" }}>
                 {row.ingredient?.name ?? row.ingredientId}
               </Text>
-              <Badge label={low ? t("inventory.alerts.lowStock") : t("menu.values.available")} tone={low ? "danger" : "success"} />
+              <Chip label={low ? t("inventory.alerts.lowStock") : t("menu.values.available")} tone={low ? "danger" : "success"} dot />
             </View>
             <KeyValue label={t("common.labels.quantity")} value={`${quantityValue} ${row.ingredient?.unit ?? ""}`} />
             <KeyValue label={t("common.labels.minStock")} value={String(minimum)} />
@@ -125,8 +125,8 @@ export default function InventoryScreen() {
             />
           ))}
           <View style={{ height: 12 }} />
-          <TextInput value={quantity} onChangeText={setQuantity} keyboardType="numeric" placeholder={t("inventory.fields.adjustQuantity")} placeholderTextColor={colors.mutedForeground} style={field(colors.border, colors.card, colors.foreground)} />
-          <TextInput value={reason} onChangeText={setReason} placeholder={t("common.labels.notes")} placeholderTextColor={colors.mutedForeground} style={field(colors.border, colors.card, colors.foreground)} />
+          <Input label={t("inventory.fields.adjustQuantity")} value={quantity} onChangeText={setQuantity} keyboardType="numeric" placeholder={t("inventory.fields.adjustQuantity")} />
+          <Input label={t("common.labels.notes")} value={reason} onChangeText={setReason} placeholder={t("common.labels.notes")} />
           <Button label={t("common.actions.save")} onPress={() => void submit()} loading={adjust.isPending} />
           <View style={{ marginTop: 10 }}>
             <Button label={t("common.actions.cancel")} variant="ghost" onPress={() => setShowForm(false)} />
@@ -135,17 +135,4 @@ export default function InventoryScreen() {
       </Modal>
     </Screen>
   );
-}
-
-function field(border: string, background: string, foreground: string) {
-  return {
-    height: 44,
-    borderWidth: 1,
-    borderColor: border,
-    backgroundColor: background,
-    borderRadius: 10,
-    color: foreground,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-  };
 }

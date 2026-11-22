@@ -1,0 +1,90 @@
+import { expect, test, type ConsoleMessage } from "@playwright/test";
+
+const apiBaseUrl = process.env.POS_E2E_BASE_URL;
+const webBaseUrl = process.env.POS_WEB_BASE_URL;
+const locale = process.env.POS_E2E_LOCALE ?? "en";
+const email = process.env.POS_E2E_EMAIL ?? "admin@pos.com";
+const password = process.env.POS_E2E_PASSWORD ?? "password123";
+
+const describePos = apiBaseUrl && webBaseUrl ? test.describe : test.describe.skip;
+
+interface OrderResponse {
+  id: string;
+  orderNumber?: string | null;
+}
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/$/, "");
+}
+
+describePos("critical POS workflow", () => {
+  test("places a real order from menu selection to persistence", async ({ page }) => {
+    if (!apiBaseUrl || !webBaseUrl) return;
+
+    const consoleErrors: string[] = [];
+    const recordConsole = (message: ConsoleMessage) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+    };
+    page.on("console", recordConsole);
+    page.on("pageerror", (error) => consoleErrors.push(error.message));
+
+    await page.goto(`${trimTrailingSlash(webBaseUrl)}/${locale}/login`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.locator('input[name="identifier"]').first().fill(email);
+    await page.locator('input[name="password"]').fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(`**/${locale}`, { timeout: 20_000 });
+
+    await page.goto(`${trimTrailingSlash(webBaseUrl)}/${locale}/pos`, {
+      waitUntil: "domcontentloaded",
+    });
+    const tile = page.locator(".pos-tile:not([disabled])").first();
+    await expect(tile).toBeVisible({ timeout: 20_000 });
+    await tile.click();
+
+    // Selecting a tile opens the customization dialog before the line reaches the cart.
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    const requiredGroups = dialog.locator("fieldset").filter({
+      has: dialog.getByText("Required", { exact: true }),
+    });
+    for (const group of await requiredGroups.all()) {
+      const checkbox = group.locator('input[type="checkbox"]:not([disabled])').first();
+      if (await checkbox.count()) await checkbox.check({ force: true });
+    }
+    await dialog.getByRole("button", { name: /Add item/ }).click();
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+
+    await expect(page.getByRole("complementary", { name: "Current order" })).toBeVisible();
+
+    const orderResponse = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/orders") &&
+        response.request().method() === "POST",
+      { timeout: 20_000 },
+    );
+    await page.getByRole("button", { name: /Place order/ }).click();
+    const response = await orderResponse;
+    const responseBody = await response.text();
+    expect(response.status(), responseBody).toBe(201);
+    const order = JSON.parse(responseBody) as OrderResponse;
+    expect(order.id).toBeTruthy();
+
+    const orderNumber = order.orderNumber ?? order.id;
+    await expect(page.getByText(orderNumber, { exact: false }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    const token = await page.evaluate(() => localStorage.getItem("accessToken"));
+    expect(token).toBeTruthy();
+    const verified = await page.request.get(`${trimTrailingSlash(apiBaseUrl)}/api/orders`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(verified.ok()).toBeTruthy();
+    const orders = (await verified.json()) as unknown;
+    expect(JSON.stringify(orders)).toContain(order.id);
+
+    expect(consoleErrors).toEqual([]);
+  });
+});

@@ -37,11 +37,9 @@ export function useToast(): ToastContextValue {
 
 const toneClasses: Record<ToastTone, string> = {
   default: "border-[var(--border)] bg-[var(--card)]",
-  success:
-    "border-[var(--success)] bg-[color-mix(in_oklab,var(--success)_10%,var(--card))]",
-  error:
-    "border-[var(--destructive)] bg-[color-mix(in_oklab,var(--destructive)_10%,var(--card))]",
-  info: "border-[var(--info)] bg-[color-mix(in_oklab,var(--info)_10%,var(--card))]",
+  success: "border-[var(--success)] bg-[var(--success-bg)]",
+  error: "border-[var(--danger)] bg-[var(--danger-bg)]",
+  info: "border-[var(--info)] bg-[var(--info-bg)]",
 };
 
 export interface ToastProviderProps {
@@ -122,7 +120,7 @@ export function ToastProvider({
       ))}
       <ToastPrimitive.Viewport
         label={`${label} ({hotkey})`}
-        className="fixed bottom-4 right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] list-none flex-col gap-2 outline-none"
+        className="ui-toast-viewport fixed bottom-4 right-4 z-[var(--z-toast)] flex w-[var(--layout-toast-viewport-width)] list-none flex-col gap-2 outline-none"
       />
     </ToastPrimitive.Provider>
   );

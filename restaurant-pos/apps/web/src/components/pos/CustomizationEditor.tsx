@@ -8,7 +8,8 @@ import {
   type PosCartLine,
   type PosMenuItemView,
 } from "@restaurant-pos/pos-core";
-import { Check, X } from "lucide-react";
+import { CloseButton } from "@restaurant-pos/ui";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -91,17 +92,17 @@ export default function CustomizationEditor({
 
   const optionClass = (selected: boolean, disabled: boolean) =>
     cn(
-      "relative flex cursor-pointer flex-col items-start gap-1 rounded-2xl border p-3 pr-9 text-left font-semibold transition peer-focus-visible:outline-none peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20",
-      largeControls ? "min-h-20 text-base" : "min-h-16 text-sm",
-      disabled && "cursor-not-allowed opacity-40",
+      "relative flex cursor-pointer flex-col items-start gap-1 rounded-[var(--radius-md)] border border-line bg-card p-3 pr-9 text-left font-semibold transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-primary/30",
+      largeControls ? "min-h-16 text-sm" : "min-h-14 text-xs",
+      disabled && "cursor-not-allowed opacity-50",
       selected
-        ? "border-primary bg-primary/10 text-primary ring-4 ring-primary/10"
-        : "border-line bg-surface text-foreground hover:border-primary",
+        ? "border-primary bg-accent text-primary"
+        : "text-foreground hover:border-primary/50",
     );
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-overlay p-3 backdrop-blur-md sm:p-5"
+      className="modal-backdrop p-3 sm:p-5"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
@@ -111,32 +112,30 @@ export default function CustomizationEditor({
         aria-label={localizedItemName(item, locale)}
         aria-describedby={hasMissingSelection ? missingHintIds : undefined}
         tabIndex={-1}
-        className="animate-fade-in flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-line bg-card text-foreground shadow-lift outline-none"
+        className="modal max-h-[var(--layout-modal-max-height-xl)] max-w-3xl gap-0 overflow-hidden p-0 shadow-card outline-none"
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line bg-card px-5 py-4">
           <div className="min-w-0">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
+            <div className="eyebrow text-primary">
               {t("pos.customize.title", { defaultValue: "Customize item" })}
             </div>
-            <h2 className="mt-1.5 text-xl font-extrabold tracking-tight sm:text-2xl">
+            <h2 className="section-title mt-1 text-lg">
               {localizedItemName(item, locale)}
             </h2>
-            {item.description && <p className="mt-2 text-sm text-muted">{item.description}</p>}
+            {item.description && <p className="mt-1 text-sm text-muted">{item.description}</p>}
           </div>
-          <button
-            type="button"
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-muted transition hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+          <CloseButton
+            size="lg"
+            label={t("common.actions.close")}
             onClick={onClose}
-            aria-label={t("common.actions.close")}
-          >
-            <X size={20} aria-hidden />
-          </button>
+            className="shrink-0"
+          />
         </header>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-surface p-4 sm:p-5">
           {item.variants.length > 0 && (
             <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2.5 text-sm font-bold">{t("pos.variant")}</legend>
+              <legend className="field-label text-sm text-foreground">{t("pos.variant")}</legend>
               <div
                 role="radiogroup"
                 aria-label={t("pos.variant")}
@@ -159,7 +158,7 @@ export default function CustomizationEditor({
                       <span className={optionClass(selected, !variant.available)}>
                         <span>{variant.name}</span>
                         {variant.priceDeltaMinor !== 0 && (
-                          <small className="text-xs font-bold text-muted">
+                          <small className="text-caption font-semibold text-muted tabular-nums">
                             {t("pos.customize.priceChange", {
                               amount: priceDeltaLabel(variant.priceDeltaMinor, locale),
                               defaultValue: "{amount}",
@@ -181,15 +180,15 @@ export default function CustomizationEditor({
             const hintId = `${baseId}-hint-${group.id}`;
             return (
               <fieldset className="m-0 border-0 p-0" key={group.id}>
-                <legend className="mb-2.5 flex flex-wrap items-center gap-2 text-sm font-bold">
+                <legend className="field-label flex flex-wrap items-center gap-2 text-sm text-foreground">
                   <span>{group.name}</span>
                   {minimum > 0 && (
-                    <span className="rounded-full bg-terracotta/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-terracotta">
+                    <span className="status-badge status-danger py-0 text-micro">
                       {t("pos.customize.required", { defaultValue: "Required" })}
                     </span>
                   )}
                   {group.maxSelect > 0 && (
-                    <small className="text-xs font-medium text-muted">
+                    <small className="text-caption font-medium text-muted">
                       {t("pos.customize.maxSelect", {
                         count: group.maxSelect,
                         defaultValue: "Max {count}",
@@ -198,7 +197,7 @@ export default function CustomizationEditor({
                   )}
                 </legend>
                 {selectedCount < minimum && (
-                  <p id={hintId} className="mb-2 text-xs font-semibold text-terracotta">
+                  <p id={hintId} className="mb-2 text-xs font-medium text-danger">
                     {t("pos.customize.minSelect", {
                       count: minimum,
                       defaultValue: "Choose at least {count}",
@@ -227,7 +226,7 @@ export default function CustomizationEditor({
                         />
                         <span className={optionClass(selected, disabled)}>
                           <span>{addon.name}</span>
-                          <small className="text-xs font-bold text-muted">
+                          <small className="text-caption font-semibold text-muted tabular-nums">
                             {t("pos.customize.priceChange", {
                               amount: priceDeltaLabel(addon.priceMinor, locale),
                               defaultValue: "{amount}",
@@ -245,9 +244,7 @@ export default function CustomizationEditor({
 
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
-                {t("common.labels.quantity")}
-              </div>
+              <div className="field-label">{t("common.labels.quantity")}</div>
               <PosStepper
                 value={quantity}
                 onChange={setQuantity}
@@ -255,14 +252,9 @@ export default function CustomizationEditor({
               />
             </div>
             <label className="min-w-48 flex-1">
-              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">
-                {t("pos.cart.itemNotes")}
-              </span>
+              <span className="field-label">{t("pos.cart.itemNotes")}</span>
               <input
-                className={cn(
-                  "w-full rounded-xl border border-line bg-surface px-3 text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10",
-                  largeControls ? "min-h-14 py-3 text-base" : "py-2.5 text-sm",
-                )}
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={notes}
                 maxLength={1000}
                 onChange={(event) => setNotes(event.target.value)}
@@ -273,12 +265,12 @@ export default function CustomizationEditor({
           </div>
         </div>
 
-        <footer className="flex shrink-0 gap-2 border-t border-line bg-surface p-4 sm:p-5">
+        <footer className="flex shrink-0 gap-2 border-t border-line bg-card px-4 py-3 sm:px-5">
           <button
             type="button"
             className={cn(
-              "inline-flex items-center justify-center rounded-xl border border-line bg-card px-5 font-bold text-foreground transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
-              largeControls ? "min-h-14 text-base" : "py-3 text-sm",
+              "btn-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+              largeControls ? "h-12 px-5 text-sm" : "h-10 px-4 text-sm",
             )}
             onClick={onClose}
           >
@@ -289,8 +281,8 @@ export default function CustomizationEditor({
             disabled={hasMissingSelection}
             aria-describedby={hasMissingSelection ? missingHintIds : undefined}
             className={cn(
-              "inline-flex flex-1 items-center justify-between rounded-xl bg-primary px-5 font-bold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-50",
-              largeControls ? "min-h-16 text-base" : "min-h-12 text-sm",
+              "btn-primary flex-1 justify-between px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+              largeControls && "h-14 text-base",
             )}
             onClick={() => {
               onAdd(preview);

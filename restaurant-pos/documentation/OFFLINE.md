@@ -20,7 +20,7 @@ Use `createOfflineOperation()` from `@restaurant-pos/business-logic`; never gene
 | Mobile | Expo SQLite queue in `apps/mobile` | Durable native queue |
 | Desktop | Electron main-process local store; secrets via `safeStorage` | Durable main-process queue and encrypted credentials |
 
-The web queue stores entries under the `restaurant-pos-offline-queue` IndexedDB database. `hydrateQueue()`
+The web queue stores entries under the `pos-offline-queue` IndexedDB database. `hydrateQueue()`
 loads durable entries on startup, `enqueueEntryAsync()` writes through to IndexedDB, and legacy
 `localStorage` records are imported once without changing their idempotency keys.
 
@@ -58,9 +58,9 @@ loads durable entries on startup, `enqueueEntryAsync()` writes through to Indexe
 ## Verification
 
 ```bash
-pnpm --filter @restaurant-pos/web test
-pnpm --filter @restaurant-pos/mobile test
-pnpm --filter @restaurant-pos/desktop test
+yarn workspace @restaurant-pos/web test
+yarn workspace @restaurant-pos/mobile test
+yarn workspace @restaurant-pos/desktop test
 ```
 
 Real offline/network-transition testing on physical devices and the packaged desktop runtime remains

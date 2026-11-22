@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Alert, Badge, Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useDateTime, useTime } from "@/lib/format";
@@ -39,54 +40,82 @@ export default function AttendancePanel({ userId, records }: Props) {
   const pending = clockIn.isPending || clockOut.isPending;
 
   return (
-    <section className="card space-y-3 p-4">
-      <h2 className="section-title">{t("staff.sections.attendance")}</h2>
+    <section className="panel">
+      <div className="panel-header">
+        <h2 className="section-title">{t("staff.sections.attendance")}</h2>
+      </div>
+      <div className="panel-body space-y-3">
+        {!userId && <p className="muted text-sm">{t("staff.attendance.notSignedIn")}</p>}
 
-      {!userId && <div className="muted text-sm">{t("staff.attendance.notSignedIn")}</div>}
-
-      {userId && openShift && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm">
-            {t("staff.attendance.clockedIn", { time: formatTime(openShift.clockIn) })}
+        {userId && openShift && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge tone="success">{t("staff.attendance.onShift")}</Badge>
+              <span className="tabular-nums">
+                {t("staff.attendance.clockedIn", { time: formatTime(openShift.clockIn) })}
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => clockOut.mutate(openShift.id)}
+            >
+              {t("staff.fields.clockOut")}
+            </Button>
           </div>
-          <button
+        )}
+
+        {userId && !openShift && (
+          <Button
             type="button"
-            className="btn-secondary"
             disabled={pending}
-            onClick={() => clockOut.mutate(openShift.id)}
+            onClick={() => clockIn.mutate()}
           >
-            {t("staff.fields.clockOut")}
-          </button>
-        </div>
-      )}
+            {t("staff.fields.clockIn")}
+          </Button>
+        )}
 
-      {userId && !openShift && (
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={pending}
-          onClick={() => clockIn.mutate()}
-        >
-          {t("staff.fields.clockIn")}
-        </button>
-      )}
+        {(clockIn.isError || clockOut.isError) && (
+          <Alert role="alert" tone="danger" title={t("staff.attendance.error")} className="px-3 py-2" />
+        )}
 
-      {(clockIn.isError || clockOut.isError) && (
-        <div className="text-xs" style={{ color: "var(--danger)" }} role="alert">
-          {t("staff.attendance.error")}
-        </div>
-      )}
-
-      {mine.length > 0 && (
-        <ul className="space-y-1 text-xs">
-          {mine.map((record) => (
-            <li key={record.id} className="flex justify-between gap-2">
-              <span className="muted">{formatDateTime(record.clockIn)}</span>
-              <span>{t("staff.attendance.duration", shiftDurationParts(record.clockIn, record.clockOut))}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        {mine.length > 0 && (
+          <DataTable<AttendanceRecord>
+            data={mine}
+            columns={
+              [
+                {
+                  id: "date",
+                  header: t("common.labels.date"),
+                  cell: (record) => (
+                    <span className="tabular-nums">{formatDateTime(record.clockIn)}</span>
+                  ),
+                  value: (record) => record.clockIn,
+                  sortable: true,
+                },
+                {
+                  id: "shift",
+                  header: t("staff.fields.shift"),
+                  cell: (record) => (
+                    <span className="tabular-nums">
+                      {t(
+                        "staff.attendance.duration",
+                        shiftDurationParts(record.clockIn, record.clockOut)
+                      )}
+                    </span>
+                  ),
+                  align: "right",
+                },
+              ] satisfies DataTableColumn<AttendanceRecord>[]
+            }
+            getRowId={(record) => record.id}
+            ariaLabel={t("staff.sections.attendance")}
+            emptyLabel={t("common.states.empty")}
+            search={false}
+          />
+        )}
+      </div>
     </section>
   );
 }

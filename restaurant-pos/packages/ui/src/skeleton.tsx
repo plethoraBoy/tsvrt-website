@@ -7,7 +7,7 @@ export const Skeleton = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("animate-pulse rounded-[var(--radius-md)] bg-[var(--muted)]", className)}
+    className={cn("animate-pulse rounded-[var(--radius-md)] bg-[var(--border)]", className)}
     {...props}
   />
 ));

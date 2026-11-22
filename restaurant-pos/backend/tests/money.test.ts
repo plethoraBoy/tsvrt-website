@@ -43,6 +43,21 @@ describe("exact money arithmetic", () => {
     expect(str(totals.total)).toBe("283.50");
   });
 
+  it("rejects an order discount larger than the gross subtotal", () => {
+    expect(() =>
+      calculateOrderTotals(
+        [{ unitPrice: D("100"), addonTotal: D(0), quantity: 1, taxRate: D("5") }],
+        { orderDiscount: "100.01" }
+      )
+    ).toThrow("order.discountTooHigh");
+    expect(() =>
+      calculateOrderTotals(
+        [{ unitPrice: D("100"), addonTotal: D(0), quantity: 1, taxRate: D("5") }],
+        { orderDiscount: "-1" }
+      )
+    ).toThrow("order.discountTooHigh");
+  });
+
   it("converts to integer minor units", () => {
     expect(toMinor("123.456")).toBe(12346);
     expect(toMinor("0.005")).toBe(1);

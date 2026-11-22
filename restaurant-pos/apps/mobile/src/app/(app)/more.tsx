@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import type { ComponentProps } from "react";
-import { Pressable, Text, View } from "react-native";
-import { Card, Screen, ScreenTitle } from "@/components/ui";
+import { Text, View } from "react-native";
+import { Card, Chip, Screen, ScreenTitle } from "@/components/ui";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -17,7 +17,7 @@ interface ModuleLink {
 export default function MoreScreen() {
   const t = useT();
   const { localeDisplayName } = useLocale();
-  const { colors, radii } = useAppTheme();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { user, offlineAccess, signOut } = useAuth();
   const unread = useNotificationStore((state) => state.items.filter((item) => !item.read).length);
@@ -40,31 +40,29 @@ export default function MoreScreen() {
       />
 
       {links.map((link) => (
-        <Pressable key={link.route} onPress={() => router.push(link.route)}>
-          <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <MaterialCommunityIcons name={link.icon} size={24} color={colors.primary} />
-            <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: "600", flex: 1 }}>
-              {link.label}
-            </Text>
-            {link.route === "/notifications" && unread > 0 ? (
-              <View style={{ backgroundColor: colors.destructive, borderRadius: radii.sm, paddingHorizontal: 8, paddingVertical: 2 }}>
-                <Text style={{ color: "#FFFFFF", fontSize: 11 }}>{unread}</Text>
-              </View>
-            ) : null}
-            <Text style={{ color: colors.mutedForeground }}>›</Text>
-          </Card>
-        </Pressable>
+        <Card
+          key={link.route}
+          onPress={() => router.push(link.route)}
+          style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
+        >
+          <MaterialCommunityIcons name={link.icon} size={20} color={colors.primary} />
+          <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: "600", flex: 1 }}>
+            {link.label}
+          </Text>
+          {link.route === "/notifications" && unread > 0 ? (
+            <Chip label={String(unread)} tone="danger" variant="solid" />
+          ) : null}
+          <Text style={{ color: colors.mutedForeground }}>›</Text>
+        </Card>
       ))}
 
       <View style={{ marginTop: 12 }}>
-        <Pressable onPress={() => void signOut()}>
-          <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <MaterialCommunityIcons name="logout" size={24} color={colors.destructive} />
-            <Text style={{ color: colors.destructive, fontSize: 15, fontWeight: "600" }}>
-              {t("auth.signOut")}
-            </Text>
-          </Card>
-        </Pressable>
+        <Card onPress={() => void signOut()} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <MaterialCommunityIcons name="logout" size={20} color={colors.destructive} />
+          <Text style={{ color: colors.destructive, fontSize: 15, fontWeight: "600" }}>
+            {t("auth.signOut")}
+          </Text>
+        </Card>
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: 12, textAlign: "center", marginTop: 16 }}>
         {localeDisplayName} · {t("app.tagline")}

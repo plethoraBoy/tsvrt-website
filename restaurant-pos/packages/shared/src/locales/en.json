@@ -1,7 +1,32 @@
 {
   "app": {
     "name": "Skyview POS",
-    "tagline": "Restaurant operations, in sync"
+    "tagline": "Restaurant operations, in sync",
+    "groups": {
+      "service": "Service",
+      "operations": "Operations",
+      "business": "Business",
+      "admin": "Administration",
+      "kitchen": "Kitchen",
+      "supply": "Supply Chain",
+      "people": "People & Team",
+      "insights": "Insights",
+      "system": "System"
+    },
+    "shell": {
+      "tagline": "Restaurant OS",
+      "primaryNavigation": "Primary navigation",
+      "mobileNavigation": "Mobile navigation",
+      "more": "More",
+      "openNavigation": "Open navigation",
+      "expandSidebar": "Expand sidebar",
+      "collapseSidebar": "Collapse sidebar",
+      "mainBranch": "Main branch",
+      "quickActions": "Quick actions",
+      "notifications": "Notifications",
+      "noMatchingScreens": "No matching screens",
+      "allCaughtUp": "You are all caught up."
+    }
   },
   "metadata": {
     "title": "Skyview POS",
@@ -52,6 +77,7 @@
     "labels": {
       "name": "Name",
       "email": "Email",
+      "username": "Username",
       "phone": "Phone",
       "status": "Status",
       "date": "Date",
@@ -83,7 +109,8 @@
       "items": "Items",
       "active": "Active",
       "inactive": "Inactive",
-      "contact": "Contact"
+      "contact": "Contact",
+      "monthlySalary": "Monthly salary"
     }
   },
   "nav": {
@@ -97,25 +124,170 @@
     "customers": "Customers",
     "staff": "Staff",
     "reports": "Reports",
-    "settings": "Settings"
+    "settings": "Settings",
+    "admin": "Role Management",
+    "mobile": "Mobile App",
+    "backend": "Backend & APIs",
+    "suppliers": "Suppliers",
+    "purchaseOrders": "Purchase Orders",
+    "stockLevels": "Stock Levels",
+    "batches": "Batches",
+    "allSummaries": "All Summaries",
+    "pendingOrders": "Pending Orders",
+    "preparingOrders": "Preparing Orders",
+    "taxes": "Taxes / GST"
+  },
+  "mobileApp": {
+    "title": "Mobile app",
+    "subtitle": "Install the SkyView POS app on your Android device.",
+    "scanTitle": "Scan to install",
+    "scanDescription": "Open your phone camera or QR scanner and scan this code to download the APK.",
+    "qrTitle": "QR code to download the SkyView POS APK",
+    "downloadTitle": "Or use the download link",
+    "downloadDescription": "Copy the link and open it on your phone, or share it with your team.",
+    "linkLabel": "APK download link",
+    "download": "Download APK",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "Could not copy link",
+    "share": "Share APK",
+    "shareTitle": "SkyView POS Android app",
+    "shareText": "Download the SkyView POS Android app",
+    "installNote": "Android only · Allow installation from unknown sources when prompted.",
+    "networkTitle": "Automatic network detection",
+    "networkDescription": "The QR code and download link follow this computer's current LAN/Ethernet address.",
+    "downloadHost": "Download host",
+    "backendEndpoint": "Backend endpoint",
+    "backendReady": "Backend reachable",
+    "backendUnavailable": "Backend not reachable",
+    "refresh": "Refresh",
+    "detecting": "Detecting…",
+    "detectFailed": "Could not refresh network detection",
+    "localhostHint": "You opened this page on localhost. The QR code now uses the LAN address; keep the phone on the same router network.",
+    "sameNetworkNote": "Phone can use Wi-Fi or Ethernet on the same router. The app finds the backend automatically after the network changes."
+  },
+  "adminBackend": {
+    "title": "Backend & APIs",
+    "subtitle": "Start the local backend and test every endpoint from one place.",
+    "server": {
+      "title": "Server control",
+      "running": "Running",
+      "stopped": "Stopped",
+      "start": "Start server",
+      "stop": "Stop server",
+      "refresh": "Refresh",
+      "loading": "Checking server…",
+      "url": "Backend URL",
+      "latency": "Latency",
+      "pid": "Process ID",
+      "environment": "Mode",
+      "command": "Manual command",
+      "log": "Log file",
+      "disabled": "Server controls are only available in development mode.",
+      "loadError": "Could not read server status",
+      "actionError": "Server action failed"
+    },
+    "apis": {
+      "title": "API explorer",
+      "loading": "Loading endpoints…",
+      "empty": "No endpoints found",
+      "loadError": "Could not load the Swagger document",
+      "fallback": "Swagger unavailable ({error}) — showing a built-in endpoint list.",
+      "count": "{count} endpoints",
+      "search": "Search endpoints",
+      "searchPlaceholder": "Method, path or description",
+      "group": "Group",
+      "allGroups": "All groups",
+      "run": "Run",
+      "runReadAll": "Run all read APIs",
+      "runAll": "Run all APIs",
+      "running": "Running {current}/{total}",
+      "done": "Finished {count} calls",
+      "confirm": "Run all {count} endpoints? Write operations will change data; delete operations are skipped.",
+      "endpoint": "Endpoint",
+      "result": "Result",
+      "time": "Time",
+      "actions": "Actions",
+      "params": "Parameters",
+      "body": "Request body",
+      "copy": "Copy response",
+      "copied": "Response copied",
+      "copyFailed": "Could not copy response",
+      "requestFailed": "Request failed",
+      "noSample": "No sample value for path parameter {name}",
+      "noSampleBody": "Skipped: this endpoint needs request data that is not available in the sample database",
+      "skippedDestructive": "Skipped: delete operations are not run in bulk to protect sample data",
+      "backendOffline": "Start the backend before running APIs.",
+      "skipped": "SKIP"
+    }
+  },
+  "admin": {
+    "title": "Role management",
+    "subtitle": "Control which screens and actions each role can access.",
+    "addRole": "Add role",
+    "editRole": "Edit role",
+    "roles": {
+      "title": "Roles"
+    },
+    "fields": {
+      "name": "Role name",
+      "description": "Description",
+      "permissions": "Permissions",
+      "actions": "Actions"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save",
+      "close": "Close"
+    },
+    "states": {
+      "loading": "Loading…",
+      "empty": "No roles yet",
+      "error": "Could not load roles",
+      "saveError": "Could not save the role"
+    },
+    "confirm": {
+      "delete": "Delete role \"{name}\"?"
+    }
   },
   "auth": {
     "title": "Sign in to your restaurant",
-    "subtitle": "Use your staff credentials to continue.",
+    "subtitle": "Use your staff email or username to continue.",
+    "identifier": "Email or username",
     "email": "Work email",
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
-    "invalid": "Email or password is incorrect.",
-    "signOut": "Sign out",
-    "demoCredentials": "Demo: admin@pos.com / password123"
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgotPassword": "Forgot password?",
+    "resetPassword": "Reset password",
+    "resetTitle": "Reset your password",
+    "resetSubtitle": "Enter your work email and we'll send a one-time code.",
+    "sendCode": "Send code",
+    "sendingCode": "Sending code…",
+    "code": "One-time code",
+    "codeHint": "Enter the 6-digit code sent to {email}.",
+    "newPassword": "New password",
+    "resetting": "Changing password…",
+    "codeSent": "If that account exists, a code is on its way to the email address.",
+    "resetDone": "Your password has been changed. Sign in with your new password.",
+    "backToSignIn": "Back to sign in",
+    "resetFailed": "We couldn't send the code. Check the email and try again.",
+    "invalidCode": "That code is invalid or has expired.",
+    "invalid": "Email, username, or password is incorrect.",
+    "signOut": "Sign out"
   },
   "appearance": {
+    "label": "Appearance",
     "light": "Light",
     "dark": "Dark",
     "system": "System"
   },
   "languages": {
+    "label": "Language",
     "en": "English",
     "ta": "தமிழ்"
   },
@@ -410,6 +582,7 @@
   },
   "tables": {
     "title": "Floor & table management",
+    "subtitle": "Arrange tables and manage seating from one place.",
     "addFloor": "Add floor",
     "addTable": "Add table",
     "table": "Table {number}",
@@ -421,11 +594,21 @@
       "CLEANING": "Cleaning",
       "MERGED": "Merged"
     },
+    "shape": {
+      "square": "Square",
+      "round": "Round",
+      "rectangle": "Rectangle"
+    },
     "actions": {
       "merge": "Merge tables",
       "transfer": "Transfer order",
       "split": "Split bill",
       "editor": "Floor editor"
+    },
+    "create": {
+      "number": "Table number",
+      "shape": "Shape",
+      "autoPosition": "A free spot on the floor is assigned automatically."
     },
     "editor": {
       "instructions": "Drag tables to reposition them. Select two or more tables to merge them.",
@@ -454,7 +637,16 @@
       "selectTwo": "Select at least two tables.",
       "transferRequired": "Select an order and a destination table.",
       "selectionRequired": "Select an order first.",
-      "duplicateTables": "Duplicate tables are not allowed."
+      "duplicateTables": "Duplicate tables are not allowed.",
+      "numberRequired": "Enter a table number.",
+      "numberTooLong": "Table number is too long.",
+      "capacityInvalid": "Capacity must be between 1 and 50.",
+      "tableNumberExists": "A table with this number already exists on this floor.",
+      "noFreePosition": "There is no free space left on this floor.",
+      "invalidInput": "Check the details and try again."
+    },
+    "error": {
+      "createFailed": "Could not add the table."
     },
     "split": {
       "modeLabel": "Split mode",
@@ -665,12 +857,19 @@
     "title": "Staff management",
     "addMember": "Add staff member",
     "selectRole": "Select role",
+    "usernameHint": "3–30 lowercase letters, numbers, dots, underscores or hyphens.",
+    "salaryHint": "Optional monthly salary used in payroll and staff reports.",
+    "saveError": "Could not save the staff member. Check the details and try again.",
     "fields": {
       "clockIn": "Clock in",
       "clockOut": "Clock out",
       "shift": "Shift",
       "attendance": "Attendance",
-      "performance": "Sales performance"
+      "performance": "Sales performance",
+      "actions": "Actions"
+    },
+    "confirm": {
+      "delete": "Remove {name} from staff?"
     },
     "sections": {
       "attendance": "Attendance",
@@ -744,6 +943,7 @@
     },
     "types": {
       "dailySales": "Daily sales",
+      "allSummaries": "All summaries",
       "product": "Product performance",
       "category": "Category performance",
       "tax": "Tax report",
@@ -752,6 +952,101 @@
       "staff": "Staff performance",
       "branches": "Branch comparison",
       "profit": "Profit & loss"
+    },
+    "businessSummary": {
+      "title": "All summaries",
+      "subtitle": "One view of sales, orders, baskets, staff and purchasing.",
+      "generatedAt": "Generated {value}",
+      "viewRecords": "View records",
+      "empty": "No summary data available for this period",
+      "comparison": {
+        "change": "vs previous period",
+        "noComparison": "No comparison available"
+      },
+      "kpi": {
+        "sales": "Sales",
+        "orders": "Orders",
+        "buy": "Buy",
+        "sell": "Sell",
+        "payroll": "Payroll",
+        "grossMargin": "Gross margin"
+      },
+      "sections": {
+        "cart": "Cart / basket",
+        "orders": "Orders",
+        "sales": "Sales",
+        "staff": "Staff salary",
+        "procurement": "Procurement buy vs sell"
+      },
+      "cart": {
+        "itemsSold": "Items sold",
+        "averageItemsPerOrder": "Avg. items per order",
+        "averageBasketValue": "Avg. basket value",
+        "topVariants": "Top variants",
+        "topAddons": "Top add-ons",
+        "empty": "No basket data"
+      },
+      "orders": {
+        "total": "Total orders",
+        "pending": "Pending",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "conversionRate": "Conversion rate",
+        "byStatus": "By status",
+        "byType": "By type",
+        "byHour": "Orders by hour",
+        "empty": "No order data"
+      },
+      "sales": {
+        "total": "Gross sales",
+        "tax": "Tax",
+        "discount": "Discount",
+        "serviceCharge": "Service charge",
+        "deliveryCharge": "Delivery charge",
+        "refunds": "Refunds",
+        "netSales": "Net sales",
+        "byDay": "Sales by day",
+        "paymentBreakdown": "Payment breakdown",
+        "topItems": "Top items",
+        "empty": "No sales data"
+      },
+      "staff": {
+        "headcount": "Headcount",
+        "monthlyPayroll": "Monthly payroll",
+        "periodPayroll": "Period payroll",
+        "attendanceHours": "Attendance hours",
+        "member": "Member",
+        "role": "Role",
+        "orders": "Orders",
+        "sales": "Sales",
+        "monthlySalary": "Monthly salary",
+        "periodSalary": "Period salary",
+        "hours": "Hours",
+        "empty": "No staff data"
+      },
+      "procurement": {
+        "buyTotal": "Buy total",
+        "sellTotal": "Sell total",
+        "grossMargin": "Gross margin",
+        "purchaseOrders": "Purchase orders",
+        "receivedOrders": "Received orders",
+        "pendingOrders": "Pending orders",
+        "byDay": "Buy vs sell by day",
+        "buy": "Buy",
+        "sell": "Sell",
+        "topSuppliers": "Top suppliers",
+        "topIngredients": "Top ingredients",
+        "orders": "Orders",
+        "amount": "Amount",
+        "qty": "Qty",
+        "cost": "Cost",
+        "empty": "No procurement data"
+      },
+      "tables": {
+        "name": "Name",
+        "qty": "Qty",
+        "revenue": "Revenue"
+      }
     }
   },
   "settings": {
@@ -763,7 +1058,9 @@
       "tax": "GST configuration",
       "hardware": "Hardware devices",
       "branches": "Branches",
-      "security": "Security"
+      "security": "Security",
+      "users": "User & account",
+      "profile": "Profile"
     },
     "fields": {
       "theme": "Theme"
@@ -778,6 +1075,203 @@
       "add": "Add tax config",
       "active": "active",
       "summary": "CGST {cgst}% | SGST {sgst}% | IGST {igst}% | SC {serviceCharge}%"
+    },
+    "users": {
+      "title": "User & account",
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "branch": "Branch",
+      "userId": "User ID"
+    }
+  },
+  "themeBuilder": {
+    "title": "Theme builder",
+    "open": "Open theme builder",
+    "subtitle": "Tune the interface and preview changes instantly. Saved in this browser.",
+    "saved": "Saved locally",
+    "reset": "Reset",
+    "tabs": {
+      "presets": "Presets",
+      "design": "Design",
+      "colors": "Colors",
+      "components": "Components",
+      "layout": "Layout",
+      "typography": "Typography",
+      "effects": "Effects",
+      "advanced": "Advanced",
+      "navigation": "Navigation",
+      "sections": "Sections",
+      "accessibility": "Contrast & accessibility"
+    },
+    "accessibility": {
+      "autoContrast": "Auto contrast",
+      "target": "WCAG target",
+      "warnOnFail": "Warn on failing colors",
+      "fixAll": "Fix All Colors",
+      "liveChecker": "Live contrast checker",
+      "foreground": "Foreground",
+      "background": "Background",
+      "ratio": "Contrast ratio",
+      "suggestions": "Suggested accessible colors",
+      "fixContrast": "Fix Contrast",
+      "componentAudit": "Component contrast audit"
+    },
+    "presets": {
+      "title": "Layout presets",
+      "compact": "Compact",
+      "balanced": "Balanced",
+      "spacious": "Spacious",
+      "professionalBlue": "Professional Blue",
+      "modernIndigo": "Modern Indigo",
+      "midnightDark": "Midnight Dark",
+      "minimalWhite": "Minimal White",
+      "slateProfessional": "Slate Professional",
+      "emeraldBusiness": "Emerald Business",
+      "royalPurple": "Royal Purple",
+      "warmNeutral": "Warm Neutral",
+      "oceanBlue": "Ocean Blue",
+      "modernGraphite": "Modern Graphite"
+    },
+    "fields": {
+      "cardSize": "Card padding",
+      "cardOpacity": "Card transparency",
+      "buttonRadius": "Button radius",
+      "controlHeight": "Control height",
+      "pagePadding": "Page padding",
+      "sectionGap": "Section spacing",
+      "shadows": "Card shadows",
+      "background": "Background",
+      "foreground": "Text",
+      "card": "Card surface",
+      "surface": "Muted surface",
+      "primary": "Primary",
+      "border": "Border",
+      "muted": "Muted text",
+      "sidebarBackground": "Sidebar background",
+      "sidebarForeground": "Sidebar text",
+      "sidebarMuted": "Sidebar muted text",
+      "sidebarActive": "Sidebar active item",
+      "sidebarBorder": "Sidebar border",
+      "label": "Custom label",
+      "visible": "Visible",
+      "title": "Title",
+      "linkLabel": "Link label",
+      "body": "Description",
+      "linkHref": "Link path",
+      "showInNav": "Show in navigation"
+    },
+    "help": {
+      "cardSize": "Padding inside cards and panels.",
+      "cardOpacity": "Lower values make cards more transparent.",
+      "buttonRadius": "Corner radius for buttons and inputs.",
+      "controlHeight": "Height of buttons and form controls.",
+      "pagePadding": "Outer spacing of every page.",
+      "sectionGap": "Vertical spacing between page sections.",
+      "shadows": "Use the standard card and control shadows.",
+      "href": "Use an internal path such as /orders. External links are ignored."
+    },
+    "colors": {
+      "title": "Color system",
+      "description": "Set light and dark mode colors. Primary color updates related accents automatically.",
+      "sidebarTitle": "Left navigation colors",
+      "sidebarDescription": "These colors apply to the dark left sidebar. Switch the color mode above to edit each mode separately."
+    },
+    "modes": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "navigation": {
+      "title": "Navigation contents",
+      "description": "Rename, reorder, or hide built-in items. Settings stays available.",
+      "locked": "Always visible",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "customGroup": "Custom"
+    },
+    "sections": {
+      "title": "Custom sections",
+      "description": "Create dashboard sections and optionally show them in the sidebar.",
+      "add": "Add section",
+      "empty": "No custom sections yet. Add one to see it on the dashboard.",
+      "newTitle": "New section",
+      "dashboardBadge": "Custom",
+      "moveUp": "Move section up",
+      "moveDown": "Move section down",
+      "delete": "Delete section"
+    },
+    "preview": {
+      "title": "Live preview",
+      "cardTitle": "Sample card",
+      "cardBody": "These styles update as you change the controls above.",
+      "primary": "Primary action",
+      "secondary": "Secondary action",
+      "navItem": "Navigation item"
+    },
+    "controlCenter": {
+      "actions": {
+        "apply": "Apply",
+        "saveTheme": "Save theme",
+        "copy": "Copy JSON",
+        "import": "Import theme",
+        "export": "Export theme",
+        "undo": "Undo",
+        "redo": "Redo",
+        "resetAll": "Reset all",
+        "resetField": "Reset",
+        "duplicate": "Duplicate",
+        "rename": "Rename",
+        "favorite": "Favorite",
+        "collapse": "Collapse drawer",
+        "expand": "Expand drawer",
+        "floating": "Open design controls",
+        "autoSave": "Auto-save",
+        "preview": "Preview before apply"
+      },
+      "status": {
+        "saved": "Saved locally",
+        "unsaved": "Unsaved changes",
+        "none": "No saved themes yet",
+        "importError": "That file is not a valid theme.",
+        "importSuccess": "Theme imported",
+        "copied": "Copied",
+        "resetTitle": "Reset all customizations?",
+        "resetBody": "This restores the default theme. Saved themes and colors are kept.",
+        "noComparison": "Choose a saved theme to compare.",
+        "rename": "Rename theme",
+        "deleteTitle": "Delete saved theme?",
+        "deleteBody": "This removes the saved copy only. Your current theme is not changed.",
+        "importTitle": "Import theme JSON",
+        "importBody": "Paste a theme export or choose a JSON file, then preview it before applying."
+      },
+      "sections": {
+        "colors": "Colors",
+        "components": "Components",
+        "layout": "Layout",
+        "typography": "Typography",
+        "effects": "Effects",
+        "advanced": "Advanced",
+        "core": "Core palette",
+        "state": "State colors",
+        "buttons": "Buttons",
+        "cards": "Cards",
+        "sidebar": "Sidebar",
+        "header": "Header",
+        "inputs": "Inputs and forms",
+        "tables": "Tables",
+        "overlays": "Modals and popups",
+        "badges": "Badges and notifications",
+        "icons": "Icons",
+        "fonts": "Font family",
+        "sizes": "Font sizes",
+        "text": "Text style",
+        "density": "Density and spacing",
+        "structure": "Structure",
+        "motion": "Motion and accessibility",
+        "presets": "Theme presets",
+        "library": "Saved themes",
+        "comparison": "Compare themes"
+      }
     }
   },
   "notifications": {
@@ -895,21 +1389,81 @@
     }
   },
   "validation": {
-    "id": { "required": "An identifier is required" },
-    "money": { "integer": "Amount must be in whole paise", "negative": "Amount cannot be negative" },
-    "rate": { "negative": "Rate cannot be negative", "tooHigh": "Rate cannot exceed 100" },
-    "quantity": { "integer": "Quantity must be a whole number", "positive": "Quantity must be greater than zero" },
-    "email": { "invalid": "Enter a valid email address" },
-    "password": { "min": "Password must be at least 8 characters" },
-    "refreshToken": { "invalid": "Refresh token is invalid" },
-    "notes": { "tooLong": "Notes are too long" },
-    "order": { "itemsRequired": "Add at least one item" },
-    "idempotency": { "invalid": "A valid operation key is required" },
-    "payment": { "amountRequired": "Payment amount must be greater than zero" },
-    "refund": { "amountRequired": "Refund amount must be greater than zero", "reasonRequired": "Enter a refund reason" },
-    "name": { "required": "Name is required" },
-    "image": { "invalid": "Enter a valid image URL" },
-    "phone": { "invalid": "Enter a valid phone number" },
-    "stock": { "quantityNonZero": "Stock quantity cannot be zero" }
+    "id": {
+      "required": "An identifier is required"
+    },
+    "identifier": {
+      "required": "Enter your email or username"
+    },
+    "username": {
+      "invalid": "Use 3–30 lowercase letters, numbers, dots, underscores or hyphens"
+    },
+    "otp": {
+      "invalid": "Enter the 6-digit code"
+    },
+    "passwordReset": {
+      "invalid": "That code is invalid or has expired."
+    },
+    "user": {
+      "credentialsExist": "That email or username is already in use"
+    },
+    "role": {
+      "required": "Select a role"
+    },
+    "branch": {
+      "required": "Select a branch before placing an order"
+    },
+    "money": {
+      "integer": "Amount must be in whole paise",
+      "negative": "Amount cannot be negative"
+    },
+    "rate": {
+      "negative": "Rate cannot be negative",
+      "tooHigh": "Rate cannot exceed 100"
+    },
+    "quantity": {
+      "integer": "Quantity must be a whole number",
+      "positive": "Quantity must be greater than zero"
+    },
+    "salary": {
+      "invalid": "Salary must be a finite number of zero or more"
+    },
+    "email": {
+      "invalid": "Enter a valid email address"
+    },
+    "password": {
+      "min": "Password must be at least 8 characters"
+    },
+    "refreshToken": {
+      "invalid": "Refresh token is invalid"
+    },
+    "notes": {
+      "tooLong": "Notes are too long"
+    },
+    "order": {
+      "itemsRequired": "Add at least one item"
+    },
+    "idempotency": {
+      "invalid": "A valid operation key is required"
+    },
+    "payment": {
+      "amountRequired": "Payment amount must be greater than zero"
+    },
+    "refund": {
+      "amountRequired": "Refund amount must be greater than zero",
+      "reasonRequired": "Enter a refund reason"
+    },
+    "name": {
+      "required": "Name is required"
+    },
+    "image": {
+      "invalid": "Enter a valid image URL"
+    },
+    "phone": {
+      "invalid": "Enter a valid phone number"
+    },
+    "stock": {
+      "quantityNonZero": "Stock quantity cannot be zero"
+    }
   }
 }

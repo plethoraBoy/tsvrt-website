@@ -50,7 +50,7 @@ describe("customer and staff input validation", () => {
       email: "validator@pos.com",
       name: "Validator",
       roleId: "role-admin",
-      role: { id: "role-admin", name: "ADMIN" },
+      role: { id: "role-admin", name: "SUPER_ADMIN" },
       branchId: null,
     };
     await users.clockIn({ userId: user.id }, actor);

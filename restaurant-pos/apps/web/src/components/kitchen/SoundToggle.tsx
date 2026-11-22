@@ -1,6 +1,7 @@
 "use client";
 
 import { Volume2, VolumeX } from "lucide-react";
+import { Button } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 
 interface SoundToggleProps {
@@ -13,21 +14,23 @@ export default function SoundToggle({ muted, onToggle }: SoundToggleProps) {
   const label = muted ? t("kitchen.alerts.unmute") : t("kitchen.alerts.mute");
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={onToggle}
       aria-pressed={!muted}
       aria-label={label}
       title={label}
-      className="btn-secondary flex items-center gap-2 px-3 py-2 text-sm"
+      className="h-9 gap-2 px-3 text-xs"
       data-testid="kitchen-sound-toggle"
     >
       {muted ? (
-        <VolumeX size={16} aria-hidden="true" />
+        <VolumeX size={14} aria-hidden="true" />
       ) : (
-        <Volume2 size={16} aria-hidden="true" />
+        <Volume2 size={14} aria-hidden="true" />
       )}
       <span>{label}</span>
-    </button>
+    </Button>
   );
 }

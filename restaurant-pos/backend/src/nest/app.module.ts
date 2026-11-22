@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { isProductionEnvironment } from "../config/runtime.js";
 import configuration from "./config/configuration";
 import { PrismaModule } from "./prisma/prisma.module";
 import { CommonModule } from "./common/common.module";
@@ -10,6 +11,7 @@ import { PermissionsGuard } from "./common/guards/permissions.guard";
 import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
+import { RolesModule } from "./roles/roles.module";
 import { BranchesModule } from "./branches/branches.module";
 import { MenuModule } from "./menu/menu.module";
 import { FloorsModule } from "./floors/floors.module";
@@ -23,12 +25,17 @@ import { ReservationsModule } from "./reservations/reservations.module";
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      ignoreEnvFile: isProductionEnvironment(),
+      load: [configuration],
+    }),
     PrismaModule,
     CommonModule,
     AuditModule,
     AuthModule,
     UsersModule,
+    RolesModule,
     BranchesModule,
     MenuModule,
     FloorsModule,

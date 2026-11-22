@@ -75,7 +75,7 @@ export interface AppLike {
   getPath(name: "userData" | "resourcesPath" | "logs"): string;
   getVersion(): string;
   on(event: string, listener: ElectronEventListener): void;
-  requestSingleInstanceLock(handler?: (argv: string[], workingDirectory: string) => void): boolean;
+  requestSingleInstanceLock(additionalData?: unknown): boolean;
   quit(): void;
   commandLine: {
     appendSwitch(switchName: string, value?: string): void;

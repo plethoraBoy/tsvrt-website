@@ -1,6 +1,7 @@
+import { Button } from "@restaurant-pos/ui";
 import { cn } from "@/lib/cn";
 
-export const dialogActionsClass = "flex gap-2";
+export const dialogActionsClass = "flex flex-col gap-2 sm:flex-row sm:justify-end";
 
 interface DialogActionsProps {
   cancelLabel: string;
@@ -23,17 +24,18 @@ export function DialogActions({
 }: DialogActionsProps) {
   return (
     <div className={cn(dialogActionsClass, className)}>
-      <button type="button" onClick={onCancel} className="btn-secondary flex-1">
+      <Button type="button" variant="outline" onClick={onCancel} className="w-full sm:w-auto sm:min-w-32">
         {cancelLabel}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant={confirmTone === "danger" ? "danger" : "primary"}
         onClick={onConfirm}
         disabled={disabled}
-        className={confirmTone === "danger" ? "btn-danger flex-1" : "btn-primary flex-1"}
+        className="w-full sm:w-auto sm:min-w-32"
       >
         {confirmLabel}
-      </button>
+      </Button>
     </div>
   );
 }

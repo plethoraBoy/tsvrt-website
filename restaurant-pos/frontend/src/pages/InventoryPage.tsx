@@ -6,8 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { DataState, PageHeader } from "../components/ui/PageStates";
 
-const controlClass =
-  "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
+const controlClass = "control-input";
 
 export default function InventoryPage() {
   const { t } = useTranslation();
@@ -46,11 +45,7 @@ export default function InventoryPage() {
             type="button"
             onClick={() => setTab(tb)}
             aria-pressed={tab === tb}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition ${
-              tab === tb
-                ? "border-primary bg-primary text-primary-contrast shadow-card"
-                : "border-line bg-surface text-muted hover:border-primary hover:text-primary"
-            }`}
+            className="chip capitalize"
           >
             {tb}
           </button>
@@ -75,7 +70,7 @@ export default function InventoryPage() {
               <button
                 type="button"
                 onClick={() => setShowIng(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift"
               >
                 <Plus size={16} aria-hidden="true" /> Add Ingredient
               </button>
@@ -156,7 +151,7 @@ export default function InventoryPage() {
               <button type="button" onClick={() => setShowIng(false)} className="flex-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary">
                 {t("common.cancel")}
               </button>
-              <button type="button" onClick={() => saveIng.mutate()} disabled={saveIng.isPending} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50">
+              <button type="button" onClick={() => saveIng.mutate()} disabled={saveIng.isPending} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50">
                 {t("common.save")}
               </button>
             </div>

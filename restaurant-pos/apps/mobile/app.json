@@ -16,7 +16,8 @@
     },
     "android": {
       "package": "com.skyview.pos.mobile",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "usesCleartextTraffic": true
     },
     "web": {
       "bundler": "metro"

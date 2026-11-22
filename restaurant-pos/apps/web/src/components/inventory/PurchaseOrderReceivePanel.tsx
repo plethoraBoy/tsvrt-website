@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Alert, Badge, Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/lib/inventory/receiving";
 import type { PurchaseOrderRecord } from "@/lib/inventory/types";
 import { useReceiptMarkers } from "@/components/inventory/useReceiptMarkers";
+import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 
 interface PurchaseOrderReceivePanelProps {
   orders: readonly PurchaseOrderRecord[];
@@ -29,11 +31,11 @@ interface ReceiveVariables {
   lines: ReceiveLine[];
 }
 
-const OUTCOME_CLASS: Record<ReceiveOutcome["kind"], string> = {
-  success: "border-emerald-500 bg-emerald-50 text-emerald-800",
-  skipped: "border-amber-500 bg-amber-50 text-amber-800",
-  failure: "border-red-500 bg-red-50 text-red-800",
-};
+const OUTCOME_TONE = {
+  success: "success",
+  skipped: "warning",
+  failure: "danger",
+} as const;
 
 export default function PurchaseOrderReceivePanel({
   orders,
@@ -145,119 +147,165 @@ export default function PurchaseOrderReceivePanel({
     });
   }
 
-  if (loading) return <div className="muted text-sm">{t("common.states.loading")}</div>;
-  if (error) return <div className="text-sm">{t("common.states.error")}</div>;
+  if (loading) return <LoadingState label={t("common.states.loading")} />;
+  if (error) return <ErrorState label={t("common.states.error")} />;
 
   return (
-    <section className="card space-y-4 p-4">
-      <h2 className="section-title">{t("inventory.sections.purchaseOrders")}</h2>
+    <section className="panel">
+      <div className="panel-header">
+        <h2 className="section-title">{t("inventory.sections.purchaseOrders")}</h2>
+      </div>
+      <div className="panel-body space-y-4">
+        {orders.length === 0 ? (
+          <EmptyState label={t("common.states.empty")} />
+        ) : (
+          <>
+            <label className="block">
+              <span className="field-label">{t("inventory.receiving.selectOrder")}</span>
+              <select
+                className="control-input w-full min-w-0 w-full min-w-0"
+                value={selectedOrderId}
+                onChange={(event) => {
+                  setSelectedOrderId(event.target.value);
+                  setOutcome(null);
+                }}
+              >
+                <option value="">{t("common.actions.select")}</option>
+                {orders.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    {t("inventory.receiving.orderOption", {
+                      supplier:
+                        order.supplier?.name ??
+                        t("inventory.supplierPerformance.unknownSupplier"),
+                      id: order.id,
+                    })}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-      {orders.length === 0 ? (
-        <div className="muted text-sm">{t("common.states.empty")}</div>
-      ) : (
-        <>
-          <label className="block text-sm">
-            <span className="muted text-xs">{t("inventory.receiving.selectOrder")}</span>
-            <select
-              className="control-input mt-1 w-full"
-              value={selectedOrderId}
-              onChange={(event) => {
-                setSelectedOrderId(event.target.value);
-                setOutcome(null);
-              }}
-            >
-              <option value="">{t("common.actions.select")}</option>
-              {orders.map((order) => (
-                <option key={order.id} value={order.id}>
-                  {t("inventory.receiving.orderOption", {
-                    supplier:
-                      order.supplier?.name ??
-                      t("inventory.supplierPerformance.unknownSupplier"),
-                    id: order.id,
-                  })}
-                </option>
-              ))}
-            </select>
-          </label>
+            {selectedOrder && (
+              <div className="space-y-3">
+                {alreadyReceived && (
+                  <Badge tone="warning">
+                    {t("inventory.receiving.messages.alreadyReceived")}
+                  </Badge>
+                )}
 
-          {selectedOrder && (
-            <div className="space-y-3">
-              {alreadyReceived && (
-                <div className="status-badge border-amber-500 text-amber-700">
-                  {t("inventory.receiving.messages.alreadyReceived")}
-                </div>
-              )}
-
-              <div className="overflow-x-auto">
-                <table className="table">
-                  <thead className="muted text-xs">
-                    <tr>
-                      <th>{t("common.labels.name")}</th>
-                      <th>{t("inventory.receiving.ordered")}</th>
-                      <th>{t("inventory.receiving.received")}</th>
-                      <th>{t("inventory.receiving.remaining")}</th>
-                      <th>{t("inventory.receiving.receiveQuantity")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(selectedOrder.items ?? []).map((item) => {
-                      const remaining = defaultReceiveQuantity(item);
-                      const draft = drafts[item.id];
-                      return (
-                        <tr key={item.id}>
-                          <td className="py-2">
+                <DataTable<NonNullable<PurchaseOrderRecord["items"]>[number]>
+                  data={selectedOrder.items ?? []}
+                  columns={
+                    [
+                      {
+                        id: "name",
+                        header: t("common.labels.name"),
+                        cell: (item) => (
+                          <span className="font-medium">
                             {item.ingredient?.name ?? item.ingredientId}
-                          </td>
-                          <td>{toDecimalNumber(item.quantity)}</td>
-                          <td>{toDecimalNumber(item.receivedQty)}</td>
-                          <td>{remaining}</td>
-                          <td>
+                          </span>
+                        ),
+                        value: (item) => item.ingredient?.name ?? item.ingredientId,
+                        sortable: true,
+                      },
+                      {
+                        id: "ordered",
+                        header: t("inventory.receiving.ordered"),
+                        cell: (item) => (
+                          <span className="tabular-nums">{toDecimalNumber(item.quantity)}</span>
+                        ),
+                        value: (item) => toDecimalNumber(item.quantity),
+                        sortable: true,
+                        align: "right",
+                      },
+                      {
+                        id: "received",
+                        header: t("inventory.receiving.received"),
+                        cell: (item) => (
+                          <span className="tabular-nums">{toDecimalNumber(item.receivedQty)}</span>
+                        ),
+                        value: (item) => toDecimalNumber(item.receivedQty),
+                        sortable: true,
+                        align: "right",
+                      },
+                      {
+                        id: "remaining",
+                        header: t("inventory.receiving.remaining"),
+                        cell: (item) => (
+                          <span className="tabular-nums">{defaultReceiveQuantity(item)}</span>
+                        ),
+                        value: (item) => defaultReceiveQuantity(item),
+                        sortable: true,
+                        align: "right",
+                      },
+                      {
+                        id: "receiveQuantity",
+                        header: t("inventory.receiving.receiveQuantity"),
+                        cell: (item) => {
+                          const remaining = defaultReceiveQuantity(item);
+                          return (
                             <input
                               type="number"
                               min={0}
                               max={remaining}
                               step="any"
-                              className="table-input w-24"
-                              value={draft ?? String(remaining)}
+                              className="table-input w-24 tabular-nums"
+                              value={drafts[item.id] ?? String(remaining)}
                               onChange={(event) =>
                                 setDrafts((current) => ({
                                   ...current,
                                   [item.id]: event.target.value,
                                 }))
                               }
+                              aria-label={`${t("inventory.receiving.receiveQuantity")} ${
+                                item.ingredient?.name ?? item.ingredientId
+                              }`}
                             />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          );
+                        },
+                        align: "right",
+                      },
+                    ] satisfies DataTableColumn<NonNullable<PurchaseOrderRecord["items"]>[number]>[]
+                  }
+                  getRowId={(item) => item.id}
+                  ariaLabel={t("inventory.sections.purchaseOrders")}
+                  emptyLabel={t("common.states.empty")}
+                  labels={{
+                    search: t("common.actions.search"),
+                    searchPlaceholder: t("pos.searchPlaceholder"),
+                    all: t("pos.all"),
+                    rowsPerPage: t("reports.fields.pageSize"),
+                    showing: (from, to, total) => `${from}–${to} ${t("reports.labels.of")} ${total}`,
+                    previousPage: t("common.actions.back"),
+                    nextPage: t("common.actions.next"),
+                  }}
+                />
+
+                <div className="toolbar border-t border-line pt-4">
+                  <Button
+                    type="button"
+                    onClick={handleReceive}
+                    disabled={!branchId || alreadyReceived || receive.isPending}
+                  >
+                    {receive.isPending
+                      ? t("common.states.saving")
+                      : t("inventory.receiving.receive")}
+                  </Button>
+                </div>
               </div>
+            )}
 
-              <button
-                type="button"
-                onClick={handleReceive}
-                disabled={!branchId || alreadyReceived || receive.isPending}
-                className="btn-primary"
-              >
-                {receive.isPending
-                  ? t("common.states.saving")
-                  : t("inventory.receiving.receive")}
-              </button>
-            </div>
-          )}
-
-          {outcome && (
-            <div
-              role={outcome.kind === "failure" ? "alert" : "status"}
-              aria-live={outcome.kind === "failure" ? "assertive" : "polite"}
-              className={`rounded-lg border px-3 py-2 text-sm ${OUTCOME_CLASS[outcome.kind]}`}
-            >
-              {outcomeMessage(outcome)}
-            </div>
-          )}
-        </>
-      )}
+            {outcome && (
+              <Alert
+                role={outcome.kind === "failure" ? "alert" : "status"}
+                aria-live={outcome.kind === "failure" ? "assertive" : "polite"}
+                tone={OUTCOME_TONE[outcome.kind]}
+                title={outcomeMessage(outcome)}
+                className="px-3 py-2"
+              />
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

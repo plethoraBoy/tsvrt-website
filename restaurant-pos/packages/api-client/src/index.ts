@@ -52,7 +52,7 @@ type RequestOptions = Omit<RequestInit, "body"> & {
 };
 
 export class ApiClient {
-  private readonly baseUrl: string;
+  private baseUrl: string;
   private readonly fetchImpl: typeof fetch;
   private readonly idempotencyKeyFactory: () => string;
   private refreshPromise: Promise<TokenPair | null> | null = null;
@@ -61,6 +61,15 @@ export class ApiClient {
     this.baseUrl = (options.baseUrl ?? DEFAULT_API_BASE_URL).replace(/\/$/, "");
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.idempotencyKeyFactory = options.idempotencyKeyFactory ?? createUuid;
+  }
+
+  getBaseUrl(): string {
+    return this.baseUrl;
+  }
+
+  /** Switch the backend at runtime (e.g. after LAN discovery on a new WiFi network). */
+  setBaseUrl(baseUrl: string): void {
+    this.baseUrl = baseUrl.replace(/\/$/, "");
   }
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {

@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Search } from "lucide-react";
 import { DataState, PageHeader } from "../components/ui/PageStates";
 
-const controlClass =
-  "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-primary/10";
+const controlClass = "control-input";
 
 export default function CustomersPage() {
   const { t } = useTranslation();
@@ -30,7 +29,7 @@ export default function CustomersPage() {
           <button
             type="button"
             onClick={() => setShow(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift"
           >
             <Plus size={16} aria-hidden="true" /> {t("common.add")}
           </button>
@@ -97,7 +96,7 @@ export default function CustomersPage() {
               <button type="button" onClick={() => setShow(false)} className="flex-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary">
                 {t("common.cancel")}
               </button>
-              <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:-translate-y-px hover:shadow-lift disabled:pointer-events-none disabled:opacity-50">
+              <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50">
                 {t("common.save")}
               </button>
             </div>

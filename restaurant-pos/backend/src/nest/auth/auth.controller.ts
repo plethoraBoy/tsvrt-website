@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Req, ValidationPipe } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Req, ValidationPipe } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { AuthService } from "./auth.service";
-import { LoginDto, RefreshDto } from "./dto/auth.dto";
+import { ConfirmPasswordResetDto, LoginDto, RefreshDto, RequestPasswordResetDto } from "./dto/auth.dto";
 import { Public } from "../common/decorators/public.decorator";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 
@@ -14,30 +14,48 @@ export class AuthController {
   @Public()
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Issue access + rotating refresh token" })
-  login(@Body(new ValidationPipe({ whitelist: true })) body: LoginDto, @Req() request: Request) {
-    return this.auth.login(body.email, body.password, {
-      ip: request.ip,
-      userAgent: request.headers["user-agent"],
-    });
+  @ApiOperation({ summary: "Issue access + rotating refresh token using email or username" })
+  login(@Body(new ValidationPipe({ whitelist: true, expectedType: LoginDto })) body: LoginDto, @Req() request: Request) {
+    const identifier = body.identifier?.trim() || body.email?.trim();
+    if (!identifier) throw new BadRequestException("validation.identifier.required");
+    return this.auth.login(identifier, body.password, this.context(request));
+  }
+
+  @Public()
+  @Post("password-reset/request")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Email a one-time code to a staff member's work email" })
+  requestPasswordReset(
+    @Body(new ValidationPipe({ whitelist: true, expectedType: RequestPasswordResetDto })) body: RequestPasswordResetDto,
+    @Req() request: Request,
+  ) {
+    return this.auth.requestPasswordReset(body.email, this.context(request));
+  }
+
+  @Public()
+  @Post("password-reset/confirm")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Exchange a one-time code and new password for a completed reset" })
+  confirmPasswordReset(
+    @Body(new ValidationPipe({ whitelist: true, expectedType: ConfirmPasswordResetDto })) body: ConfirmPasswordResetDto,
+    @Req() request: Request,
+  ) {
+    return this.auth.confirmPasswordReset(body.email, body.otp, body.newPassword, this.context(request));
   }
 
   @Public()
   @Post("refresh")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Rotate a refresh token (reuse revokes the token family)" })
-  refresh(@Body(new ValidationPipe({ whitelist: true })) body: RefreshDto, @Req() request: Request) {
-    return this.auth.refresh(body.refreshToken, {
-      ip: request.ip,
-      userAgent: request.headers["user-agent"],
-    });
+  refresh(@Body(new ValidationPipe({ whitelist: true, expectedType: RefreshDto })) body: RefreshDto, @Req() request: Request) {
+    return this.auth.refresh(body.refreshToken, this.context(request));
   }
 
   @Public()
   @Post("logout")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Revoke the whole refresh-token family" })
-  logout(@Body(new ValidationPipe({ whitelist: true })) body: RefreshDto) {
+  logout(@Body(new ValidationPipe({ whitelist: true, expectedType: RefreshDto })) body: RefreshDto) {
     return this.auth.logout(body.refreshToken);
   }
 
@@ -45,6 +63,10 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "Current authenticated user" })
   me(@CurrentUser() user: AuthenticatedUser) {
-    return { user };
+    return this.auth.me(user);
+  }
+
+  private context(request: Request) {
+    return { ip: request.ip, userAgent: request.headers["user-agent"] };
   }
 }

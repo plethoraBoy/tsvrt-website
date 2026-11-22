@@ -3,8 +3,8 @@ import { KITCHEN_STATIONS, type KitchenStation } from "@restaurant-pos/types";
 import { menuItemSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Modal, Text, TextInput, View } from "react-native";
-import { Badge, Button, Card, EmptyState, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
+import { Modal, Text, View } from "react-native";
+import { Alert, Button, Card, Chip, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
 import { useCategories, useMenuItems } from "@/hooks/useApiQueries";
@@ -14,7 +14,7 @@ import { useAppTheme } from "@/providers/ThemeProvider";
 export default function MenuScreen() {
   const t = useT();
   const { locale } = useLocale();
-  const { colors, radii } = useAppTheme();
+  const { colors } = useAppTheme();
   const queryClient = useQueryClient();
   const menu = useMenuItems();
   const categories = useCategories();
@@ -85,6 +85,7 @@ export default function MenuScreen() {
         ]}
         value={categoryId}
         onChange={setCategoryId}
+        variant="primary"
       />
 
       {menu.isLoading ? <LoadingState /> : null}
@@ -105,9 +106,10 @@ export default function MenuScreen() {
               <Text style={{ color: colors.foreground, fontWeight: "700" }}>
                 {formatMoney(Math.round(Number(item.price) * 100), locale)}
               </Text>
-              <Badge
+              <Chip
                 label={item.available ? t("menu.values.available") : t("menu.values.unavailable")}
                 tone={item.available ? "success" : "danger"}
+                dot
               />
             </View>
           </View>
@@ -119,16 +121,17 @@ export default function MenuScreen() {
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowForm(false)}>
         <Screen>
           <ScreenTitle title={t("menu.addItem")} subtitle={t("menu.description")} />
-          <TextInput value={name} onChangeText={setName} placeholder={t("common.labels.name")} placeholderTextColor={colors.mutedForeground} style={input(colors, radii.md)} />
-          <TextInput value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={t("menu.fields.price")} placeholderTextColor={colors.mutedForeground} style={input(colors, radii.md)} />
-          <TextInput value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={t("menu.fields.cost")} placeholderTextColor={colors.mutedForeground} style={input(colors, radii.md)} />
-          <TextInput value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" placeholder={t("menu.taxPercent")} placeholderTextColor={colors.mutedForeground} style={input(colors, radii.md)} />
+          <Input label={t("common.labels.name")} value={name} onChangeText={setName} placeholder={t("common.labels.name")} invalid={Boolean(formError)} />
+          <Input label={t("menu.fields.price")} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={t("menu.fields.price")} />
+          <Input label={t("menu.fields.cost")} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={t("menu.fields.cost")} />
+          <Input label={t("menu.taxPercent")} value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" placeholder={t("menu.taxPercent")} />
           <Segmented
             options={KITCHEN_STATIONS.map((value) => ({ label: t(`menu.stations.${value}`), value }))}
             value={station}
             onChange={setStation}
+            variant="primary"
           />
-          {formError ? <Text style={{ color: colors.destructive, marginBottom: 8 }}>{formError}</Text> : null}
+          {formError ? <Alert tone="danger" title={formError} /> : null}
           <Button label={t("common.actions.save")} onPress={() => void submit()} loading={createItem.isPending} />
           <View style={{ marginTop: 10 }}>
             <Button label={t("common.actions.cancel")} variant="ghost" onPress={() => setShowForm(false)} />
@@ -137,17 +140,4 @@ export default function MenuScreen() {
       </Modal>
     </Screen>
   );
-}
-
-function input(colors: { border: string; card: string; foreground: string; mutedForeground: string }, radius: number) {
-  return {
-    height: 44,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    borderRadius: radius,
-    color: colors.foreground,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-  };
 }

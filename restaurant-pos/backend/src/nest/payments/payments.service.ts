@@ -50,7 +50,9 @@ export class PaymentsService {
         });
         if (!order) throw new BadRequestException("Order not found");
 
-        const paid = order.payments.reduce((sum, candidate) => sum.plus(candidate.amount), amount);
+        // The reloaded `payments` list already contains the payment created above.
+        // Adding `amount` again double-counts it and can complete the order early.
+        const paid = order.payments.reduce((sum, candidate) => sum.plus(candidate.amount), D(0));
         if (paid.gte(D(order.total).minus("0.01"))) {
           await tx.order.update({ where: { id: order.id }, data: { status: "COMPLETED" } });
           if (order.tableId) {
@@ -85,10 +87,21 @@ export class PaymentsService {
         const order = await this.prisma.order.findUnique({
           where: { id: input.orderId },
           include: {
+            payments: true,
             items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } },
           },
         });
         if (!order) throw new BadRequestException("Order not found");
+
+        const paid = order.payments.reduce((sum, payment) => sum.plus(payment.amount), D(0));
+        const refundTotal = await this.prisma.refund.aggregate({
+          where: { orderId: input.orderId },
+          _sum: { amount: true },
+        });
+        const alreadyRefunded = D(refundTotal._sum.amount ?? 0);
+        if (amount.gt(paid.minus(alreadyRefunded))) {
+          throw new BadRequestException("Refund exceeds the outstanding paid amount");
+        }
 
         const refund = await this.prisma.$transaction(async (tx) => {
           // Lock the order row so concurrent full refunds cannot both credit the same stock reversal.
@@ -101,7 +114,7 @@ export class PaymentsService {
               userId: user?.id ?? null,
             },
           });
-          if (amount.gte(D(order.total).minus("0.01"))) {
+          if (alreadyRefunded.plus(amount).gte(D(order.total).minus("0.01"))) {
             await reverseOrderStock(tx, order, user?.id);
           }
           return created;

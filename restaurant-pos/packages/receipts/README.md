@@ -69,6 +69,6 @@ possible and a small English fallback for keys not present in those files.
 ## Verification
 
 ```bash
-pnpm --filter @restaurant-pos/receipts typecheck
-pnpm --filter @restaurant-pos/receipts test
+yarn workspace @restaurant-pos/receipts typecheck
+yarn workspace @restaurant-pos/receipts test
 ```

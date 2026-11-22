@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, Info, TriangleAlert, X } from "lucide-react";
+import { CloseButton } from "@restaurant-pos/ui";
+import { CheckCircle2, Info, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
@@ -34,22 +35,20 @@ export default function PosToast({
   return (
     <div
       className={cn(
-        "animate-fade-in fixed bottom-5 right-5 z-[60] flex max-w-[min(30rem,calc(100vw-2.5rem))] items-center gap-3 rounded-2xl border-l-4 bg-charcoal px-4 py-3 text-ivory shadow-lift",
+        "fixed bottom-5 right-5 z-[var(--z-toast)] flex max-w-[var(--layout-toast-max-width)] items-center gap-3 rounded-[var(--radius-lg)] border border-line border-l-4 bg-card px-4 py-3 text-foreground shadow-card",
         toneStyles[message.tone],
       )}
       role="status"
       aria-live="polite"
     >
-      <Icon size={18} aria-hidden />
+      <Icon size={18} aria-hidden className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1 text-sm font-semibold">{message.text}</span>
-      <button
-        type="button"
+      <CloseButton
+        size="sm"
+        label={t("common.actions.close")}
         onClick={onDismiss}
-        aria-label={t("common.actions.close")}
-        className="rounded-lg p-1.5 text-ivory/70 transition hover:bg-ivory/10 hover:text-ivory focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ivory/20"
-      >
-        <X size={16} aria-hidden />
-      </button>
+        className="shrink-0"
+      />
     </div>
   );
 }

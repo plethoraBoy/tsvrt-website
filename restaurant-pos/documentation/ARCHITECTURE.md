@@ -14,7 +14,7 @@ restaurant-pos/
     web/          Next.js App Router POS and admin UI
     mobile/       Expo / React Native native clients
     desktop/      Electron shell with secure preload bridge
-  backend/        NestJS REST API (Express adapter), Prisma, Socket.IO
+  backend/        Express gateway + Nest domain services, Prisma, Socket.IO
   packages/
     ui/           Web-only design system primitives
     shared/       Cross-platform constants, permissions, utilities, locales
@@ -33,8 +33,9 @@ restaurant-pos/
 
 ## Stack decisions
 
-- **NestJS + Express adapter**: satisfies the required modular NestJS architecture while retaining
-  Express-compatible middleware, route semantics, and ecosystem.
+- **Express gateway + Nest domain services**: Express is the single public HTTP/Socket.IO service;
+  the full Nest application is mounted behind it so modular business logic, RBAC, Swagger, and tests
+  remain intact.
 - **Prisma**: PostgreSQL in production, SQLite only for local development/tests where the schema
   is compatible. Financial fields will use `Decimal`, never `Float`, in the production schema.
 - **next-intl**: App Router localized routes for English and Tamil.

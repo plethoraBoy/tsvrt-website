@@ -1,9 +1,17 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService, type AuditContext } from "../audit/audit.service";
 import type {
+  CreateTableInput,
   MergeTablesInput,
   MoveTableToFloorInput,
   SaveLayoutInput,
@@ -61,6 +69,37 @@ export class FloorsService {
       select: { status: true },
     });
     return orders.filter((order) => isActiveOrderStatus(order.status)).length;
+  }
+
+  async createTable(
+    input: CreateTableInput,
+    context: AuditContext = {},
+    branchId?: string | null
+  ) {
+    const floor = await this.prisma.floor.findUnique({ where: { id: input.floorId } });
+    if (!floor) throw new NotFoundException(`Floor ${input.floorId} not found`);
+    if (branchId && floor.branchId !== branchId) {
+      throw new ForbiddenException("Tables can only be added to a floor in your branch");
+    }
+
+    const [duplicateNumber, occupiedPosition] = await Promise.all([
+      this.prisma.diningTable.findFirst({
+        where: { floorId: input.floorId, number: input.number },
+      }),
+      this.prisma.diningTable.findFirst({
+        where: { floorId: input.floorId, posX: input.posX, posY: input.posY },
+      }),
+    ]);
+    if (duplicateNumber) {
+      throw new ConflictException("A table with this number already exists on this floor");
+    }
+    if (occupiedPosition) {
+      throw new ConflictException("That position on the floor is already occupied");
+    }
+
+    const table = await this.prisma.diningTable.create({ data: { ...input } });
+    await this.audit.record("CREATE", "DiningTable", table.id, table, context);
+    return table;
   }
 
   async setTablePosition(id: string, input: UpdatePositionInput, context: AuditContext = {}) {
