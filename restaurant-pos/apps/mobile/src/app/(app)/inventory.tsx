@@ -8,16 +8,19 @@ import { Modal, Text, View } from "react-native";
 import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, type AlertTone } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
 import { ApiError, api } from "@/lib/api";
+import { resolveLocalizedError, translateKnownMessage } from "@/lib/messages";
+import { formatQuantity } from "@/lib/money";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useBranches, useInventory } from "@/hooks/useApiQueries";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
 import { usePreferencesStore } from "@/stores/preferences";
-import { useT } from "@/providers/LocaleProvider";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 export default function InventoryScreen() {
   const t = useT();
+  const { locale } = useLocale();
   const { colors } = useAppTheme();
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
@@ -52,7 +55,14 @@ export default function InventoryScreen() {
       reason: reason || undefined,
     });
     if (!parsed.success) {
-      showNotice(t(parsed.error.issues[0]?.message ?? "validation.stock.quantityNonZero"), "danger");
+      showNotice(
+        translateKnownMessage(
+          locale,
+          parsed.error.issues[0]?.message,
+          "validation.stock.quantityNonZero",
+        ),
+        "danger",
+      );
       return;
     }
 
@@ -72,8 +82,8 @@ export default function InventoryScreen() {
         await adjust.mutateAsync(operation.payload);
         try {
           await useNotificationStore.getState().add({
-            title: t("inventory.actions.adjust"),
-            body: reason || undefined,
+            titleKey: "inventory.actions.adjust",
+            ...(reason ? { bodySegments: [{ text: reason }] } : {}),
             kind: "stock",
           });
         } catch {
@@ -87,7 +97,10 @@ export default function InventoryScreen() {
       } catch (reason) {
         // A server-side validation error must be shown, never replayed offline.
         if (reason instanceof ApiError && [400, 422].includes(reason.status)) {
-          showNotice(reason.message, "danger");
+          showNotice(
+            resolveLocalizedError(locale, reason, "api.errors.validationFailed"),
+            "danger",
+          );
           return;
         }
         // Network/5xx failures are safe to queue and replay with the idempotency key.
@@ -153,8 +166,11 @@ export default function InventoryScreen() {
               </Text>
               <Chip label={low ? t("inventory.alerts.lowStock") : t("menu.values.available")} tone={low ? "danger" : "success"} dot />
             </View>
-            <KeyValue label={t("common.labels.quantity")} value={`${quantityValue} ${row.ingredient?.unit ?? ""}`} />
-            <KeyValue label={t("common.labels.minStock")} value={String(minimum)} />
+            <KeyValue
+              label={t("common.labels.quantity")}
+              value={`${formatQuantity(quantityValue, locale)} ${row.ingredient?.unit ?? ""}`}
+            />
+            <KeyValue label={t("common.labels.minStock")} value={formatQuantity(minimum, locale)} />
           </Card>
         );
       })}
@@ -166,7 +182,7 @@ export default function InventoryScreen() {
           {(inventory.data ?? []).map((row) => (
             <Button
               key={row.id}
-              label={`${row.ingredient?.name ?? row.ingredientId} • ${row.quantity} ${row.ingredient?.unit ?? ""}`}
+              label={`${row.ingredient?.name ?? row.ingredientId} • ${formatQuantity(Number(row.quantity), locale)} ${row.ingredient?.unit ?? ""}`}
               variant={ingredientId === row.ingredientId ? "primary" : "secondary"}
               onPress={() => setIngredientId(row.ingredientId)}
             />

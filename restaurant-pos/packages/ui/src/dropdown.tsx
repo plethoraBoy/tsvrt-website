@@ -225,7 +225,8 @@ export function DropdownContent({ children, className, label }: DropdownContentP
       const target = event.target as Node;
       if (
         context.contentRef.current?.contains(target) ||
-        context.triggerRef.current?.contains(target)
+        context.triggerRef.current?.contains(target) ||
+        (target instanceof Element && target.closest("[data-dropdown-popover]"))
       ) {
         return;
       }
@@ -317,6 +318,7 @@ export function DropdownContent({ children, className, label }: DropdownContentP
       role="menu"
       aria-label={label}
       aria-orientation="vertical"
+      data-dropdown-popover
       data-state="open"
       data-placement={context.placement}
       className={cn("dropdown__popover", className)}

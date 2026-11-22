@@ -165,7 +165,7 @@ export default function WastePanel() {
                 value={form.batchId}
                 onChange={(event) => setForm({ ...form, batchId: event.target.value })}
               >
-                <option value="">{tCommon("all", { defaultValue: "All" })}</option>
+                <option value="">{tCommon("all")}</option>
                 {batches.map((batch) => (
                   <option key={batch.id} value={batch.id}>
                     {batch.batchCode}
@@ -236,7 +236,7 @@ export default function WastePanel() {
               value={filters.ingredientId}
               onChange={(event) => setFilters({ ...filters, ingredientId: event.target.value })}
             >
-              <option value="">{tCommon("all", { defaultValue: "All" })}</option>
+              <option value="">{tCommon("all")}</option>
               {ingredients.map((ingredient) => (
                 <option key={ingredient.id} value={ingredient.id}>
                   {ingredient.name}
@@ -304,7 +304,7 @@ export default function WastePanel() {
                 <TableColumn className="text-right">{t("common.quantity")}</TableColumn>
                 <TableColumn>{t("common.reason")}</TableColumn>
                 <TableColumn className="text-right">
-                  {tCommon("inventoryImpact", { defaultValue: "Inventory impact" })}
+                  {tCommon("inventoryImpact")}
                 </TableColumn>
               </TableRow>
             </TableHeader>

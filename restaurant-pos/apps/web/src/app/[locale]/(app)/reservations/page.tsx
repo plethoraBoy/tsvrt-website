@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, DataTable, Field, Input, TextArea, type DataTableColumn } from "@restaurant-pos/ui";
+import { Button, Field, Input, TextArea, type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { useDateTime } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -13,7 +14,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageSt
 import { BusinessDialog } from "@/components/business/BusinessDialog";
 import { BusinessPageHeader } from "@/components/business/BusinessPageHeader";
 import { StatusBadge } from "@/components/business/StatusBadge";
-import { apiErrorMessage } from "@/components/business/apiError";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import {
   buildReservationPayload,
   toDateTimeLocal,
@@ -36,6 +37,7 @@ export default function ReservationsPage() {
   const t = useTranslations("business");
   const nav = useTranslations("nav");
   const common = useTranslations("common");
+  const apiError = useApiErrorMessage();
   const dateTime = useDateTime();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -86,7 +88,7 @@ export default function ReservationsPage() {
       setForm(emptyForm);
       setError("");
     },
-    onError: (mutationError) => setError(apiErrorMessage(mutationError, common("states.error"))),
+    onError: (mutationError) => setError(apiError(mutationError)),
   });
 
   const changeStatus = useMutation({
@@ -96,7 +98,7 @@ export default function ReservationsPage() {
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
       setError("");
     },
-    onError: (mutationError) => setError(apiErrorMessage(mutationError, common("states.error"))),
+    onError: (mutationError) => setError(apiError(mutationError)),
   });
 
   const remove = useMutation({
@@ -107,7 +109,7 @@ export default function ReservationsPage() {
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
       setError("");
     },
-    onError: (mutationError) => setError(apiErrorMessage(mutationError, common("states.error"))),
+    onError: (mutationError) => setError(apiError(mutationError)),
   });
 
   const openCreate = () => {

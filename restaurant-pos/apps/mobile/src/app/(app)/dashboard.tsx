@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { formatDateTime } from "@restaurant-pos/shared";
 import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
 import {
@@ -16,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui";
 import { useDashboard } from "@/hooks/useApiQueries";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatQuantity } from "@/lib/money";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
@@ -61,9 +62,9 @@ export default function DashboardScreen() {
               label={t("dashboard.cards.revenue")}
               value={formatMoney(Math.round(data.totalSales * 100), locale)}
             />
-            <StatCard label={t("dashboard.cards.orders")} value={String(data.totalOrders)} tone="info" />
-            <StatCard label={t("dashboard.cards.pending")} value={String(data.pending)} tone="warning" />
-            <StatCard label={t("dashboard.cards.completed")} value={String(data.completed)} tone="success" />
+            <StatCard label={t("dashboard.cards.orders")} value={formatQuantity(data.totalOrders, locale)} tone="info" />
+            <StatCard label={t("dashboard.cards.pending")} value={formatQuantity(data.pending, locale)} tone="warning" />
+            <StatCard label={t("dashboard.cards.completed")} value={formatQuantity(data.completed, locale)} tone="success" />
           </View>
 
           <SectionTitle title={t("dashboard.sections.topProducts")} />
@@ -75,7 +76,11 @@ export default function DashboardScreen() {
               />
             ) : (
               data.bestSellers.map((item) => (
-                <KeyValue key={item.name} label={item.name} value={`${item.qty} ${t("reports.labels.sold")}`} />
+                <KeyValue
+                  key={item.name}
+                  label={item.name}
+                  value={`${formatQuantity(item.qty, locale)} ${t("reports.labels.sold")}`}
+                />
               ))
             )}
           </Card>
@@ -94,7 +99,7 @@ export default function DashboardScreen() {
                   <KeyValue
                     key={String(item.id ?? index)}
                     label={ingredient?.name ?? String(item.name ?? t("common.labels.name"))}
-                    value={String(item.quantity ?? "")}
+                    value={formatQuantity(Number(item.quantity ?? 0), locale)}
                   />
                 );
               })
@@ -116,7 +121,7 @@ export default function DashboardScreen() {
                   description={
                     <>
                       {order.table?.number ? `${t("common.labels.table")} ${order.table.number} · ` : ""}
-                      {new Date(order.createdAt).toLocaleTimeString(locale === "ta" ? "ta-IN" : "en-IN")}
+                      {formatDateTime(order.createdAt, locale, { timeStyle: "short" })}
                     </>
                   }
                   trailing={

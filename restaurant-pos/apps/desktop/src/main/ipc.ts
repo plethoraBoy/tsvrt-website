@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveLocale, translate } from "@restaurant-pos/shared";
 import { preferencesSchema } from "@restaurant-pos/validation";
 import { CHANNELS, EVENTS } from "../shared/channels";
 import {
@@ -10,6 +11,7 @@ import {
   drawerSchema,
   hardwareStatusSchema,
   kitchenTicketSchema,
+  localeRequestSchema,
   noPayloadSchema,
   openExternalSchema,
   publicStartupConfigSchema,
@@ -54,9 +56,16 @@ function failure(code: IpcFailure["error"]["code"], message: string, issues?: st
   return { ok: false, error: { code, message, ...(issues && issues.length ? { issues } : {}) } };
 }
 
-function messageFromError(error: unknown): string {
-  if (error instanceof Error) return error.message.slice(0, 500);
-  return "Unexpected IPC failure";
+function currentLocale(services: DesktopServices) {
+  if (typeof services.getLocale === "function") return services.getLocale();
+  return resolveLocale(services.preferences?.get?.().locale ?? services.startup?.locale);
+}
+
+function messageFromError(error: unknown, locale: ReturnType<typeof currentLocale>): string {
+  // HandlerError messages are already catalog-driven. Raw native/Zod errors are
+  // deliberately masked so Tamil UI never receives English implementation text.
+  if (error instanceof HandlerError) return error.message;
+  return translate(locale, "desktop.ipc.unexpectedFailure");
 }
 
 function formatIssues(issues: Array<{ message: string; path: readonly PropertyKey[] }>): string[] {
@@ -77,29 +86,38 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
   ): void => {
     ipcMain.removeHandler(channel);
     ipcMain.handle(channel, async (_event, raw: unknown) => {
+      const locale = currentLocale(services);
       const parsed = request.safeParse(raw);
       if (!parsed.success) {
-        return failure("VALIDATION_ERROR", "Invalid IPC request", formatIssues(parsed.error.issues));
+        return failure(
+          "VALIDATION_ERROR",
+          translate(locale, "desktop.ipc.invalidRequest"),
+          formatIssues(parsed.error.issues)
+        );
       }
       try {
         const result = await handler(parsed.data);
         if (response) {
           const checked = response.safeParse(result);
           if (!checked.success) {
-            return failure("INTERNAL_ERROR", "Invalid IPC response", formatIssues(checked.error.issues));
+            return failure(
+              "INTERNAL_ERROR",
+              translate(locale, "desktop.ipc.invalidResponse"),
+              formatIssues(checked.error.issues)
+            );
           }
           return success(checked.data);
         }
         return success(result);
       } catch (error) {
         const code = error instanceof HandlerError ? error.code : "INTERNAL_ERROR";
-        return failure(code, messageFromError(error));
+        return failure(code, messageFromError(error, locale));
       }
     });
   };
 
   register(CHANNELS.appGetInfo, noPayloadSchema, appInfoSchema, () => ({
-    name: electron.app.name || "Restaurant POS",
+    name: electron.app.name || translate(currentLocale(services), "desktop.title"),
     version: electron.app.getVersion(),
     platform: process.platform,
     electronVersion: process.versions.electron ?? "unknown",
@@ -113,7 +131,9 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
   );
 
   register(CHANNELS.appOpenExternal, openExternalSchema, null, ({ url }) => {
-    if (!safeExternalUrl(url)) throw new HandlerError("VALIDATION_ERROR", "External URL is not allowed");
+    if (!safeExternalUrl(url)) {
+      throw new HandlerError("VALIDATION_ERROR", translate(currentLocale(services), "desktop.ipc.externalUrlNotAllowed"));
+    }
     return void electron.shell.openExternal(url).catch(() => undefined);
   });
 
@@ -121,12 +141,18 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
   register(CHANNELS.preferencesSet, preferencesSchema, preferencesSchema, (value) =>
     services.preferences.set(value)
   );
+  register(CHANNELS.localeSet, localeRequestSchema, localeRequestSchema, ({ locale }) => ({
+    locale: services.setLocale(locale)
+  }));
 
   register(CHANNELS.cacheGet, cacheGetSchema, null, ({ key }) => services.store.getSnapshot().cache[key] ?? null);
   register(CHANNELS.cacheSet, cacheSetSchema, null, ({ key, value }) => {
     const serialized = JSON.stringify(value);
     if (serialized !== undefined && serialized.length > 1_000_000) {
-      throw new HandlerError("VALIDATION_ERROR", "Cache payload too large");
+      throw new HandlerError(
+        "VALIDATION_ERROR",
+        translate(currentLocale(services), "desktop.ipc.cachePayloadTooLarge")
+      );
     }
     services.store.update((data) => {
       data.cache[key] = value;
@@ -150,7 +176,12 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
   register(CHANNELS.hardwareGetStatus, noPayloadSchema, hardwareStatusSchema, () => services.hardware.getStatus());
 
   const hardwareResult = async (operation: { ok: boolean; status: HardwareStatusView; detail?: string }) => {
-    if (!operation.ok) throw new HandlerError("UNAVAILABLE", operation.detail ?? "Hardware operation failed");
+    if (!operation.ok) {
+      throw new HandlerError(
+        "UNAVAILABLE",
+        operation.detail ?? translate(currentLocale(services), "desktop.ipc.hardwareOperationFailed")
+      );
+    }
     return operation.status;
   };
 
@@ -182,7 +213,10 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
 
   register(CHANNELS.authSetTokens, authTokensSchema, null, (tokens) => {
     if (!services.secureStore.setTokens(tokens)) {
-      throw new HandlerError("UNAVAILABLE", "Secure local storage is unavailable");
+      throw new HandlerError(
+        "UNAVAILABLE",
+        translate(currentLocale(services), "desktop.ipc.secureStorageUnavailable")
+      );
     }
   });
   register(CHANNELS.authClearTokens, noPayloadSchema, null, () => services.secureStore.clear());

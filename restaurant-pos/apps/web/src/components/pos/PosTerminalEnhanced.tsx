@@ -17,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { enqueue, syncQueue } from "@/lib/offlineQueue";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import {
   createHeldDraft,
   deleteHeldDraft,
@@ -55,6 +56,7 @@ interface SubmitVariables {
 export default function PosTerminalEnhanced() {
   const t = useTranslations();
   const locale = useLocale();
+  const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
   const branches = useQuery({
@@ -192,8 +194,8 @@ export default function PosTerminalEnhanced() {
         await refreshDrafts();
         return;
       }
-      const message = error.message;
-      notify(message.startsWith("validation.") ? t(message) : message, "error");
+      const message = error.message ?? "";
+      notify(message.startsWith("validation.") ? t(message) : apiError(error), "error");
     },
     onSettled: () => {
       submittingRef.current = false;

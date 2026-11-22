@@ -398,12 +398,25 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = useMemo(() => navGroups.flatMap((group) => group.items), [navGroups]);
 
-  const currentLabel = useMemo(() => {
-    const match = navItems.find((item) => isActive(item.to));
-    return match ? match.label : t("nav.dashboard");
-  }, [isActive, navItems, t]);
+  const currentNav = useMemo(() => {
+    for (const group of navGroups) {
+      const item = group.items.find((candidate) => isActive(candidate.to));
+      if (item) return { group: group.label, item };
+    }
+    return null;
+  }, [isActive, navGroups]);
 
-  const breadcrumb = useMemo(() => [currentLabel], [currentLabel]);
+  const currentLabel = currentNav?.item.label ?? t("nav.dashboard");
+  const breadcrumb = useMemo(() => {
+    const items: Array<{ label: string; href?: string }> = [
+      { label: t("app.shell.home"), href: "/" },
+    ];
+    if (currentNav?.group && currentNav.group !== currentNav.item.label) {
+      items.push({ label: currentNav.group });
+    }
+    items.push({ label: currentNav?.item.label ?? t("nav.dashboard") });
+    return items;
+  }, [currentNav, t]);
   const branchLabel = user?.branchName ?? t("app.shell.mainBranch");
 
   const searchResults = useMemo(() => {
@@ -471,7 +484,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="app-shell flex h-screen overflow-hidden">
+    <div className="app-shell flex min-h-0 overflow-hidden">
       {mobileOpen ? (
         <button
           type="button"
@@ -636,10 +649,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="topbar flex h-[var(--theme-header-height)] shrink-0 items-center gap-[var(--theme-header-action-gap)] px-4 lg:px-6">
+        <header className="topbar flex h-[var(--theme-header-height)] min-h-0 shrink-0 items-center gap-2 px-3 lg:px-6">
           <button
             type="button"
-            className="btn-ghost h-11 w-11 px-0 md:hidden"
+            className="btn-ghost size-11 shrink-0 px-0 md:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label={t("app.shell.openNavigation")}
           >
@@ -647,120 +660,142 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </button>
           <button
             type="button"
-            className="btn-ghost hidden h-11 w-11 px-0 md:inline-flex"
+            className="btn-ghost hidden size-11 shrink-0 px-0 md:inline-flex"
             onClick={() => setCollapsed((value) => !value)}
             aria-label={t(collapsed ? "app.shell.expandSidebar" : "app.shell.collapseSidebar")}
           >
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
 
-          <div className="topbar-breadcrumb hidden min-w-0 items-center gap-2 rounded-[var(--radius-md)] border border-line/70 bg-surface/50 px-2.5 py-1.5 text-xs text-muted lg:flex">
-            <House size={14} className="topbar-breadcrumb__home shrink-0 text-muted" aria-hidden />
-            {breadcrumb.map((crumb, index) => (
-              <span key={`${crumb}-${index}`} className="flex min-w-0 items-center gap-2">
-                {index > 0 ? (
-                  <span className="text-subtle" aria-hidden>
-                    /
-                  </span>
-                ) : (
-                  <ChevronRight size={12} className="topbar-breadcrumb__chevron shrink-0 text-subtle" aria-hidden />
-                )}
-                <span className={cn("truncate", index === breadcrumb.length - 1 && "font-semibold text-foreground")}>
-                  {crumb}
-                </span>
-              </span>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="topbar-search ml-auto hidden h-9 w-64 items-center gap-2 rounded-[var(--theme-header-search-radius)] border bg-[var(--theme-search-bg)] px-2.5 text-xs text-muted shadow-sm outline-none transition-[background-color,border-color,box-shadow] hover:bg-card hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20 lg:flex"
+          <nav
+            aria-label={t("app.shell.breadcrumb")}
+            className="topbar-breadcrumb hidden min-w-0 flex-1 rounded-[var(--radius-md)] border border-line/70 bg-surface/50 px-2.5 py-1.5 text-xs text-muted lg:flex"
           >
-            <span className="topbar-search__icon">
-              <Search size={15} aria-hidden />
-            </span>
-            <span className="flex-1 text-left">{t("common.actions.search")}</span>
-            <span className="kbd">{shortcutHint}</span>
-          </button>
+            <ol className="flex min-w-0 items-center gap-1.5">
+              {breadcrumb.map((crumb, index) => {
+                const last = index === breadcrumb.length - 1;
+                return (
+                  <li key={`${crumb.label}-${index}`} className="flex min-w-0 items-center gap-1.5">
+                    {index > 0 ? (
+                      <ChevronRight size={12} className="topbar-breadcrumb__chevron shrink-0 text-subtle" aria-hidden />
+                    ) : null}
+                    {crumb.href && !last ? (
+                      <Link
+                        href={crumb.href}
+                        className="truncate rounded-[var(--radius-sm)] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
+                      >
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span
+                        aria-current={last ? "page" : undefined}
+                        className={cn("truncate", last && "font-semibold text-foreground")}
+                      >
+                        {crumb.label}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-          <div
-            className="topbar-branch hidden items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs text-muted shadow-sm xl:flex"
-            title={branchLabel}
-          >
-            <span className="live-dot" aria-hidden />
-            <MapPin size={14} className="topbar-branch__icon shrink-0 text-muted" aria-hidden />
-            <span className="max-w-32 truncate font-medium text-foreground">{branchLabel}</span>
-          </div>
-
-          <div className="hidden text-right text-xs text-muted 2xl:block">
-            <span className="block font-medium text-foreground">{currentLabel}</span>
-            <span className="block tabular-nums">{formattedDate}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="btn-ghost h-11 w-11 px-0 lg:hidden"
-            aria-label={t("common.actions.search")}
-          >
-            <Search size={18} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setQuickOpen(true)}
-            className="btn-ghost hidden h-11 w-11 px-0 sm:inline-flex"
-            aria-label={t("app.shell.quickActions")}
-          >
-            <Zap size={18} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setNotificationsOpen(true)}
-            className="btn-ghost h-11 w-11 px-0"
-            aria-label={t("app.shell.notifications")}
-          >
-            <Bell size={18} />
-          </button>
-
-          <ThemeToggle />
-          <LocaleSwitcher className="control-input w-full min-w-0 hidden w-auto text-xs sm:flex" />
-          <ThemeSwitcher className="control-input w-full min-w-0 hidden w-auto text-xs sm:flex" />
-          <ThemeBuilderDrawer />
-
-          <Dropdown placement="bottom-end">
-            <DropdownTrigger
-              aria-label={user?.name ?? t("app.name")}
-              className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary outline-none transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-primary/20"
+          <div className="topbar-actions ml-auto flex min-w-0 shrink-0 items-center gap-[var(--theme-header-action-gap)]">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="topbar-search hidden h-9 w-56 items-center gap-2 rounded-[var(--theme-header-search-radius)] border bg-[var(--theme-search-bg)] px-2.5 text-xs text-muted shadow-sm outline-none transition-[background-color,border-color,box-shadow] hover:bg-card hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20 xl:flex 2xl:w-64"
             >
-              {(user?.name ?? "?").slice(0, 1).toUpperCase()}
-            </DropdownTrigger>
-            <DropdownContent label={user?.name ?? t("app.name")} className="w-56">
-              <div className="border-b border-line px-2 pb-2">
-                <p className="truncate text-sm font-semibold">{user?.name}</p>
-                <p className="truncate text-xs text-muted">{user?.email}</p>
-              </div>
-              <div className="mt-2 flex gap-2 sm:hidden">
-                <LocaleSwitcher className="control-input w-full min-w-0 w-full text-xs" />
-                <ThemeSwitcher className="control-input w-full min-w-0 w-full text-xs" />
-              </div>
-              <div className="mt-2 sm:hidden">
-                <DropdownSeparator />
-              </div>
-              <DropdownItem
-                variant="danger"
-                icon={<LogOut size={14} aria-hidden />}
-                onSelect={handleLogout}
+              <span className="topbar-search__icon">
+                <Search size={15} aria-hidden />
+              </span>
+              <span className="flex-1 truncate text-left">{t("common.actions.search")}</span>
+              <span className="kbd">{shortcutHint}</span>
+            </button>
+
+            <div
+              className="topbar-branch hidden items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs text-muted shadow-sm 2xl:flex"
+              title={branchLabel}
+            >
+              <span className="live-dot" aria-hidden />
+              <MapPin size={14} className="topbar-branch__icon shrink-0 text-muted" aria-hidden />
+              <span className="max-w-32 truncate font-medium text-foreground">{branchLabel}</span>
+            </div>
+
+            <div className="hidden text-right text-xs text-muted 2xl:block">
+              <span className="block truncate font-medium text-foreground">{currentLabel}</span>
+              <span className="block tabular-nums">{formattedDate}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="btn-ghost size-11 shrink-0 px-0 xl:hidden"
+              aria-label={t("common.actions.search")}
+            >
+              <Search size={18} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setQuickOpen(true)}
+              className="btn-ghost hidden size-11 shrink-0 px-0 sm:inline-flex"
+              aria-label={t("app.shell.quickActions")}
+            >
+              <Zap size={18} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              className="btn-ghost size-11 shrink-0 px-0"
+              aria-label={t("app.shell.notifications")}
+            >
+              <Bell size={18} />
+            </button>
+
+            <ThemeToggle />
+            <LocaleSwitcher className="hidden w-40 text-xs xl:flex" />
+            <ThemeSwitcher className="hidden w-36 text-xs xl:flex" />
+            <ThemeBuilderDrawer />
+
+            <Dropdown placement="bottom-end">
+              <DropdownTrigger
+                aria-label={user?.name ?? t("app.name")}
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary outline-none transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-primary/20"
               >
-                {t("auth.signOut")}
-              </DropdownItem>
-            </DropdownContent>
-          </Dropdown>
+                {(user?.name ?? "?").slice(0, 1).toUpperCase()}
+              </DropdownTrigger>
+              <DropdownContent label={user?.name ?? t("app.name")} className="w-56">
+                <div className="border-b border-line px-2 pb-2">
+                  <p className="truncate text-sm font-semibold">{user?.name}</p>
+                  <p className="truncate text-xs text-muted">{user?.email}</p>
+                </div>
+                <div className="mt-2 flex gap-2 xl:hidden">
+                  <LocaleSwitcher className="w-full text-xs" />
+                  <ThemeSwitcher className="w-full text-xs" />
+                </div>
+                <div className="mt-2 xl:hidden">
+                  <DropdownSeparator />
+                </div>
+                <DropdownItem
+                  variant="danger"
+                  icon={<LogOut size={14} aria-hidden />}
+                  onSelect={handleLogout}
+                >
+                  {t("auth.signOut")}
+                </DropdownItem>
+              </DropdownContent>
+            </Dropdown>
+          </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-auto bg-background">{children}</main>
+        <main
+          id="main-content"
+          className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background"
+        >
+          {children}
+        </main>
 
         <nav
           aria-label={t("app.shell.mobileNavigation")}

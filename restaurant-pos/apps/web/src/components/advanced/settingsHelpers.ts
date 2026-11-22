@@ -1,19 +1,29 @@
+import { translate, type Locale } from "@restaurant-pos/shared";
 import type { SettingRecord } from "./types";
 import { asArray, isRecord, toText } from "./utils";
 
+export type JsonParseErrorCode = "required" | "invalid";
+
 export type JsonParseResult =
   | { ok: true; value: unknown }
-  | { ok: false; error: string };
+  | { ok: false; error: JsonParseErrorCode };
+
+/** Labels come from the shared catalog; parser internals are never surfaced. */
+export function jsonErrorLabel(code: JsonParseErrorCode, locale: string): string {
+  return translate(
+    locale as Locale,
+    code === "required" ? "validation.json.required" : "validation.json.invalid",
+  );
+}
 
 /** Strict JSON validation for the settings editor. */
 export function parseJsonValue(raw: string): JsonParseResult {
   const text = raw.trim();
-  if (!text) return { ok: false, error: "Value is required" };
+  if (!text) return { ok: false, error: "required" };
   try {
     return { ok: true, value: JSON.parse(text) as unknown };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Invalid JSON";
-    return { ok: false, error: `Invalid JSON: ${message}` };
+  } catch {
+    return { ok: false, error: "invalid" };
   }
 }
 

@@ -1,11 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { en, ta } from "@restaurant-pos/shared";
+import { MESSAGES, resolveLocale, type Locale } from "@restaurant-pos/shared";
 
-export type ErrorPageLocale = "en" | "ta";
+export type ErrorPageLocale = Locale;
 
 export function resolveErrorPageLocale(value: string | undefined): ErrorPageLocale {
-  return value?.toLowerCase().startsWith("ta") ? "ta" : "en";
+  return resolveLocale(value);
 }
 
 function escapeHtml(value: string): string {
@@ -19,7 +19,7 @@ function escapeHtml(value: string): string {
 
 /** Builds the offline shell error page from the structured locale catalogs. */
 export function buildErrorHtml(locale: ErrorPageLocale, devUrl: string): string {
-  const messages = locale === "ta" ? ta : en;
+  const messages = MESSAGES[locale];
   const title = escapeHtml(messages.desktop.error.title);
   const message = escapeHtml(messages.desktop.error.message.replace("{url}", devUrl));
   const hint = escapeHtml(messages.desktop.error.hint);

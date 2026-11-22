@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Play, RefreshCw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Badge,
   Button,
@@ -31,6 +31,7 @@ const DRAFTS_KEY = ["advanced", "pos-drafts"] as const;
 export default function DraftsPanel() {
   const t = useTranslations("business");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { toast } = useToast();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -117,7 +118,7 @@ export default function DraftsPanel() {
             <TableBody>
               {drafts.map((draft: PosDraftRecord, index) => {
                 const key = getDraftKey(draft);
-                const summary = summarizeDraftPayload(getDraftPayload(draft));
+                const summary = summarizeDraftPayload(getDraftPayload(draft), locale);
                 return (
                   <TableRow key={key || `${draft.id ?? "draft"}-${index}`}>
                     <TableCell>

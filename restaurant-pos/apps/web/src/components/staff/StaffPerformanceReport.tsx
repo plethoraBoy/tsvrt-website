@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { DataTable, type DataTableColumn } from "@restaurant-pos/ui";
+import { type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { splitDurationMinutes } from "@/lib/staff/attendance";
 import { summarizeStaffPerformance, type StaffMemberSummary } from "@/lib/staff/performance";

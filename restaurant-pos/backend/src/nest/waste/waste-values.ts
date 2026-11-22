@@ -58,11 +58,30 @@ export function parseWasteBody(body: Record<string, unknown>): WasteInput {
   };
 }
 
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MIN_FILTER_YEAR = 1900;
+const MAX_FILTER_YEAR = 2100;
+
 function dateBound(value: string | undefined, endOfDay: boolean): Date | undefined {
   if (!value) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new BadRequestException("Invalid date filter");
-  if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(value)) date.setHours(23, 59, 59, 999);
+  const match = DATE_ONLY_PATTERN.exec(value);
+  if (!match) throw new BadRequestException("Invalid date filter");
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < MIN_FILTER_YEAR || year > MAX_FILTER_YEAR) {
+    throw new BadRequestException("Invalid date filter");
+  }
+  const date = new Date(
+    Date.UTC(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0),
+  );
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new BadRequestException("Invalid date filter");
+  }
   return date;
 }
 

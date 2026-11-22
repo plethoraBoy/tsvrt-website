@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
-import { apiErrorMessage } from "@/components/business/apiError";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import api from "@/lib/api";
 
 interface TaxConfig {
@@ -31,6 +31,7 @@ export default function TaxesPage() {
   const t = useTranslations("business");
   const settings = useTranslations("settings");
   const common = useTranslations("common");
+  const apiError = useApiErrorMessage();
   const nav = useTranslations("nav");
   const queryClient = useQueryClient();
   const [taxForm, setTaxForm] = useState(emptyTaxForm);
@@ -52,14 +53,14 @@ export default function TaxesPage() {
   const saveTax = useMutation({
     mutationFn: async () => (await api.post("/payments/tax-configs", taxForm)).data,
     onSuccess: onSaved,
-    onError: (error) => setFormError(apiErrorMessage(error, common("states.error"))),
+    onError: (error) => setFormError(apiError(error)),
   });
 
   const updateTax = useMutation({
     mutationFn: async ({ id, values }: { id: string; values: typeof emptyTaxForm }) =>
       (await api.put<TaxConfig>(`/payments/tax-configs/${id}`, values)).data,
     onSuccess: onSaved,
-    onError: (error) => setFormError(apiErrorMessage(error, common("states.error"))),
+    onError: (error) => setFormError(apiError(error)),
   });
 
   const submit = () => {

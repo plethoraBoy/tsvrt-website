@@ -1,5 +1,6 @@
 import { API_ROUTES } from "@restaurant-pos/configuration";
 import { ApiClient, type TokenPair, type TokenStorage } from "@restaurant-pos/api-client";
+import { resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import type { SerializedOfflineOperation, SyncStatusView } from "../shared/contract";
 import { OfflineQueue } from "./queue";
 
@@ -7,6 +8,7 @@ export interface SyncServiceOptions {
   queue: OfflineQueue;
   apiBaseUrl: string;
   intervalMs?: number;
+  locale?: Locale;
   isOnline: () => boolean;
   tokenProvider: () => TokenPair | null;
   setTokens: (tokens: TokenPair) => void;
@@ -68,9 +70,8 @@ function mapOperation(operation: SerializedOfflineOperation): MappedRequest {
   }
 }
 
-function messageFromError(error: unknown): string {
-  if (error instanceof Error) return error.message.slice(0, 500);
-  return "Unknown sync error";
+function messageFromError(_error: unknown, locale: Locale): string {
+  return translate(locale, "desktop.sync.unknownError");
 }
 
 /** Polls for queued operations and flushes them with credentialed API calls. */
@@ -78,8 +79,10 @@ export class SyncService {
   private timer: NodeJS.Timeout | null = null;
   private inFlight: Promise<SyncStatusView> | null = null;
   private readonly api: ApiClient;
+  private locale: Locale;
 
   constructor(private readonly options: SyncServiceOptions) {
+    this.locale = resolveLocale(options.locale);
     const storage: TokenStorage = {
       getTokens: () => options.tokenProvider(),
       setTokens: (tokens) => options.setTokens(tokens),
@@ -90,6 +93,10 @@ export class SyncService {
       storage,
       onUnauthorized: () => options.clearTokens()
     });
+  }
+
+  setLocale(locale: Locale): void {
+    this.locale = resolveLocale(locale);
   }
 
   start(): void {
@@ -139,7 +146,7 @@ export class SyncService {
           });
           this.options.queue.markSynced(operation.id);
         } catch (error) {
-          this.options.queue.markFailed(operation.id, messageFromError(error));
+          this.options.queue.markFailed(operation.id, messageFromError(error, this.locale));
         }
       }
       return this.status();

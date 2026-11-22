@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { resolveApiMessage } from "@restaurant-pos/shared";
 import { useAuthStore } from "../store/authStore";
+import { useLocaleStore } from "../store/localeStore";
 import api from "../lib/api";
 import { useTranslation } from "react-i18next";
 import { UtensilsCrossed } from "lucide-react";
 
 export default function LoginPage() {
   const { t } = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -16,14 +19,17 @@ export default function LoginPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true); setErr("");
+    setLoading(true);
+    setErr("");
     try {
       const res = await api.post("/auth/login", { email, password });
       setAuth(res.data.user, res.data.accessToken, res.data.refreshToken);
       navigate("/");
-    } catch (e: any) {
-      setErr(e.response?.data?.message || "Login failed");
-    } finally { setLoading(false); }
+    } catch (error) {
+      setErr(resolveApiMessage(locale, error));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -37,7 +43,7 @@ export default function LoginPage() {
             <UtensilsCrossed size={22} aria-hidden="true" />
           </span>
           <div className="text-2xl font-semibold tracking-tight text-primary">{t("app.name")}</div>
-          <div className="mt-1 text-sm text-muted">{t("auth.signIn")}</div>
+          <div className="mt-1 text-sm text-muted">{t("auth.title")}</div>
         </div>
 
         {err && (
@@ -73,7 +79,7 @@ export default function LoginPage() {
           disabled={loading}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-contrast shadow-card transition hover:shadow-lift disabled:pointer-events-none disabled:opacity-50"
         >
-          {loading ? t("common.states.loading", { defaultValue: "Signing in…" }) : t("auth.signIn")}
+          {loading ? t("auth.signingIn") : t("auth.signIn")}
         </button>
       </form>
     </div>

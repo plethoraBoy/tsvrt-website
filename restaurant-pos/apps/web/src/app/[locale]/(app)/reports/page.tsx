@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, Download } from "lucide-react";
 import {
   Badge,
   Button,
-  DataTable,
   Dropdown,
   DropdownContent,
   DropdownItem,
@@ -17,9 +16,11 @@ import {
   type DataTableColumn,
   type DataTableSortState,
 } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import api from "@/lib/api";
 import { useMoney } from "@/lib/format";
+import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import { buildReportQuery, defaultReportRange, previousReportRange } from "@/lib/reports/filters";
 import {
   buildReportExportRequest,
@@ -49,6 +50,7 @@ import { useAuthStore } from "@/store/authStore";
 
 export default function ReportsPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const money = useMoney();
   const user = useAuthStore((state) => state.user);
   const userBranchId = user?.branchId;
@@ -265,7 +267,7 @@ export default function ReportsPage() {
             <option value="">{t("reports.fields.allCategories")}</option>
             {(categories.data ?? []).map((category) => (
               <option key={category.id} value={category.id}>
-                {category.nameTa || category.name}
+                {localizedBusinessName(category.nameTa, category.name, locale)}
               </option>
             ))}
           </select>
@@ -436,14 +438,14 @@ export default function ReportsPage() {
                         : order.items
                             .map(
                               (item) =>
-                                `${item.menuItem?.nameTa || item.menuItem?.name || ""} × ${item.quantity}`
+                                `${localizedBusinessName(item.menuItem?.nameTa, item.menuItem?.name, locale)} × ${item.quantity}`
                             )
                             .join(", ")}
                     </span>
                   ),
                   value: (order) =>
                     order.items
-                      .map((item) => item.menuItem?.nameTa || item.menuItem?.name || "")
+                      .map((item) => localizedBusinessName(item.menuItem?.nameTa, item.menuItem?.name, locale))
                       .join(" "),
                 },
                 {

@@ -6,6 +6,7 @@ import express, { type Request, type Response, type NextFunction } from "express
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
+import { resolveRequestLocale, translate, type LocaleRequest } from "./common/i18n";
 import { decimalReplacer } from "./common/money";
 import { resolveCorsOrigin, resolveCorsOrigins } from "../config/runtime.js";
 import { initSocket } from "../lib/socket.js";
@@ -79,10 +80,12 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
       !body ||
       (typeof body === "object" && !Array.isArray(body) && Object.keys(body as object).length === 0);
     if (empty) {
+      const locale = resolveRequestLocale(req as unknown as LocaleRequest);
       return res.status(400).json({
         statusCode: 400,
+        code: "badRequest",
         error: "Bad Request",
-        message: "A non-empty JSON request body is required for this endpoint.",
+        message: translate(locale, "api.errors.emptyBody"),
       });
     }
     return next();

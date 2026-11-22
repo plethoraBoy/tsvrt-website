@@ -40,12 +40,13 @@ export interface TamilTextCapability {
   readonly note: string;
 }
 
+import { translate } from "./locale";
+
 export const DEFAULT_TAMIL_CAPABILITY: TamilTextCapability = {
   embeddedFont: false,
   fallback: "external-font-required",
   requiresExternalFont: true,
-  note:
-    "Tamil Unicode is emitted as UTF-8 only. The printer/firmware must supply a Tamil-capable font; no font is embedded or guaranteed by this package.",
+  note: translate("en", "hardware.tamil.externalFontNote"),
 };
 
 export interface BaseDeviceCapabilities {

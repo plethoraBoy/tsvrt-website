@@ -1,3 +1,4 @@
+import { LOCALE_STORAGE_KEY, resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import { CHANNELS, EVENTS } from "../shared/channels";
 import type {
   AppInfo,
@@ -22,10 +23,21 @@ import { loadElectron } from "../types/electron";
 
 const { contextBridge, ipcRenderer } = loadElectron();
 
+/** Preload failures must use the renderer's current language, even offline. */
+function rendererLocale(): Locale {
+  try {
+    return resolveLocale(
+      typeof localStorage === "undefined" ? undefined : localStorage.getItem(LOCALE_STORAGE_KEY),
+    );
+  } catch {
+    return "en";
+  }
+}
+
 async function invoke<T>(channel: string, payload?: unknown): Promise<T> {
   const result = (await ipcRenderer.invoke(channel, payload)) as IpcResult<T> | undefined;
   if (!result || typeof result !== "object" || !("ok" in result)) {
-    throw new Error("Invalid desktop IPC response");
+    throw new Error(translate(rendererLocale(), "desktop.ipc.invalidPreloadResponse"));
   }
   if (!result.ok) {
     const error = new Error(result.error.message) as Error & { code?: string; issues?: string[] };
@@ -75,6 +87,9 @@ const api: DesktopApi = {
     get: () => invoke<PreferencesInput>(CHANNELS.preferencesGet),
     set: (value) => invoke<PreferencesInput>(CHANNELS.preferencesSet, value),
     onChange: (listener) => subscribe<PreferencesInput>(EVENTS.preferencesChanged, listener)
+  },
+  locale: {
+    set: (locale) => invoke<Locale>(CHANNELS.localeSet, { locale })
   },
   cache: {
     get: (key: CacheKey) => invoke<unknown>(CHANNELS.cacheGet, { key }),

@@ -1,3 +1,4 @@
+import { translate } from "../locale";
 import { fail, failure, ok, toFailure, type HardwareResult } from "../result";
 import type {
   DeviceTransport,
@@ -103,7 +104,7 @@ export class WebUsbPrinterTransport implements DeviceTransport {
           this.handles.set(id, device);
           return {
             id,
-            name: device.productName ?? "USB receipt printer",
+            name: device.productName ?? translate("en", "hardware.printerNames.usb"),
             ...(device.serialNumber === undefined ? {} : { address: device.serialNumber }),
             kind: "receipt-printer" as const,
             connection: "usb" as const,
@@ -117,7 +118,7 @@ export class WebUsbPrinterTransport implements DeviceTransport {
 
   async open(deviceId: string): Promise<HardwareResult<void>> {
     const device = this.handles.get(deviceId);
-    if (!device) return fail(failure("NOT_CONNECTED", "USB printer has not been discovered", { deviceId }));
+    if (!device) return fail(failure("NOT_CONNECTED", translate("en", "hardware.printerMessages.usbNotDiscovered"), { deviceId }));
     try {
       const config = device.configuration;
       if (device.selectConfiguration) await device.selectConfiguration(config?.configurationValue ?? 1);
@@ -145,23 +146,23 @@ export class WebUsbPrinterTransport implements DeviceTransport {
 
   async getStatus(deviceId: string): Promise<HardwareResult<TransportDeviceStatus>> {
     const device = this.handles.get(deviceId);
-    if (!device) return fail(failure("NOT_FOUND", "Unknown USB printer", { deviceId }));
+    if (!device) return fail(failure("NOT_FOUND", translate("en", "hardware.printerMessages.unknownUsbPrinter"), { deviceId }));
     return ok({ state: device.opened ? "ready" : "disconnected" });
   }
 
   async send(deviceId: string, command: TransportCommand): Promise<HardwareResult<TransportAck>> {
     if (command.type !== "print") {
-      return fail(failure("UNSUPPORTED", "Web USB printer only supports print commands", { deviceId }));
+      return fail(failure("UNSUPPORTED", translate("en", "hardware.printerMessages.usbPrintOnly"), { deviceId }));
     }
     const device = this.handles.get(deviceId);
     const endpoint = this.endpoints.get(deviceId);
     if (!device || endpoint === undefined) {
-      return fail(failure("NOT_CONNECTED", "USB printer is not open", { deviceId }));
+      return fail(failure("NOT_CONNECTED", translate("en", "hardware.printerMessages.usbNotOpen"), { deviceId }));
     }
     try {
       const result = await device.transferOut(endpoint, command.bytes);
       if (result.status && result.status !== "ok") {
-        return fail(failure("TRANSPORT", `USB transfer failed: ${result.status}`, { deviceId }));
+        return fail(failure("TRANSPORT", translate("en", "hardware.printerMessages.usbTransferFailed", { status: String(result.status) }), { deviceId }));
       }
       return ok({ bytesWritten: result.bytesWritten ?? command.bytes.length });
     } catch (error) {
@@ -245,7 +246,7 @@ export class WebBluetoothPrinterTransport implements DeviceTransport {
           this.handles.set(id, { device });
           return {
             id,
-            name: device.name ?? "Bluetooth receipt printer",
+            name: device.name ?? translate("en", "hardware.printerNames.bluetooth"),
             kind: "receipt-printer" as const,
             connection: "bluetooth" as const,
           };
@@ -266,8 +267,8 @@ export class WebBluetoothPrinterTransport implements DeviceTransport {
 
   async open(deviceId: string): Promise<HardwareResult<void>> {
     const handle = this.handles.get(deviceId);
-    if (!handle) return fail(failure("NOT_CONNECTED", "Bluetooth printer has not been discovered", { deviceId }));
-    if (!handle.device.gatt) return fail(failure("UNSUPPORTED", "Bluetooth GATT is unavailable", { deviceId }));
+    if (!handle) return fail(failure("NOT_CONNECTED", translate("en", "hardware.printerMessages.bluetoothNotDiscovered"), { deviceId }));
+    if (!handle.device.gatt) return fail(failure("UNSUPPORTED", translate("en", "hardware.printerMessages.bluetoothGattUnavailable"), { deviceId }));
     try {
       const server = await handle.device.gatt.connect();
       const service = await server.getPrimaryService(this.serviceUuid);
@@ -292,19 +293,19 @@ export class WebBluetoothPrinterTransport implements DeviceTransport {
 
   async getStatus(deviceId: string): Promise<HardwareResult<TransportDeviceStatus>> {
     const handle = this.handles.get(deviceId);
-    if (!handle) return fail(failure("NOT_FOUND", "Unknown Bluetooth printer", { deviceId }));
+    if (!handle) return fail(failure("NOT_FOUND", translate("en", "hardware.printerMessages.unknownBluetoothPrinter"), { deviceId }));
     return ok({ state: handle.characteristic ? "ready" : "disconnected" });
   }
 
   async send(deviceId: string, command: TransportCommand): Promise<HardwareResult<TransportAck>> {
     if (command.type !== "print") {
-      return fail(failure("UNSUPPORTED", "Web Bluetooth printer only supports print commands", { deviceId }));
+      return fail(failure("UNSUPPORTED", translate("en", "hardware.printerMessages.bluetoothPrintOnly"), { deviceId }));
     }
     const characteristic = this.handles.get(deviceId)?.characteristic;
-    if (!characteristic) return fail(failure("NOT_CONNECTED", "Bluetooth printer is not open", { deviceId }));
+    if (!characteristic) return fail(failure("NOT_CONNECTED", translate("en", "hardware.printerMessages.bluetoothNotOpen"), { deviceId }));
     try {
       const writer = characteristic.writeValueWithResponse ?? characteristic.writeValueWithoutResponse;
-      if (!writer) return fail(failure("UNSUPPORTED", "Characteristic is not writable", { deviceId }));
+      if (!writer) return fail(failure("UNSUPPORTED", translate("en", "hardware.printerMessages.characteristicNotWritable"), { deviceId }));
       await writer.call(characteristic, command.bytes);
       return ok({ bytesWritten: command.bytes.length });
     } catch (error) {
@@ -377,9 +378,9 @@ export class WebSocketPrinterTransport implements DeviceTransport {
 
   async open(deviceId: string): Promise<HardwareResult<void>> {
     const url = this.urls.get(deviceId);
-    if (!url) return fail(failure("NOT_FOUND", "Unknown network printer", { deviceId }));
+    if (!url) return fail(failure("NOT_FOUND", translate("en", "hardware.printerMessages.unknownNetworkPrinter"), { deviceId }));
     const factory = this.options.factory;
-    if (!factory) return fail(failure("UNSUPPORTED", "WebSocket is unavailable in this environment", { deviceId }));
+    if (!factory) return fail(failure("UNSUPPORTED", translate("en", "hardware.printerMessages.webSocketUnavailable"), { deviceId }));
 
     let socket: WebSocketLike;
     try {
@@ -404,12 +405,12 @@ export class WebSocketPrinterTransport implements DeviceTransport {
       };
       const onOpen = (): void => finish(ok(undefined));
       const onError = (): void =>
-        finish(fail(failure("TRANSPORT", `Could not connect to network printer ${url}`, { deviceId })));
+        finish(fail(failure("TRANSPORT", translate("en", "hardware.printerMessages.networkConnectFailed", { url }), { deviceId })));
       try {
         socket.addEventListener("open", onOpen);
         socket.addEventListener("error", onError);
         timer = setTimeout(
-          () => finish(fail(failure("TIMEOUT", `Network printer connection timed out: ${url}`, { deviceId }))),
+          () => finish(fail(failure("TIMEOUT", translate("en", "hardware.printerMessages.networkConnectTimeout", { url }), { deviceId }))),
           this.options.timeoutMs ?? 5000,
         );
         if (socket.readyState === 1) onOpen();
@@ -445,19 +446,19 @@ export class WebSocketPrinterTransport implements DeviceTransport {
 
   async getStatus(deviceId: string): Promise<HardwareResult<TransportDeviceStatus>> {
     const socket = this.sockets.get(deviceId);
-    if (!socket) return fail(failure("NOT_FOUND", "Unknown network printer", { deviceId }));
+    if (!socket) return fail(failure("NOT_FOUND", translate("en", "hardware.printerMessages.unknownNetworkPrinter"), { deviceId }));
     const state = socket.readyState === 1 ? "ready" : socket.readyState === 0 ? "connecting" : "disconnected";
     return ok({ state });
   }
 
   async send(deviceId: string, command: TransportCommand): Promise<HardwareResult<TransportAck>> {
-    if (!this.urls.has(deviceId)) return fail(failure("NOT_FOUND", "Unknown network printer", { deviceId }));
+    if (!this.urls.has(deviceId)) return fail(failure("NOT_FOUND", translate("en", "hardware.printerMessages.unknownNetworkPrinter"), { deviceId }));
     if (command.type !== "print") {
-      return fail(failure("UNSUPPORTED", "WebSocket printer only supports print commands", { deviceId }));
+      return fail(failure("UNSUPPORTED", translate("en", "hardware.printerMessages.networkPrintOnly"), { deviceId }));
     }
     const socket = this.sockets.get(deviceId);
     if (!socket || socket.readyState !== 1) {
-      return fail(failure("NOT_CONNECTED", "Network printer socket is not open", { deviceId }));
+      return fail(failure("NOT_CONNECTED", translate("en", "hardware.printerMessages.networkSocketNotOpen"), { deviceId }));
     }
     try {
       socket.send(command.bytes);

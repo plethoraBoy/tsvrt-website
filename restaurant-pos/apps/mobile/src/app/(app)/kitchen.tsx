@@ -8,9 +8,11 @@ import { SyncBanner } from "@/components/SyncBanner";
 import { Button, Card, Chip, EmptyState, ErrorState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useKitchenTickets, useUpdateKitchenStatus, type KitchenTicket } from "@/hooks/useApiQueries";
+import { formatQuantity } from "@/lib/money";
+import { OFFLINE_OPERATION_LABEL_KEYS } from "@/lib/offlineMessages";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
-import { useT } from "@/providers/LocaleProvider";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 const NEXT_STATUS: Record<string, string | undefined> = {
@@ -42,6 +44,7 @@ function stationLabelKey(station?: string): string {
 
 export default function KitchenScreen() {
   const t = useT();
+  const { locale } = useLocale();
   const { colors } = useAppTheme();
   const online = useOnlineStatus();
   const [station, setStation] = useState<KitchenStation | "ALL">("ALL");
@@ -73,17 +76,20 @@ export default function KitchenScreen() {
         }),
       );
       await useNotificationStore.getState().add({
-        title: t("kitchen.announcements.statusChanged", {
+        titleKey: "kitchen.announcements.statusChanged",
+        titleParams: {
           order: ticket.order?.orderNumber ?? ticket.orderId,
-          status: t(statusLabelKey(next)),
-        }),
-        ...(ticket.order?.orderNumber ? { body: ticket.order.orderNumber } : {}),
+          status: { key: statusLabelKey(next) },
+        },
+        ...(ticket.order?.orderNumber
+          ? { bodySegments: [{ text: ticket.order.orderNumber }] }
+          : {}),
         kind: "order",
       });
     } catch {
       await useNotificationStore.getState().add({
-        title: t("notifications.syncFailed"),
-        body: "UPDATE_KITCHEN_STATUS",
+        titleKey: "notifications.syncFailed",
+        bodyKey: OFFLINE_OPERATION_LABEL_KEYS.UPDATE_KITCHEN_STATUS,
         kind: "sync",
       });
     }
@@ -151,7 +157,7 @@ export default function KitchenScreen() {
                 const menuItem = item.menuItem as { name?: string } | undefined;
                 return (
                   <Text key={String(item.id ?? index)} style={{ color: colors.foreground, marginBottom: 4 }}>
-                    {String(item.quantity ?? "")} × {menuItem?.name ?? String(item.menuItemId ?? "")}
+                    {formatQuantity(Number(item.quantity ?? 0), locale)} × {menuItem?.name ?? String(item.menuItemId ?? "")}
                   </Text>
                 );
               })}

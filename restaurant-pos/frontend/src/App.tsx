@@ -2,9 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import "./i18n";
-import i18n from "./i18n";
 import { useThemeStore } from "./store/themeStore";
-import { useLocaleStore } from "./store/localeStore";
 import { useAuthStore } from "./store/authStore";
 import { connectSocket } from "./lib/socket";
 import { syncQueue } from "./lib/offlineQueue";
@@ -34,8 +32,6 @@ function Guard({ children }: { children: React.ReactNode }) {
 export default function App() {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
-  const locale = useLocaleStore((s) => s.locale);
-  useEffect(() => { i18n.changeLanguage(locale); }, [locale]);
   const user = useAuthStore((s) => s.user);
   const branchId = user?.branchId;
 

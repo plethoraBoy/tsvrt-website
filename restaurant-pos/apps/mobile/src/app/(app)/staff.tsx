@@ -12,14 +12,9 @@ import {
   ScreenTitle,
 } from "@/components/ui";
 import { useStaff } from "@/hooks/useApiQueries";
-import { useT } from "@/providers/LocaleProvider";
+import { resolveLocalizedError } from "@/lib/messages";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
-
-function errorMessage(error: unknown): string | undefined {
-  if (error instanceof Error) return error.message || undefined;
-  if (typeof error === "string") return error || undefined;
-  return undefined;
-}
 
 /** The API can return a relation as `{ name }` or as a plain string. */
 function relationName(value: unknown, fallback: string): string {
@@ -33,6 +28,7 @@ function relationName(value: unknown, fallback: string): string {
 
 export default function StaffScreen() {
   const t = useT();
+  const { locale } = useLocale();
   const { colors } = useAppTheme();
   const staff = useStaff();
 
@@ -48,7 +44,7 @@ export default function StaffScreen() {
       {staff.isError ? (
         <ErrorState
           message={t("common.states.error")}
-          description={errorMessage(staff.error) ?? t("common.states.offline")}
+          description={resolveLocalizedError(locale, staff.error, "common.states.offline")}
           retryLabel={t("common.actions.retry")}
           onRetry={() => void staff.refetch()}
         />

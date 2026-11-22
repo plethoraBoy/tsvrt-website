@@ -1,12 +1,13 @@
 import { nextSyncStatus } from "@restaurant-pos/business-logic";
 import { SYNC_CONFIG } from "@restaurant-pos/shared";
 import { useCallback, useEffect } from "react";
+import { resolveErrorKey } from "@/lib/messages";
+import { OFFLINE_OPERATION_LABEL_KEYS } from "@/lib/offlineMessages";
 import { queryClient as appQueryClient } from "@/lib/queryClient";
 import { dispatchOfflineOperation } from "@/lib/syncDispatcher";
 import { useLocalOrdersStore } from "@/stores/localOrders";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
-import { useT } from "@/providers/LocaleProvider";
 import { useOnlineStatus } from "./useOnlineStatus";
 
 export interface SyncEngine {
@@ -15,15 +16,10 @@ export interface SyncEngine {
   syncing: boolean;
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function useSyncEngine(): SyncEngine {
   const operations = useOfflineStore((state) => state.operations);
   const syncing = useOfflineStore((state) => state.syncing);
   const online = useOnlineStatus();
-  const t = useT();
 
   const syncNow = useCallback(async () => {
     const store = useOfflineStore.getState();
@@ -37,6 +33,8 @@ export function useSyncEngine(): SyncEngine {
     store.setSyncing(true);
     try {
       for (const operation of queue) {
+        const operationKey =
+          OFFLINE_OPERATION_LABEL_KEYS[operation.type] ?? "syncStatus.status.pending";
         try {
           await dispatchOfflineOperation(operation);
           await useOfflineStore.getState().remove(operation.id);
@@ -46,21 +44,22 @@ export function useSyncEngine(): SyncEngine {
             await useLocalOrdersStore.getState().markSynced(localOrderId);
           }
           await useNotificationStore.getState().add({
-            title: t("notifications.syncComplete"),
-            body: operation.type,
+            titleKey: "notifications.syncComplete",
+            bodyKey: operationKey,
             kind: "sync",
           });
         } catch (error) {
           const attempts = operation.attempts + 1;
+          const errorKey = resolveErrorKey(error, "api.errors.internal");
           await useOfflineStore.getState().patch(operation.id, {
             attempts,
             status: nextSyncStatus(attempts, SYNC_CONFIG.maxAttempts),
-            lastError: errorMessage(error),
+            lastError: errorKey,
           });
           if (attempts >= SYNC_CONFIG.maxAttempts) {
             await useNotificationStore.getState().add({
-              title: t("notifications.syncFailed"),
-              body: operation.type,
+              titleKey: "notifications.syncFailed",
+              bodySegments: [{ key: operationKey }, { key: errorKey }],
               kind: "sync",
             });
           }
@@ -70,7 +69,7 @@ export function useSyncEngine(): SyncEngine {
     } finally {
       useOfflineStore.getState().setSyncing(false);
     }
-  }, [online, t]);
+  }, [online]);
 
   useEffect(() => {
     if (online && operations.length > 0 && !syncing) void syncNow();

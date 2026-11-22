@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 export interface DropdownItem {
@@ -73,6 +74,7 @@ export function Dropdown({
   accessibilityLabel,
 }: DropdownProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [triggerFocused, setTriggerFocused] = useState(false);
@@ -171,7 +173,7 @@ export function Dropdown({
             style={StyleSheet.absoluteFill}
             onPress={closeMenu}
             accessibilityRole="button"
-            accessibilityLabel="Close menu"
+            accessibilityLabel={t("a11y.closeMenu")}
           />
           <View
             style={[

@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { FileText, MessageCircle, Printer } from "lucide-react";
-import { Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
+import { Button, type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { useDateTime, useMoney } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { BusinessPageHeader } from "@/components/business/BusinessPageHeader";
-import { apiErrorMessage } from "@/components/business/apiError";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { safeExternalUrl } from "@/components/business/invoices";
 import type { InvoiceRecord, OrderWithInvoiceRecord } from "@/components/business/types";
 
@@ -40,6 +41,7 @@ export default function InvoicesPage() {
   const t = useTranslations("business");
   const nav = useTranslations("nav");
   const common = useTranslations("common");
+  const apiError = useApiErrorMessage();
   const money = useMoney();
   const dateTime = useDateTime();
   const { can } = usePermissions();
@@ -89,7 +91,7 @@ export default function InvoicesPage() {
       openInNewTab(url);
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (actionError) {
-      setError(apiErrorMessage(actionError, common("states.error")));
+      setError(apiError(actionError));
     } finally {
       setPending((current) => ({ ...current, [key]: undefined }));
     }

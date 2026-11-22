@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, Badge, Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
+import { Alert, Badge, Button, type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useDateTime, useTime } from "@/lib/format";

@@ -9,7 +9,7 @@ let hydration: Promise<void> | null = null;
 
 function store(): Storage {
   if (typeof window === "undefined" || !window.localStorage) {
-    throw new Error("Local storage is unavailable");
+    throw new Error("auth.storageUnavailable");
   }
   return window.localStorage;
 }

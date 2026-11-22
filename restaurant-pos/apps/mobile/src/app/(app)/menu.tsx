@@ -7,7 +7,8 @@ import { useState } from "react";
 import { Modal, Text, View } from "react-native";
 import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatMoney } from "@/lib/money";
+import { resolveLocalizedError, translateKnownMessage } from "@/lib/messages";
+import { formatMoney, formatQuantity } from "@/lib/money";
 import { useCategories, useMenuItems } from "@/hooks/useApiQueries";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -63,7 +64,9 @@ export default function MenuScreen() {
       station,
     });
     if (!parsed.success) {
-      setFormError(t(parsed.error.issues[0]?.message ?? "validation.name.required"));
+      setFormError(
+        translateKnownMessage(locale, parsed.error.issues[0]?.message, "validation.name.required"),
+      );
       return;
     }
     try {
@@ -72,8 +75,8 @@ export default function MenuScreen() {
         price: Number(price),
         cost: Number(cost),
       });
-    } catch {
-      setFormError(t("common.states.error"));
+    } catch (reason) {
+      setFormError(resolveLocalizedError(locale, reason, "common.states.error"));
     }
   }
 
@@ -145,8 +148,11 @@ export default function MenuScreen() {
               />
             </View>
           </View>
-          <KeyValue label={t("menu.fields.taxRate")} value={`${Number(item.taxRate)}%`} />
-          <KeyValue label={t("menu.fields.prepTime")} value={`${item.prepTime ?? 0}`} />
+          <KeyValue label={t("menu.fields.taxRate")} value={`${formatQuantity(Number(item.taxRate), locale)}%`} />
+          <KeyValue
+            label={t("menu.fields.prepTime")}
+            value={formatQuantity(Number(item.prepTime ?? 0), locale)}
+          />
         </Card>
       ))}
 

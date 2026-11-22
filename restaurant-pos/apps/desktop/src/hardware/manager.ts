@@ -1,3 +1,4 @@
+import { resolveLocale, type Locale } from "@restaurant-pos/shared";
 import type {
   CustomerDisplayInput,
   DrawerInput,
@@ -16,6 +17,7 @@ import { aggregateStatus, type HardwareOperationResult, type HardwareStatusListe
 export interface HardwareManagerOptions {
   browserWindow: BrowserWindowConstructor;
   receiptWidth: "58mm" | "80mm";
+  locale?: Locale;
   scanner?: ScannerConfigInput;
   drawerPulse?: (pulseMs: number) => Promise<void>;
   displayWriter?: (lines: string[]) => Promise<void>;
@@ -25,22 +27,35 @@ export interface HardwareManagerOptions {
 export class HardwareManager {
   readonly printer: PrinterManager;
   readonly scanner: KeyboardWedgeScannerAdapter;
-  private readonly hidScanner = new HidScannerStub();
+  private readonly hidScanner: HidScannerStub;
   private readonly drawer: CashDrawerAdapter;
   private readonly display: CustomerDisplayAdapter;
   private listeners = new Set<HardwareStatusListener>();
 
   constructor(private readonly options: HardwareManagerOptions) {
-    this.printer = new PrinterManager(options.browserWindow, { width: options.receiptWidth });
-    this.scanner = new KeyboardWedgeScannerAdapter();
+    const locale = resolveLocale(options.locale);
+    this.printer = new PrinterManager(options.browserWindow, { width: options.receiptWidth }, locale);
+    this.scanner = new KeyboardWedgeScannerAdapter(locale);
+    this.hidScanner = new HidScannerStub(locale);
     if (options.scanner) this.scanner.configure(options.scanner);
-    this.drawer = new CashDrawerAdapter(options.drawerPulse);
-    this.display = new CustomerDisplayAdapter(options.displayWriter);
+    this.drawer = new CashDrawerAdapter(options.drawerPulse, locale);
+    this.display = new CustomerDisplayAdapter(options.displayWriter, locale);
   }
 
   subscribe(listener: HardwareStatusListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Applies a renderer language change to every hardware status and receipt label. */
+  setLocale(locale: Locale): void {
+    const next = resolveLocale(locale);
+    this.printer.setLocale(next);
+    this.scanner.setLocale(next);
+    this.hidScanner.setLocale(next);
+    this.drawer.setLocale(next);
+    this.display.setLocale(next);
+    this.emit();
   }
 
   private emit(): HardwareStatusView {

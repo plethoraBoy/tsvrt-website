@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { resolveApiMessage } from "@restaurant-pos/shared";
 import api from "../lib/api";
 import { useAuthStore } from "../store/authStore";
+import { useLocaleStore } from "../store/localeStore";
 import { useTranslation } from "react-i18next";
+import { AlertCircle, CheckCircle } from "lucide-react";
 import { DataState, PageHeader } from "../components/ui/PageStates";
+import { useFormatters } from "../lib/format";
+import { localizeEnum } from "../lib/localizeEnum";
 
 const controlClass = "control-input";
 
@@ -22,6 +27,8 @@ function statusTone(status: string) {
 
 export default function OrdersPage() {
   const { t } = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
+  const { money, dateTime } = useFormatters();
   const qc = useQueryClient();
   const branchId = useAuthStore((s) => s.user?.branchId);
   const [status, setStatus] = useState("");
@@ -29,12 +36,14 @@ export default function OrdersPage() {
   const [method, setMethod] = useState("CASH");
   const [amount, setAmount] = useState(0);
   const [invoice, setInvoice] = useState<any>(null);
+  const [banner, setBanner] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
-  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["orders", branchId, status], queryFn: async () => (await api.get("/orders", { params: { branchId, status: status || undefined } })).data });
+  const { data, isPending, error, refetch } = useQuery({ queryKey: ["orders", branchId, status], queryFn: async () => (await api.get("/orders", { params: { branchId, status: status || undefined } })).data });
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: any) => (await api.patch(`/orders/${id}/status`, { status })).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+    onError: (mutationError) => setBanner({ kind: "error", text: resolveApiMessage(locale, mutationError) }),
   });
 
   const pay = useMutation({
@@ -43,8 +52,9 @@ export default function OrdersPage() {
       qc.invalidateQueries({ queryKey: ["orders"] });
       const inv = await api.get(`/orders/${payOrder.id}`);
       setInvoice(inv.data.invoice);
-      alert("Payment recorded");
+      setBanner({ kind: "success", text: t("orders.paymentRecorded") });
     },
+    onError: (mutationError) => setBanner({ kind: "error", text: resolveApiMessage(locale, mutationError) }),
   });
 
   const statuses = ["PENDING", "ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"];
@@ -55,32 +65,44 @@ export default function OrdersPage() {
         title={t("nav.orders")}
         actions={
           <label className="flex items-center gap-2 text-xs font-medium text-muted">
-            <span className="sr-only">{t("common.actions.search", { defaultValue: "Filter by status" })}</span>
+            <span className="sr-only">{t("common.actions.filter")} {t("common.labels.status")}</span>
             <select
               className={`${controlClass} h-8 py-1.5`}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              aria-label={t("common.status", { defaultValue: "Status" })}
+              aria-label={`${t("common.actions.filter")} ${t("common.labels.status")}`}
             >
-              <option value="">All</option>
-              {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+              <option value="">{t("orders.all")}</option>
+              {statuses.map((s) => (
+                <option key={s} value={s}>{localizeEnum(t, "orders.statuses", s)}</option>
+              ))}
             </select>
           </label>
         }
       />
 
-      {(isPending || isError) && (
+      {banner && (
+        <div
+          role={banner.kind === "error" ? "alert" : "status"}
+          className={`alert ${banner.kind === "error" ? "alert-danger" : "alert-success"} justify-center font-medium`}
+        >
+          {banner.kind === "error" ? <AlertCircle size={16} aria-hidden="true" /> : <CheckCircle size={16} aria-hidden="true" />}
+          <span>{banner.text}</span>
+          <button type="button" className="ml-2 underline" onClick={() => setBanner(null)} aria-label={t("a11y.dismiss")}>
+            {t("a11y.dismiss")}
+          </button>
+        </div>
+      )}
+
+      {(isPending || error) && (
         <DataState
           loading={isPending}
-          error={isError}
-          loadingLabel={t("common.states.loading", { defaultValue: "Loading…" })}
-          errorLabel={t("orders.loadError", { defaultValue: "Could not load orders" })}
-          retryLabel={t("common.actions.confirm", { defaultValue: "Try again" })}
+          error={error}
           onRetry={() => void refetch()}
         />
       )}
 
-      {!isPending && !isError && (
+      {!isPending && !error && (
         <div className="grid gap-3">
           {(data || []).map((o: any) => (
             <article key={o.id} className="rounded-card border border-line bg-card p-5 shadow-card">
@@ -88,25 +110,31 @@ export default function OrdersPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-semibold text-foreground tabular-nums">{o.orderNumber}</span>
-                    <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">({o.type})</span>
+                    <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">
+                      ({localizeEnum(t, "orders.types", o.type)})
+                    </span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted tabular-nums">
-                    <span>Table: {o.table?.number || "-"}</span>
+                    <span>{t("common.labels.table")}: {o.table?.number || "-"}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-foreground">₹{o.total.toFixed(2)}</span>
+                    <span className="font-semibold text-foreground">{money(o.total)}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{new Date(o.createdAt).toLocaleString()}</span>
+                    <span>{dateTime(o.createdAt)}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`status-badge px-2.5 py-1 ${statusTone(o.status)}`}>{o.status}</span>
+                  <span className={`status-badge px-2.5 py-1 ${statusTone(o.status)}`}>
+                    {localizeEnum(t, "orders.statuses", o.status)}
+                  </span>
                   <select
                     className={`${controlClass} h-8 py-1.5 text-xs`}
                     value={o.status}
                     onChange={(e) => updateStatus.mutate({ id: o.id, status: e.target.value })}
-                    aria-label={t("common.status", { defaultValue: "Status" })}
+                    aria-label={t("common.labels.status")}
                   >
-                    {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+                    {statuses.map((s) => (
+                      <option key={s} value={s}>{localizeEnum(t, "orders.statuses", s)}</option>
+                    ))}
                   </select>
                   {o.status !== "COMPLETED" && o.status !== "CANCELLED" && (
                     <button
@@ -114,7 +142,7 @@ export default function OrdersPage() {
                       onClick={() => { setPayOrder(o); setAmount(o.total); setInvoice(null); }}
                       className={primaryButtonClass}
                     >
-                      Pay
+                      {t("common.actions.pay")}
                     </button>
                   )}
                 </div>
@@ -125,15 +153,13 @@ export default function OrdersPage() {
                     <span className="text-foreground">
                       {it.menuItem?.name} x{it.quantity} {it.variantName && `(${it.variantName})`}
                     </span>
-                    <span className="font-semibold tabular-nums">₹{it.total.toFixed(2)}</span>
+                    <span className="font-semibold tabular-nums">{money(it.total)}</span>
                   </li>
                 ))}
               </ul>
             </article>
           ))}
-          {!data?.length && (
-            <DataState empty emptyLabel={t("common.states.noResults", { defaultValue: "Nothing found" })} />
-          )}
+          {!data?.length && <DataState empty />}
         </div>
       )}
 
@@ -142,37 +168,44 @@ export default function OrdersPage() {
           <div
             role="dialog"
             aria-modal="true"
+            aria-label={t("orders.paymentTitle", { orderNumber: payOrder.orderNumber })}
             className="w-full max-w-md space-y-4 rounded-card border border-line bg-card p-5 shadow-lift"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 className="text-lg font-semibold text-foreground">Payment - {payOrder.orderNumber}</h2>
+            <h2 className="text-lg font-semibold text-foreground">
+              {t("orders.paymentTitle", { orderNumber: payOrder.orderNumber })}
+            </h2>
             <div className="rounded-xl border border-line bg-surface/60 px-3 py-2 text-sm text-muted">
-              Total: <span className="font-semibold text-foreground tabular-nums">₹{payOrder.total.toFixed(2)}</span>
+              {t("common.labels.total")}: <span className="font-semibold text-foreground tabular-nums">{money(payOrder.total)}</span>
             </div>
-            <select className={`${controlClass} w-full`} value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Payment method">
-              {["CASH", "UPI", "CARD", "QR", "ONLINE"].map((m) => <option key={m} value={m}>{m}</option>)}
+            <select className={`${controlClass} w-full`} value={method} onChange={(e) => setMethod(e.target.value)} aria-label={t("common.labels.method")}>
+              {["CASH", "UPI", "CARD", "QR", "ONLINE"].map((m) => (
+                <option key={m} value={m}>{localizeEnum(t, "orders.methods", m)}</option>
+              ))}
             </select>
             <input
               className={`${controlClass} w-full tabular-nums`}
               type="number"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
-              aria-label="Amount"
+              aria-label={t("common.labels.amount")}
             />
             <div className="flex gap-2">
               <button type="button" onClick={() => setPayOrder(null)} className={`${secondaryButtonClass} flex-1`}>
-                {t("common.cancel")}
+                {t("common.actions.cancel")}
               </button>
               <button type="button" onClick={() => pay.mutate()} disabled={pay.isPending} className={`${primaryButtonClass} flex-1`}>
-                Record Payment
+                {t("orders.recordPayment")}
               </button>
             </div>
             {invoice && (
               <div className="space-y-1 border-t border-line pt-3 text-sm text-muted">
-                <div>Invoice: {invoice.invoiceNumber}</div>
-                <div className="tabular-nums">CGST: ₹{invoice.cgst.toFixed(2)} | SGST: ₹{invoice.sgst.toFixed(2)}</div>
+                <div>{t("orders.invoice")}: {invoice.invoiceNumber}</div>
+                <div className="tabular-nums">
+                  {t("orders.cgst")}: {money(invoice.cgst)} | {t("orders.sgst")}: {money(invoice.sgst)}
+                </div>
                 <button type="button" onClick={() => window.print()} className={`${secondaryButtonClass} mt-2 px-3 py-1.5 text-xs`}>
-                  Print Receipt
+                  {t("orders.printReceipt")}
                 </button>
               </div>
             )}

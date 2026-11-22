@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Avatar, Badge, Card, Chip, Screen, ScreenTitle, SectionTitle } from "@/components/ui";
+import { formatQuantity } from "@/lib/money";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -21,7 +22,7 @@ interface LinkGroup {
 
 export default function MoreScreen() {
   const t = useT();
-  const { localeDisplayName } = useLocale();
+  const { locale, localeDisplayName } = useLocale();
   const { colors, radii } = useAppTheme();
   const router = useRouter();
   const { user, offlineAccess, signOut } = useAuth();
@@ -92,7 +93,7 @@ export default function MoreScreen() {
               </View>
               <Text style={[styles.linkLabel, { color: colors.foreground }]}>{link.label}</Text>
               {link.route === "/notifications" && unread > 0 ? (
-                <Chip label={String(unread)} tone="danger" variant="solid" />
+                <Chip label={formatQuantity(unread, locale)} tone="danger" variant="solid" />
               ) : null}
               <MaterialCommunityIcons name="chevron-right" size={20} color={colors.mutedForeground} />
             </Card>

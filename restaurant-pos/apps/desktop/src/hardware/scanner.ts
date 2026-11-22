@@ -1,3 +1,4 @@
+import { resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import type { ScannerConfigInput, ScannerReportInput } from "../shared/contract";
 import { makeStatus } from "./types";
 
@@ -38,6 +39,15 @@ export class KeyboardWedgeScannerAdapter {
   };
   private buffer = "";
   private lastKeyAt = 0;
+  private locale: Locale;
+
+  constructor(locale: Locale = "en") {
+    this.locale = resolveLocale(locale);
+  }
+
+  setLocale(locale: Locale): void {
+    this.locale = resolveLocale(locale);
+  }
 
   configure(config: ScannerConfigInput): void {
     this.config = { ...config };
@@ -54,7 +64,7 @@ export class KeyboardWedgeScannerAdapter {
       "scanner",
       "scanner",
       this.config.enabled ? "ready" : "unavailable",
-      this.config.enabled ? undefined : "Keyboard-wedge scanner is disabled",
+      this.config.enabled ? undefined : translate(this.locale, "hardware.status.scannerDisabled"),
       { mode: "keyboard-wedge" }
     );
   }
@@ -86,9 +96,23 @@ export class KeyboardWedgeScannerAdapter {
 
 /** Placeholder for native HID/USB scanners until a platform adapter is supplied. */
 export class HidScannerStub {
+  private locale: Locale;
+
+  constructor(locale: Locale = "en") {
+    this.locale = resolveLocale(locale);
+  }
+
+  setLocale(locale: Locale): void {
+    this.locale = resolveLocale(locale);
+  }
+
   status() {
-    return makeStatus("scanner-hid", "scanner", "unavailable", "HID scanner adapter is not available in this build", {
-      mode: "hid"
-    });
+    return makeStatus(
+      "scanner-hid",
+      "scanner",
+      "unavailable",
+      translate(this.locale, "hardware.status.hidScannerUnavailable"),
+      { mode: "hid" }
+    );
   }
 }

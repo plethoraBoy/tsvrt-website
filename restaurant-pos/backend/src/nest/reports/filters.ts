@@ -1,3 +1,5 @@
+import { resolveLocale, type Locale } from "../common/i18n";
+
 export interface ReportQuery {
   [key: string]: string | string[] | undefined;
 }
@@ -30,6 +32,7 @@ export interface ReportFilters {
   page: number;
   pageSize: number;
   format: ReportFormat;
+  locale: Locale;
 }
 
 export interface ParseReportFiltersOptions {
@@ -116,5 +119,6 @@ export function parseReportFilters(query: ReportQuery, options: ParseReportFilte
     page: parsePositiveInteger(queryValue(query, "page"), 1, 100000),
     pageSize: parsePositiveInteger(queryValue(query, "pageSize"), defaultPageSize, maxPageSize),
     format: formatText && isReportFormat(formatText) ? formatText : options.defaultFormat ?? "json",
+    locale: resolveLocale(queryValue(query, "locale")),
   };
 }

@@ -1,3 +1,4 @@
+import { translate } from "../locale";
 import { fail, failure, toFailure, type HardwareResult } from "../result";
 import type {
   DeviceTransport,
@@ -41,7 +42,7 @@ export class ExpoNativeTransport implements DeviceTransport {
   ) {}
 
   private unavailable(deviceId?: string): HardwareResult<never> {
-    return fail(failure("UNSUPPORTED", "Expo native hardware module is unavailable", deviceId === undefined ? {} : { deviceId }));
+    return fail(failure("UNSUPPORTED", translate("en", "hardware.errors.expoModuleUnavailable"), deviceId === undefined ? {} : { deviceId }));
   }
 
   private async call<T>(

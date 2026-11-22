@@ -7,11 +7,11 @@ import { Plus } from "lucide-react";
 import {
   Button,
   Checkbox,
-  DataTable,
   Field,
   Input,
   type DataTableColumn,
 } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { useDateTime, useMoney } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageSt
 import { BusinessDialog } from "@/components/business/BusinessDialog";
 import { BusinessPageHeader } from "@/components/business/BusinessPageHeader";
 import { StatusBadge } from "@/components/business/StatusBadge";
-import { apiErrorMessage } from "@/components/business/apiError";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import {
   buildDiscountPayload,
   normalizeDiscountType,
@@ -38,6 +38,7 @@ export default function DiscountsPage() {
   const t = useTranslations("business");
   const nav = useTranslations("nav");
   const common = useTranslations("common");
+  const apiError = useApiErrorMessage();
   const money = useMoney();
   const dateTime = useDateTime();
   const queryClient = useQueryClient();
@@ -65,7 +66,7 @@ export default function DiscountsPage() {
       setForm(emptyForm);
       setError("");
     },
-    onError: (mutationError) => setError(apiErrorMessage(mutationError, common("states.error"))),
+    onError: (mutationError) => setError(apiError(mutationError)),
   });
 
   const submit = () => {

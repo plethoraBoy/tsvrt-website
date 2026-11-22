@@ -11,6 +11,7 @@ import {
   Field,
 } from "@restaurant-pos/ui";
 import { DialogActions } from "@/components/common/DialogActions";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { findFreePosition } from "@/lib/tables/layout";
 import {
   CREATABLE_TABLE_STATUSES,
@@ -45,6 +46,7 @@ function responseMessage(error: unknown): string {
 
 export default function AddTableDialog({ floors, activeFloorId, isSaving, onCreate, onClose }: Props) {
   const t = useTranslations();
+  const apiError = useApiErrorMessage();
   const [floorId, setFloorId] = useState(activeFloorId ?? floors[0]?.id ?? "");
   const [number, setNumber] = useState("");
   const [capacity, setCapacity] = useState("4");
@@ -96,7 +98,7 @@ export default function AddTableDialog({ floors, activeFloorId, isSaving, onCrea
       } else if (/position|occupied/i.test(message)) {
         setError(t("tables.validation.noFreePosition"));
       } else {
-        setError(message || t("tables.error.createFailed"));
+        setError(apiError(cause));
       }
     }
   };

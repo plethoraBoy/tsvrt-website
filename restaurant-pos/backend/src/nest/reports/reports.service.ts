@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { translate, type Locale } from "../common/i18n";
 import { D, str, type Numeric } from "../common/money";
 import { buildReorderAlerts } from "../inventory/reorder-alerts";
 import { customerLifetimeValue, retentionByMonth, wastageAnalytics } from "./analytics-values";
@@ -82,7 +83,7 @@ export class ReportsService {
     rows: () => Promise<CsvCell[][]>
   ): Promise<ReportFile> {
     if (!isReportExportFormat(filters.format)) throw new BadRequestException("report.invalidExportFormat");
-    return renderReportFile(baseName, filters.format, await rows());
+    return renderReportFile(baseName, filters.format, await rows(), filters.locale);
   }
 
   private dateWhere(filters: ReportFilters): { gte: Date; lte: Date } | undefined {
@@ -235,8 +236,17 @@ export class ReportsService {
       include: this.orderInclude(),
       orderBy: { createdAt: "asc" },
     });
+    const locale = filters.locale ?? "en";
     const rows: CsvCell[][] = [
-      ["Date", "Order #", "Branch", "Item", "Category", "Quantity", "Revenue"],
+      [
+        translate(locale, "reports.export.columns.sales.date"),
+        translate(locale, "reports.export.columns.sales.order"),
+        translate(locale, "reports.export.columns.sales.branch"),
+        translate(locale, "reports.export.columns.sales.item"),
+        translate(locale, "reports.export.columns.sales.category"),
+        translate(locale, "reports.export.columns.sales.quantity"),
+        translate(locale, "reports.export.columns.sales.revenue"),
+      ],
     ];
     for (const order of orders) {
       for (const item of order.items) {
@@ -282,7 +292,7 @@ export class ReportsService {
   async summary(query: ReportQuery): Promise<BusinessSummaryReport | ReportFile> {
     const filters = this.filters(query, "last30Days");
     if (isReportExportFormat(filters.format)) {
-      return this.exportFile("summary-report", filters, async () => this.summaryRows(await this.businessSummary(filters)));
+      return this.exportFile("summary-report", filters, async () => this.summaryRows(await this.businessSummary(filters), filters.locale));
     }
     return this.businessSummary(filters);
   }
@@ -290,7 +300,7 @@ export class ReportsService {
   async summaryExportFile(query: ReportQuery): Promise<ReportFile> {
     const filters = this.filters(query, "last30Days", "csv");
     if (!isReportExportFormat(filters.format)) throw new BadRequestException("report.invalidExportFormat");
-    return renderReportFile("summary-report", filters.format, this.summaryRows(await this.businessSummary(filters)));
+    return renderReportFile("summary-report", filters.format, this.summaryRows(await this.businessSummary(filters), filters.locale), filters.locale);
   }
 
   private async businessSummary(filters: ReportFilters): Promise<BusinessSummaryReport> {
@@ -594,76 +604,83 @@ export class ReportsService {
     };
   }
 
-  private summaryRows(report: BusinessSummaryReport): CsvCell[][] {
-    const rows: CsvCell[][] = [["Section", "Label", "Value"]];
-    const add = (section: string, label: string, value: CsvCell): void => {
-      rows.push([section, label, value]);
+  private summaryRows(report: BusinessSummaryReport, locale: Locale = "en"): CsvCell[][] {
+    const rows: CsvCell[][] = [
+      [
+        translate(locale, "reports.export.columns.summary.section"),
+        translate(locale, "reports.export.columns.summary.label"),
+        translate(locale, "reports.export.columns.summary.value"),
+      ],
+    ];
+    const section = (name: string): string => translate(locale, `reports.export.sections.${name}`);
+    const add = (name: string, label: string, value: CsvCell): void => {
+      rows.push([section(name), label, value]);
     };
-    const addRecord = (section: string, record: Record<string, number>): void => {
-      for (const [key, value] of Object.entries(record)) add(section, key, value);
+    const addRecord = (name: string, record: Record<string, number>): void => {
+      for (const [key, value] of Object.entries(record)) add(name, key, value);
     };
 
-    add("Report", "generatedAt", report.generatedAt);
-    add("Period", "from", report.period.from ?? "");
-    add("Period", "to", report.period.to ?? "");
-    add("Period", "days", report.period.days);
+    add("report", "generatedAt", report.generatedAt);
+    add("period", "from", report.period.from ?? "");
+    add("period", "to", report.period.to ?? "");
+    add("period", "days", report.period.days);
 
-    for (const [key, value] of Object.entries(report.headline)) add("Headline", key, value);
+    for (const [key, value] of Object.entries(report.headline)) add("headline", key, value);
     for (const [key, change] of Object.entries(report.comparison)) {
-      add("Comparison", `${key}.current`, change.current);
-      add("Comparison", `${key}.previous`, change.previous);
-      add("Comparison", `${key}.delta`, change.delta ?? "");
+      add("comparison", `${key}.current`, change.current);
+      add("comparison", `${key}.previous`, change.previous);
+      add("comparison", `${key}.delta`, change.delta ?? "");
     }
 
-    add("Cart", "itemsSold", report.cart.itemsSold);
-    add("Cart", "averageItemsPerOrder", report.cart.averageItemsPerOrder);
-    add("Cart", "averageBasketValue", report.cart.averageBasketValue);
+    add("cart", "itemsSold", report.cart.itemsSold);
+    add("cart", "averageItemsPerOrder", report.cart.averageItemsPerOrder);
+    add("cart", "averageBasketValue", report.cart.averageBasketValue);
     report.cart.topVariants.forEach((item, index) =>
-      add("Cart", `topVariants[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
+      add("cart", `topVariants[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
     );
     report.cart.topAddons.forEach((item, index) =>
-      add("Cart", `topAddons[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
+      add("cart", `topAddons[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
     );
 
     for (const key of ["total", "pending", "completed", "cancelled", "conversionRate"] as const) {
-      add("Orders", key, report.orders[key]);
+      add("orders", key, report.orders[key]);
     }
-    addRecord("Orders.byStatus", report.orders.byStatus);
-    addRecord("Orders.byType", report.orders.byType);
-    addRecord("Orders.byHour", report.orders.byHour);
+    addRecord("orders", report.orders.byStatus);
+    addRecord("orders", report.orders.byType);
+    addRecord("orders", report.orders.byHour);
 
     for (const key of ["total", "tax", "discount", "serviceCharge", "deliveryCharge", "refunds", "netSales"] as const) {
-      add("Sales", key, report.sales[key]);
+      add("sales", key, report.sales[key]);
     }
-    addRecord("Sales.paymentBreakdown", report.sales.paymentBreakdown);
+    addRecord("sales", report.sales.paymentBreakdown);
     report.sales.topItems.forEach((item, index) =>
-      add("Sales", `topItems[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
+      add("sales", `topItems[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
     );
-    addRecord("Sales.byDay", report.sales.byDay);
+    addRecord("sales", report.sales.byDay);
 
-    add("Staff", "headcount", report.staff.headcount);
-    add("Staff", "monthlyPayroll", report.staff.monthlyPayroll);
-    add("Staff", "periodPayroll", report.staff.periodPayroll);
-    add("Staff", "attendanceHours", report.staff.attendanceHours);
+    add("staff", "headcount", report.staff.headcount);
+    add("staff", "monthlyPayroll", report.staff.monthlyPayroll);
+    add("staff", "periodPayroll", report.staff.periodPayroll);
+    add("staff", "attendanceHours", report.staff.attendanceHours);
     report.staff.salesPerStaff.forEach((row, index) => {
-      add("Staff.salesPerStaff", `[${index + 1}].${row.name}`, `role: ${row.role}; userId: ${row.userId}`);
-      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.orders`, row.orders);
-      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.sales`, row.sales);
-      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.monthlySalary`, row.monthlySalary);
-      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.periodSalary`, row.periodSalary);
-      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.attendanceHours`, row.attendanceHours);
+      add("staff", `[${index + 1}].${row.name}`, `role: ${row.role}; userId: ${row.userId}`);
+      add("staff", `[${index + 1}].${row.name}.orders`, row.orders);
+      add("staff", `[${index + 1}].${row.name}.sales`, row.sales);
+      add("staff", `[${index + 1}].${row.name}.monthlySalary`, row.monthlySalary);
+      add("staff", `[${index + 1}].${row.name}.periodSalary`, row.periodSalary);
+      add("staff", `[${index + 1}].${row.name}.attendanceHours`, row.attendanceHours);
     });
 
     for (const key of ["buyTotal", "sellTotal", "grossMargin", "purchaseOrders", "receivedOrders", "pendingOrders"] as const) {
-      add("Procurement", key, report.procurement[key]);
+      add("procurement", key, report.procurement[key]);
     }
-    addRecord("Procurement.byDay.buy", report.procurement.byDay.buy);
-    addRecord("Procurement.byDay.sell", report.procurement.byDay.sell);
+    addRecord("procurement", report.procurement.byDay.buy);
+    addRecord("procurement", report.procurement.byDay.sell);
     report.procurement.topSuppliers.forEach((row, index) =>
-      add("Procurement", `topSuppliers[${index + 1}].${row.name}`, `orders: ${row.orders}; amount: ${str(D(row.amount))}`)
+      add("procurement", `topSuppliers[${index + 1}].${row.name}`, `orders: ${row.orders}; amount: ${str(D(row.amount))}`)
     );
     report.procurement.topIngredients.forEach((row, index) =>
-      add("Procurement", `topIngredients[${index + 1}].${row.name}`, `qty: ${row.qty}; cost: ${str(D(row.cost))}`)
+      add("procurement", `topIngredients[${index + 1}].${row.name}`, `qty: ${row.qty}; cost: ${str(D(row.cost))}`)
     );
     return rows;
   }
@@ -780,8 +797,19 @@ export class ReportsService {
       include: { ingredient: true, branch: true },
       orderBy: [{ branchId: "asc" }, { ingredientId: "asc" }],
     });
+    const locale = filters.locale ?? "en";
     const csvRows: CsvCell[][] = [
-      ["Updated at", "Branch", "Ingredient", "Ingredient (Tamil)", "Quantity", "Unit", "Minimum stock", "Cost per unit", "Stock value"],
+      [
+        translate(locale, "reports.export.columns.inventory.updatedAt"),
+        translate(locale, "reports.export.columns.inventory.branch"),
+        translate(locale, "reports.export.columns.inventory.ingredient"),
+        translate(locale, "reports.export.columns.inventory.ingredientTamil"),
+        translate(locale, "reports.export.columns.inventory.quantity"),
+        translate(locale, "reports.export.columns.inventory.unit"),
+        translate(locale, "reports.export.columns.inventory.minimumStock"),
+        translate(locale, "reports.export.columns.inventory.costPerUnit"),
+        translate(locale, "reports.export.columns.inventory.stockValue"),
+      ],
     ];
     for (const row of rows) {
       csvRows.push([
@@ -856,14 +884,26 @@ export class ReportsService {
       include: { role: true, branch: true },
       orderBy: { name: "asc" },
     });
-    const rows: CsvCell[][] = [["Name", "Email", "Role", "Branch", "Status", "Joined"]];
+    const locale = filters.locale ?? "en";
+    const rows: CsvCell[][] = [
+      [
+        translate(locale, "reports.export.columns.staff.name"),
+        translate(locale, "reports.export.columns.staff.email"),
+        translate(locale, "reports.export.columns.staff.role"),
+        translate(locale, "reports.export.columns.staff.branch"),
+        translate(locale, "reports.export.columns.staff.status"),
+        translate(locale, "reports.export.columns.staff.joined"),
+      ],
+    ];
     for (const user of users) {
       rows.push([
         user.name,
         user.email,
         user.role?.name ?? "",
         user.branch?.name ?? "",
-        user.active ? "Active" : "Inactive",
+        user.active
+          ? translate(locale, "reports.export.status.active")
+          : translate(locale, "reports.export.status.inactive"),
         user.createdAt.toISOString(),
       ]);
     }

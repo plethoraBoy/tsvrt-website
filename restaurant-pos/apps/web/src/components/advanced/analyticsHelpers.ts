@@ -6,6 +6,7 @@ import type {
   AnalyticsWastage,
   ReorderAlertRecord,
 } from "./types";
+import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import { asArray, isRecord, round, toNumber, toText } from "./utils";
 
 function pick<T = unknown>(row: Record<string, unknown>, keys: string[]): T {
@@ -19,14 +20,14 @@ function nestedText(value: unknown, keys: string[]): string {
   return isRecord(value) ? toText(pick(value, keys)) : "";
 }
 
-export function normalizeCustomerRow(data: unknown): AnalyticsCustomerRow {
+export function normalizeCustomerRow(data: unknown, locale = "en"): AnalyticsCustomerRow {
   if (!isRecord(data)) return {};
   const customer = isRecord(data.customer) ? data.customer : null;
   return {
     customerId: toText(pick(data, ["customerId", "id"]) ?? customer?.id),
     customer:
       toText(pick(data, ["customer", "customerName", "name"])) ||
-      toText(customer?.nameTa ?? customer?.name),
+      localizedBusinessName(customer?.nameTa, customer?.name, locale),
     visits: pick(data, ["visits", "visitCount", "orders", "orderCount"]),
     spent: pick(data, ["spent", "totalSpent", "revenue", "amount"]),
     lifetimeValue: pick(data, [
@@ -48,14 +49,14 @@ export function normalizeRetentionRow(data: unknown): AnalyticsRetentionRow {
   };
 }
 
-export function normalizeReorderRow(data: unknown): AnalyticsReorderRow {
+export function normalizeReorderRow(data: unknown, locale = "en"): AnalyticsReorderRow {
   if (!isRecord(data)) return {};
   const ingredient = isRecord(data.ingredient) ? data.ingredient : null;
   return {
     ingredientId: toText(pick(data, ["ingredientId", "id"]) ?? ingredient?.id),
     ingredient:
       toText(pick(data, ["ingredient", "ingredientName", "name"])) ||
-      toText(ingredient?.nameTa ?? ingredient?.name),
+      localizedBusinessName(ingredient?.nameTa, ingredient?.name, locale),
     unit: toText(pick(data, ["unit"])) || toText(ingredient?.unit),
     currentStock: pick(data, ["currentStock", "stock", "quantityOnHand", "onHand"]),
     suggestedQty: pick(data, [
@@ -94,25 +95,25 @@ export function normalizeWastage(data: unknown): AnalyticsWastage {
 }
 
 /** Analytics endpoints occasionally differ in their top-level key names. */
-export function normalizeAnalytics(data: unknown): AnalyticsData {
+export function normalizeAnalytics(data: unknown, locale = "en"): AnalyticsData {
   const source = isRecord(data) ? data : {};
   const wastageSource = pick(source, ["wastageImpact", "wasteImpact", "wastage", "waste"]);
 
   return {
     clv: asArray(pick(source, ["customerLifetimeValue", "clv", "customers", "customerValue"])).map(
-      normalizeCustomerRow,
+      (row) => normalizeCustomerRow(row, locale),
     ),
     retention: asArray(pick(source, ["retention", "retentionTable", "retentionRows"])).map(
       normalizeRetentionRow,
     ),
     reorder: asArray(
       pick(source, ["reorderSuggestions", "reorder", "reorders", "reorderAlerts"]),
-    ).map(normalizeReorderRow),
+    ).map((row) => normalizeReorderRow(row, locale)),
     wastage: normalizeWastage(wastageSource),
   };
 }
 
-export function normalizeReorderAlert(data: unknown): ReorderAlertRecord | null {
+export function normalizeReorderAlert(data: unknown, locale = "en"): ReorderAlertRecord | null {
   if (!isRecord(data)) return null;
   const id = toText(pick(data, ["id", "ingredientId"]));
   if (!id) return null;
@@ -122,7 +123,7 @@ export function normalizeReorderAlert(data: unknown): ReorderAlertRecord | null 
     ingredient: isRecord(data.ingredient)
       ? {
           id: toText(data.ingredient.id),
-          name: toText(data.ingredient.nameTa ?? data.ingredient.name),
+          name: localizedBusinessName(data.ingredient.nameTa, data.ingredient.name, locale),
           unit: toText(data.ingredient.unit),
         }
       : { name: toText(data.ingredient) },
@@ -133,10 +134,12 @@ export function normalizeReorderAlert(data: unknown): ReorderAlertRecord | null 
   };
 }
 
-export function reorderAlertsToRows(alerts: ReorderAlertRecord[]): AnalyticsReorderRow[] {
+export function reorderAlertsToRows(alerts: ReorderAlertRecord[], locale = "en"): AnalyticsReorderRow[] {
   return alerts.map((alert) => ({
     ingredientId: alert.ingredientId,
-    ingredient: nestedText(alert.ingredient, ["nameTa", "name"]),
+    ingredient: isRecord(alert.ingredient)
+      ? localizedBusinessName(alert.ingredient.nameTa, alert.ingredient.name, locale)
+      : nestedText(alert.ingredient, ["name"]),
     unit: nestedText(alert.ingredient, ["unit"]) || toText(alert.unit),
     currentStock: alert.quantity,
     reorderPoint: alert.minStock,

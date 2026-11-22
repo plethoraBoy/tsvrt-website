@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 const BACKEND_URL_KEY = "skyview_pos_backend_url";
 const NETWORK_PREFIX_KEY = "skyview_pos_network_prefix";
@@ -13,6 +14,19 @@ const DISCOVERY_TIMEOUT_MS = 5000;
 
 /** Last-resort fallback only; a previously saved or discovered URL wins. */
 export const DEFAULT_LOCAL_BACKEND = "http://192.168.0.108:4000/api";
+const ANDROID_EMULATOR_BACKEND = "http://10.0.2.2:4000/api";
+const IOS_SIMULATOR_BACKEND = "http://localhost:4000/api";
+
+/** Emulator hosts reach the development machine through a special alias. */
+function platformBackendCandidates(): string[] {
+  if (Platform.OS === "android") return [ANDROID_EMULATOR_BACKEND];
+  if (Platform.OS === "ios") return [IOS_SIMULATOR_BACKEND];
+  return [];
+}
+
+function defaultBackendUrl(): string {
+  return Platform.OS === "ios" ? IOS_SIMULATOR_BACKEND : DEFAULT_LOCAL_BACKEND;
+}
 
 function trim(url: string): string {
   return url.trim().replace(/\/+$/, "");
@@ -169,7 +183,7 @@ function withTimeout<T>(work: Promise<T>, fallback: T, timeoutMs: number): Promi
  */
 export async function resolveInitialBackendUrl(): Promise<string> {
   const saved = await getSavedBackendUrl();
-  return normalizeBackendUrl(saved ?? configuredBackendUrl() ?? DEFAULT_LOCAL_BACKEND);
+  return normalizeBackendUrl(saved ?? configuredBackendUrl() ?? defaultBackendUrl());
 }
 
 /**
@@ -191,6 +205,7 @@ export async function discoverBackendUrl(): Promise<string> {
     const preferred = [
       sameNetworkSaved ? saved : null,
       configured,
+      ...platformBackendCandidates(),
       DEFAULT_LOCAL_BACKEND,
       saved,
     ].filter((value): value is string => Boolean(value));
@@ -217,9 +232,9 @@ export async function discoverBackendUrl(): Promise<string> {
     }
 
     return normalizeBackendUrl(
-      configured ?? saved ?? (currentPrefix ? `http://${currentPrefix}.1:4000/api` : DEFAULT_LOCAL_BACKEND),
+      configured ?? saved ?? (currentPrefix ? `http://${currentPrefix}.1:4000/api` : defaultBackendUrl()),
     );
   })();
 
-  return withTimeout(work, normalizeBackendUrl(configuredBackendUrl() ?? DEFAULT_LOCAL_BACKEND), DISCOVERY_TIMEOUT_MS);
+  return withTimeout(work, normalizeBackendUrl(configuredBackendUrl() ?? defaultBackendUrl()), DISCOVERY_TIMEOUT_MS);
 }

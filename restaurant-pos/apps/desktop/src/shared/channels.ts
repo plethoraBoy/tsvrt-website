@@ -6,6 +6,7 @@ export const CHANNELS = {
 
   preferencesGet: "preferences:get",
   preferencesSet: "preferences:set",
+  localeSet: "locale:set",
 
   cacheGet: "cache:get",
   cacheSet: "cache:set",

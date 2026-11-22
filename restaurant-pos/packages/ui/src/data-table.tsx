@@ -76,6 +76,8 @@ export interface DataTableLabels {
   previousPage?: string;
   nextPage?: string;
   pagination?: string;
+  sortAscending?: string;
+  sortDescending?: string;
 }
 
 export interface DataTableProps<T> {
@@ -116,6 +118,8 @@ const defaultLabels: Required<Omit<DataTableLabels, "showing">> & {
   previousPage: "Previous page",
   nextPage: "Next page",
   pagination: "Table pagination",
+  sortAscending: "Sort ascending",
+  sortDescending: "Sort descending",
 };
 
 function alignClass(align: DataTableColumn<unknown>["align"]): string {
@@ -380,7 +384,9 @@ export function DataTable<T>({
                         className="inline-flex w-full items-center gap-1.5 rounded-[var(--radius-md)] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
                         onClick={() => toggleSort(column)}
                         aria-label={`${String(column.header)} ${
-                          active === "asc" ? "descending" : "ascending"
+                          active === "asc"
+                            ? resolvedLabels.sortDescending
+                            : resolvedLabels.sortAscending
                         }`}
                       >
                         <span className={cn("min-w-0 flex-1", alignClass(column.align))}>

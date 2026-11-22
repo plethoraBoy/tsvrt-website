@@ -1,6 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { formatDateTime } from "@restaurant-pos/shared";
 import { Text, View } from "react-native";
 import { Button, Card, Chip, EmptyState, Screen, ScreenTitle } from "@/components/ui";
+import {
+  resolveNotificationBody,
+  resolveNotificationTitle,
+} from "@/lib/notificationText";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useNotificationStore, type NotificationKind } from "@/stores/notifications";
@@ -59,7 +64,7 @@ export default function NotificationsScreen() {
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, minWidth: 0 }}>
             <Text style={{ color: colors.foreground, fontWeight: "700", flexShrink: 1, minWidth: 0 }}>
-              {item.title}
+              {resolveNotificationTitle(item, locale)}
             </Text>
             <Chip
               label={t(KIND_LABEL_KEYS[item.kind])}
@@ -67,9 +72,13 @@ export default function NotificationsScreen() {
               style={{ flexShrink: 0 }}
             />
           </View>
-          {item.body ? <Text style={{ color: colors.mutedForeground, marginTop: 4 }}>{item.body}</Text> : null}
+          {resolveNotificationBody(item, locale) ? (
+            <Text style={{ color: colors.mutedForeground, marginTop: 4 }}>
+              {resolveNotificationBody(item, locale)}
+            </Text>
+          ) : null}
           <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 8 }}>
-            {new Date(item.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")}
+            {formatDateTime(item.createdAt, locale)}
           </Text>
         </Card>
       ))}

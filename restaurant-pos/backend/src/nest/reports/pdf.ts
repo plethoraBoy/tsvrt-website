@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { translate, type Locale } from "../common/i18n";
 import { buildCsvWithBom, type CsvCell } from "./csv";
 
 const PAGE_WIDTH = 841.89;
@@ -7,8 +8,6 @@ const MARGIN = 36;
 const FONT_SIZE = 8;
 const LINE_HEIGHT = 11;
 const MIN_COLUMN_WIDTH = 58;
-
-const TAMIL_NOTE = "Tamil text is preserved in the attached UTF-8 CSV file.";
 
 function displayValue(value: CsvCell): string {
   const text = value === null || value === undefined ? "" : String(value);
@@ -118,7 +117,8 @@ function drawRow(
 export async function buildReportPdf(
   title: string,
   rows: readonly (readonly CsvCell[])[],
-  attachmentName: string
+  attachmentName: string,
+  locale: Locale = "en"
 ): Promise<Uint8Array> {
   const document = await PDFDocument.create();
   const font = await document.embedFont(StandardFonts.Helvetica);
@@ -139,7 +139,8 @@ export async function buildReportPdf(
   });
   y -= 34;
   if (hasTamil) {
-    page.drawText(TAMIL_NOTE, {
+    // Standard PDF fonts cannot encode Tamil; explain the UTF-8 attachment in ASCII.
+    page.drawText(displayValue(translate(locale, "reports.export.tamilNote")), {
       x: MARGIN,
       y: y - FONT_SIZE,
       size: FONT_SIZE,
@@ -174,7 +175,7 @@ export async function buildReportPdf(
 
   await document.attach(Buffer.from(buildCsvWithBom(rows), "utf8"), attachmentName, {
     mimeType: "text/csv; charset=utf-8",
-    description: "UTF-8 report data",
+    description: translate(locale, "reports.export.attachmentDescription"),
   });
   document.setTitle(displayValue(title), { showInWindowTitleBar: true });
 

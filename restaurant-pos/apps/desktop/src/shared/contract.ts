@@ -13,6 +13,7 @@ import {
 export { preferencesSchema };
 
 export const noPayloadSchema = z.undefined().optional();
+export const localeRequestSchema = z.object({ locale: z.enum(LOCALES) });
 
 export const idempotencyKeySchema = z.string().uuid("validation.idempotency.invalid");
 export const receiptWidthSchema = z.enum(["58mm", "80mm"]);

@@ -1,4 +1,5 @@
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
+import type { Locale } from "@restaurant-pos/shared";
 import { useAuthStore } from "../../store/authStore";
 import { useLocaleStore } from "../../store/localeStore";
 import { useThemeStore } from "../../store/themeStore";
@@ -35,8 +36,9 @@ const navItems = [
   { to: "/staff", icon: Users, key: "staff" },
   { to: "/reports", icon: BarChart3, key: "reports" },
   { to: "/settings", icon: Settings, key: "settings" },
-];
+] as const;
 
+const themeValues: Theme[] = ["modern", "tamil-heritage", "vintage", "classic", "dark", "light"];
 const controlClass = "control-input h-9 px-2 text-xs";
 
 export default function AppLayout() {
@@ -63,6 +65,12 @@ export default function AppLayout() {
       .slice(0, 2)
       .join("")
       .toUpperCase() || "POS";
+
+  const themeLabel = (value: Theme) => {
+    if (value === "light") return t("appearance.light");
+    if (value === "dark") return t("appearance.dark");
+    return t(`themes.${value}`);
+  };
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -121,6 +129,31 @@ export default function AppLayout() {
     }
   };
 
+  const languageSelect = (className: string) => (
+    <select
+      value={locale}
+      onChange={(event) => setLocale(event.target.value as Locale)}
+      aria-label={t("common.labels.language")}
+      className={className}
+    >
+      <option value="en">{t("languages.en")}</option>
+      <option value="ta">{t("languages.ta")}</option>
+    </select>
+  );
+
+  const themeSelect = (className: string) => (
+    <select
+      value={theme}
+      onChange={(event) => setTheme(event.target.value as Theme)}
+      aria-label={t("appearance.label")}
+      className={className}
+    >
+      {themeValues.map((value) => (
+        <option key={value} value={value}>{themeLabel(value)}</option>
+      ))}
+    </select>
+  );
+
   return (
     <div className="flex h-screen bg-background text-foreground">
       {open && (
@@ -143,7 +176,7 @@ export default function AppLayout() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold tracking-tight text-primary">{t("app.name")}</div>
-            <div className="truncate text-[11px] text-muted">{t("app.tagline", { defaultValue: "Fast, reliable counter service" })}</div>
+            <div className="truncate text-[11px] text-muted">{t("app.tagline")}</div>
           </div>
           <button
             type="button"
@@ -155,7 +188,7 @@ export default function AppLayout() {
           </button>
         </div>
 
-        <nav aria-label={t("nav.dashboard", { defaultValue: "Navigation" })} className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav aria-label={t("app.shell.primaryNavigation")} className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -194,29 +227,9 @@ export default function AppLayout() {
                     </span>
                   </div>
                 </div>
-                <div className="mt-2 flex gap-2 px-1" role="group" aria-label={t("settings.description", { defaultValue: "Appearance and language" })}>
-                  <select
-                    value={locale}
-                    onChange={(e) => setLocale(e.target.value as "en" | "ta")}
-                    aria-label="Language"
-                    className="control-input h-9 min-w-0 flex-1 px-2 text-[11px]"
-                  >
-                    <option value="en">English</option>
-                    <option value="ta">தமிழ்</option>
-                  </select>
-                  <select
-                    value={theme}
-                    onChange={(e) => setTheme(e.target.value as Theme)}
-                    aria-label="Theme"
-                    className="control-input h-9 min-w-0 flex-1 px-2 text-[11px]"
-                  >
-                    <option value="modern">Modern</option>
-                    <option value="tamil-heritage">Tamil Heritage</option>
-                    <option value="vintage">Vintage</option>
-                    <option value="classic">Classic</option>
-                    <option value="dark">Dark</option>
-                    <option value="light">Light</option>
-                  </select>
+                <div className="mt-2 flex gap-2 px-1" role="group" aria-label={t("settings.title")}>
+                  {languageSelect("control-input h-9 min-w-0 flex-1 px-2 text-[11px]")}
+                  {themeSelect("control-input h-9 min-w-0 flex-1 px-2 text-[11px]")}
                 </div>
                 <div className="dropdown__separator" role="separator" />
                 <button
@@ -227,7 +240,7 @@ export default function AppLayout() {
                   className="dropdown__item"
                 >
                   <LogOut size={14} aria-hidden="true" />
-                  <span>{t("auth.signOut", { defaultValue: "Sign out" })}</span>
+                  <span>{t("auth.signOut")}</span>
                 </button>
               </div>
             )}
@@ -265,7 +278,7 @@ export default function AppLayout() {
             type="button"
             className="btn-ghost btn-icon lg:hidden"
             onClick={() => setOpen(true)}
-            aria-label={t("common.actions.select", { defaultValue: "Open navigation" })}
+            aria-label={t("app.shell.openNavigation")}
           >
             <Menu size={20} />
           </button>
@@ -275,38 +288,18 @@ export default function AppLayout() {
               {activeKey ? t(`nav.${activeKey}`) : t("app.name")}
             </div>
             <div className="hidden text-[11px] text-muted sm:block">
-              {user?.branchName ?? t("app.tagline", { defaultValue: "Fast, reliable counter service" })}
+              {user?.branchName ?? t("app.tagline")}
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <select
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as "en" | "ta")}
-              aria-label="Language"
-              className={`${controlClass} w-[5.5rem]`}
-            >
-              <option value="en">English</option>
-              <option value="ta">தமிழ்</option>
-            </select>
-            <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as Theme)}
-              aria-label="Theme"
-              className={`${controlClass} w-[7.5rem]`}
-            >
-              <option value="modern">Modern</option>
-              <option value="tamil-heritage">Tamil Heritage</option>
-              <option value="vintage">Vintage</option>
-              <option value="classic">Classic</option>
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-            </select>
+            {languageSelect(controlClass)}
+            {themeSelect(controlClass)}
             <button
               type="button"
               onClick={handleLogout}
               className="btn-danger-soft btn-icon"
-              aria-label={t("auth.signOut", { defaultValue: "Sign out" })}
+              aria-label={t("auth.signOut")}
             >
               <LogOut size={18} />
             </button>

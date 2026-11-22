@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AxiosError } from "axios";
 import {
   buildCartLine,
   buildOrderDraft,
-  formatMinor,
   lineTotalMinor,
   lineUnitMinor,
   minorToRupeeInput,
@@ -38,11 +36,14 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import { resolveApiMessage } from "@restaurant-pos/shared";
 import api from "../lib/api";
 import { enqueue } from "../lib/offlineQueue";
 import { useAuthStore } from "../store/authStore";
 import { DEFAULT_TAX_RULE, useCartStore } from "../store/cartStore";
 import { DataState } from "../components/ui/PageStates";
+import { useFormatters } from "../lib/format";
+import { useLocaleStore } from "../store/localeStore";
 
 interface CategoryRecord {
   id: string;
@@ -90,6 +91,7 @@ interface CustomizeModalProps {
 
 function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
   const { t } = useTranslation();
+  const { money } = useFormatters();
   const [variantId, setVariantId] = useState<string | undefined>(
     () => item.variants.find((variant) => variant.available)?.id,
   );
@@ -141,7 +143,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
           <button
             type="button"
             onClick={onCancel}
-            aria-label={t("common.actions.cancel", { defaultValue: "Close" })}
+            aria-label={t("common.actions.close")}
             className="rounded-full p-1.5 text-muted transition hover:bg-surface hover:text-foreground"
           >
             <X size={18} />
@@ -152,7 +154,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
           {item.variants.length > 0 && (
             <section>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                {t("pos.variant", { defaultValue: "Variant" })}
+                {t("pos.variant")}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {item.variants.map((variant) => {
@@ -171,7 +173,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
                       {variant.priceDeltaMinor !== 0 && (
                         <span className="text-xs opacity-80">
                           ({variant.priceDeltaMinor > 0 ? "+" : ""}
-                          {formatMinor(variant.priceDeltaMinor, "en")})
+                          {money(variant.priceDeltaMinor)})
                         </span>
                       )}
                     </button>
@@ -189,7 +191,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
                 </h3>
                 {group.required && (
                   <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
-                    Required
+                    {t("pos.customize.required")}
                   </span>
                 )}
               </div>
@@ -209,7 +211,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
                       {addon.name}
                       {addon.priceMinor > 0 && (
                         <span className="text-xs opacity-80">
-                          (+{formatMinor(addon.priceMinor, "en")})
+                          (+{money(addon.priceMinor)})
                         </span>
                       )}
                     </button>
@@ -221,12 +223,12 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
 
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-              {t("pos.cart.itemNotes", { defaultValue: "Item notes" })}
+              {t("pos.cart.itemNotes")}
             </h3>
             <input
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder={t("pos.cart.itemNotes", { defaultValue: "e.g. less spicy" })}
+              placeholder={t("pos.cart.specialInstructions")}
               className="control-input"
             />
           </section>
@@ -236,12 +238,12 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="text-sm font-medium">
-                {t("common.labels.quantity", { defaultValue: "Quantity" })}
+                {t("common.labels.quantity")}
               </span>
               <div className="flex items-center gap-2 rounded-full border border-line bg-card px-2 py-1">
                 <button
                   type="button"
-                  aria-label="Decrease quantity"
+                  aria-label={t("a11y.decreaseQuantity")}
                   onClick={() => setQuantity((value) => Math.max(1, value - 1))}
                   className="rounded-full p-1 text-muted transition hover:bg-surface hover:text-foreground"
                 >
@@ -250,7 +252,7 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
                 <span className="w-6 text-center text-sm font-semibold tabular-nums">{quantity}</span>
                 <button
                   type="button"
-                  aria-label="Increase quantity"
+                  aria-label={t("a11y.increaseQuantity")}
                   onClick={() => setQuantity((value) => value + 1)}
                   className="rounded-full p-1 text-muted transition hover:bg-surface hover:text-foreground"
                 >
@@ -260,9 +262,9 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
             </div>
             <div className="text-right">
               <div className="text-xs text-muted tabular-nums">
-                {formatMinor(unitMinor, "en")} / each
+                {t("common.labels.price")}: {money(unitMinor)}
               </div>
-              <div className="text-lg font-semibold text-primary tabular-nums">{formatMinor(unitMinor * quantity, "en")}</div>
+              <div className="text-lg font-semibold text-primary tabular-nums">{money(unitMinor * quantity)}</div>
             </div>
           </div>
           <div className="flex gap-2">
@@ -271,14 +273,14 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
               onClick={onCancel}
               className="flex-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary"
             >
-              {t("common.actions.cancel", { defaultValue: "Cancel" })}
+              {t("common.actions.cancel")}
             </button>
             <button
               type="button"
               onClick={() => onConfirm(selection)}
               className="btn-primary flex-1 px-4 py-2.5 text-sm"
             >
-              {t("pos.item.add", { defaultValue: "Add item" })}
+              {t("pos.item.add")}
             </button>
           </div>
         </div>
@@ -289,6 +291,8 @@ function CustomizeModal({ item, onCancel, onConfirm }: CustomizeModalProps) {
 
 export default function POSPage() {
   const { t } = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
+  const { money } = useFormatters();
   const qc = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
   const branchName = useAuthStore((state) => state.user?.branchName);
@@ -396,11 +400,11 @@ export default function POSPage() {
   );
 
   const orderTypeOptions = [
-    { value: "DINE_IN" as OrderType, label: t("pos.orderTypes.dineIn", { defaultValue: "Dine-in" }) },
-    { value: "TAKEAWAY" as OrderType, label: t("pos.orderTypes.takeaway", { defaultValue: "Takeaway" }) },
-    { value: "PICKUP" as OrderType, label: t("pos.orderTypes.pickup", { defaultValue: "Pickup" }) },
-    { value: "DELIVERY" as OrderType, label: t("pos.orderTypes.delivery", { defaultValue: "Delivery" }) },
-    { value: "COUNTER" as OrderType, label: t("pos.orderTypes.counter", { defaultValue: "Counter" }) },
+    { value: "DINE_IN" as OrderType, label: t("pos.orderTypes.dineIn") },
+    { value: "TAKEAWAY" as OrderType, label: t("pos.orderTypes.takeaway") },
+    { value: "PICKUP" as OrderType, label: t("pos.orderTypes.pickup") },
+    { value: "DELIVERY" as OrderType, label: t("pos.orderTypes.delivery") },
+    { value: "COUNTER" as OrderType, label: t("pos.orderTypes.counter") },
   ];
 
   const placeOrder = useMutation({
@@ -414,7 +418,7 @@ export default function POSPage() {
       void qc.invalidateQueries({ queryKey: ["orders"] });
       setBanner({
         kind: "success",
-        text: t("pos.messages.orderPlaced", { defaultValue: "Order placed successfully" }),
+        text: t("pos.messages.orderPlaced"),
       });
     },
     onError: (error: Error, draft) => {
@@ -423,16 +427,13 @@ export default function POSPage() {
         cart.clear();
         setBanner({
           kind: "offline",
-          text: t("pos.messages.offlineQueued", { defaultValue: "Offline — order queued for sync" }),
+          text: t("pos.messages.offlineQueued"),
         });
         return;
       }
-      const serverMessage = (error as AxiosError<{ message?: string }>).response?.data?.message;
       setBanner({
         kind: "error",
-        text:
-          serverMessage ??
-          t("pos.messages.orderFailed", { defaultValue: "Could not place the order" }),
+        text: resolveApiMessage(locale, error),
       });
     },
   });
@@ -460,7 +461,7 @@ export default function POSPage() {
     if (cart.hold()) {
       setBanner({
         kind: "success",
-        text: t("pos.messages.orderHeld", { defaultValue: "Cart held for later" }),
+        text: t("pos.messages.orderHeld"),
       });
     }
   };
@@ -469,7 +470,7 @@ export default function POSPage() {
     if (cart.resume()) {
       setBanner({
         kind: "success",
-        text: t("pos.messages.orderResumed", { defaultValue: "Held cart resumed" }),
+        text: t("pos.messages.orderResumed"),
       });
     }
   };
@@ -493,7 +494,7 @@ export default function POSPage() {
         <span className="flex-1 leading-snug">{banner.text}</span>
         <button
           type="button"
-          aria-label={t("common.actions.close", { defaultValue: "Dismiss" })}
+          aria-label={t("a11y.dismiss")}
           onClick={() => setBanner(null)}
           className="rounded p-0.5 transition hover:bg-card/60"
         >
@@ -508,9 +509,9 @@ export default function POSPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            {t("nav.pos", { defaultValue: "POS Terminal" })}
+            {t("pos.title")}
           </h1>
-          <p className="mt-0.5 text-sm text-muted">{branchName ?? "Counter"}</p>
+          <p className="mt-0.5 text-sm text-muted">{branchName ?? t("pos.orderTypes.counter")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 font-medium shadow-card">
@@ -518,10 +519,10 @@ export default function POSPage() {
               className={`h-2 w-2 rounded-full ${navigator.onLine ? "bg-success" : "bg-warning"}`}
               aria-hidden="true"
             />
-            {navigator.onLine ? "Online" : "Offline"}
+            {t(navigator.onLine ? "kitchen.connection.live" : "kitchen.connection.offline")}
           </span>
           <span className="rounded-full border border-line bg-surface px-3 py-1.5 font-medium tabular-nums">
-            {visibleItems.length} {t("common.labels.items", { defaultValue: "items" })}
+            {visibleItems.length} {t("common.labels.items")}
           </span>
         </div>
       </header>
@@ -540,8 +541,8 @@ export default function POSPage() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t("pos.searchPlaceholder", { defaultValue: "Search menu..." })}
-                  aria-label={t("pos.searchPlaceholder", { defaultValue: "Search menu..." })}
+                  placeholder={t("pos.searchPlaceholder")}
+                  aria-label={t("pos.searchPlaceholder")}
                   className="control-input h-9 pl-9"
                 />
               </div>
@@ -552,7 +553,7 @@ export default function POSPage() {
                   aria-pressed={!categoryId}
                   className="chip"
                 >
-                  {t("pos.all", { defaultValue: "All" })}
+                  {t("pos.all")}
                 </button>
                 {(categories ?? []).map((category) => (
                   <button
@@ -592,7 +593,7 @@ export default function POSPage() {
                   <div className="flex flex-1 flex-col gap-1 p-3">
                     <div className="flex min-h-4 items-center gap-1.5">
                       <span
-                        title={item.isVeg ? t("pos.item.veg", { defaultValue: "Veg" }) : t("pos.item.nonVeg", { defaultValue: "Non-veg" })}
+                        title={item.isVeg ? t("pos.item.veg") : t("pos.item.nonVeg")}
                         className={`flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border-2 ${
                           item.isVeg ? "border-success" : "border-danger"
                         }`}
@@ -603,7 +604,7 @@ export default function POSPage() {
                       </span>
                       {item.isBestseller && (
                         <span className="rounded-full bg-gold/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold">
-                          {t("pos.item.bestseller", { defaultValue: t("pos.best", { defaultValue: "Best" }) })}
+                          {t("pos.item.bestseller")}
                         </span>
                       )}
                     </div>
@@ -612,7 +613,7 @@ export default function POSPage() {
                       <div className="line-clamp-1 text-xs text-muted">{item.description}</div>
                     )}
                     <div className="mt-auto flex items-center justify-between pt-2">
-                      <span className="font-semibold text-primary tabular-nums">{formatMinor(item.priceMinor, "en")}</span>
+                      <span className="font-semibold text-primary tabular-nums">{money(item.priceMinor)}</span>
                       {item.available && (
                         <span className="rounded-full bg-accent/10 p-1.5 text-accent transition group-hover:bg-primary group-hover:text-primary-contrast">
                           <Plus size={13} />
@@ -627,10 +628,9 @@ export default function POSPage() {
                   loading={menuLoading}
                   error={menuError}
                   empty={!menuLoading && !menuError && visibleItems.length === 0}
-                  loadingLabel={t("common.states.loading", { defaultValue: "Loading…" })}
-                  errorLabel={t("pos.messages.orderFailed", { defaultValue: "Could not load menu" })}
-                  emptyLabel={t("common.states.noResults", { defaultValue: "Nothing found" })}
-                  retryLabel={t("common.actions.confirm", { defaultValue: "Try again" })}
+                  loadingLabel={t("common.states.loading")}
+                  emptyLabel={t("common.states.noResults")}
+                  retryLabel={t("common.actions.retry")}
                   onRetry={() => void refetchMenu()}
                 />
               </div>
@@ -644,7 +644,7 @@ export default function POSPage() {
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-semibold text-foreground">
                 <ShoppingCart size={18} className="text-primary" aria-hidden="true" />
-                {t("pos.cart", { defaultValue: "Cart" })}
+                {t("pos.cart.title")}
               </h2>
               <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted tabular-nums">
                 {cart.lines.reduce((sum, line) => sum + line.quantity, 0)}
@@ -655,14 +655,14 @@ export default function POSPage() {
               <div className="mt-3 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent">
                 <Clock size={14} className="shrink-0" />
                 <span className="flex-1">
-                  {t("pos.messages.orderHeld", { defaultValue: "A cart is on hold" })}
+                  {t("pos.held.active")}
                 </span>
                 <button
                   type="button"
                   onClick={handleResume}
                   className="font-semibold underline underline-offset-2 hover:text-primary"
                 >
-                  {t("pos.cart.resume", { defaultValue: "Resume" })}
+                  {t("pos.cart.resume")}
                 </button>
               </div>
             )}
@@ -686,17 +686,17 @@ export default function POSPage() {
               {cart.orderType === "DINE_IN" && (
                 <label className="mt-3 block">
                   <span className="text-xs font-medium text-muted">
-                    {t("common.labels.table", { defaultValue: "Table" })}
+                    {t("common.labels.table")}
                   </span>
                   <select
                     value={cart.tableId ?? ""}
                     onChange={(event) => cart.setTableId(event.target.value || undefined)}
                     className="control-input mt-1"
                   >
-                    <option value="">Select table</option>
+                    <option value="">{t("pos.cart.selectTable")}</option>
                     {tables.map((table) => (
                       <option key={table.id} value={table.id}>
-                        {t("common.labels.table", { defaultValue: "Table" })} {table.number}
+                        {t("tables.table", { number: table.number })}
                         {table.capacity ? ` (${table.capacity})` : ""}
                       </option>
                     ))}
@@ -709,18 +709,18 @@ export default function POSPage() {
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                   <Users size={14} aria-hidden="true" />
-                  {t("pos.cart.customer", { defaultValue: "Customer" })}
+                  {t("pos.cart.customer")}
                 </span>
                 <button
                   type="button"
                   onClick={() => cart.setCustomer(undefined)}
                   className="text-xs font-semibold text-accent underline-offset-2 hover:text-primary hover:underline"
                 >
-                  {t("pos.cart.noCustomer", { defaultValue: "Walk-in" })}
+                  {t("pos.cart.noCustomer")}
                 </button>
               </div>
               <div className="mt-2 text-sm font-semibold text-foreground">
-                {cart.customerName ?? "Walk-in"}
+                {cart.customerName ?? t("pos.cart.noCustomer")}
               </div>
               <div className="relative mt-2">
                 <Search
@@ -731,8 +731,8 @@ export default function POSPage() {
                 <input
                   value={customerSearch}
                   onChange={(event) => setCustomerSearch(event.target.value)}
-                  placeholder={t("pos.cart.searchCustomer", { defaultValue: "Search customer..." })}
-                  aria-label={t("pos.cart.searchCustomer", { defaultValue: "Search customer..." })}
+                  placeholder={t("pos.cart.searchCustomer")}
+                  aria-label={t("pos.cart.searchCustomer")}
                   className="control-input h-8 pl-8"
                 />
               </div>
@@ -754,7 +754,7 @@ export default function POSPage() {
                   ))}
                   {matchingCustomers.length === 0 && (
                     <p className="py-2 text-center text-xs text-muted">
-                      {t("common.states.noResults", { defaultValue: "No customer found" })}
+                      {t("common.states.noResults")}
                     </p>
                   )}
                 </div>
@@ -768,7 +768,7 @@ export default function POSPage() {
                     <ShoppingCart size={18} aria-hidden="true" />
                   </span>
                   <p className="text-sm font-medium text-foreground">
-                    {t("pos.cart.empty", { defaultValue: "Add items to start an order" })}
+                    {t("pos.cart.empty")}
                   </p>
                 </div>
               )}
@@ -786,7 +786,7 @@ export default function POSPage() {
                     </div>
                     <button
                       type="button"
-                      aria-label="Remove item"
+                      aria-label={t("a11y.removeItem")}
                       onClick={() => cart.removeLine(line.key)}
                       className="rounded-lg p-1 text-danger transition hover:bg-danger/10"
                     >
@@ -797,7 +797,7 @@ export default function POSPage() {
                     <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-2 py-0.5">
                       <button
                         type="button"
-                        aria-label="Decrease quantity"
+                        aria-label={t("a11y.decreaseQuantity")}
                         onClick={() => cart.changeQuantity(line.key, -1)}
                         className="rounded-full p-1 text-muted transition hover:bg-card hover:text-foreground"
                       >
@@ -806,14 +806,14 @@ export default function POSPage() {
                       <span className="w-5 text-center text-sm font-semibold tabular-nums">{line.quantity}</span>
                       <button
                         type="button"
-                        aria-label="Increase quantity"
+                        aria-label={t("a11y.increaseQuantity")}
                         onClick={() => cart.changeQuantity(line.key, 1)}
                         className="rounded-full p-1 text-muted transition hover:bg-card hover:text-foreground"
                       >
                         <Plus size={13} />
                       </button>
                     </div>
-                    <span className="text-sm font-semibold text-foreground tabular-nums">{formatMinor(lineTotalMinor(line), "en")}</span>
+                    <span className="text-sm font-semibold text-foreground tabular-nums">{money(lineTotalMinor(line))}</span>
                   </div>
                 </div>
               ))}
@@ -822,17 +822,17 @@ export default function POSPage() {
             <section className="space-y-2 rounded-[var(--radius-lg)] border border-line bg-surface/50 p-3">
               {[
                 {
-                  label: t("pos.cart.discount", { defaultValue: "Discount" }),
+                  label: t("pos.cart.discount"),
                   value: minorToRupeeInput(cart.charges.orderDiscountMinor),
                   key: "orderDiscountMinor" as const,
                 },
                 {
-                  label: t("pos.cart.serviceCharge", { defaultValue: "Service charge" }),
+                  label: t("pos.cart.serviceCharge"),
                   value: minorToRupeeInput(cart.charges.serviceChargeMinor),
                   key: "serviceChargeMinor" as const,
                 },
                 {
-                  label: t("pos.cart.deliveryCharge", { defaultValue: "Delivery charge" }),
+                  label: t("pos.cart.deliveryCharge"),
                   value: minorToRupeeInput(cart.charges.deliveryChargeMinor),
                   key: "deliveryChargeMinor" as const,
                 },
@@ -857,8 +857,8 @@ export default function POSPage() {
             <textarea
               value={cart.notes}
               onChange={(event) => cart.setNotes(event.target.value)}
-              placeholder={t("pos.cart.itemNotes", { defaultValue: "Order notes" })}
-              aria-label={t("pos.cart.itemNotes", { defaultValue: "Order notes" })}
+              placeholder={t("pos.cart.notes")}
+              aria-label={t("pos.cart.notes")}
               rows={2}
               className="control-input h-auto resize-none py-2"
             />
@@ -866,57 +866,57 @@ export default function POSPage() {
             {totals ? (
               <div className="space-y-1.5 text-sm tabular-nums">
                 <div className="flex justify-between">
-                  <span className="text-muted">{t("pos.cart.subtotal", { defaultValue: "Subtotal" })}</span>
-                  <span className="text-foreground">{formatMinor(totals.subtotalMinor, "en")}</span>
+                  <span className="text-muted">{t("pos.cart.subtotal")}</span>
+                  <span className="text-foreground">{money(totals.subtotalMinor)}</span>
                 </div>
                 {totals.discountMinor > 0 && (
                   <div className="flex justify-between text-success">
-                    <span>{t("pos.cart.discount", { defaultValue: "Discount" })}</span>
-                    <span>-{formatMinor(totals.discountMinor, "en")}</span>
+                    <span>{t("pos.cart.discount")}</span>
+                    <span>-{money(totals.discountMinor)}</span>
                   </div>
                 )}
                 {totals.cgstMinor > 0 && (
                   <div className="flex justify-between text-muted">
-                    <span>CGST</span>
-                    <span>{formatMinor(totals.cgstMinor, "en")}</span>
+                    <span>{t("billing.tax.cgst")}</span>
+                    <span>{money(totals.cgstMinor)}</span>
                   </div>
                 )}
                 {totals.sgstMinor > 0 && (
                   <div className="flex justify-between text-muted">
-                    <span>SGST</span>
-                    <span>{formatMinor(totals.sgstMinor, "en")}</span>
+                    <span>{t("billing.tax.sgst")}</span>
+                    <span>{money(totals.sgstMinor)}</span>
                   </div>
                 )}
                 {totals.igstMinor > 0 && (
                   <div className="flex justify-between text-muted">
-                    <span>IGST</span>
-                    <span>{formatMinor(totals.igstMinor, "en")}</span>
+                    <span>{t("billing.tax.igst")}</span>
+                    <span>{money(totals.igstMinor)}</span>
                   </div>
                 )}
                 {totals.serviceChargeMinor > 0 && (
                   <div className="flex justify-between text-muted">
-                    <span>{t("pos.cart.serviceCharge", { defaultValue: "Service charge" })}</span>
-                    <span>{formatMinor(totals.serviceChargeMinor, "en")}</span>
+                    <span>{t("pos.cart.serviceCharge")}</span>
+                    <span>{money(totals.serviceChargeMinor)}</span>
                   </div>
                 )}
                 {totals.deliveryChargeMinor > 0 && (
                   <div className="flex justify-between text-muted">
-                    <span>{t("pos.cart.deliveryCharge", { defaultValue: "Delivery charge" })}</span>
-                    <span>{formatMinor(totals.deliveryChargeMinor, "en")}</span>
+                    <span>{t("pos.cart.deliveryCharge")}</span>
+                    <span>{money(totals.deliveryChargeMinor)}</span>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between border-t border-line pt-2">
                   <span className="text-sm font-semibold text-foreground">
-                    {t("pos.total", { defaultValue: "Total" })}
+                    {t("pos.cart.grandTotal")}
                   </span>
                   <span className="text-lg font-semibold text-primary tabular-nums">
-                    {formatMinor(totals.totalMinor, "en")}
+                    {money(totals.totalMinor)}
                   </span>
                 </div>
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-line px-3 py-2 text-center text-xs text-muted">
-                {t("pos.messages.validationFailed", { defaultValue: "Please check the order details" })}
+                {t("pos.messages.validationFailed")}
               </div>
             )}
 
@@ -927,7 +927,7 @@ export default function POSPage() {
                 disabled={cart.lines.length === 0}
                 className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card px-2 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
               >
-                <Save size={14} aria-hidden="true" /> {t("pos.cart.hold", { defaultValue: "Hold" })}
+                <Save size={14} aria-hidden="true" /> {t("pos.cart.hold")}
               </button>
               <button
                 type="button"
@@ -935,14 +935,14 @@ export default function POSPage() {
                 disabled={!cart.held}
                 className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card px-2 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
               >
-                <RotateCcw size={14} aria-hidden="true" /> {t("pos.cart.resume", { defaultValue: "Resume" })}
+                <RotateCcw size={14} aria-hidden="true" /> {t("pos.cart.resume")}
               </button>
               <button
                 type="button"
                 onClick={() => cart.clear()}
                 className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card px-2 py-2 text-xs font-semibold text-foreground transition hover:border-danger hover:text-danger"
               >
-                <X size={14} aria-hidden="true" /> {t("common.actions.clear", { defaultValue: "Clear" })}
+                <X size={14} aria-hidden="true" /> {t("pos.cart.clear")}
               </button>
             </div>
 
@@ -954,8 +954,8 @@ export default function POSPage() {
             >
               <ReceiptText size={16} aria-hidden="true" />
               {placeOrder.isPending
-                ? t("common.states.loading", { defaultValue: "Placing order…" })
-                : t("common.actions.placeOrder", { defaultValue: "Place order" })}
+                ? t("common.states.loading")
+                : t("pos.cart.placeOrder")}
             </button>
           </div>
         </aside>

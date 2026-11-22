@@ -6,6 +6,30 @@
    example the sheet close button's right-4/top-4) are never generated. */
 @source "../../../../packages/ui/src";
 
+/* The shell owns its own scrolling viewport. Containing overscroll here keeps
+   trackpads and touch devices from chaining the dashboard scroll to the page,
+   while `100dvh` avoids the mobile browser-chrome jump caused by `100vh`. */
+.app-shell {
+  height: 100dvh;
+  min-height: 0;
+  overscroll-behavior: none;
+}
+
+.app-shell main {
+  min-width: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.topbar-actions {
+  max-width: 100%;
+}
+
+.topbar-breadcrumb {
+  flex-shrink: 1;
+}
+
 /* Theme builder drawer. Radix owns focus, Escape, outside-click and body
    scroll locking; these rules only control the visual shell and motion. */
 .theme-builder-overlay {

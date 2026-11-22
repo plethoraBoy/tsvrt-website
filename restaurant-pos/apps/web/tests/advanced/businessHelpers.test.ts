@@ -22,6 +22,7 @@ import {
   validateLoyaltyConfig,
 } from "@/components/advanced/loyaltyHelpers";
 import {
+  jsonErrorLabel,
   normalizeSettingsResponse,
   parseJsonValue,
   serializeSettingValue,
@@ -169,8 +170,10 @@ describe("settings helpers", () => {
   it("validates JSON values", () => {
     expect(parseJsonValue('  {"a":1}  ')).toEqual({ ok: true, value: { a: 1 } });
     expect(parseJsonValue('"INR"')).toEqual({ ok: true, value: "INR" });
-    expect(parseJsonValue("")).toEqual({ ok: false, error: "Value is required" });
-    expect(parseJsonValue("{oops}").ok).toBe(false);
+    expect(parseJsonValue("")).toEqual({ ok: false, error: "required" });
+    expect(parseJsonValue("{oops}")).toEqual({ ok: false, error: "invalid" });
+    expect(jsonErrorLabel("required", "en")).toBe("Value is required");
+    expect(jsonErrorLabel("invalid", "ta")).toBe("தவறான JSON");
     expect(serializeSettingValue({ a: 1 })).toBe('{\n  "a": 1\n}');
   });
 

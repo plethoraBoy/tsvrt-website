@@ -4,7 +4,6 @@ import {
   buildCartLine,
   buildOrderDraft,
   createOrderOfflineOperation,
-  formatMinor,
   localizedItemName,
   minorToRupeeInput,
   normalizeMenuItem,
@@ -54,6 +53,8 @@ import {
 } from "@/hooks/useApiQueries";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { api } from "@/lib/api";
+import { translateKnownMessage } from "@/lib/messages";
+import { formatMoney } from "@/lib/money";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useCartStore } from "@/stores/cart";
@@ -251,7 +252,10 @@ export default function PosScreen() {
         serviceTaxRule: taxRule,
       });
       if (!result.ok) {
-        showNotice(`${t("pos.messages.validationFailed")}: ${t(result.message)}`, true);
+        showNotice(
+          `${t("pos.messages.validationFailed")}: ${translateKnownMessage(locale, result.message, "api.errors.validationFailed")}`,
+          true,
+        );
         return;
       }
 
@@ -271,8 +275,9 @@ export default function PosScreen() {
           await useOfflineStore.getState().enqueue(operation);
           await useLocalOrdersStore.getState().upsert(cached);
           await useNotificationStore.getState().add({
-            title: t("notifications.orderCreated", { number: cached.orderNumber }),
-            body: cached.orderNumber,
+            titleKey: "notifications.orderCreated",
+            titleParams: { number: cached.orderNumber },
+            bodySegments: [{ text: cached.orderNumber }],
             kind: "order",
           });
           await cart.clear();
@@ -302,8 +307,9 @@ export default function PosScreen() {
           synced: true,
         });
         await useNotificationStore.getState().add({
-          title: t("notifications.orderCreated", { number: created.orderNumber }),
-          body: created.orderNumber,
+          titleKey: "notifications.orderCreated",
+          titleParams: { number: created.orderNumber },
+          bodySegments: [{ text: created.orderNumber }],
           kind: "order",
         });
         await queryClient.invalidateQueries({ queryKey: ["orders"] });
@@ -624,26 +630,26 @@ export default function PosScreen() {
 
             {totals ? (
               <Card style={{ marginTop: 6 }}>
-                <KeyValue label={t("pos.cart.subtotal")} value={formatMinor(totals.subtotalMinor, locale)} />
+                <KeyValue label={t("pos.cart.subtotal")} value={formatMoney(totals.subtotalMinor, locale)} />
                 {totals.discountMinor > 0 ? (
-                  <KeyValue label={t("pos.cart.discount")} value={`- ${formatMinor(totals.discountMinor, locale)}`} />
+                  <KeyValue label={t("pos.cart.discount")} value={`- ${formatMoney(totals.discountMinor, locale)}`} />
                 ) : null}
                 {totals.igstMinor > 0 ? (
-                  <KeyValue label={`${t("pos.cart.tax")} (IGST)`} value={formatMinor(totals.igstMinor, locale)} />
+                  <KeyValue label={`${t("pos.cart.tax")} (${t("receipt.labels.igst")})`} value={formatMoney(totals.igstMinor, locale)} />
                 ) : (
                   <>
-                    <KeyValue label={`${t("pos.cart.tax")} (CGST)`} value={formatMinor(totals.cgstMinor, locale)} />
-                    <KeyValue label={`${t("pos.cart.tax")} (SGST)`} value={formatMinor(totals.sgstMinor, locale)} />
+                    <KeyValue label={`${t("pos.cart.tax")} (${t("receipt.labels.cgst")})`} value={formatMoney(totals.cgstMinor, locale)} />
+                    <KeyValue label={`${t("pos.cart.tax")} (${t("receipt.labels.sgst")})`} value={formatMoney(totals.sgstMinor, locale)} />
                   </>
                 )}
                 {totals.serviceChargeMinor > 0 ? (
-                  <KeyValue label={t("pos.cart.serviceCharge")} value={formatMinor(totals.serviceChargeMinor, locale)} />
+                  <KeyValue label={t("pos.cart.serviceCharge")} value={formatMoney(totals.serviceChargeMinor, locale)} />
                 ) : null}
                 {totals.deliveryChargeMinor > 0 ? (
-                  <KeyValue label={t("pos.cart.deliveryCharge")} value={formatMinor(totals.deliveryChargeMinor, locale)} />
+                  <KeyValue label={t("pos.cart.deliveryCharge")} value={formatMoney(totals.deliveryChargeMinor, locale)} />
                 ) : null}
                 <Separator style={{ marginVertical: 6 }} />
-                <KeyValue label={t("pos.cart.grandTotal")} value={formatMinor(totals.totalMinor, locale)} />
+                <KeyValue label={t("pos.cart.grandTotal")} value={formatMoney(totals.totalMinor, locale)} />
               </Card>
             ) : null}
           </ScrollView>
@@ -731,7 +737,7 @@ export default function PosScreen() {
                                 <Text style={{ color: checked ? colors.primary : colors.foreground, flexShrink: 1 }} numberOfLines={2}>
                                   {addon.name}
                                 </Text>
-                                <Text style={{ color: colors.mutedForeground }}>{formatMinor(addon.priceMinor, locale)}</Text>
+                                <Text style={{ color: colors.mutedForeground }}>{formatMoney(addon.priceMinor, locale)}</Text>
                               </View>
                             }
                           />

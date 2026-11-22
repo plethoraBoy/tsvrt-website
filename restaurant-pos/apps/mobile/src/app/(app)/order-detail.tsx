@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { createOfflineOperation, createUuid } from "@restaurant-pos/business-logic";
-import { PAYMENT_METHOD_LABEL_KEYS } from "@restaurant-pos/shared";
+import { formatDateTime, PAYMENT_METHOD_LABEL_KEYS } from "@restaurant-pos/shared";
 import { PAYMENT_METHODS, type OrderStatus, type PaymentMethod } from "@restaurant-pos/types";
 import { recordPaymentSchema, type RecordPaymentInput } from "@restaurant-pos/validation";
 import { useLocalSearchParams } from "expo-router";
@@ -25,6 +25,7 @@ import {
 import { SyncBanner } from "@/components/SyncBanner";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useOrderPayments, useOrders, useRecordPayment, useUpdateOrderStatus } from "@/hooks/useApiQueries";
+import { translateKnownMessage } from "@/lib/messages";
 import { formatMoney } from "@/lib/money";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -90,7 +91,14 @@ export default function OrderDetailScreen() {
       idempotencyKey: createUuid(),
     });
     if (!parsed.success) {
-      showNotice(t(parsed.error.issues[0]?.message ?? "validation.payment.amountRequired"), "warning");
+      showNotice(
+        translateKnownMessage(
+          locale,
+          parsed.error.issues[0]?.message,
+          "validation.payment.amountRequired",
+        ),
+        "warning",
+      );
       return;
     }
 
@@ -105,8 +113,8 @@ export default function OrderDetailScreen() {
       try {
         await recordPayment.mutateAsync(input);
         await useNotificationStore.getState().add({
-          title: t("notifications.paymentRecorded"),
-          ...(order?.orderNumber ? { body: order.orderNumber } : {}),
+          titleKey: "notifications.paymentRecorded",
+          ...(order?.orderNumber ? { bodySegments: [{ text: order.orderNumber }] } : {}),
           kind: "payment",
         });
         showNotice(t("orders.paymentRecorded"));
@@ -121,8 +129,8 @@ export default function OrderDetailScreen() {
     try {
       await useOfflineStore.getState().enqueue(operation);
       await useNotificationStore.getState().add({
-        title: t("notifications.paymentRecorded"),
-        body: t("common.states.offline"),
+        titleKey: "notifications.paymentRecorded",
+        bodyKey: "common.states.offline",
         kind: "payment",
       });
       showNotice(t("pos.messages.offlineQueued"), "warning");
@@ -172,7 +180,7 @@ export default function OrderDetailScreen() {
               <Chip label={t(`orders.statuses.${order.status}`)} tone={statusTone(order.status)} dot />
             </View>
             <KeyValue label={t("common.labels.table")} value={order.table?.number ?? t("dashboard.none")} />
-            <KeyValue label={t("common.labels.date")} value={new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")} />
+            <KeyValue label={t("common.labels.date")} value={formatDateTime(order.createdAt, locale)} />
             <KeyValue label={t("common.labels.total")} value={formatMoney(totalMinor, locale)} />
             <KeyValue label={t("common.labels.items")} value={String(order.items?.length ?? 0)} />
           </Card>

@@ -20,9 +20,10 @@ import {
 } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useFloors, useUpdateTableStatus } from "@/hooks/useApiQueries";
+import { resolveLocalizedError } from "@/lib/messages";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
-import { useT } from "@/providers/LocaleProvider";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 type PendingStatuses = Partial<Record<string, TableStatus>>;
@@ -34,14 +35,9 @@ function tone(status: TableStatus): "success" | "warning" | "danger" | "info" | 
   return "info";
 }
 
-function errorMessage(error: unknown): string | undefined {
-  if (error instanceof Error) return error.message || undefined;
-  if (typeof error === "string") return error || undefined;
-  return undefined;
-}
-
 export default function TablesScreen() {
   const t = useT();
+  const { locale } = useLocale();
   const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const online = useOnlineStatus();
@@ -127,8 +123,8 @@ export default function TablesScreen() {
     }
     try {
       await useNotificationStore.getState().add({
-        title: t("tables.title"),
-        body: `${t(`tables.status.${status}`)} · ${t("common.states.offline")}`,
+        titleKey: "tables.title",
+        bodySegments: [{ key: `tables.status.${status}` }, { key: "common.states.offline" }],
         kind: "info",
       });
     } catch {
@@ -159,7 +155,7 @@ export default function TablesScreen() {
       {floors.isError ? (
         <ErrorState
           message={t("common.states.error")}
-          description={errorMessage(floors.error) ?? t("common.states.offline")}
+          description={resolveLocalizedError(locale, floors.error, "common.states.offline")}
           retryLabel={t("common.actions.retry")}
           onRetry={() => void floors.refetch()}
         />
@@ -168,7 +164,7 @@ export default function TablesScreen() {
         <Alert
           tone="danger"
           title={t("common.states.error")}
-          description={errorMessage(update.error) ?? t("common.states.offline")}
+          description={resolveLocalizedError(locale, update.error, "common.states.offline")}
         />
       ) : null}
       {queueError ? <Alert tone="danger" title={queueError} /> : null}

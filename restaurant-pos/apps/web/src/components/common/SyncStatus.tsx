@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import { resolveApiMessage, type Locale } from "@restaurant-pos/shared";
 import { Alert, Button } from "@restaurant-pos/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -124,7 +125,9 @@ export default function SyncStatus({ engine: engineProp, pollMs = 15_000, classN
           <Alert
             role="status"
             tone="danger"
-            title={t("lastError", { value: snapshot.lastError })}
+            title={t("lastError", {
+              value: resolveApiMessage(locale as Locale, { message: snapshot.lastError }),
+            })}
             className="px-3 py-2"
           />
         ) : null}
@@ -132,7 +135,9 @@ export default function SyncStatus({ engine: engineProp, pollMs = 15_000, classN
           <Alert
             role="status"
             tone="danger"
-            title={t("storageError", { value: snapshot.storageError })}
+            title={t("storageError", {
+              value: resolveApiMessage(locale as Locale, { message: snapshot.storageError }),
+            })}
             className="px-3 py-2"
           />
         ) : null}

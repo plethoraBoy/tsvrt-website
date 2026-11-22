@@ -1,4 +1,5 @@
 import path from "node:path";
+import { resolveLocale, type Locale } from "@restaurant-pos/shared";
 import { resolveStartupConfig, sanitizeStartupConfig } from "../config/startup";
 import { HardwareManager } from "../hardware/manager";
 import { OfflineQueue } from "../offline/queue";
@@ -22,6 +23,8 @@ export interface DesktopServices {
   hardware: HardwareManager;
   updater: AppUpdater;
   webLoader: WebAppLoader;
+  getLocale(): Locale;
+  setLocale(locale: Locale): Locale;
   broadcast(channel: string, payload: unknown): void;
   dispose(): void;
 }
@@ -52,9 +55,22 @@ export function createServices(options: ServiceOptions): DesktopServices {
   const preferences = new PreferencesStore(store);
   const queue = new OfflineQueue(store);
 
+  let currentLocale = resolveLocale(preferences.get().locale ?? startup.locale);
+  const getLocale = (): Locale => currentLocale;
+  const setLocale = (locale: Locale): Locale => {
+    const next = resolveLocale(locale);
+    currentLocale = next;
+    preferences.set({ ...preferences.get(), locale: next });
+    hardware.setLocale(next);
+    sync.setLocale(next);
+    updater.setLocale(next);
+    return next;
+  };
+
   const hardware = new HardwareManager({
     browserWindow: electron.BrowserWindow,
     receiptWidth: startup.hardware.receiptWidth,
+    locale: currentLocale,
     scanner: {
       enabled: startup.hardware.scannerEnabled,
       minLength: startup.hardware.scannerMinLength,
@@ -67,6 +83,7 @@ export function createServices(options: ServiceOptions): DesktopServices {
   sync = new SyncService({
     queue,
     apiBaseUrl: startup.apiBaseUrl,
+    locale: currentLocale,
     isOnline: () => electron.net.isOnline(),
     tokenProvider: () => secureStore.getTokens(),
     setTokens: (tokens) => {
@@ -79,6 +96,7 @@ export function createServices(options: ServiceOptions): DesktopServices {
   const updater = new AppUpdater({
     enabled: startup.autoUpdate,
     isPackaged: electron.app.isPackaged,
+    locale: currentLocale,
     ...(startup.updateFeedUrl ? { feedUrl: startup.updateFeedUrl } : {}),
     onStatus: (status) => broadcast(EVENTS.updateStatus, status)
   });
@@ -87,10 +105,20 @@ export function createServices(options: ServiceOptions): DesktopServices {
     isPackaged: electron.app.isPackaged,
     config: startup,
     resourcesPath: options.resourcesPath,
-    env: options.env
+    env: options.env,
+    locale: getLocale
   });
 
-  preferences.subscribe((value) => broadcast(EVENTS.preferencesChanged, value));
+  preferences.subscribe((value) => {
+    const next = resolveLocale(value.locale);
+    if (next !== currentLocale) {
+      currentLocale = next;
+      hardware.setLocale(next);
+      sync.setLocale(next);
+      updater.setLocale(next);
+    }
+    broadcast(EVENTS.preferencesChanged, value);
+  });
   queue.subscribe(() => {
     broadcast(EVENTS.queueChanged, undefined);
     broadcast(EVENTS.syncStatus, sync.status());
@@ -112,6 +140,8 @@ export function createServices(options: ServiceOptions): DesktopServices {
     hardware,
     updater,
     webLoader,
+    getLocale,
+    setLocale,
     broadcast,
     dispose() {
       sync.stop();
