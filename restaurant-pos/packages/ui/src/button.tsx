@@ -5,30 +5,30 @@ import { LoaderCircle } from "lucide-react";
 import { cn } from "./cn";
 
 /**
- * HeroUI-inspired semantic button variants. Styles are intentionally local
- * (no HeroUI package) and use the project's centralized design tokens.
+ * Semantic button variants. Styles are local and use the project's centralized
+ * design tokens.
  */
 export const buttonVariants = cva(
-  "ui-button inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[pending=true]:pointer-events-none data-[pending=true]:opacity-70",
+  "ui-button inline-flex w-[var(--button-width)] shrink-0 items-center justify-center gap-[var(--button-icon-gap)] whitespace-nowrap rounded-[var(--button-primary-radius)] text-[length:var(--button-font-size)] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--button-primary-focus-ring)] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[pending=true]:pointer-events-none data-[pending=true]:opacity-70",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-contrast hover:bg-primary-hover active:bg-primary-hover",
-        secondary: "bg-secondary text-foreground hover:bg-border active:bg-border",
-        tertiary: "text-muted hover:bg-surface hover:text-foreground active:bg-secondary",
-        outline: "border border-line bg-card text-foreground hover:bg-surface active:bg-secondary",
-        ghost: "text-muted hover:bg-surface hover:text-foreground active:bg-secondary",
-        danger: "bg-danger text-white hover:bg-danger/90 active:bg-danger/90",
-        "danger-soft": "bg-danger-bg text-danger hover:bg-danger/15 active:bg-danger/15",
+        primary: "border border-[var(--button-primary-border)] bg-[var(--button-primary-bg)] text-[var(--button-primary-text)] shadow-[var(--button-primary-shadow)] hover:bg-[var(--button-primary-hover-bg)] hover:text-[var(--button-primary-hover-text)] active:bg-[var(--button-primary-active-bg)]",
+        secondary: "border border-[var(--button-primary-border)] bg-[var(--button-secondary-bg)] text-[var(--button-secondary-text)] hover:bg-[var(--button-secondary-hover-bg)] active:bg-[var(--button-secondary-hover-bg)]",
+        tertiary: "text-[var(--button-secondary-text)] hover:bg-[var(--button-secondary-hover-bg)] active:bg-[var(--button-secondary-hover-bg)]",
+        outline: "border border-[var(--button-primary-border)] bg-[var(--button-outline-bg)] text-[var(--button-secondary-text)] hover:bg-[var(--button-secondary-hover-bg)] active:bg-[var(--button-secondary-hover-bg)]",
+        ghost: "bg-[var(--button-ghost-bg)] text-[var(--button-secondary-text)] hover:bg-[var(--button-secondary-hover-bg)] active:bg-[var(--button-secondary-hover-bg)]",
+        danger: "border border-[var(--button-danger-bg)] bg-[var(--button-danger-bg)] text-[var(--button-danger-text)] hover:bg-[var(--button-danger-hover-bg)] active:bg-[var(--button-danger-hover-bg)]",
+        "danger-soft": "bg-[var(--toast-error-bg)] text-[var(--toast-error-text)] hover:bg-[var(--toast-error-bg)] active:bg-[var(--toast-error-bg)]",
         /** Backwards-compatible alias for `danger`. */
-        destructive: "bg-danger text-white hover:bg-danger/90 active:bg-danger/90",
+        destructive: "border border-[var(--button-danger-bg)] bg-[var(--button-danger-bg)] text-[var(--button-danger-text)] hover:bg-[var(--button-danger-hover-bg)] active:bg-[var(--button-danger-hover-bg)]",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-10 px-4",
-        lg: "h-11 px-5",
-        icon: "size-10 p-0",
-        "icon-sm": "size-8 p-0",
+        sm: "h-[calc(var(--button-height)-0.5rem)] px-[calc(var(--button-padding-x)-0.25rem)] text-xs",
+        md: "h-[var(--button-height)] px-[var(--button-padding-x)]",
+        lg: "h-[calc(var(--button-height)+0.25rem)] px-[calc(var(--button-padding-x)+0.25rem)]",
+        icon: "size-[var(--button-height)] p-0",
+        "icon-sm": "size-[calc(var(--button-height)-0.5rem)] p-0",
       },
       fullWidth: {
         true: "w-full",
@@ -123,7 +123,7 @@ export interface ButtonGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   orientation?: "horizontal" | "vertical";
 }
 
-/** Groups related actions with shared edges, following HeroUI's button group pattern. */
+/** Groups related actions with shared edges. */
 export function ButtonGroup({
   orientation = "horizontal",
   className,

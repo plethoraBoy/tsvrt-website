@@ -18,8 +18,9 @@ export const TooltipContent = React.forwardRef<
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      data-slot="tooltip-content"
       className={cn(
-        "z-[var(--z-tooltip)] max-w-xs rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] shadow-[var(--shadow-md)]",
+        "ui-tooltip z-[var(--z-tooltip)] max-w-xs border font-medium",
         className
       )}
       {...props}
@@ -55,7 +56,11 @@ export function Tooltip({
         <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
         <TooltipContent side={side} align={align}>
           {content}
-          <TooltipPrimitive.Arrow className="fill-[var(--card)]" width={10} height={5} />
+          <TooltipPrimitive.Arrow
+            className="fill-[var(--tooltip-background,var(--foreground))]"
+            width={10}
+            height={5}
+          />
         </TooltipContent>
       </TooltipPrimitive.Root>
     </TooltipPrimitive.Provider>

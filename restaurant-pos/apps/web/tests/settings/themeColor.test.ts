@@ -7,6 +7,7 @@ import {
   evaluateMediaContrast,
   generateAccessibleColor,
   getAccessibleTextColor,
+  mixHex,
   parseColorStops,
   suggestMediaOverlayOpacity,
   validateComponentStates,
@@ -22,6 +23,31 @@ describe("theme color engine", () => {
     expect(calculateContrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(calculateContrastRatio("#ffffff", "#ffffff")).toBe(1);
     expect(calculateContrastRatio("#4f46e5", "#ffffff")).toBeCloseTo(6.29, 1);
+  });
+
+  it("keeps the light sidebar readable across base, active and hover surfaces", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const colors = DEFAULT_THEME_BUILDER_CONFIG.colors[mode];
+      const hover = mixHex(colors.sidebarActive, colors.navigation, 0.28);
+
+      expect(colors.sidebar).toBe("#ffffff");
+      expect(colors.navigation).toBe("#ffffff");
+      expect(colors.sidebarForeground).toBe("#0f172a");
+      expect(colors.sidebarMuted).toBe("#334155");
+      expect(colors.sidebarActive).toBe("#dbeafe");
+      expect(colors.sidebarBorder).toBe("#64748b");
+      expect(colors.sidebarIcon).toBe("#334155");
+      expect(colors.sidebarIndicator).toBe("#2563eb");
+
+      for (const background of [colors.sidebar, hover, colors.sidebarActive]) {
+        expect(calculateContrastRatio(colors.sidebarForeground, background)).toBeGreaterThanOrEqual(7);
+        expect(calculateContrastRatio(colors.sidebarMuted, background)).toBeGreaterThanOrEqual(4.5);
+        expect(calculateContrastRatio(colors.sidebarIcon, background)).toBeGreaterThanOrEqual(3);
+      }
+
+      expect(calculateContrastRatio(colors.sidebarBorder, colors.sidebar)).toBeGreaterThanOrEqual(3);
+      expect(calculateContrastRatio(colors.sidebarIndicator, colors.sidebarActive)).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("applies AA and AAA thresholds for text, large text and UI", () => {

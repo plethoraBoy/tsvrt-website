@@ -316,13 +316,13 @@ export default function PosTerminalEnhanced() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="hidden min-w-[var(--layout-pos-badge-min-width-sm)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 sm:flex">
+          <div className="hidden min-w-[var(--layout-pos-badge-min-width-sm)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 lg:flex">
             <strong className="text-base font-semibold tabular-nums text-sidebar-foreground">{activeCount}</strong>
             <span className="text-micro font-semibold uppercase tracking-wide text-sidebar-muted">
               {t("common.labels.items")}
             </span>
           </div>
-          <div className="hidden min-w-[var(--layout-pos-badge-min-width-lg)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 sm:flex">
+          <div className="hidden min-w-[var(--layout-pos-badge-min-width-lg)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 lg:flex">
             <strong className="text-base font-semibold tabular-nums text-sidebar-foreground">
               {formatMinor(totals?.totalMinor ?? 0, locale)}
             </strong>

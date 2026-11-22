@@ -28,7 +28,7 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   action?: React.ReactNode;
 }
 
-/** Tone-based notification strip, following HeroUI's Alert anatomy. */
+/** Tone-based notification strip. */
 export function Alert({
   tone = "info",
   title,

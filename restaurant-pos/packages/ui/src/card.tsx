@@ -2,15 +2,15 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./cn";
 
-/** Semantic prominence levels, mirroring HeroUI's card API. */
+/** Semantic prominence levels for shared cards. */
 export const cardVariants = cva(
-  "ui-card rounded-[var(--radius-lg)] border text-foreground",
+  "ui-card rounded-[var(--card-radius)] border-[length:var(--card-border-width)] border-[var(--card-border)] bg-[var(--card-background)] text-[var(--card-text)]",
   {
     variants: {
       variant: {
-        default: "border-line bg-card shadow-card",
-        secondary: "border-line bg-secondary",
-        tertiary: "border-line bg-card shadow-card",
+        default: "shadow-[var(--card-shadow)]",
+        secondary: "bg-[var(--surface)]",
+        tertiary: "shadow-[var(--card-shadow)]",
         transparent: "border-transparent bg-transparent shadow-none",
       },
     },
@@ -33,7 +33,7 @@ export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("ui-card__header flex flex-col gap-1 p-[var(--space-card)]", className)}
+      className={cn("ui-card__header flex flex-col gap-1 p-[var(--card-padding)]", className)}
       {...props}
     />
   )
@@ -44,7 +44,10 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttribut
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn("ui-card__title text-sm font-semibold tracking-tight", className)}
+      className={cn(
+        "ui-card__title text-[length:var(--card-title-size)] font-semibold tracking-tight",
+        className
+      )}
       {...props}
     />
   )
@@ -57,7 +60,10 @@ export const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("ui-card__description text-xs text-muted", className)}
+    className={cn(
+      "ui-card__description text-[length:var(--card-description-size)] text-muted",
+      className
+    )}
     {...props}
   />
 ));
@@ -67,7 +73,7 @@ export const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("ui-card__content p-[var(--space-card)] pt-0", className)}
+      className={cn("ui-card__content p-[var(--card-padding)] pt-0", className)}
       {...props}
     />
   )
@@ -79,7 +85,7 @@ export const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
     <div
       ref={ref}
       className={cn(
-        "ui-card__footer flex items-center justify-end gap-2 border-t border-line px-[var(--space-card)] py-3",
+        "ui-card__footer flex items-center justify-end gap-2 border-t border-line px-[var(--card-padding)] py-3",
         className
       )}
       {...props}

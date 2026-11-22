@@ -41,8 +41,8 @@ import {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Root of the modal composition. Mirrors HeroUI's `Modal` anatomy: pair it
- * with `ModalContent`, `ModalHeader`, `ModalBody`, and `ModalFooter`.
+ * Root of the modal composition. Pair it with `ModalContent`, `ModalHeader`,
+ * `ModalBody`, and `ModalFooter`.
  */
 export const Modal = Dialog;
 export const ModalTrigger = DialogTrigger;
@@ -57,14 +57,16 @@ export type ModalContentProps = DialogContentProps;
 export const ModalContent = React.forwardRef<
   React.ComponentRef<typeof DialogContent>,
   ModalContentProps
->((props, ref) => <DialogContent ref={ref} {...props} />);
+>(({ className, ...props }, ref) => (
+  <DialogContent ref={ref} className={cn("ui-modal-content", className)} {...props} />
+));
 ModalContent.displayName = "ModalContent";
 
 export const ModalHeader = React.forwardRef<
   React.ComponentRef<typeof DialogHeader>,
   React.ComponentPropsWithoutRef<typeof DialogHeader>
 >(({ className, ...props }, ref) => (
-  <DialogHeader ref={ref} className={className} {...props} />
+  <DialogHeader ref={ref} className={className} data-slot="modal-header" {...props} />
 ));
 ModalHeader.displayName = "ModalHeader";
 
@@ -88,7 +90,7 @@ export const ModalFooter = React.forwardRef<
   React.ComponentRef<typeof DialogFooter>,
   React.ComponentPropsWithoutRef<typeof DialogFooter>
 >(({ className, ...props }, ref) => (
-  <DialogFooter ref={ref} className={className} {...props} />
+  <DialogFooter ref={ref} className={className} data-slot="modal-footer" {...props} />
 ));
 ModalFooter.displayName = "ModalFooter";
 
@@ -197,7 +199,15 @@ export type DrawerContentProps = SheetContentProps;
 export const DrawerContent = React.forwardRef<
   React.ComponentRef<typeof SheetContent>,
   DrawerContentProps
->((props, ref) => <SheetContent ref={ref} {...props} />);
+>(({ className, style, ...props }, ref) => (
+  <SheetContent
+    ref={ref}
+    className={cn("ui-drawer-content", className)}
+    style={{ "--sheet-width": "var(--drawer-width)", ...style } as React.CSSProperties}
+    data-slot="drawer-content"
+    {...props}
+  />
+));
 DrawerContent.displayName = "DrawerContent";
 
 export const DrawerHeader = React.forwardRef<

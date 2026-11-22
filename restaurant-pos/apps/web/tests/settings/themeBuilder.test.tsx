@@ -447,13 +447,14 @@ describe("theme builder", () => {
     expect(calculateContrastRatio(colors.foreground, colors.card)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("exposes the component token editor", () => {
+  it("keeps component-specific editors inside the preview studio", () => {
     render(<ThemeBuilder />);
-    fireEvent.click(screen.getByRole("tab", { name: "Components" }));
 
-    expect(screen.getByText("Global design tokens")).not.toBeNull();
-    expect(screen.getByText("Component token editor")).not.toBeNull();
-    expect(screen.getByText("Component")).not.toBeNull();
+    expect(screen.queryByRole("tab", { name: "Components" })).toBeNull();
+    expect(screen.queryByText("Component token editor")).toBeNull();
+    expect(screen.queryByLabelText("Button Radius")).toBeNull();
+    expect(screen.queryByLabelText("Input Height")).toBeNull();
+    expect(screen.queryByLabelText("Toast Shadow")).toBeNull();
   });
 
   it("applies and sanitizes the media readability overlay", () => {

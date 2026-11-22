@@ -321,6 +321,7 @@ export function DropdownContent({ children, className, label }: DropdownContentP
       data-dropdown-popover
       data-state="open"
       data-placement={context.placement}
+      data-slot="dropdown-content"
       className={cn("dropdown__popover", className)}
       style={position}
       onKeyDown={onKeyDown}
@@ -384,8 +385,9 @@ export const DropdownItem = React.forwardRef<HTMLButtonElement, DropdownItemProp
         aria-disabled={disabled || undefined}
         data-variant={variant}
         data-selected={selected || undefined}
+        data-slot="dropdown-item"
         tabIndex={-1}
-        className={cn("dropdown__item", className)}
+        className={cn("dropdown__item ui-dropdown-item", className)}
         onClick={(event) => {
           onClick?.(event);
           if (event.defaultPrevented || disabled) return;

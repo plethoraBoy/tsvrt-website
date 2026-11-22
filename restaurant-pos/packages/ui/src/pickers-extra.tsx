@@ -15,7 +15,7 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-/** Alias kept for HeroUI parity (`SelectItem` naming). */
+/** Compatibility alias for the shared select item primitive. */
 export type ComboBoxOption = SelectOption;
 
 /**
@@ -626,7 +626,7 @@ ComboBox.displayName = "ComboBox";
 
 export interface AutocompleteProps
   extends Omit<ComboBoxProps, "options" | "onValueChange" | "onSelect"> {
-  /** HeroUI-style alias for `options`. */
+  /** Compatibility alias for `options`. */
   items?: ComboBoxOption[];
   /** Receives the selected id and the matching item. */
   onSelect?: (value: string | null, item: ComboBoxOption | null) => void;

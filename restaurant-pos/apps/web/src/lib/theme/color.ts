@@ -76,6 +76,12 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
   { id: "link", fg: "link", bg: "card", requirement: "text" },
   { id: "sidebar-text", fg: "sidebarForeground", bg: "sidebar", requirement: "text" },
   { id: "sidebar-muted", fg: "sidebarMuted", bg: "sidebar", requirement: "text" },
+  // The shell paints the sidebar with `navigation`, not `sidebar`, so audit
+  // the foreground tokens against the colour actually rendered.
+  { id: "navigation-text", fg: "sidebarForeground", bg: "navigation", requirement: "text" },
+  { id: "navigation-muted", fg: "sidebarMuted", bg: "navigation", requirement: "text" },
+  { id: "sidebar-active-text", fg: "sidebarForeground", bg: "sidebarActive", requirement: "text" },
+  { id: "sidebar-active-muted", fg: "sidebarMuted", bg: "sidebarActive", requirement: "text" },
   { id: "topbar", fg: "topbarText", bg: "header", requirement: "text" },
   { id: "input-text", fg: "inputText", bg: "inputBackground", requirement: "text" },
   { id: "input-placeholder", fg: "inputPlaceholder", bg: "inputBackground", requirement: "text" },
@@ -101,6 +107,10 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
   { id: "icon-active", fg: "iconActive", bg: "card", requirement: "ui" },
   { id: "sidebar-icon", fg: "sidebarIcon", bg: "sidebar", requirement: "ui" },
   { id: "sidebar-indicator", fg: "sidebarIndicator", bg: "sidebar", requirement: "ui" },
+  { id: "navigation-icon", fg: "sidebarIcon", bg: "navigation", requirement: "ui" },
+  { id: "navigation-indicator", fg: "sidebarIndicator", bg: "navigation", requirement: "ui" },
+  { id: "sidebar-active-icon", fg: "sidebarIcon", bg: "sidebarActive", requirement: "ui" },
+  { id: "sidebar-active-indicator", fg: "sidebarIndicator", bg: "sidebarActive", requirement: "ui" },
   { id: "focus-ring", fg: "focus", bg: "background", requirement: "ui" },
 ];
 

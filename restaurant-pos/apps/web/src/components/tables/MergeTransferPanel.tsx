@@ -209,13 +209,13 @@ export function MergeTransferPanel({
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary min-w-[9rem] flex-1" disabled={busy} onClick={handleTransfer}>
+            <button type="button" className="btn-primary min-w-36 flex-1" disabled={busy} onClick={handleTransfer}>
               {t("tables.actions.transfer")}
             </button>
-            <button type="button" className="btn-secondary min-w-[9rem] flex-1" disabled={busy || !selectedTables[0]} onClick={handleLink}>
+            <button type="button" className="btn-secondary min-w-36 flex-1" disabled={busy || !selectedTables[0]} onClick={handleLink}>
               {t("tables.transfer.link")}
             </button>
-            <button type="button" className="btn-secondary min-w-[9rem] flex-1" disabled={busy || !unlinkTarget} onClick={handleUnlink}>
+            <button type="button" className="btn-secondary min-w-36 flex-1" disabled={busy || !unlinkTarget} onClick={handleUnlink}>
               {t("tables.transfer.unlink", { number: unlinkTarget?.number ?? "" })}
             </button>
           </div>

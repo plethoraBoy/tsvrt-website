@@ -1,5 +1,5 @@
 /**
- * Local, token-based HeroUI-inspired primitives that complement `ui.tsx`.
+ * Local, token-based primitives that complement `ui.tsx`.
  * Everything here is implemented with React Native core + existing workspace
  * packages only. No gradients, blur, heavy shadows or decorative shapes.
  */
@@ -1914,7 +1914,7 @@ export interface TypographyProps {
   style?: StyleProp<TextStyle>;
 }
 
-/** Single text primitive with HeroUI-style variants and theme tokens. */
+/** Single text primitive with semantic variants and theme tokens. */
 export function Typography({
   children,
   variant = "body",

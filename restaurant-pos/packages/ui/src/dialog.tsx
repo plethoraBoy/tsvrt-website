@@ -17,7 +17,7 @@ export const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-[var(--z-dialog)] bg-[var(--overlay)]",
+      "fixed inset-0 z-[var(--z-dialog)] bg-[var(--modal-backdrop)] opacity-[var(--modal-backdrop-opacity)]",
       className
     )}
     {...props}
@@ -41,9 +41,10 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-[var(--z-dialog-foreground)] flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[var(--shadow-md)] focus:outline-none",
+        "ui-dialog-content fixed left-1/2 top-1/2 z-[var(--z-dialog-foreground)] flex max-h-[90vh] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto focus:outline-none",
         className
       )}
+      data-slot="dialog-content"
       {...props}
     >
       {children}
@@ -67,7 +68,8 @@ export const DialogHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex flex-col gap-1 pr-10 text-left", className)}
+    className={cn("ui-dialog-header ui-modal-header flex flex-col gap-1 pr-10 text-left", className)}
+    data-slot="dialog-header"
     {...props}
   />
 ));
@@ -77,7 +79,12 @@ export const DialogFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex gap-2", className)} {...props} />
+  <div
+    ref={ref}
+    className={cn("ui-dialog-footer ui-modal-footer flex gap-2", className)}
+    data-slot="dialog-footer"
+    {...props}
+  />
 ));
 DialogFooter.displayName = "DialogFooter";
 

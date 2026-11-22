@@ -24,15 +24,15 @@ export const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = "SheetOverlay";
 
 export const sheetContentVariants = cva(
-  "fixed z-[var(--z-sheet)] flex flex-col gap-4 overflow-y-auto bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[var(--shadow-md)] focus:outline-none",
+  "ui-sheet-content fixed z-[var(--z-sheet)] flex flex-col gap-4 overflow-y-auto bg-[var(--drawer-background,var(--card))] p-6 text-[var(--drawer-text,var(--foreground))] shadow-[var(--shadow-md)] focus:outline-none",
   {
     variants: {
       side: {
-        top: "inset-x-0 top-0 max-h-[85vh] border-b border-[var(--border)]",
+        top: "inset-x-0 top-0 max-h-[85vh] border-b border-[var(--drawer-border,var(--border))]",
         right:
-          "inset-y-0 right-0 h-full w-[min(24rem,90vw)] border-l border-[var(--border)]",
-        bottom: "inset-x-0 bottom-0 max-h-[85vh] border-t border-[var(--border)]",
-        left: "inset-y-0 left-0 h-full w-[min(24rem,90vw)] border-r border-[var(--border)]",
+          "inset-y-0 right-0 h-full w-[min(var(--sheet-width,var(--layout-sheet-width)),90vw)] border-l border-[var(--drawer-border,var(--border))]",
+        bottom: "inset-x-0 bottom-0 max-h-[85vh] border-t border-[var(--drawer-border,var(--border))]",
+        left: "inset-y-0 left-0 h-full w-[min(var(--sheet-width,var(--layout-sheet-width)),90vw)] border-r border-[var(--drawer-border,var(--border))]",
       },
     },
     defaultVariants: { side: "right" },
@@ -57,6 +57,8 @@ export const SheetContent = React.forwardRef<
     <SheetOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       ref={ref}
+      data-slot="sheet-content"
+      data-side={side}
       className={cn(sheetContentVariants({ side }), className)}
       {...props}
     >

@@ -2,16 +2,22 @@
 
 import * as React from "react";
 import * as ToastPrimitive from "@radix-ui/react-toast";
-import { X } from "lucide-react";
-import { cn } from "./cn";
+import { CheckCircle2, CircleAlert, Info, TriangleAlert, X, type LucideIcon } from "lucide-react";
 
-export type ToastTone = "default" | "success" | "error" | "info";
+export type ToastTone = "default" | "success" | "error" | "warning" | "info";
 
 export interface ToastOptions {
   title: string;
   description?: string;
   tone?: ToastTone;
   duration?: number;
+  /** Optional inline action rendered as a real button. */
+  actionLabel?: string;
+  onAction?: () => void;
+  /** Hide the built-in close button for a specific toast. */
+  showClose?: boolean;
+  /** Show the animated progress indicator for a specific toast. */
+  showProgress?: boolean;
 }
 
 interface ToastRecord extends ToastOptions {
@@ -35,11 +41,12 @@ export function useToast(): ToastContextValue {
   return context;
 }
 
-const toneClasses: Record<ToastTone, string> = {
-  default: "border-[var(--border)] bg-[var(--card)]",
-  success: "border-[var(--success)] bg-[var(--success-bg)]",
-  error: "border-[var(--danger)] bg-[var(--danger-bg)]",
-  info: "border-[var(--info)] bg-[var(--info-bg)]",
+const toneIcons: Record<ToastTone, LucideIcon> = {
+  default: Info,
+  success: CheckCircle2,
+  error: CircleAlert,
+  warning: TriangleAlert,
+  info: Info,
 };
 
 export interface ToastProviderProps {
@@ -86,41 +93,68 @@ export function ToastProvider({
   return (
     <ToastPrimitive.Provider label={label} duration={duration}>
       <ToastContext.Provider value={context}>{children}</ToastContext.Provider>
-      {toasts.map((item) => (
-        <ToastPrimitive.Root
-          key={item.id}
-          open={item.open}
-          duration={item.duration}
-          onOpenChange={(open) => {
-            if (!open) dismiss(item.id);
-          }}
-          className={cn(
-            "flex w-full items-start gap-3 rounded-[var(--radius-lg)] border p-4 text-[var(--foreground)] shadow-[var(--shadow-md)]",
-            toneClasses[item.tone ?? "default"]
-          )}
-        >
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <ToastPrimitive.Title className="text-sm font-semibold">
-              {item.title}
-            </ToastPrimitive.Title>
-            {item.description ? (
-              <ToastPrimitive.Description className="text-xs text-[var(--muted-foreground)]">
-                {item.description}
-              </ToastPrimitive.Description>
-            ) : null}
-          </div>
-          <ToastPrimitive.Close
-            type="button"
-            aria-label={closeLabel}
-            className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+      {toasts.map((item) => {
+        const tone = item.tone ?? "default";
+        const Icon = toneIcons[tone];
+        return (
+          <ToastPrimitive.Root
+            key={item.id}
+            open={item.open}
+            duration={item.duration}
+            data-tone={tone}
+            data-slot="toast"
+            className="ui-toast flex w-full items-start gap-3 rounded-[var(--toast-radius)] border p-[var(--toast-padding)] text-[var(--foreground)] shadow-[var(--toast-shadow)]"
+            onOpenChange={(open) => {
+              if (!open) dismiss(item.id);
+            }}
           >
-            <X size={16} aria-hidden="true" />
-          </ToastPrimitive.Close>
-        </ToastPrimitive.Root>
-      ))}
+            <Icon size={18} aria-hidden data-slot="toast-icon" className="mt-0.5 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <ToastPrimitive.Title className="text-sm font-semibold">
+                {item.title}
+              </ToastPrimitive.Title>
+              {item.description ? (
+                <ToastPrimitive.Description className="text-xs opacity-80">
+                  {item.description}
+                </ToastPrimitive.Description>
+              ) : null}
+              {item.actionLabel ? (
+                <button
+                  type="button"
+                  data-slot="toast-action"
+                  className="mt-1 text-xs font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus,var(--primary))]"
+                  onClick={() => {
+                    item.onAction?.();
+                    dismiss(item.id);
+                  }}
+                >
+                  {item.actionLabel}
+                </button>
+              ) : null}
+            </div>
+            {item.showProgress !== false ? (
+              <span
+                data-slot="toast-progress"
+                aria-hidden
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-30"
+              />
+            ) : null}
+            {item.showClose !== false ? (
+              <ToastPrimitive.Close
+                type="button"
+                data-slot="toast-close"
+                aria-label={closeLabel}
+                className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-md)] opacity-80 transition hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus,var(--primary))]"
+              >
+                <X size={16} aria-hidden="true" />
+              </ToastPrimitive.Close>
+            ) : null}
+          </ToastPrimitive.Root>
+        );
+      })}
       <ToastPrimitive.Viewport
         label={`${label} ({hotkey})`}
-        className="ui-toast-viewport fixed bottom-4 right-4 z-[var(--z-toast)] flex w-[var(--layout-toast-viewport-width)] list-none flex-col gap-2 outline-none"
+        className="ui-toast-viewport fixed bottom-4 right-4 z-[var(--z-toast)] flex w-[var(--toast-width)] list-none flex-col gap-2 outline-none"
       />
     </ToastPrimitive.Provider>
   );

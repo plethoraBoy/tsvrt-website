@@ -1,11 +1,37 @@
 import { create } from "zustand";
 import {
+  COMPONENT_BY_ID,
+  COMPONENT_IDS,
+  collectResolvedComponentAttributes,
+  collectResolvedComponentVariables,
+  formatPropertyValue,
+  getPropertyDefinition,
+  type ComponentId,
+  type ComponentOverrideMap,
+  type ComponentThemeValue,
+  type StudioMode,
+} from "@/lib/theme/componentRegistry";
+import {
+  BUILT_IN_PRESET_IDS,
+  createPresetConfig,
+  type BuiltInPresetId,
+} from "@/lib/theme/themePresets";
+import {
   autoFixThemeContrast,
   getAccessibleTextColor,
   type ContrastTarget,
 } from "@/lib/theme/color";
 
+export type { BuiltInPresetId } from "@/lib/theme/themePresets";
+export type {
+  ComponentId,
+  ComponentOverrideMap,
+  ComponentThemeValue,
+  StudioMode,
+} from "@/lib/theme/componentRegistry";
+
 export const THEME_BUILDER_STORAGE_KEY = "pos_theme_builder_v1";
+export const THEME_BUILDER_CONFIG_VERSION = 2;
 export const THEME_BUILDER_LIBRARY_STORAGE_KEY = "pos_theme_builder_library_v1";
 
 export const BUILTIN_NAV_KEYS = [
@@ -309,7 +335,6 @@ export interface ThemeOverlaysConfig {
   backdropOpacity: number;
   popupRadius: number;
   tooltipRadius: number;
-  drawerWidth: number;
   animationMs: number;
 }
 
@@ -357,6 +382,10 @@ export interface ThemeLayoutConfig {
 }
 
 export interface ThemeBuilderConfig {
+  /** Schema version used by migration and import validation. */
+  version: number;
+  /** Sparse per-component, per-mode overrides owned by the Studio. */
+  components: ComponentOverrideMap;
   themeName: string;
   appearance: ThemeAppearance;
   density: DensityPreset;
@@ -396,9 +425,12 @@ export interface SavedTheme {
 export interface ThemeLibrary {
   themes: SavedTheme[];
   recentIds: string[];
+  /** Id of the saved or built-in preset applied on startup, when set. */
+  defaultThemeId: string | null;
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const BUILT_IN_PRESET_ID_SET = new Set<string>(BUILT_IN_PRESET_IDS);
 
 const LIGHT_COLORS: ThemeColors = {
   background: "#f8fafc",
@@ -406,27 +438,27 @@ const LIGHT_COLORS: ThemeColors = {
   card: "#ffffff",
   surface: "#f1f5f9",
   secondary: "#e2e8f0",
-  accent: "#eef2ff",
-  primary: "#4f46e5",
+  accent: "#eff6ff",
+  primary: "#2563eb",
   header: "#ffffff",
-  navigation: "#111827",
-  textSecondary: "#334155",
-  muted: "#475569",
+  navigation: "#ffffff",
+  textSecondary: "#475569",
+  muted: "#64748b",
   border: "#e2e8f0",
-  divider: "#e2e8f0",
-  hover: "#eef2ff",
-  active: "#e0e7ff",
-  focus: "#6366f1",
-  selection: "#e0e7ff",
-  link: "#4338ca",
-  buttonPrimary: "#4f46e5",
+  divider: "#f1f5f9",
+  hover: "#eff6ff",
+  active: "#dbeafe",
+  focus: "#2563eb",
+  selection: "#dbeafe",
+  link: "#1d4ed8",
+  buttonPrimary: "#2563eb",
   buttonPrimaryText: "#ffffff",
-  buttonPrimaryHover: "#4338ca",
+  buttonPrimaryHover: "#1d4ed8",
   buttonSecondary: "#ffffff",
   buttonSecondaryText: "#0f172a",
-  buttonSuccess: "#166534",
+  buttonSuccess: "#15803d",
   buttonDanger: "#b91c1c",
-  buttonWarning: "#92400e",
+  buttonWarning: "#b45309",
   buttonOutline: "#ffffff",
   buttonGhost: "#f1f5f9",
   buttonBorder: "#e2e8f0",
@@ -440,23 +472,23 @@ const LIGHT_COLORS: ThemeColors = {
   sectionBorder: "#e2e8f0",
   sectionTitle: "#0f172a",
   sectionSubtitle: "#475569",
-  sidebar: "#111827",
-  sidebarForeground: "#f8fafc",
-  sidebarMuted: "#94a3b8",
-  sidebarActive: "#1f2937",
-  sidebarBorder: "#1f2937",
-  sidebarIcon: "#94a3b8",
-  sidebarIndicator: "#818cf8",
+  sidebar: "#ffffff",
+  sidebarForeground: "#0f172a",
+  sidebarMuted: "#334155",
+  sidebarActive: "#dbeafe",
+  sidebarBorder: "#64748b",
+  sidebarIcon: "#334155",
+  sidebarIndicator: "#2563eb",
   topbarText: "#334155",
   searchBackground: "#f1f5f9",
   searchBorder: "#e2e8f0",
   inputBackground: "#ffffff",
   inputText: "#0f172a",
-  inputPlaceholder: "#94a3b8",
+  inputPlaceholder: "#64748b",
   inputBorder: "#e2e8f0",
-  inputFocus: "#6366f1",
+  inputFocus: "#2563eb",
   inputError: "#b91c1c",
-  inputSuccess: "#166534",
+  inputSuccess: "#15803d",
   tableHeader: "#f1f5f9",
   tableHeaderText: "#475569",
   tableBody: "#ffffff",
@@ -468,43 +500,43 @@ const LIGHT_COLORS: ThemeColors = {
   dropdownBackground: "#ffffff",
   tooltipBackground: "#0f172a",
   tooltipText: "#f8fafc",
-  badgeSuccess: "#166534",
-  badgeWarning: "#92400e",
+  badgeSuccess: "#15803d",
+  badgeWarning: "#b45309",
   badgeDanger: "#b91c1c",
-  badgeInfo: "#1d4ed8",
+  badgeInfo: "#0369a1",
   badgeNeutral: "#475569",
   icon: "#475569",
   iconHover: "#0f172a",
-  iconActive: "#4f46e5",
+  iconActive: "#2563eb",
 };
 
 const DARK_COLORS: ThemeColors = {
   ...LIGHT_COLORS,
   background: "#0f172a",
-  foreground: "#e2e8f0",
+  foreground: "#f8fafc",
   card: "#111827",
   surface: "#1e293b",
   secondary: "#334155",
   accent: "#1e293b",
   header: "#111827",
-  navigation: "#020617",
+  navigation: "#ffffff",
   textSecondary: "#cbd5e1",
   muted: "#94a3b8",
   border: "#334155",
   divider: "#1e293b",
   hover: "#1e293b",
   active: "#334155",
-  focus: "#818cf8",
-  selection: "#312e81",
-  link: "#a5b4fc",
-  buttonPrimary: "#6366f1",
-  buttonPrimaryText: "#ffffff",
-  buttonPrimaryHover: "#4f46e5",
+  focus: "#60a5fa",
+  selection: "#1e3a8a",
+  link: "#93c5fd",
+  buttonPrimary: "#60a5fa",
+  buttonPrimaryText: "#0f172a",
+  buttonPrimaryHover: "#93c5fd",
   buttonSecondary: "#1e293b",
-  buttonSecondaryText: "#e2e8f0",
-  buttonSuccess: "#4ade80",
-  buttonDanger: "#f87171",
-  buttonWarning: "#fbbf24",
+  buttonSecondaryText: "#f8fafc",
+  buttonSuccess: "#86efac",
+  buttonDanger: "#fca5a5",
+  buttonWarning: "#fcd34d",
   buttonOutline: "#111827",
   buttonGhost: "#1e293b",
   buttonBorder: "#334155",
@@ -518,23 +550,23 @@ const DARK_COLORS: ThemeColors = {
   sectionBorder: "#1e293b",
   sectionTitle: "#f8fafc",
   sectionSubtitle: "#94a3b8",
-  sidebar: "#020617",
-  sidebarForeground: "#f8fafc",
-  sidebarMuted: "#94a3b8",
-  sidebarActive: "#1e293b",
-  sidebarBorder: "#1e293b",
-  sidebarIcon: "#94a3b8",
-  sidebarIndicator: "#818cf8",
+  sidebar: "#ffffff",
+  sidebarForeground: "#0f172a",
+  sidebarMuted: "#334155",
+  sidebarActive: "#dbeafe",
+  sidebarBorder: "#64748b",
+  sidebarIcon: "#334155",
+  sidebarIndicator: "#2563eb",
   topbarText: "#cbd5e1",
   searchBackground: "#1e293b",
   searchBorder: "#334155",
   inputBackground: "#111827",
-  inputText: "#e2e8f0",
+  inputText: "#f8fafc",
   inputPlaceholder: "#64748b",
   inputBorder: "#334155",
-  inputFocus: "#818cf8",
-  inputError: "#f87171",
-  inputSuccess: "#4ade80",
+  inputFocus: "#60a5fa",
+  inputError: "#fca5a5",
+  inputSuccess: "#86efac",
   tableHeader: "#1e293b",
   tableHeaderText: "#cbd5e1",
   tableBody: "#111827",
@@ -546,17 +578,19 @@ const DARK_COLORS: ThemeColors = {
   dropdownBackground: "#111827",
   tooltipBackground: "#e2e8f0",
   tooltipText: "#0f172a",
-  badgeSuccess: "#4ade80",
-  badgeWarning: "#fbbf24",
-  badgeDanger: "#f87171",
-  badgeInfo: "#60a5fa",
+  badgeSuccess: "#86efac",
+  badgeWarning: "#fcd34d",
+  badgeDanger: "#fca5a5",
+  badgeInfo: "#93c5fd",
   badgeNeutral: "#94a3b8",
   icon: "#94a3b8",
   iconHover: "#f8fafc",
-  iconActive: "#818cf8",
+  iconActive: "#60a5fa",
 };
 
 export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
+  version: THEME_BUILDER_CONFIG_VERSION,
+  components: {},
   themeName: "Balanced",
   appearance: "system",
   density: "comfortable",
@@ -671,7 +705,6 @@ export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
     backdropOpacity: 58,
     popupRadius: 12,
     tooltipRadius: 8,
-    drawerWidth: 420,
     animationMs: 220,
   },
   badges: {
@@ -737,6 +770,7 @@ export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
 export const DEFAULT_THEME_LIBRARY: ThemeLibrary = {
   themes: [],
   recentIds: [],
+  defaultThemeId: "balanced",
 };
 
 const ENUM_VALUES: Record<string, readonly string[]> = {
@@ -857,6 +891,65 @@ function sanitizeColors(value: unknown, mode: ThemeMode): ThemeColors {
   return colors;
 }
 
+function sanitizeComponentProperties(
+  componentId: ComponentId,
+  value: unknown
+): Record<string, ComponentThemeValue> {
+  const raw = asRecord(value);
+  const output: Record<string, ComponentThemeValue> = {};
+
+  COMPONENT_BY_ID[componentId].properties.forEach((property) => {
+    if (!(property.key in raw)) return;
+    const candidate = raw[property.key];
+    if (property.type === "number") {
+      const fallback =
+        typeof property.defaultValue === "number" ? property.defaultValue : 0;
+      const min = property.min ?? 0;
+      const max = property.max ?? 2000;
+      const isPercent = property.unit === "%";
+      output[property.key] = isPercent
+        ? Math.min(100, Math.max(0, numberValue(candidate, fallback, min, max, true)))
+        : numberValue(candidate, fallback, min, max, true);
+      return;
+    }
+    if (property.type === "boolean") {
+      output[property.key] = booleanValue(candidate, Boolean(property.defaultValue));
+      return;
+    }
+    if (property.type === "select") {
+      const allowed = property.options?.map((option) => option.value) ?? [];
+      if (typeof candidate === "string" && allowed.includes(candidate)) {
+        output[property.key] = candidate;
+      }
+      return;
+    }
+    if (typeof candidate === "string") {
+      const value = candidate.trim();
+      if (HEX_COLOR.test(value) || value === "transparent") {
+        output[property.key] = value.toLowerCase();
+      }
+    }
+  });
+
+  return output;
+}
+
+function sanitizeComponentOverrides(value: unknown): ComponentOverrideMap {
+  const raw = asRecord(value);
+  const output: ComponentOverrideMap = {};
+
+  COMPONENT_IDS.forEach((id) => {
+    const modes = asRecord(raw[id]);
+    const light = sanitizeComponentProperties(id, modes.light);
+    const dark = sanitizeComponentProperties(id, modes.dark);
+    if (Object.keys(light).length > 0 || Object.keys(dark).length > 0) {
+      output[id] = { light, dark };
+    }
+  });
+
+  return output;
+}
+
 function sanitizeNavigation(value: unknown): ThemeNavPreference[] {
   const saved = Array.isArray(value) ? value : [];
   const savedOrder = new Map<string, number>();
@@ -924,6 +1017,8 @@ export function sanitizeThemeBuilderConfig(value: unknown): ThemeBuilderConfig {
 
   return {
     ...sanitized,
+    version: THEME_BUILDER_CONFIG_VERSION,
+    components: sanitizeComponentOverrides(raw.components),
     themeName: textValue(raw.themeName, defaults.themeName, 80),
     colors: {
       light: sanitizeColors(asRecord(raw.colors).light, "light"),
@@ -957,7 +1052,12 @@ function sanitizeLibrary(value: unknown): ThemeLibrary {
   const recentIds = Array.isArray(raw.recentIds)
     ? raw.recentIds.slice(0, 8).map(String).filter((id) => validIds.has(id))
     : [];
-  return { themes, recentIds };
+  const requestedDefault = typeof raw.defaultThemeId === "string" ? raw.defaultThemeId : null;
+  const defaultThemeId =
+    requestedDefault && (validIds.has(requestedDefault) || BUILT_IN_PRESET_ID_SET.has(requestedDefault))
+      ? requestedDefault
+      : DEFAULT_THEME_LIBRARY.defaultThemeId;
+  return { themes, recentIds, defaultThemeId };
 }
 
 function readConfig(): ThemeBuilderConfig {
@@ -1056,6 +1156,189 @@ const FONT_STACKS: Record<FontPreset, string> = {
   serif: 'Georgia, "Times New Roman", serif',
   mono: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
 };
+
+/** Read one component property, falling back to the registry default. */
+export function getComponentPropertyValue(
+  source: ThemeBuilderConfig,
+  componentId: ComponentId,
+  mode: StudioMode,
+  key: string
+): ComponentThemeValue | undefined {
+  const override = source.components?.[componentId]?.[mode]?.[key];
+  if (override !== undefined) return override;
+  return getPropertyDefinition(componentId, key)?.defaultValue;
+}
+
+export function hasComponentOverride(
+  source: ThemeBuilderConfig,
+  componentId: ComponentId,
+  mode: StudioMode,
+  key: string
+): boolean {
+  return source.components?.[componentId]?.[mode]?.[key] !== undefined;
+}
+
+/** CSS variables owned by one mode of the component override layer. */
+export function collectComponentVariables(
+  source: ThemeBuilderConfig,
+  mode: StudioMode
+): Record<string, string> {
+  const variables: Record<string, string> = {};
+  COMPONENT_IDS.forEach((componentId) => {
+    const properties = source.components?.[componentId]?.[mode] ?? {};
+    Object.entries(properties).forEach(([key, value]) => {
+      const property = getPropertyDefinition(componentId, key);
+      if (!property?.cssVar) return;
+      variables[property.cssVar] = formatPropertyValue(property, value);
+    });
+  });
+  return variables;
+}
+
+/** Data attributes owned by the component override layer. */
+export function collectComponentAttributes(
+  source: ThemeBuilderConfig,
+  mode: StudioMode
+): Record<string, string> {
+  const attributes: Record<string, string> = {};
+  COMPONENT_IDS.forEach((componentId) => {
+    const properties = source.components?.[componentId]?.[mode] ?? {};
+    Object.entries(properties).forEach(([key, value]) => {
+      const property = getPropertyDefinition(componentId, key);
+      if (!property?.attribute || typeof value !== "string") return;
+      attributes[property.attribute] = value;
+    });
+  });
+  return attributes;
+}
+
+const COMPONENT_CSS_VARIABLES = COMPONENT_IDS.flatMap((id) =>
+  COMPONENT_BY_ID[id].properties
+    .map((property) => property.cssVar)
+    .filter((value): value is string => Boolean(value))
+);
+
+const COMPONENT_DATA_ATTRIBUTES = COMPONENT_IDS.flatMap((id) =>
+  COMPONENT_BY_ID[id].properties
+    .map((property) => property.attribute)
+    .filter((value): value is string => Boolean(value))
+);
+
+function shadowTokens(source: ThemeBuilderConfig): Record<string, string> {
+  const scale = source.layout.shadowIntensity / 100;
+  if (!source.showShadows || scale <= 0) {
+    return {
+      "--shadow-card-value": "none",
+      "--shadow-lift-value": "none",
+      "--shadow-sm-value": "none",
+      "--shadow-md-value": "none",
+      "--shadow-lg-value": "none",
+    };
+  }
+  if (scale === 1) return {};
+  return {
+    "--shadow-card-value": `0 1px 2px rgba(15,23,42,${0.05 * scale}), 0 8px 24px rgba(15,23,42,${0.06 * scale})`,
+    "--shadow-lift-value": `0 12px 32px rgba(15,23,42,${0.12 * scale})`,
+    "--shadow-sm-value": `0 1px 2px rgba(15,23,42,${0.06 * scale})`,
+    "--shadow-md-value": `0 6px 16px rgba(15,23,42,${0.09 * scale})`,
+    "--shadow-lg-value": `0 12px 32px rgba(15,23,42,${0.12 * scale})`,
+  };
+}
+
+/** Remove component-scoped overrides written to an element by a previous mode. */
+export function clearComponentOverrides(element: HTMLElement): void {
+  COMPONENT_CSS_VARIABLES.forEach((name) => element.style.removeProperty(name));
+  COMPONENT_DATA_ATTRIBUTES.forEach((name) => {
+    const datasetKey = name.startsWith("data-") ? name.slice(5) : name;
+    delete element.dataset[datasetKey.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())];
+  });
+}
+
+/** Apply one mode's explicit overrides to a target element. */
+export function applyComponentOverrides(
+  element: HTMLElement,
+  source: ThemeBuilderConfig,
+  mode: StudioMode
+): void {
+  clearComponentOverrides(element);
+  Object.entries(collectResolvedComponentVariables(source.components, mode)).forEach(([name, value]) => {
+    element.style.setProperty(name, value);
+  });
+  Object.entries(collectResolvedComponentAttributes(source.components, mode)).forEach(([name, value]) => {
+    const datasetKey = name.startsWith("data-") ? name.slice(5) : name;
+    element.dataset[datasetKey.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = value;
+  });
+}
+
+/** Preview attributes include registry defaults so both modes are independent. */
+export function getThemePreviewAttributes(
+  source: ThemeBuilderConfig,
+  mode: StudioMode
+): Record<string, string> {
+  return collectResolvedComponentAttributes(source.components, mode);
+}
+
+/**
+ * Global tokens for one explicit mode. Used by the Studio preview surfaces so
+ * a light/dark comparison is not affected by the app's active mode tokens on
+ * `document.documentElement`.
+ */
+export function getThemePreviewVariables(
+  source: ThemeBuilderConfig,
+  mode: StudioMode
+): Record<string, string> {
+  const colors = source.colors[mode] ?? DEFAULT_THEME_BUILDER_CONFIG.colors[mode];
+  const alpha = Math.min(1, Math.max(0.4, source.cardOpacity / 100));
+  const variables: Record<string, string> = {};
+
+  COLOR_KEYS.forEach((key) => {
+    variables[`--theme-${kebab(key)}`] = colors[key];
+  });
+  variables["--background"] = rgba(colors.background, 1);
+  variables["--foreground"] = colors.foreground;
+  variables["--card"] = rgba(colors.card, alpha);
+  variables["--surface"] = rgba(colors.surface, alpha);
+  variables["--secondary-surface"] = rgba(colors.surface, alpha);
+  variables["--divider"] = rgba(colors.divider, 1);
+  variables["--border"] = rgba(colors.border, 1);
+  variables["--primary"] = colors.primary;
+  variables["--primary-hover"] = colors.buttonPrimaryHover || shiftHex(colors.primary, -0.08);
+  variables["--primary-light"] = rgba(colors.accent, 0.55);
+  variables["--accent"] = rgba(colors.accent, 0.75);
+  variables["--primary-contrast"] = getAccessibleTextColor(colors.primary, {
+    preferred: colors.foreground,
+  });
+  variables["--muted"] = colors.muted;
+  variables["--sidebar"] = colors.sidebar;
+  variables["--sidebar-foreground"] = colors.sidebarForeground;
+  variables["--sidebar-active"] = colors.sidebarActive;
+  variables["--success"] = colors.badgeSuccess;
+  variables["--success-bg"] = rgba(colors.badgeSuccess, 0.12);
+  variables["--warning"] = colors.badgeWarning;
+  variables["--warning-bg"] = rgba(colors.badgeWarning, 0.12);
+  variables["--danger"] = colors.badgeDanger;
+  variables["--danger-bg"] = rgba(colors.badgeDanger, 0.12);
+  variables["--info"] = colors.badgeInfo;
+  variables["--info-bg"] = rgba(colors.badgeInfo, 0.12);
+  variables["--overlay"] = rgba(colors.backdrop, source.overlays.backdropOpacity / 100);
+  variables["--theme-font-body"] = FONT_STACKS[source.typography.bodyFont];
+  variables["--theme-font-heading"] = FONT_STACKS[source.typography.headingFont];
+  variables["--theme-font-size-body"] = `${source.typography.bodySize}px`;
+  variables["--theme-density-scale"] =
+    source.density === "compact" ? "0.85" : source.density === "spacious" ? "1.18" : "1";
+  variables["--theme-toast-position"] = String(
+    source.components?.toast?.[mode]?.position ?? source.badges.toastPosition
+  );
+  variables["--theme-toast-animation"] = String(
+    source.components?.toast?.[mode]?.animation ?? source.badges.toastAnimation
+  );
+
+  return {
+    ...variables,
+    ...shadowTokens(source),
+    ...collectResolvedComponentVariables(source.components, mode),
+  };
+}
 
 /** Applies the builder configuration to the existing global design tokens. */
 export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: ThemeMode): void {
@@ -1271,7 +1554,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-modal-radius", `${config.overlays.modalRadius}px`);
   set("--theme-popup-radius", `${config.overlays.popupRadius}px`);
   set("--theme-tooltip-radius", `${config.overlays.tooltipRadius}px`);
-  set("--theme-drawer-width", `${config.overlays.drawerWidth}px`);
   set("--theme-overlay-animation-ms", `${config.overlays.animationMs}ms`);
   set("--theme-badge-radius", `${config.badges.radius}px`);
   set("--theme-badge-padding-x", `${config.badges.paddingX}px`);
@@ -1305,12 +1587,16 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   root.dataset.stickyHeader = config.header.sticky ? "true" : "false";
   root.dataset.headerAlignment = config.header.alignment;
   root.dataset.sectionWidth = config.sectionStyle.width;
-  root.dataset.toastPosition = config.badges.toastPosition;
   root.dataset.backgroundTexture = config.layout.backgroundTexture;
   root.dataset.scrollbarStyle = config.layout.scrollbarStyle;
   root.dataset.hoverAnimation = config.layout.hoverAnimation;
   root.dataset.pageTransition = config.layout.pageTransition;
   root.dataset.builderAppearance = config.appearance;
+
+  applyComponentOverrides(root, config, builderTheme);
+  const componentAttributes = collectResolvedComponentAttributes(config.components, builderTheme);
+  root.dataset.toastPosition =
+    componentAttributes["data-toast-position"] ?? config.badges.toastPosition;
 
   const shadowScale = config.layout.shadowIntensity / 100;
   if (config.showShadows && shadowScale > 0) {
@@ -1381,6 +1667,27 @@ interface ThemeBuilderState {
   update: (updater: (config: ThemeBuilderConfig) => ThemeBuilderConfig) => void;
   reset: () => void;
   resetField: (path: string) => void;
+  /** Studio: write one component property for one mode. */
+  setComponentProperty: (
+    componentId: ComponentId,
+    propertyKey: string,
+    mode: StudioMode,
+    value: ComponentThemeValue
+  ) => void;
+  /** Studio: remove one property override, optionally from both modes. */
+  resetComponentProperty: (
+    componentId: ComponentId,
+    propertyKey: string,
+    mode?: StudioMode | "both"
+  ) => void;
+  /** Studio: reset every override for one component, optionally one mode. */
+  resetComponent: (componentId: ComponentId, mode?: StudioMode | "both") => void;
+  /** Studio: copy one mode's component settings to the other mode. */
+  copyComponentMode: (componentId: ComponentId, from: StudioMode, to: StudioMode) => void;
+  /** Apply a built-in starting point. */
+  applyPreset: (presetId: BuiltInPresetId) => void;
+  /** Set the startup theme for the current user. */
+  setDefaultTheme: (id: string | null) => void;
   undo: () => void;
   redo: () => void;
   setAutoSave: (value: boolean) => void;
@@ -1453,6 +1760,61 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
       const fallback = getThemeBuilderValue(DEFAULT_THEME_BUILDER_CONFIG, path);
       if (fallback === undefined) return;
       commit(setThemeBuilderValue(get().config, path, fallback));
+    },
+    setComponentProperty: (componentId, propertyKey, mode, value) => {
+      const current = get().config;
+      const next = cloneConfig(current);
+      const modes = (next.components[componentId] ??= { light: {}, dark: {} });
+      modes[mode][propertyKey] = value;
+      commit(next);
+    },
+    resetComponentProperty: (componentId, propertyKey, mode = "both") => {
+      const current = get().config;
+      if (!current.components[componentId]) return;
+      const next = cloneConfig(current);
+      const modes = next.components[componentId];
+      if (!modes) return;
+      (mode === "both" ? (["light", "dark"] as StudioMode[]) : [mode]).forEach((entry) => {
+        delete modes[entry][propertyKey];
+      });
+      if (Object.keys(modes.light).length === 0 && Object.keys(modes.dark).length === 0) {
+        delete next.components[componentId];
+      }
+      commit(next);
+    },
+    resetComponent: (componentId, mode = "both") => {
+      const current = get().config;
+      const modes = current.components[componentId];
+      if (!modes) return;
+      const next = cloneConfig(current);
+      if (mode === "both") {
+        delete next.components[componentId];
+      } else {
+        const nextModes = next.components[componentId];
+        if (!nextModes) return;
+        nextModes[mode] = {};
+        if (Object.keys(nextModes.light).length === 0 && Object.keys(nextModes.dark).length === 0) {
+          delete next.components[componentId];
+        }
+      }
+      commit(next);
+    },
+    copyComponentMode: (componentId, from, to) => {
+      const current = get().config;
+      const next = cloneConfig(current);
+      const modes = (next.components[componentId] ??= { light: {}, dark: {} });
+      modes[to] = { ...modes[from] };
+      commit(next);
+    },
+    applyPreset: (presetId) => {
+      commit(createPresetConfig(presetId, cloneConfig(DEFAULT_THEME_BUILDER_CONFIG)));
+    },
+    setDefaultTheme: (id) => {
+      const library = get().library;
+      if (id && !library.themes.some((theme) => theme.id === id) && !BUILT_IN_PRESET_ID_SET.has(id)) {
+        return;
+      }
+      commitLibrary({ ...library, defaultThemeId: id });
     },
     undo: () => {
       const state = get();

@@ -381,7 +381,7 @@ export function DataTable<T>({
                     {column.sortable ? (
                       <button
                         type="button"
-                        className="inline-flex w-full items-center gap-1.5 rounded-[var(--radius-md)] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
+                        className="inline-flex min-h-6 w-full items-center gap-1.5 rounded-[var(--radius-md)] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
                         onClick={() => toggleSort(column)}
                         aria-label={`${String(column.header)} ${
                           active === "asc"
@@ -444,7 +444,7 @@ export function DataTable<T>({
       {showFooter ? (
         <div className="ui-datatable__footer flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-muted tabular-nums">
           <span>{resolvedLabels.showing(from, to, total)}</span>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
             <label className="flex items-center gap-2 whitespace-nowrap">
               <span>{resolvedLabels.rowsPerPage}</span>
               <select

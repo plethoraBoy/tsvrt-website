@@ -316,7 +316,7 @@ export interface ColorAreaProps extends Omit<React.HTMLAttributes<HTMLDivElement
 }
 
 /**
- * Discrete swatch-grid fallback for HeroUI's `ColorArea`. A continuous 2D
+ * Discrete swatch-grid fallback for `ColorArea`. A continuous 2D
  * area requires a CSS gradient, which is intentionally excluded from this
  * design kit; this grid uses only solid token-colored tiles.
  */

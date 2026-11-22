@@ -28,6 +28,7 @@ import { LoyaltyModule } from "./loyalty/loyalty.module";
 import { WasteModule } from "./waste/waste.module";
 import { PosDraftsModule } from "./pos-drafts/pos-drafts.module";
 import { KitchenStationsModule } from "./kitchen-stations/kitchen-stations.module";
+import { IntegrationsModule } from "../integrations/integrations.module";
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { KitchenStationsModule } from "./kitchen-stations/kitchen-stations.modul
     WasteModule,
     PosDraftsModule,
     KitchenStationsModule,
+    IntegrationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

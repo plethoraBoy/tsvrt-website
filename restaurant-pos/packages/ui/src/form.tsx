@@ -45,7 +45,7 @@ export interface FieldProps extends React.HTMLAttributes<HTMLDivElement> {
   required?: boolean;
 }
 
-/** Label + control + help/error text composition, following HeroUI TextField. */
+/** Label + control + help/error text composition. */
 export function Field({
   label,
   description,
@@ -195,7 +195,7 @@ export function Switch({
       >
         <span
           className={cn(
-            "ui-switch__thumb absolute top-0.5 size-4 rounded-full bg-card shadow-sm transition-[left]",
+            "ui-switch__thumb absolute top-1 size-4 rounded-full bg-card shadow-sm transition-[left]",
             checked ? "left-[1.125rem]" : "left-0.5"
           )}
           aria-hidden
@@ -256,7 +256,7 @@ export function Radio({ label, value, onChange, onValueChange, className, ...pro
       <input
         type="radio"
         value={value}
-        className={cn("ui-radio__input size-4 shrink-0 accent-primary", className)}
+        className={cn("ui-radio__input shrink-0", className)}
         onChange={(event) => {
           onChange?.(event);
           if (event.target.checked) onValueChange?.(value);
