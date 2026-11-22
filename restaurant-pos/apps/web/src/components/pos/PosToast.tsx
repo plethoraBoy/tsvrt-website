@@ -5,7 +5,7 @@ import { CheckCircle2, Info, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
-export type PosToastTone = "success" | "error" | "info";
+export type PosToastTone = "success" | "error" | "warning" | "info";
 
 export interface PosToastMessage {
   id: number;
@@ -13,12 +13,21 @@ export interface PosToastMessage {
   text: string;
 }
 
-const toneStyles: Record<PosToastTone, string> = {
-  success: "border-l-success",
-  error: "border-l-danger",
-  info: "border-l-info",
+const toneClass: Record<PosToastTone, string> = {
+  success: "pos-toast--success",
+  error: "pos-toast--error",
+  warning: "pos-toast--warning",
+  info: "pos-toast--info",
 };
 
+const toneIcon: Record<PosToastTone, typeof CheckCircle2> = {
+  success: CheckCircle2,
+  error: TriangleAlert,
+  warning: TriangleAlert,
+  info: Info,
+};
+
+/** POS action feedback uses the same component-scoped toast tokens as shared toasts. */
 export default function PosToast({
   message,
   onDismiss,
@@ -29,25 +38,25 @@ export default function PosToast({
   const t = useTranslations();
   if (!message) return null;
 
-  const Icon =
-    message.tone === "success" ? CheckCircle2 : message.tone === "error" ? TriangleAlert : Info;
+  const Icon = toneIcon[message.tone];
 
   return (
     <div
       className={cn(
-        "fixed bottom-5 right-5 z-[var(--z-toast)] flex max-w-[var(--layout-toast-max-width)] items-center gap-3 rounded-[var(--radius-lg)] border border-line border-l-4 bg-card px-4 py-3 text-foreground shadow-card",
-        toneStyles[message.tone],
+        "pos-toast fixed bottom-5 right-5 z-[var(--z-toast)] flex max-w-[var(--toast-width)] items-center gap-3 border border-[var(--toast-border)] p-[var(--toast-padding)] text-sm font-semibold shadow-[var(--toast-shadow)]",
+        toneClass[message.tone],
       )}
+      data-tone={message.tone}
       role="status"
       aria-live="polite"
     >
-      <Icon size={18} aria-hidden className="shrink-0 text-muted" />
-      <span className="min-w-0 flex-1 text-sm font-semibold">{message.text}</span>
+      <Icon size={18} aria-hidden className="shrink-0" />
+      <span className="min-w-0 flex-1">{message.text}</span>
       <CloseButton
         size="sm"
         label={t("common.actions.close")}
         onClick={onDismiss}
-        className="shrink-0"
+        className="shrink-0 opacity-[var(--toast-close-button)]"
       />
     </div>
   );

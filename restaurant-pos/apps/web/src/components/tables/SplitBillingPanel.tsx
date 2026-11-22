@@ -162,7 +162,7 @@ export function SplitBillingPanel({
             </label>
           </div>
 
-          <label className="block max-w-[12rem]">
+          <label className="block max-w-48">
             <span className="field-label">{t("tables.split.count")}</span>
             <input
               type="number"

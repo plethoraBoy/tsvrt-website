@@ -22,7 +22,6 @@ import {
   Mail,
   Send,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { Alert, Button, Field, Input, InputGroup } from "@restaurant-pos/ui";
 import {
@@ -39,14 +38,6 @@ import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
 
 type ResetStep = "request" | "verify" | "done";
-
-const heroGradient = "linear-gradient(135deg, #4f46e5 0%, #7c3aed 52%, #c026d3 100%)";
-const pageGlow =
-  "radial-gradient(circle at 12% 8%, rgba(79,70,229,0.14), transparent 42%), " +
-  "radial-gradient(circle at 88% 92%, rgba(192,38,211,0.10), transparent 44%)";
-const gridLines =
-  "linear-gradient(to right, rgba(100,116,139,0.14) 1px, transparent 1px), " +
-  "linear-gradient(to bottom, rgba(100,116,139,0.14) 1px, transparent 1px)";
 
 export default function LoginPage() {
   const t = useTranslations();
@@ -151,108 +142,96 @@ export default function LoginPage() {
   };
 
   const highlights = [
-    { icon: CookingPot, label: t("nav.pos"), tint: "bg-primary/12 text-primary" },
-    { icon: ClipboardList, label: t("nav.orders"), tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-    { icon: ChartNoAxesCombined, label: t("nav.reports"), tint: "bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-400" },
+    { icon: CookingPot, label: t("nav.pos"), tint: "bg-primary-light text-primary" },
+    { icon: ClipboardList, label: t("nav.orders"), tint: "bg-success-bg text-success" },
+    { icon: ChartNoAxesCombined, label: t("nav.reports"), tint: "bg-info-bg text-info" },
   ];
 
   const isReset = resetStep !== null;
 
   const fieldShell = (invalid: boolean) =>
-    `flex h-12 items-center rounded-2xl border bg-background/90 shadow-sm transition-all duration-200 focus-within:ring-4 focus-within:ring-primary/15 ${
+    `flex h-12 items-center rounded-[var(--radius-md)] border bg-card transition-colors ${
       invalid
-        ? "border-danger/60 bg-danger-bg/40 focus-within:border-danger focus-within:ring-danger/15"
-        : "border-border hover:border-primary/50 focus-within:border-primary"
+        ? "border-danger bg-danger-bg focus-within:border-danger focus-within:ring-2 focus-within:ring-danger/15"
+        : "border-border hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15"
     }`;
 
-  const fieldInput = "h-12 border-0 bg-transparent text-[15px] font-medium text-foreground placeholder:text-muted focus:outline-none focus-visible:ring-0";
+  const fieldInput =
+    "h-12 border-0 bg-transparent text-sm font-medium text-foreground placeholder:text-muted focus:outline-none focus-visible:ring-0";
 
   const iconButton =
-    "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted outline-none transition hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40";
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/30";
 
   const primaryButton =
-    "h-12 w-full rounded-2xl text-sm font-semibold text-primary-contrast shadow-lg shadow-primary/25 transition hover:shadow-xl hover:shadow-primary/30 active:scale-[0.99]";
+    "h-11 w-full rounded-[var(--radius-md)] text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary/25";
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-background text-foreground">
+    <div className="relative min-h-dvh bg-background text-foreground">
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: pageGlow }} />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{ backgroundImage: gridLines, backgroundSize: "56px 56px" }}
-      />
-      <div aria-hidden className="pointer-events-none absolute -left-40 top-1/3 size-[28rem] rounded-full bg-primary/10 blur-3xl" />
 
-      <main className="relative z-10 mx-auto grid min-h-dvh w-full max-w-[88rem] items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:px-12 xl:px-16">
+      <main className="relative mx-auto grid min-h-dvh w-full max-w-[var(--layout-auth-max-width)] items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:px-12 xl:px-16">
         <section className="hidden flex-col lg:flex">
           <div className="flex items-center gap-3">
-            <span
-              className="grid size-12 place-items-center rounded-2xl text-white shadow-lg shadow-primary/25"
-              style={{ backgroundImage: heroGradient }}
-            >
-              <ChefHat size={24} aria-hidden />
+            <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-primary text-primary-contrast">
+              <ChefHat size={20} aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-base font-bold tracking-tight text-foreground">{t("app.name")}</p>
+              <p className="text-base font-semibold tracking-tight text-foreground">{t("app.name")}</p>
               <p className="text-xs font-medium text-muted">{t("app.shell.tagline")}</p>
             </div>
           </div>
 
-          <div className="mt-14 max-w-xl">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
-              <Sparkles size={13} aria-hidden />
+          <div className="mt-12 max-w-xl">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-caption font-semibold uppercase tracking-[var(--tracking-label)] text-muted">
+              <ShieldCheck size={13} aria-hidden />
               {t("app.shell.tagline")}
             </span>
-            <h1 className="mt-6 text-[2.6rem] font-bold leading-[1.1] tracking-tight text-foreground xl:text-[3.4rem]">
+            <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-foreground xl:text-4xl">
               {t("app.tagline")}
             </h1>
-            <p className="mt-5 max-w-lg text-[15px] leading-7 text-muted">{t("auth.subtitle")}</p>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-muted">{t("auth.subtitle")}</p>
           </div>
 
-          <ul className="mt-12 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <ul className="mt-10 grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             {highlights.map(({ icon: Icon, label, tint }) => (
               <li
                 key={label}
-                className="group flex items-center gap-3 rounded-2xl border border-border/80 bg-card/80 p-4 shadow-card backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift"
+                className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-card p-3"
               >
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tint}`}>
-                  <Icon size={19} aria-hidden />
+                <span className={`grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] ${tint}`}>
+                  <Icon size={17} aria-hidden />
                 </span>
-                <span className="text-sm font-semibold text-foreground">{label}</span>
-                <ArrowRight size={15} className="ml-auto text-subtle transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                <span className="text-sm font-medium text-foreground">{label}</span>
+                <ArrowRight size={14} className="ml-auto shrink-0 text-muted" aria-hidden />
               </li>
             ))}
           </ul>
 
-          <div className="mt-10 flex items-center gap-2 border-t border-border/70 pt-5 text-xs font-medium text-muted">
-            <ShieldCheck size={15} className="text-primary" aria-hidden />
+          <div className="mt-8 flex items-center gap-2 border-t border-line pt-4 text-xs font-medium text-muted">
+            <ShieldCheck size={14} className="text-primary" aria-hidden />
             {t("app.name")}
           </div>
         </section>
 
         <section role="main" className="w-full">
-          <div className="mx-auto w-full max-w-[27rem]">
+          <div className="mx-auto w-full max-w-[var(--layout-auth-form-max-width)]">
             <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <span
-                className="grid size-12 place-items-center rounded-2xl text-white shadow-lg shadow-primary/25"
-                style={{ backgroundImage: heroGradient }}
-              >
-                <ChefHat size={24} aria-hidden />
+              <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-primary text-primary-contrast">
+                <ChefHat size={20} aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-base font-bold tracking-tight text-foreground">{t("app.name")}</p>
+                <p className="text-base font-semibold tracking-tight text-foreground">{t("app.name")}</p>
                 <p className="text-xs font-medium text-muted">{t("app.shell.tagline")}</p>
               </div>
             </div>
 
             <header className="mb-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              <p className="text-caption font-semibold uppercase tracking-[var(--tracking-label)] text-primary">
                 {isReset ? t("auth.resetPassword") : t("auth.signIn")}
               </p>
-              <h2 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight text-foreground">
+              <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground">
                 {isReset ? t("auth.resetTitle") : t("auth.title")}
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted">
@@ -260,8 +239,7 @@ export default function LoginPage() {
               </p>
             </header>
 
-            <div className="overflow-hidden rounded-3xl border border-border/80 bg-card/95 shadow-lift backdrop-blur-xl">
-              <div aria-hidden className="h-1 w-full" style={{ backgroundImage: heroGradient }} />
+            <div className="rounded-[var(--radius-lg)] border border-line bg-card shadow-card">
 
               {resetStep === "done" ? (
                 <div className="p-6 sm:p-8">
@@ -274,7 +252,7 @@ export default function LoginPage() {
                     title={resetNotice || t("auth.resetDone")}
                     className="rounded-2xl"
                   />
-                  <Button type="button" onClick={backToLogin} className={`${primaryButton} mt-6`} style={{ backgroundImage: heroGradient }}>
+                  <Button type="button" onClick={backToLogin} className={`${primaryButton} mt-6`}>
                     <LogIn size={17} aria-hidden />
                     {t("auth.backToSignIn")}
                   </Button>
@@ -319,7 +297,7 @@ export default function LoginPage() {
                       </InputGroup>
                     </Field>
 
-                    <Button type="submit" disabled={isRequesting} className={primaryButton} style={{ backgroundImage: heroGradient }}>
+                    <Button type="submit" disabled={isRequesting} className={primaryButton}>
                       {isRequesting ? (
                         <>
                           <LoaderCircle size={17} className="animate-spin" aria-hidden />
@@ -372,7 +350,7 @@ export default function LoginPage() {
                           autoComplete="one-time-code"
                           maxLength={6}
                           placeholder="123456"
-                          className={`${fieldInput} tracking-[0.3em]`}
+                          className={`${fieldInput} tracking-[var(--tracking-code)]`}
                           invalid={Boolean(confirmErrors.otp)}
                         />
                       </InputGroup>
@@ -412,7 +390,7 @@ export default function LoginPage() {
                       </InputGroup>
                     </Field>
 
-                    <Button type="submit" disabled={isConfirming} className={primaryButton} style={{ backgroundImage: heroGradient }}>
+                    <Button type="submit" disabled={isConfirming} className={primaryButton}>
                       {isConfirming ? (
                         <>
                           <LoaderCircle size={17} className="animate-spin" aria-hidden />
@@ -512,7 +490,7 @@ export default function LoginPage() {
                       </button>
                     </div>
 
-                    <Button type="submit" disabled={isSubmitting} className={primaryButton} style={{ backgroundImage: heroGradient }}>
+                    <Button type="submit" disabled={isSubmitting} className={primaryButton}>
                       {isSubmitting ? (
                         <>
                           <LoaderCircle size={17} className="animate-spin" aria-hidden />

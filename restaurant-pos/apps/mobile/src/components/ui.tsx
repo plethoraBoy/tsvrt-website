@@ -78,12 +78,16 @@ export function Screen({
 }: ScreenProps) {
   const { colors } = useAppTheme();
   const body = (
-    <View style={[{ flex: 1, padding: 16, backgroundColor: colors.background }, style]}>
+    <View
+      className="flex-1 p-page"
+      style={[{ flex: 1, padding: 16, backgroundColor: colors.background }, style]}
+    >
       {children}
     </View>
   );
   const content = scroll ? (
     <ScrollView
+      className="flex-1"
       contentContainerStyle={[{ flexGrow: 1 }, contentStyle]}
       refreshControl={
         onRefresh ? (
@@ -99,9 +103,14 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView edges={safeAreaEdges} style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      className="flex-1"
+      edges={safeAreaEdges}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
+          className="flex-1"
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
@@ -128,7 +137,7 @@ export interface CardProps {
 }
 
 /**
- * HeroUI-inspired surface. The original `{ children, style, onPress }` shape is
+ * Token-based surface. The original `{ children, style, onPress }` shape is
  * unchanged, with variants and composable header/content/footer parts added.
  */
 export function Card({
@@ -165,6 +174,7 @@ export function Card({
   if (onPress) {
     return (
       <Pressable
+        className="mb-3 rounded-lg border p-3.5"
         onPress={onPress}
         disabled={disabled}
         focusable={!disabled}
@@ -183,7 +193,7 @@ export function Card({
       </Pressable>
     );
   }
-  return <View style={cardStyle}>{children}</View>;
+  return <View className="mb-3 rounded-lg border p-3.5" style={cardStyle}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -206,8 +216,8 @@ export interface CardHeaderProps {
 
 export function CardHeader({ children, title, description, action, style }: CardHeaderProps) {
   return (
-    <View style={[cardPartStyles.header, style]}>
-      <View style={{ flex: 1, gap: 2 }}>
+    <View className="flex-row items-start justify-between gap-3" style={[cardPartStyles.header, style]}>
+      <View className="flex-1 gap-0.5" style={{ flex: 1, gap: 2 }}>
         {title ? <CardTitle>{title}</CardTitle> : null}
         {description ? <CardDescription>{description}</CardDescription> : null}
         {children}
@@ -225,7 +235,14 @@ export function CardTitle({
   style?: StyleProp<TextStyle>;
 }) {
   const { colors } = useAppTheme();
-  return <Text style={[cardPartStyles.title, { color: colors.foreground }, style]}>{children}</Text>;
+  return (
+    <Text
+      className="text-card-title font-semibold"
+      style={[cardPartStyles.title, { color: colors.foreground }, style]}
+    >
+      {children}
+    </Text>
+  );
 }
 
 export function CardDescription({
@@ -237,7 +254,10 @@ export function CardDescription({
 }) {
   const { colors } = useAppTheme();
   return (
-    <Text style={[cardPartStyles.description, { color: colors.mutedForeground }, style]}>
+    <Text
+      className="text-caption leading-4"
+      style={[cardPartStyles.description, { color: colors.mutedForeground }, style]}
+    >
       {children}
     </Text>
   );
@@ -250,7 +270,7 @@ export function CardContent({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[cardPartStyles.content, style]}>{children}</View>;
+  return <View className="gap-1" style={[cardPartStyles.content, style]}>{children}</View>;
 }
 
 export function CardFooter({
@@ -262,7 +282,10 @@ export function CardFooter({
 }) {
   const { colors } = useAppTheme();
   return (
-    <View style={[cardPartStyles.footer, { borderTopColor: colors.border }, style]}>
+    <View
+      className="flex-row items-center gap-2"
+      style={[cardPartStyles.footer, { borderTopColor: colors.border }, style]}
+    >
       {children}
     </View>
   );
@@ -361,7 +384,7 @@ export interface ButtonProps {
   size?: ButtonSize;
   disabled?: boolean;
   loading?: boolean;
-  /** HeroUI alias for `loading`. */
+  /** Compatibility alias for `loading`. */
   pending?: boolean;
   fullWidth?: boolean;
   /** Leading or trailing icon; with `size="icon"` it is the only content. */
@@ -373,7 +396,7 @@ export interface ButtonProps {
   testID?: string;
 }
 
-/** HeroUI-inspired button: semantic variants, sizes, focus/press/loading states. */
+/** Token-based button: semantic variants, sizes, focus/press/loading states. */
 export function Button({
   label,
   onPress,
@@ -443,6 +466,7 @@ export function Button({
 
   return (
     <Pressable
+      className="min-h-11 flex-row items-center justify-center rounded-md border"
       testID={testID}
       onPress={onPress}
       disabled={inactive}
@@ -471,9 +495,11 @@ export function Button({
       ) : iconOnly ? (
         icon
       ) : (
-        <View style={buttonStyles.content}>
+        <View className="flex-row items-center gap-2" style={buttonStyles.content}>
           {iconPosition === "start" ? iconNode : null}
-          <Text style={[labelStyle, { color: foreground }, textStyle]}>{label}</Text>
+          <Text className="text-body font-semibold" style={[labelStyle, { color: foreground }, textStyle]}>
+            {label}
+          </Text>
           {iconPosition === "end" ? iconNode : null}
         </View>
       )}
@@ -510,7 +536,7 @@ export interface ButtonGroupProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Attaches sibling buttons into a single HeroUI-style group. */
+/** Attaches sibling buttons into a single group. */
 export function ButtonGroup({
   children,
   orientation = "horizontal",
@@ -615,6 +641,7 @@ export function Badge({
 
   return (
     <View
+      className="flex-row items-center gap-1 self-start rounded-sm border"
       style={[
         badgeStyles.base,
         size === "md" ? badgeStyles.md : badgeStyles.sm,
@@ -629,14 +656,17 @@ export function Badge({
       {dot ? (
         <View style={[badgeStyles.dot, { backgroundColor: foreground }]} />
       ) : null}
-      <Text style={{ color: foreground, fontSize: size === "md" ? 12 : 11, fontWeight: "700" }}>
+      <Text
+        className="text-micro font-bold"
+        style={{ color: foreground, fontSize: size === "md" ? 12 : 11, fontWeight: "700" }}
+      >
         {label}
       </Text>
     </View>
   );
 }
 
-/** Chip is the HeroUI name for the same compact status primitive. */
+/** Chip is the compact status primitive. */
 export function Chip({ variant = "soft", ...props }: BadgeProps) {
   return <Badge variant={variant} {...props} />;
 }
@@ -658,7 +688,7 @@ export interface AlertProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Tone-based icon + title + description, matching the HeroUI alert pattern. */
+/** Tone-based icon + title + description status message. */
 export function Alert({ title, description, tone = "info", action, style }: AlertProps) {
   const { colors, radii } = useAppTheme();
   const accent =
@@ -673,6 +703,7 @@ export function Alert({ title, description, tone = "info", action, style }: Aler
 
   return (
     <View
+      className="flex-row items-start gap-2.5 rounded-md px-2.5 py-2"
       accessible
       accessibilityRole="alert"
       style={[
@@ -868,7 +899,7 @@ export interface InputProps extends Omit<TextInputProps, "style"> {
   inputRef?: Ref<ElementRef<typeof TextInput>>;
 }
 
-/** HeroUI-inspired input with label, description, error and focus states. */
+/** Token-based input with label, description, error and focus states. */
 export function Input({
   label,
   description,
@@ -895,9 +926,14 @@ export function Input({
   const hasError = invalid || Boolean(error);
 
   return (
-    <View style={[inputStyles.wrapper, style]}>
-      {label ? <Text style={[inputStyles.label, { color: colors.foreground }]}>{label}</Text> : null}
+    <View className="mb-field" style={[inputStyles.wrapper, style]}>
+      {label ? (
+        <Text className="mb-1 text-caption font-semibold" style={[inputStyles.label, { color: colors.foreground }]}>
+          {label}
+        </Text>
+      ) : null}
       <View
+        className="min-h-11 flex-row items-center gap-2 rounded-md border px-3 py-1.5"
         style={[
           inputStyles.field,
           size === "sm" ? inputStyles.fieldSm : null,
@@ -931,6 +967,7 @@ export function Input({
           }}
           placeholderTextColor={placeholderTextColor ?? colors.mutedForeground}
           accessibilityLabel={accessibilityLabel ?? label}
+          className="min-w-0 flex-1 py-0 text-body"
           style={[
             inputStyles.input,
             {
@@ -944,9 +981,13 @@ export function Input({
         {endElement}
       </View>
       {error ? (
-        <Text style={[inputStyles.help, { color: colors.destructive }]}>{error}</Text>
+        <Text className="mt-1 text-caption leading-4" style={[inputStyles.help, { color: colors.destructive }]}>
+          {error}
+        </Text>
       ) : description ? (
-        <Text style={[inputStyles.help, { color: colors.mutedForeground }]}>{description}</Text>
+        <Text className="mt-1 text-caption leading-4" style={[inputStyles.help, { color: colors.mutedForeground }]}>
+          {description}
+        </Text>
       ) : null}
     </View>
   );
@@ -1472,7 +1513,7 @@ export interface SegmentedProps<T extends string> {
 }
 
 /**
- * HeroUI-inspired segmented control. The generic `options` / `value` / `onChange`
+ * Token-based segmented control. The generic `options` / `value` / `onChange`
  * signature is preserved so existing screens continue to work unchanged.
  */
 export function Segmented<T extends string>({
@@ -1773,7 +1814,7 @@ export function StatCard({ label, value, tone }: { label: string; value: string;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Local HeroUI-inspired kit (see `./kit`)                                     */
+/* Local token-based kit (see `./kit`)                                         */
 /* -------------------------------------------------------------------------- */
 
 export {
@@ -1841,10 +1882,10 @@ export type {
   WidgetProps,
 } from "./kit";
 
-/** The shared text primitive is also available as `Text` for HeroUI parity. */
+/** The shared text primitive is also available as `Text`. */
 export { Typography as Text } from "./kit";
 
-/** Familiar HeroUI names for primitives already present in this file. */
+/** Familiar compatibility names for primitives already present in this file. */
 export { Input as TextField };
 export type { InputProps as TextFieldProps };
 export { Segmented as Tabs };
@@ -1852,7 +1893,7 @@ export type { SegmentOption as TabOption, SegmentedProps as TabsProps };
 export { Card as Surface };
 export type { CardProps as SurfaceProps };
 
-/** `Menu` is the HeroUI name for the existing standalone Dropdown. */
+/** `Menu` is the compatibility name for the existing standalone Dropdown. */
 export { Dropdown as Menu } from "./Dropdown";
 export type {
   DropdownItem as MenuItem,

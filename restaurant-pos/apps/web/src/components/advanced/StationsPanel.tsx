@@ -90,7 +90,7 @@ export default function StationsPanel() {
   const stations = sortStations(stationsQuery.data ?? []);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,var(--layout-table-detail-medium-width))_minmax(0,1fr)]">
       <section className="panel h-fit">
         <div className="panel-header">
           <h2 className="section-title">

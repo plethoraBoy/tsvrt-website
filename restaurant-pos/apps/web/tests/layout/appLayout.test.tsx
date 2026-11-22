@@ -6,6 +6,15 @@ import AppLayout from "@/components/layout/AppLayout";
 const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
   replace: vi.fn(),
+  hydrate: vi.fn(),
+  setCollapsed: vi.fn(),
+  toggleSection: vi.fn(),
+  setLayout: vi.fn(),
+  setMobileMode: vi.fn(),
+  setSurface: vi.fn(),
+  toggleFavorite: vi.fn(),
+  togglePinned: vi.fn(),
+  recordVisit: vi.fn(),
   user: {
     id: "1",
     name: "Ada Manager",
@@ -18,6 +27,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => "en",
+}));
+
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -48,10 +61,52 @@ vi.mock("@/store/themeBuilderStore", () => ({
     href.startsWith("/") && !href.startsWith("//") ? href : null,
 }));
 
+vi.mock("@/store/navigationStore", () => ({
+  NAV_LAYOUTS: ["standard", "compact", "floating", "expanded", "horizontal", "topDropdown"],
+  MOBILE_NAV_MODES: ["drawer", "bottom"],
+  NAV_SURFACES: ["solid", "transparent"],
+  useNavigationStore: (selector: (state: unknown) => unknown) =>
+    selector({
+      hydrated: true,
+      collapsed: false,
+      expanded: {},
+      layout: "standard",
+      mobileMode: "bottom",
+      surface: "solid",
+      favorites: [],
+      pinned: [],
+      recent: [],
+      hydrate: mocks.hydrate,
+      setCollapsed: mocks.setCollapsed,
+      toggleSection: mocks.toggleSection,
+      setLayout: mocks.setLayout,
+      setMobileMode: mocks.setMobileMode,
+      setSurface: mocks.setSurface,
+      toggleFavorite: mocks.toggleFavorite,
+      togglePinned: mocks.togglePinned,
+      recordVisit: mocks.recordVisit,
+      resetPersonal: vi.fn(),
+    }),
+}));
+
+vi.mock("@/hooks/useNotificationCenter", () => ({
+  useNotificationCenter: () => ({
+    items: [],
+    unreadCount: 0,
+    dismissed: [],
+    dismiss: vi.fn(),
+    dismissAll: vi.fn(),
+    isLoading: false,
+  }),
+}));
+
+vi.mock("@/components/layout/NotificationCenterDialog", () => ({ default: () => null }));
+
 vi.mock("@/components/layout/LocaleSwitcher", () => ({ default: () => null }));
 vi.mock("@/components/layout/ThemeSwitcher", () => ({ default: () => null }));
 vi.mock("@/components/layout/ThemeToggle", () => ({ default: () => null }));
-vi.mock("@/components/layout/ThemeBuilderDrawer", () => ({ default: () => null }));
+vi.mock("@/components/layout/BranchSelector", () => ({ default: () => null }));
+vi.mock("@/components/layout/ConnectivityBadge", () => ({ default: () => null }));
 
 vi.mock("@restaurant-pos/ui", () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
@@ -74,18 +129,24 @@ describe("AppLayout navigation chrome", () => {
   afterEach(cleanup);
 
   it("renders every default group label and marks the active link", () => {
-    render(
+    const { container } = render(
       <AppLayout>
         <div>page content</div>
       </AppLayout>
     );
 
+    expect(container.querySelector(".app-shell")).toHaveAttribute("data-nav-surface", "solid");
+
     for (const label of [
-      "app.groups.service",
+      "app.groups.overview",
+      "app.groups.sales",
+      "app.groups.operations",
       "app.groups.kitchen",
-      "app.groups.supply",
-      "app.groups.people",
-      "app.groups.insights",
+      "app.groups.inventory",
+      "app.groups.customers",
+      "app.groups.workforce",
+      "app.groups.finance",
+      "app.groups.reports",
       "app.groups.business",
       "app.groups.system",
     ]) {

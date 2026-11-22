@@ -57,7 +57,7 @@ interface Anchor {
 }
 
 /**
- * HeroUI-inspired single-choice menu: accessible trigger, anchored popover,
+ * Single-choice menu: accessible trigger, anchored popover,
  * optional sections, icons, descriptions, selection checks and danger items.
  */
 export function Dropdown({

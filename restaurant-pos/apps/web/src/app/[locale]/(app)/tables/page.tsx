@@ -201,7 +201,7 @@ export default function TablesPage() {
           <p className="page-subtitle max-w-3xl">{t("tables.subtitle")}</p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
-          <div className="min-w-0 flex-1 rounded-[var(--radius-lg)] border border-line bg-card px-3 py-2 shadow-sm sm:min-w-[18rem]">
+          <div className="min-w-0 flex-1 rounded-[var(--radius-lg)] border border-line bg-card px-3 py-2 shadow-sm sm:min-w-[var(--layout-table-search-min-width)]">
             <div className="mb-2 flex items-center justify-between gap-3">
               <span className="text-xs font-medium uppercase tracking-wide text-muted">
                 {t("tables.editor.floor")}
@@ -246,7 +246,7 @@ export default function TablesPage() {
       {floorsQuery.isError ? <ErrorState label={t("common.states.error")} /> : null}
       {error ? <ErrorState label={error} /> : null}
 
-      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1.65fr)_24rem]">
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_var(--layout-table-detail-medium-width)] 2xl:grid-cols-[minmax(0,1.65fr)_var(--layout-table-detail-wide-width)]">
         <div className="min-w-0">
           <FloorEditor
             floor={floor}

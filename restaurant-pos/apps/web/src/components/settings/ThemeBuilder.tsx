@@ -16,6 +16,7 @@ import {
   Redo2,
   RotateCcw,
   Search,
+  Star,
   Trash2,
   Undo2,
   Upload,
@@ -26,6 +27,11 @@ import {
   AccordionItem,
   Badge,
   Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   Checkbox,
   ColorPicker,
   ColorSlider,
@@ -37,17 +43,26 @@ import {
   DialogTitle,
   Select,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableContent,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@restaurant-pos/ui";
 import { RESTAURANT_PALETTE } from "@restaurant-pos/configuration";
+import NavigationLayoutControls from "@/components/settings/NavigationLayoutControls";
 import {
   builderLabel,
   builderOptionLabel,
   COLOR_FIELD_GROUPS,
 } from "@/components/settings/themeBuilderLabels";
+import { THEME_PRESETS } from "@/lib/theme/themePresets";
 import {
   evaluateMediaContrast,
   generateAccessibleColor,
@@ -59,9 +74,7 @@ import {
   validateWCAGContrast,
 } from "@/lib/theme/color";
 import {
-  COLOR_KEYS,
   DEFAULT_THEME_BUILDER_CONFIG,
-  RADIUS_SCALE_VALUES,
   createSectionId,
   getThemeBuilderValue,
   safeInternalHref,
@@ -70,14 +83,12 @@ import {
   type BuiltInNavKey,
   type ThemeColorKey,
   type ThemeMode,
-  type RadiusScale,
   useThemeBuilderStore,
 } from "@/store/themeBuilderStore";
 
 const BUILDER_TABS = [
   { value: "general", label: "section.general" },
   { value: "colors", label: "section.colors" },
-  { value: "components", label: "section.components" },
   { value: "layout", label: "section.layout" },
   { value: "typography", label: "section.typography" },
   { value: "effects", label: "section.effects" },
@@ -86,6 +97,19 @@ const BUILDER_TABS = [
 ] as const;
 
 type BuilderTab = (typeof BUILDER_TABS)[number]["value"];
+
+export type ThemeBuilderScope = "full" | "designer" | "builder";
+
+const SCOPE_TABS: Record<ThemeBuilderScope, readonly BuilderTab[]> = {
+  full: BUILDER_TABS.map((tab) => tab.value),
+  designer: ["general", "colors", "accessibility"],
+  builder: ["general", "layout", "typography", "effects", "advanced"],
+};
+
+export interface ThemeBuilderProps {
+  /** Full exposes every tab; designer/builder split the workspace by purpose. */
+  scope?: ThemeBuilderScope;
+}
 
 const CHECKER_TOKENS: ThemeColorKey[] = [
   "textSecondary", "muted", "buttonPrimaryText", "buttonSecondaryText",
@@ -115,202 +139,16 @@ type SwitchControl = {
   label: string;
 };
 
-/** Component-level token groups surfaced in the Components tab. */
-const COMPONENT_TOKEN_GROUPS: Array<{
-  id: string;
-  colors: ThemeColorKey[];
-  sliders: SliderControl[];
-}> = [
-  {
-    id: "button",
-    colors: ["buttonPrimary", "buttonPrimaryText", "buttonPrimaryHover", "buttonSecondary", "buttonSecondaryText", "buttonHover", "buttonActive", "buttonBorder", "buttonDisabled"],
-    sliders: [
-      { path: "buttonRadius", label: "buttonRadius", min: 0, max: 24 },
-      { path: "buttons.height", label: "buttonsHeight", min: 28, max: 56 },
-      { path: "buttons.paddingX", label: "buttonsPaddingX", min: 6, max: 28 },
-      { path: "buttons.fontSize", label: "buttonsFontSize", min: 10, max: 20 },
-      { path: "buttons.fontWeight", label: "buttonsFontWeight", min: 300, max: 800, step: 100, suffix: "" },
-      { path: "buttons.iconGap", label: "buttonsIconGap", min: 0, max: 20 },
-      { path: "buttons.transitionMs", label: "buttonsTransitionMs", min: 0, max: 500, suffix: "ms" },
-    ],
-  },
-  {
-    id: "input",
-    colors: ["inputBackground", "inputText", "inputPlaceholder", "inputBorder", "inputFocus", "inputError", "inputSuccess"],
-    sliders: [
-      { path: "inputs.radius", label: "inputRadius", min: 0, max: 24 },
-      { path: "inputs.height", label: "inputHeight", min: 28, max: 56 },
-      { path: "inputs.paddingX", label: "inputPaddingX", min: 6, max: 24 },
-      { path: "inputs.labelSize", label: "inputLabelSize", min: 10, max: 18 },
-      { path: "inputs.focusRingWidth", label: "inputFocusRingWidth", min: 0, max: 6 },
-    ],
-  },
-  {
-    id: "select",
-    colors: ["inputBackground", "inputText", "inputBorder", "dropdownBackground", "hover", "focus"],
-    sliders: [{ path: "inputs.selectRadius", label: "inputSelectRadius", min: 0, max: 24 }, { path: "inputs.height", label: "inputHeight", min: 28, max: 56 }],
-  },
-  {
-    id: "textarea",
-    colors: ["inputBackground", "inputText", "inputPlaceholder", "inputBorder", "inputFocus"],
-    sliders: [
-      { path: "inputs.textareaMinHeight", label: "inputTextareaMinHeight", min: 48, max: 240 },
-      { path: "inputs.radius", label: "inputRadius", min: 0, max: 24 },
-      { path: "inputs.paddingX", label: "inputPaddingX", min: 6, max: 24 },
-    ],
-  },
-  {
-    id: "checkbox",
-    colors: ["inputBackground", "inputText", "inputBorder", "inputFocus", "inputSuccess"],
-    sliders: [{ path: "inputs.checkboxSize", label: "inputCheckboxSize", min: 12, max: 32 }],
-  },
-  {
-    id: "radio",
-    colors: ["inputBackground", "inputText", "inputBorder", "inputFocus"],
-    sliders: [{ path: "inputs.checkboxSize", label: "inputCheckboxSize", min: 12, max: 32 }],
-  },
-  {
-    id: "toggle",
-    colors: ["inputBackground", "inputSuccess", "inputBorder", "inputFocus", "buttonDisabled"],
-    sliders: [{ path: "inputs.switchWidth", label: "inputSwitchWidth", min: 28, max: 72 }],
-  },
-  {
-    id: "dropdown",
-    colors: ["dropdownBackground", "foreground", "border", "hover", "active", "focus", "textSecondary"],
-    sliders: [{ path: "overlays.popupRadius", label: "popupRadius", min: 0, max: 24 }, { path: "overlays.animationMs", label: "overlaysAnimationMs", min: 0, max: 600, suffix: "ms" }],
-  },
-  {
-    id: "listbox",
-    colors: ["dropdownBackground", "foreground", "hover", "active", "focus", "border"],
-    sliders: [{ path: "overlays.popupRadius", label: "popupRadius", min: 0, max: 24 }],
-  },
-  {
-    id: "menu",
-    colors: ["dropdownBackground", "foreground", "hover", "active", "focus", "divider"],
-    sliders: [{ path: "overlays.popupRadius", label: "popupRadius", min: 0, max: 24 }],
-  },
-  {
-    id: "navigation",
-    colors: ["navigation", "sidebarForeground", "sidebarMuted", "sidebarActive", "sidebarIcon", "sidebarIndicator", "focus"],
-    sliders: [
-      { path: "sidebar.itemHeight", label: "sidebarItemHeight", min: 28, max: 64 },
-      { path: "sidebar.itemGap", label: "sidebarItemGap", min: 0, max: 16 },
-      { path: "sidebar.typographySize", label: "sidebarTypographySize", min: 10, max: 20 },
-    ],
-  },
-  {
-    id: "card",
-    colors: ["card", "cardBorder", "cardTitle", "cardDescription", "surface", "border"],
-    sliders: [
-      { path: "cardRadius", label: "cardRadius", min: 0, max: 28 },
-      { path: "cardPadding", label: "cardPadding", min: 8, max: 40 },
-      { path: "cards.borderWidth", label: "cardsBorderWidth", min: 0, max: 4 },
-      { path: "cards.elevation", label: "cardsElevation", min: 0, max: 3 },
-    ],
-  },
-  {
-    id: "panel",
-    colors: ["sectionBackground", "sectionBorder", "sectionTitle", "sectionSubtitle", "surface"],
-    sliders: [
-      { path: "sectionStyle.borderWidth", label: "sectionBorderWidth", min: 0, max: 4 },
-      { path: "sectionStyle.titleSize", label: "sectionTitleSize", min: 12, max: 28 },
-      { path: "sectionStyle.subtitleSize", label: "sectionSubtitleSize", min: 10, max: 20 },
-    ],
-  },
-  {
-    id: "accordion",
-    colors: ["sectionBackground", "sectionBorder", "sectionTitle", "sectionSubtitle", "hover", "focus"],
-    sliders: [
-      { path: "sectionStyle.titleSize", label: "sectionTitleSize", min: 12, max: 28 },
-      { path: "layout.componentGap", label: "layoutComponentGap", min: 0, max: 32 },
-    ],
-  },
-  {
-    id: "tabs",
-    colors: ["foreground", "muted", "hover", "active", "border", "focus"],
-    sliders: [
-      { path: "buttons.fontSize", label: "buttonsFontSize", min: 10, max: 20 },
-      { path: "layout.componentGap", label: "layoutComponentGap", min: 0, max: 32 },
-    ],
-  },
-  {
-    id: "table",
-    colors: ["tableHeader", "tableHeaderText", "tableBody", "tableAlt", "tableHover", "tableBorder"],
-    sliders: [
-      { path: "tables.headerSize", label: "tablesHeaderSize", min: 10, max: 20 },
-      { path: "tables.cellPadding", label: "tablesCellPadding", min: 4, max: 32 },
-      { path: "tables.radius", label: "tablesRadius", min: 0, max: 24 },
-      { path: "tables.borderWidth", label: "tablesBorderWidth", min: 0, max: 4 },
-    ],
-  },
-  {
-    id: "pagination",
-    colors: ["tableHeader", "tableHeaderText", "tableHover", "tableBorder", "focus", "muted"],
-    sliders: [{ path: "tables.paginationRadius", label: "tablesPaginationRadius", min: 0, max: 24 }],
-  },
-  {
-    id: "badge",
-    colors: ["badgeSuccess", "badgeWarning", "badgeDanger", "badgeInfo", "badgeNeutral"],
-    sliders: [
-      { path: "badges.radius", label: "badgesRadius", min: 0, max: 24 },
-      { path: "badges.paddingX", label: "badgesPaddingX", min: 4, max: 20 },
-      { path: "badges.fontSize", label: "badgesFontSize", min: 9, max: 18 },
-    ],
-  },
-  {
-    id: "tag",
-    colors: ["badgeInfo", "badgeNeutral", "border", "surface", "foreground"],
-    sliders: [{ path: "badges.radius", label: "badgesRadius", min: 0, max: 24 }, { path: "badges.paddingX", label: "badgesPaddingX", min: 4, max: 20 }],
-  },
-  {
-    id: "tooltip",
-    colors: ["tooltipBackground", "tooltipText", "border"],
-    sliders: [{ path: "overlays.tooltipRadius", label: "tooltipRadius", min: 0, max: 24 }],
-  },
-  {
-    id: "popover",
-    colors: ["dropdownBackground", "foreground", "border", "hover", "focus"],
-    sliders: [{ path: "overlays.popupRadius", label: "popupRadius", min: 0, max: 24 }],
-  },
-  {
-    id: "modal",
-    colors: ["modalBackground", "backdrop", "foreground", "border", "focus"],
-    sliders: [
-      { path: "overlays.modalRadius", label: "modalRadius", min: 0, max: 28 },
-      { path: "overlays.modalWidth", label: "modalWidth", min: 280, max: 960 },
-      { path: "overlays.backdropOpacity", label: "backdropOpacity", min: 10, max: 100, suffix: "%" },
-    ],
-  },
-  {
-    id: "drawer",
-    colors: ["card", "foreground", "border", "backdrop", "focus"],
-    sliders: [
-      { path: "overlays.drawerWidth", label: "drawerWidth", min: 280, max: 720 },
-      { path: "overlays.animationMs", label: "overlaysAnimationMs", min: 0, max: 600, suffix: "ms" },
-    ],
-  },
-  {
-    id: "toast",
-    colors: ["badgeSuccess", "badgeWarning", "badgeDanger", "badgeInfo", "card", "foreground"],
-    sliders: [
-      { path: "badges.notificationRadius", label: "badgesNotificationRadius", min: 0, max: 24 },
-      { path: "badges.fontSize", label: "badgesFontSize", min: 9, max: 18 },
-    ],
-  },
-  {
-    id: "dialog",
-    colors: ["modalBackground", "foreground", "border", "focus", "backdrop"],
-    sliders: [{ path: "overlays.modalRadius", label: "modalRadius", min: 0, max: 28 }],
-  },
-  {
-    id: "sidebar",
-    colors: ["sidebar", "sidebarForeground", "sidebarMuted", "sidebarActive", "sidebarBorder", "sidebarIcon", "sidebarIndicator", "topbarText"],
-    sliders: [
-      { path: "sidebar.width", label: "sidebarWidth", min: 180, max: 360 },
-      { path: "sidebar.itemHeight", label: "sidebarItemHeight", min: 28, max: 64 },
-      { path: "sidebar.borderWidth", label: "sidebarBorderWidth", min: 0, max: 4 },
-    ],
-  },
+/** App-wide color tokens edited from the General tab. */
+const GENERAL_COLOR_KEYS: ThemeColorKey[] = [
+  "background",
+  "foreground",
+  "muted",
+  "border",
+  "divider",
+  "primary",
+  "secondary",
+  "accent",
 ];
 
 function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
@@ -471,7 +309,7 @@ function ColorControl({
   );
 }
 
-export default function ThemeBuilder() {
+export default function ThemeBuilder({ scope = "full" }: ThemeBuilderProps) {
   const t = useTranslations();
   const locale = useLocale();
   const label = useCallback((key: string) => builderLabel(locale, key), [locale]);
@@ -490,7 +328,8 @@ export default function ThemeBuilder() {
   const redo = useThemeBuilderStore((state) => state.redo);
   const setAutoSave = useThemeBuilderStore((state) => state.setAutoSave);
   const persist = useThemeBuilderStore((state) => state.persist);
-  const applyRadiusScale = useThemeBuilderStore((state) => state.applyRadiusScale);
+  const applyPreset = useThemeBuilderStore((state) => state.applyPreset);
+  const setDefaultTheme = useThemeBuilderStore((state) => state.setDefaultTheme);
   const setColor = useThemeBuilderStore((state) => state.setColor);
   const fixContrast = useThemeBuilderStore((state) => state.fixContrast);
   const saveTheme = useThemeBuilderStore((state) => state.saveTheme);
@@ -500,10 +339,14 @@ export default function ThemeBuilder() {
   const deleteTheme = useThemeBuilderStore((state) => state.deleteTheme);
   const toggleFavorite = useThemeBuilderStore((state) => state.toggleFavorite);
   const exportConfig = useThemeBuilderStore((state) => state.exportConfig);
+  const importConfig = useThemeBuilderStore((state) => state.importConfig);
   const beginPreview = useThemeBuilderStore((state) => state.beginPreview);
   const endPreview = useThemeBuilderStore((state) => state.endPreview);
 
-  const [tab, setTab] = useState<BuilderTab>("general");
+  const visibleTabs = SCOPE_TABS[scope];
+  const [tab, setTab] = useState<BuilderTab>(
+    scope === "designer" ? "colors" : scope === "builder" ? "layout" : "general",
+  );
   const [colorMode, setColorMode] = useState<ThemeMode>("light");
   const [expanded, setExpanded] = useState<string[]>([]);
   const [saveName, setSaveName] = useState("");
@@ -527,7 +370,6 @@ export default function ThemeBuilder() {
       RESTAURANT_PALETTE.brand.black
     ].join(", ")
   );
-  const [componentToken, setComponentToken] = useState("button");
 
   const optionsFor = (values: readonly string[]): ControlOption[] =>
     values.map((value) => ({ id: value, label: builderOptionLabel(locale, value) }));
@@ -778,7 +620,7 @@ export default function ThemeBuilder() {
 
   const applyPendingPreview = () => {
     if (!previewConfig) return;
-    update(() => previewConfig);
+    if (!importConfig(JSON.stringify({ config: previewConfig }))) return;
     endPreview();
     setNotice(label("action.apply"));
   };
@@ -869,7 +711,7 @@ export default function ThemeBuilder() {
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as BuilderTab)} variant="primary" align="start">
         <TabsList label={t("themeBuilder.title")}>
-          {BUILDER_TABS.map((item) => (
+          {BUILDER_TABS.filter((item) => visibleTabs.includes(item.value)).map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
               {label(item.label)}
             </TabsTrigger>
@@ -883,6 +725,19 @@ export default function ThemeBuilder() {
                 <h3 className="section-title">{label("section.general")}</h3>
                 <p className="field-help mt-0.5">{label("hint.customize")}</p>
               </div>
+              <div className="theme-mode-switch" role="group" aria-label={t("themeBuilder.title")}>
+                {(["light", "dark"] as ThemeMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={colorMode === mode}
+                    className={colorMode === mode ? "is-active" : ""}
+                    onClick={() => setColorMode(mode)}
+                  >
+                    {t(`themeBuilder.modes.${mode}`)}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="panel-body space-y-4">
               <label className="block">
@@ -895,16 +750,40 @@ export default function ThemeBuilder() {
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
-                {selectRow({ path: "appearance", label: "appearance", options: ["light", "dark", "system", "auto"] })}
+                {selectRow({ path: "appearance", label: "appearance", options: ["light", "dark", "system"] })}
                 {selectRow({ path: "density", label: "density", options: ["compact", "comfortable", "spacious"] })}
               </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {selectRow({ path: "typography.bodyFont", label: "typographyBodyFont", options: ["inter", "system", "tamil", "serif", "mono"] })}
+                {sliderRow({ path: "typography.bodySize", label: "typographyBodySize", min: 11, max: 20 })}
+                {sliderRow({ path: "layout.componentGap", label: "layoutComponentGap", min: 0, max: 32 })}
+                {sliderRow({ path: "layout.transitionSpeed", label: "layoutTransitionSpeed", min: 0, max: 600, suffix: "ms" })}
+              </div>
+              <div>
+                <h4 className="section-title mb-2">{label("section.colorsProperty")}</h4>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {GENERAL_COLOR_KEYS.map((key) => (
+                    <ColorControl
+                      key={`${colorMode}-${key}`}
+                      label={label(key)}
+                      path={`colors.${colorMode}.${key}`}
+                      mode={colorMode}
+                      value={config.colors[colorMode][key]}
+                      hint={label("hint.hex")}
+                      resetLabel={label("action.resetField")}
+                      warning={colorWarnings[key]}
+                      onChange={setColor}
+                      onReset={resetField}
+                    />
+                  ))}
+                </div>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {sliderRow({ path: "cardPadding", label: "cardPadding", min: 8, max: 40 })}
-                {sliderRow({ path: "cardRadius", label: "cardRadius", min: 0, max: 28 })}
-                {sliderRow({ path: "cardOpacity", label: "cardOpacity", min: 40, max: 100, suffix: "%" })}
-                {sliderRow({ path: "buttonRadius", label: "buttonRadius", min: 0, max: 24 })}
-                {sliderRow({ path: "controlHeight", label: "controlHeight", min: 30, max: 56 })}
-                {switchRow({ path: "showShadows", label: "showShadows" })}
+                {selectRow({ path: "layout.hoverAnimation", label: "layoutHoverAnimation", options: ["none", "tint", "border", "lift"] })}
+                {selectRow({ path: "layout.pageTransition", label: "layoutPageTransition", options: ["none", "fade", "slide"] })}
+                <div className="sm:col-span-2">
+                  {switchRow({ path: "layout.reducedMotion", label: "layoutReducedMotion" })}
+                </div>
               </div>
             </div>
           </div>
@@ -912,42 +791,40 @@ export default function ThemeBuilder() {
           <div className="panel">
             <div className="panel-header">
               <h3 className="section-title">{label("section.preview")}</h3>
-              <Badge tone="success" variant="dot">{t("themeBuilder.saved")}</Badge>
+              <Badge tone="success" variant="dot">{label("preview.active")}</Badge>
             </div>
-            <div className="panel-body space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="stat-card">
-                  <p className="eyebrow">{t("themeBuilder.preview.cardTitle")}</p>
-                  <p className="metric-value text-2xl">24</p>
-                </div>
-                <div className="card p-[var(--theme-card-padding)]">
-                  <p className="section-title">{t("themeBuilder.preview.cardTitle")}</p>
-                  <p className="muted mt-1 text-sm">{t("themeBuilder.preview.cardBody")}</p>
-                </div>
-              </div>
-              <div className="toolbar">
-                <button type="button" className="btn-primary">{t("themeBuilder.preview.primary")}</button>
-                <button type="button" className="btn-secondary">{t("themeBuilder.preview.secondary")}</button>
-                <span className="chip">{t("themeBuilder.preview.navItem")}</span>
-                <span className="status-badge status-success">{label("preview.active")}</span>
-              </div>
-              <div className="table-wrap rounded-[var(--theme-table-radius)] border border-line">
-                <table className="table">
-                  <thead>
-                    <tr><th>{label("preview.item")}</th><th>{label("preview.status")}</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>{label("preview.orderOne")}</td>
-                      <td><span className="status-badge status-info">{label("preview.preparing")}</span></td>
-                    </tr>
-                    <tr>
-                      <td>{label("preview.orderTwo")}</td>
-                      <td><span className="status-badge status-success">{label("preview.ready")}</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+            <div className="panel-body grid gap-3 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("themeBuilder.preview.cardTitle")}</CardTitle>
+                  <CardDescription>{t("themeBuilder.preview.cardBody")}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap items-center gap-2">
+                  <Button size="sm">{t("themeBuilder.preview.primary")}</Button>
+                  <Button size="sm" variant="secondary">{t("themeBuilder.preview.secondary")}</Button>
+                  <Badge tone="success" variant="soft">{label("preview.active")}</Badge>
+                </CardContent>
+              </Card>
+              <Table>
+                <TableContent>
+                  <TableHeader>
+                    <TableRow>
+                      <TableColumn>{label("preview.item")}</TableColumn>
+                      <TableColumn>{label("preview.status")}</TableColumn>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>{label("preview.orderOne")}</TableCell>
+                      <TableCell><Badge tone="info" variant="soft">{label("preview.preparing")}</Badge></TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>{label("preview.orderTwo")}</TableCell>
+                      <TableCell><Badge tone="success" variant="soft">{label("preview.ready")}</Badge></TableCell>
+                    </TableRow>
+                  </TableBody>
+                </TableContent>
+              </Table>
             </div>
           </div>
         </TabsContent>
@@ -999,283 +876,6 @@ export default function ThemeBuilder() {
           </div>
         </TabsContent>
 
-        <TabsContent value="components" className="space-y-4 pt-4">
-          <div className="panel">
-            <div className="panel-header">
-              <div>
-                <h3 className="section-title">{label("section.globalTokens")}</h3>
-                <p className="field-help mt-0.5">{label("hint.customize")}</p>
-              </div>
-              <Badge tone="info" variant="outline">
-                {builderOptionLabel(locale, config.designTokens.radiusScale)}
-              </Badge>
-            </div>
-            <div className="panel-body theme-control-grid">
-              <RowShell
-                label={label("token.radiusScale")}
-                path="designTokens.radiusScale"
-                resetLabel={label("action.resetField")}
-                onReset={resetField}
-              >
-                <div className="theme-radius-scale">
-                  {(["none", "xs", "sm", "md", "lg", "xl"] as RadiusScale[]).map((scale) => (
-                    <button
-                      key={scale}
-                      type="button"
-                      aria-pressed={config.designTokens.radiusScale === scale}
-                      className={config.designTokens.radiusScale === scale ? "is-active" : ""}
-                      onClick={() => applyRadiusScale(scale)}
-                    >
-                      <span
-                        className="theme-radius-preview"
-                        style={{ borderRadius: `${RADIUS_SCALE_VALUES[scale]}px` }}
-                        aria-hidden
-                      />
-                      <span>{builderOptionLabel(locale, scale)}</span>
-                      <span className="font-mono text-micro opacity-70">
-                        {RADIUS_SCALE_VALUES[scale]}px
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </RowShell>
-              {selectRow({
-                path: "designTokens.borderStyle",
-                label: "token.borderStyle",
-                options: ["solid", "dashed", "none"],
-              })}
-              {sliderRow({ path: "designTokens.focusOffset", label: "token.focusOffset", min: 0, max: 8 })}
-              {sliderRow({ path: "designTokens.anchorGutter", label: "token.anchorGutter", min: 0, max: 24 })}
-              {sliderRow({ path: "buttons.transitionMs", label: "token.transitionMs", min: 0, max: 500, suffix: "ms" })}
-              {sliderRow({ path: "icons.size", label: "token.iconSize", min: 10, max: 28 })}
-              <RowShell
-                label={label("token.disabledOpacity")}
-                path="inputs.disabledOpacity"
-                resetLabel={label("action.resetField")}
-                onReset={resetField}
-              >
-                <ColorSlider
-                  min={10}
-                  max={100}
-                  step={5}
-                  value={Math.round(config.inputs.disabledOpacity * 100)}
-                  formatValue={(current) => `${current}%`}
-                  onChange={(current) => patch("inputs.disabledOpacity", current / 100)}
-                />
-              </RowShell>
-            </div>
-          </div>
-
-          <div className="panel">
-            <Accordion
-              expandedKeys={expanded}
-              onExpandedChange={setExpanded}
-              selectionMode="multiple"
-            >
-              {accordion(
-                "buttons",
-                "section.buttons",
-                <>
-                  {sliderRow({ path: "buttons.height", label: "buttonsHeight", min: 28, max: 56 })}
-                  {sliderRow({ path: "buttons.paddingX", label: "buttonsPaddingX", min: 6, max: 28 })}
-                  {sliderRow({ path: "buttons.fontSize", label: "buttonsFontSize", min: 10, max: 20 })}
-                  {sliderRow({ path: "buttons.fontWeight", label: "buttonsFontWeight", min: 300, max: 800, step: 100, suffix: "" })}
-                  {sliderRow({ path: "buttons.transitionMs", label: "buttonsTransitionMs", min: 0, max: 500, suffix: "ms" })}
-                  {sliderRow({ path: "buttons.iconGap", label: "buttonsIconGap", min: 0, max: 20 })}
-                  {switchRow({ path: "buttons.shadow", label: "buttonsShadow" })}
-                  {switchRow({ path: "buttons.uppercase", label: "buttonsUppercase" })}
-                </>
-              )}
-              {accordion(
-                "cards",
-                "section.cards",
-                <>
-                  {sliderRow({ path: "cards.borderWidth", label: "cardsBorderWidth", min: 0, max: 4 })}
-                  {sliderRow({ path: "cards.titleSize", label: "cardsTitleSize", min: 12, max: 28 })}
-                  {sliderRow({ path: "cards.descriptionSize", label: "cardsDescriptionSize", min: 10, max: 20 })}
-                  {sliderRow({ path: "cards.elevation", label: "cardsElevation", min: 0, max: 3 })}
-                  {selectRow({ path: "cards.headerStyle", label: "cardsHeaderStyle", options: ["plain", "bordered", "tinted"] })}
-                  {selectRow({ path: "cards.footerStyle", label: "cardsFooterStyle", options: ["plain", "bordered", "tinted"] })}
-                  {selectRow({ path: "cards.hoverEffect", label: "cardsHoverEffect", options: ["none", "tint", "border", "lift"] })}
-                </>
-              )}
-              {accordion(
-                "sections",
-                "section.sections",
-                <>
-                  {selectRow({ path: "sectionStyle.backgroundStyle", label: "sectionStyleBackgroundStyle", options: ["surface", "card", "transparent"] })}
-                  {sliderRow({ path: "sectionStyle.borderWidth", label: "sectionStyleBorderWidth", min: 0, max: 4 })}
-                  {sliderRow({ path: "sectionStyle.titleSize", label: "sectionStyleTitleSize", min: 12, max: 28 })}
-                  {sliderRow({ path: "sectionStyle.subtitleSize", label: "sectionStyleSubtitleSize", min: 10, max: 20 })}
-                  {selectRow({ path: "sectionStyle.align", label: "sectionStyleAlign", options: ["left", "center", "right"] })}
-                  {selectRow({ path: "sectionStyle.width", label: "sectionStyleWidth", options: ["full", "contained"] })}
-                  {switchRow({ path: "sectionStyle.divider", label: "sectionStyleDivider" })}
-                  {switchRow({ path: "sectionStyle.shadow", label: "sectionStyleShadow" })}
-                </>
-              )}
-              {accordion(
-                "sidebar",
-                "section.sidebar",
-                <>
-                  {sliderRow({ path: "sidebar.width", label: "sidebarWidth", min: 200, max: 340 })}
-                  {sliderRow({ path: "sidebar.collapsedWidth", label: "sidebarCollapsedWidth", min: 56, max: 120 })}
-                  {sliderRow({ path: "sidebar.itemHeight", label: "sidebarItemHeight", min: 30, max: 56 })}
-                  {sliderRow({ path: "sidebar.itemGap", label: "sidebarItemGap", min: 0, max: 16 })}
-                  {sliderRow({ path: "sidebar.iconSize", label: "sidebarIconSize", min: 14, max: 28 })}
-                  {sliderRow({ path: "sidebar.logoSize", label: "sidebarLogoSize", min: 24, max: 56 })}
-                  {sliderRow({ path: "sidebar.borderWidth", label: "sidebarBorderWidth", min: 0, max: 4 })}
-                  {sliderRow({ path: "sidebar.indicatorWidth", label: "sidebarIndicatorWidth", min: 0, max: 8 })}
-                  {sliderRow({ path: "sidebar.nestedIndent", label: "sidebarNestedIndent", min: 0, max: 40 })}
-                  {sliderRow({ path: "sidebar.collapseAnimationMs", label: "sidebarCollapseAnimationMs", min: 0, max: 600, suffix: "ms" })}
-                  {sliderRow({ path: "sidebar.typographySize", label: "sidebarTypographySize", min: 11, max: 18 })}
-                  {sliderRow({ path: "sidebar.typographyWeight", label: "sidebarTypographyWeight", min: 300, max: 800, step: 100, suffix: "" })}
-                  {switchRow({ path: "sidebar.shadow", label: "sidebarShadow" })}
-                </>
-              )}
-              {accordion(
-                "header",
-                "section.header",
-                <>
-                  {sliderRow({ path: "header.height", label: "headerHeight", min: 48, max: 96 })}
-                  {sliderRow({ path: "header.searchRadius", label: "headerSearchRadius", min: 0, max: 24 })}
-                  {sliderRow({ path: "header.iconSize", label: "headerIconSize", min: 14, max: 28 })}
-                  {sliderRow({ path: "header.actionGap", label: "headerActionGap", min: 0, max: 24 })}
-                  {sliderRow({ path: "header.profileRadius", label: "headerProfileRadius", min: 0, max: 999 })}
-                  {selectRow({ path: "header.alignment", label: "headerAlignment", options: ["start", "center", "end"] })}
-                  {switchRow({ path: "header.sticky", label: "headerSticky" })}
-                </>
-              )}
-              {accordion(
-                "inputs",
-                "section.inputs",
-                <>
-                  {sliderRow({ path: "inputs.radius", label: "inputsRadius", min: 0, max: 24 })}
-                  {sliderRow({ path: "inputs.height", label: "inputsHeight", min: 30, max: 56 })}
-                  {sliderRow({ path: "inputs.paddingX", label: "inputsPaddingX", min: 6, max: 28 })}
-                  {sliderRow({ path: "inputs.labelSize", label: "inputsLabelSize", min: 10, max: 18 })}
-                  {sliderRow({ path: "inputs.focusRingWidth", label: "inputsFocusRingWidth", min: 0, max: 6 })}
-                  {sliderRow({ path: "inputs.selectRadius", label: "inputsSelectRadius", min: 0, max: 24 })}
-                  {sliderRow({ path: "inputs.checkboxSize", label: "inputsCheckboxSize", min: 12, max: 28 })}
-                  {sliderRow({ path: "inputs.switchWidth", label: "inputsSwitchWidth", min: 24, max: 64 })}
-                  {sliderRow({ path: "inputs.textareaMinHeight", label: "inputsTextareaMinHeight", min: 48, max: 240 })}
-                </>
-              )}
-              {accordion(
-                "tables",
-                "section.tables",
-                <>
-                  {sliderRow({ path: "tables.headerSize", label: "tablesHeaderSize", min: 9, max: 18 })}
-                  {sliderRow({ path: "tables.cellPadding", label: "tablesCellPadding", min: 4, max: 28 })}
-                  {sliderRow({ path: "tables.radius", label: "tablesRadius", min: 0, max: 24 })}
-                  {sliderRow({ path: "tables.borderWidth", label: "tablesBorderWidth", min: 0, max: 4 })}
-                  {sliderRow({ path: "tables.emptyPadding", label: "tablesEmptyPadding", min: 8, max: 64 })}
-                  {sliderRow({ path: "tables.paginationRadius", label: "tablesPaginationRadius", min: 0, max: 24 })}
-                  {sliderRow({ path: "tables.sortIconSize", label: "tablesSortIconSize", min: 10, max: 24 })}
-                  {switchRow({ path: "tables.shadow", label: "tablesShadow" })}
-                </>
-              )}
-              {accordion(
-                "overlays",
-                "section.overlays",
-                <>
-                  {sliderRow({ path: "overlays.modalWidth", label: "overlaysModalWidth", min: 320, max: 960 })}
-                  {sliderRow({ path: "overlays.modalRadius", label: "overlaysModalRadius", min: 0, max: 32 })}
-                  {sliderRow({ path: "overlays.backdropOpacity", label: "overlaysBackdropOpacity", min: 0, max: 100, suffix: "%" })}
-                  {sliderRow({ path: "overlays.popupRadius", label: "overlaysPopupRadius", min: 0, max: 24 })}
-                  {sliderRow({ path: "overlays.tooltipRadius", label: "overlaysTooltipRadius", min: 0, max: 20 })}
-                  {sliderRow({ path: "overlays.drawerWidth", label: "overlaysDrawerWidth", min: 320, max: 640 })}
-                  {sliderRow({ path: "overlays.animationMs", label: "overlaysAnimationMs", min: 0, max: 600, suffix: "ms" })}
-                  {switchRow({ path: "overlays.modalShadow", label: "overlaysModalShadow" })}
-                </>
-              )}
-              {accordion(
-                "badges",
-                "section.badges",
-                <>
-                  {sliderRow({ path: "badges.radius", label: "badgesRadius", min: 0, max: 999 })}
-                  {sliderRow({ path: "badges.paddingX", label: "badgesPaddingX", min: 2, max: 20 })}
-                  {sliderRow({ path: "badges.paddingY", label: "badgesPaddingY", min: 0, max: 12 })}
-                  {sliderRow({ path: "badges.fontSize", label: "badgesFontSize", min: 9, max: 18 })}
-                  {sliderRow({ path: "badges.notificationRadius", label: "badgesNotificationRadius", min: 0, max: 32 })}
-                  {selectRow({ path: "badges.toastPosition", label: "badgesToastPosition", options: ["top-right", "top-center", "bottom-right", "bottom-left"] })}
-                  {selectRow({ path: "badges.toastAnimation", label: "badgesToastAnimation", options: ["slide", "fade", "none"] })}
-                </>
-              )}
-              {accordion(
-                "icons",
-                "section.icons",
-                <>
-                  {sliderRow({ path: "icons.size", label: "iconsSize", min: 12, max: 32 })}
-                  {sliderRow({ path: "icons.strokeWidth", label: "iconsStrokeWidth", min: 1, max: 3, step: 0.25, suffix: "" })}
-                  {sliderRow({ path: "icons.radius", label: "iconsRadius", min: 0, max: 24 })}
-                  {selectRow({ path: "icons.hoverColorKey", label: "iconsHoverColorKey", options: COLOR_KEYS })}
-                  {selectRow({ path: "icons.activeColorKey", label: "iconsActiveColorKey", options: COLOR_KEYS })}
-                  {selectRow({ path: "icons.backgroundStyle", label: "iconsBackgroundStyle", options: ["none", "surface", "primary"] })}
-                </>
-              )}
-            </Accordion>
-          </div>
-
-          <div className="panel">
-            <div className="panel-header">
-              <div>
-                <h3 className="section-title">{label("section.componentTokens")}</h3>
-                <p className="field-help mt-0.5">{label("hint.customize")}</p>
-              </div>
-              <Badge tone="info" variant="outline">
-                {COMPONENT_TOKEN_GROUPS.length}
-              </Badge>
-            </div>
-            <div className="panel-body space-y-4">
-              <label className="block">
-                <span className="field-label">{label("component.selectLabel")}</span>
-                <Select
-                  options={COMPONENT_TOKEN_GROUPS.map((group) => ({
-                    id: group.id,
-                    label: label(`component.${group.id}`),
-                  }))}
-                  value={componentToken}
-                  onChange={setComponentToken}
-                />
-              </label>
-              {(() => {
-                const group =
-                  COMPONENT_TOKEN_GROUPS.find((item) => item.id === componentToken) ??
-                  COMPONENT_TOKEN_GROUPS[0];
-                return (
-                  <>
-                    <div>
-                      <h4 className="section-title">{label("a11y.mode")}</h4>
-                      <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                        {group.colors.map((key) => (
-                          <ColorControl
-                            key={`${colorMode}-${componentToken}-${key}`}
-                            label={label(key)}
-                            path={`colors.${colorMode}.${key}`}
-                            mode={colorMode}
-                            value={config.colors[colorMode][key]}
-                            hint={label("hint.hex")}
-                            resetLabel={label("action.resetField")}
-                            warning={colorWarnings[key]}
-                            onChange={setColor}
-                            onReset={resetField}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="section-title">{label("section.components")}</h4>
-                      <div className="theme-control-grid mt-2">
-                        {group.sliders.map((control) => sliderRow(control))}
-                      </div>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-          </div>
-        </TabsContent>
-
         <TabsContent value="layout" className="pt-4">
           <div className="panel">
             <Accordion expandedKeys={expanded} onExpandedChange={setExpanded} selectionMode="multiple">
@@ -1303,6 +903,11 @@ export default function ThemeBuilder() {
                   {selectRow({ path: "layout.sidebarPosition", label: "layoutSidebarPosition", options: ["left", "right"] })}
                   {selectRow({ path: "layout.backgroundTexture", label: "layoutBackgroundTexture", options: ["flat", "soft", "tinted"] })}
                 </>
+              )}
+              {accordion(
+                "navigationLayout",
+                "section.navigationLayout",
+                <NavigationLayoutControls />,
               )}
               {accordion(
                 "motion",
@@ -1392,6 +997,86 @@ export default function ThemeBuilder() {
           <div className="panel">
             <div className="panel-header">
               <div>
+                <h3 className="section-title">{label("studio.presets")}</h3>
+                <p className="field-help mt-0.5">{label("hint.customize")}</p>
+              </div>
+              <Badge tone="info" variant="outline">{THEME_PRESETS.length}</Badge>
+            </div>
+            <div className="panel-body space-y-3">
+              <div className="flex gap-2">
+                <input
+                  className="control-input w-full min-w-0 flex-1"
+                  value={saveName}
+                  placeholder={label("placeholder.themeName")}
+                  aria-label={label("action.saveTheme")}
+                  onChange={(event) => setSaveName(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const id = saveTheme(saveName);
+                    if (id) setSaveName("");
+                  }}
+                >
+                  <Plus size={13} aria-hidden />
+                  {label("action.saveTheme")}
+                </Button>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {THEME_PRESETS.map((preset) => (
+                  <div key={preset.id} className="theme-library-item">
+                    <span className="block min-w-0 truncate text-xs font-semibold" title={preset.description}>
+                      {preset.name}
+                    </span>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => beginPreview(preset.create(config))}
+                      >
+                        <Eye size={12} aria-hidden />
+                        {label("action.previewMode")}
+                      </Button>
+                      <Button type="button" size="sm" variant="tertiary" onClick={() => applyPreset(preset.id)}>
+                        {label("action.apply")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        aria-pressed={library.defaultThemeId === preset.id}
+                        onClick={() => setDefaultTheme(preset.id)}
+                      >
+                        <Star size={12} aria-hidden />
+                        {label("state.default")}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                <Button type="button" size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
+                  <Upload size={13} aria-hidden />
+                  {label("action.import")}
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={handleExport}>
+                  <Download size={13} aria-hidden />
+                  {label("action.export")}
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={reset}>
+                  <RotateCcw size={13} aria-hidden />
+                  {label("action.resetAll")}
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="panel-header">
+              <div>
                 <h3 className="section-title">{label("section.library")}</h3>
                 <p className="field-help mt-0.5">{t("themeBuilder.subtitle")}</p>
               </div>
@@ -1447,7 +1132,7 @@ export default function ThemeBuilder() {
               ) : null}
 
               {filteredThemes.length === 0 ? (
-                <p className="muted rounded-[var(--theme-card-radius)] border border-line bg-surface px-4 py-8 text-center text-sm">
+                <p className="muted rounded-[var(--radius-md)] border border-line bg-surface px-4 py-8 text-center text-sm">
                   {label("status.none")}
                 </p>
               ) : (
@@ -1482,6 +1167,16 @@ export default function ThemeBuilder() {
                         </Button>
                         <Button type="button" size="sm" variant="tertiary" onClick={() => applySavedTheme(theme.id)}>
                           {label("action.apply")}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="tertiary"
+                          aria-pressed={library.defaultThemeId === theme.id}
+                          onClick={() => setDefaultTheme(theme.id)}
+                        >
+                          <Star size={12} aria-hidden />
+                          {label("state.default")}
                         </Button>
                         <Button
                           type="button"
@@ -1618,13 +1313,13 @@ export default function ThemeBuilder() {
                     {t("themeBuilder.sections.add")}
                   </Button>
                   {config.sections.length === 0 ? (
-                    <p className="muted rounded-[var(--theme-card-radius)] border border-line bg-surface px-4 py-8 text-center text-sm">
+                    <p className="muted rounded-[var(--radius-md)] border border-line bg-surface px-4 py-8 text-center text-sm">
                       {t("themeBuilder.sections.empty")}
                     </p>
                   ) : (
                     <ul className="space-y-3">
                       {config.sections.map((section, index) => (
-                        <li key={section.id} className="rounded-[var(--theme-card-radius)] border border-line bg-surface p-4">
+                        <li key={section.id} className="rounded-[var(--radius-md)] border border-line bg-surface p-4">
                           <div className="mb-3 flex items-center justify-between gap-3">
                             <span className="section-title truncate">
                               {section.title.trim() || t("themeBuilder.sections.newTitle")}
@@ -1986,7 +1681,7 @@ export default function ThemeBuilder() {
                   step={1}
                   value={mediaOverlay.opacity}
                   aria-label={label("a11y.mediaOverlayOpacity")}
-                  className="w-full accent-current"
+                  className="theme-range-input w-full accent-current"
                   onChange={(event) =>
                     patch("designTokens.mediaOverlay.opacity", Number(event.target.value))
                   }

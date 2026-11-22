@@ -199,7 +199,7 @@ export default function MobileAppPage() {
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,var(--layout-admin-detail-width))_minmax(0,1fr)]">
         <section className="panel">
           <div className="panel-header">
             <h2 className="section-title flex items-center gap-2">

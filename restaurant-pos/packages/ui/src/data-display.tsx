@@ -108,18 +108,27 @@ export function Progress({
 
 export interface SpinnerProps extends React.HTMLAttributes<HTMLSpanElement> {
   size?: number;
+  /** Explicit colour wins over the scoped `--spinner-color` token. */
+  color?: string;
   label?: string;
 }
 
-export function Spinner({ size = 16, label, className, ...props }: SpinnerProps) {
+export function Spinner({ size, color, label, className, style, ...props }: SpinnerProps) {
+  const spinnerStyle = {
+    ...(size !== undefined ? { "--ui-spinner-size": `${size}px` } : {}),
+    ...(color ? { "--ui-spinner-color": color } : {}),
+    ...style,
+  } as React.CSSProperties;
+
   return (
     <span
       role={label ? "status" : undefined}
       className={cn("ui-spinner inline-flex shrink-0", className)}
+      style={spinnerStyle}
       {...props}
     >
       {label ? <span className="sr-only">{label}</span> : null}
-      <LoaderCircle size={size} className="animate-spin text-primary" aria-hidden />
+      <LoaderCircle className="ui-spinner__icon animate-spin" aria-hidden />
     </span>
   );
 }

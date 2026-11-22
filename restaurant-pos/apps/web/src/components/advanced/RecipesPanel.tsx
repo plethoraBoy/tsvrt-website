@@ -182,7 +182,7 @@ export default function RecipesPanel() {
       {loading ? <LoadingState label={tCommon("states.loading")} /> : null}
       {error ? <ErrorState label={tCommon("states.error")} /> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,var(--layout-table-detail-min-width))_minmax(0,1fr)]">
         <section className="panel h-fit">
           <div className="panel-header">
             <h2 className="section-title">{t("common.menuItem")}</h2>

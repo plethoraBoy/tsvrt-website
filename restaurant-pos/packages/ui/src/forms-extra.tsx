@@ -16,7 +16,7 @@ import {
 import { Spinner } from "./data-display";
 import { CloseButton } from "./buttons-extra";
 
-/** HeroUI-style name for the shared error text primitive. */
+/** Compatibility name for the shared error text primitive. */
 export const FieldError = ErrorMessage;
 export type FieldErrorProps = React.HTMLAttributes<HTMLParagraphElement>;
 

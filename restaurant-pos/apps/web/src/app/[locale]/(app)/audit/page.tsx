@@ -109,7 +109,7 @@ export default function AuditPage() {
         </div>
         <div className="panel-body space-y-4">
           <form
-            className="grid gap-3 sm:grid-cols-[1fr_1fr_120px_auto] sm:items-end"
+            className="grid gap-3 sm:grid-cols-[1fr_1fr_var(--layout-filter-actions-width)_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               setFilters({ ...draft });

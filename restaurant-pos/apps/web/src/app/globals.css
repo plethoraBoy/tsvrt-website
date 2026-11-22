@@ -6,188 +6,13 @@
    example the sheet close button's right-4/top-4) are never generated. */
 @source "../../../../packages/ui/src";
 
-/* Theme builder drawer. Radix owns focus, Escape, outside-click and body
-   scroll locking; these rules only control the visual shell and motion. */
-.theme-builder-overlay {
-  z-index: var(--z-theme-overlay);
-  background: var(--overlay);
-}
-
-.theme-builder-overlay[data-state="open"] {
-  animation: themeBuilderOverlayIn 250ms ease;
-}
-
-.theme-builder-overlay[data-state="closed"] {
-  animation: themeBuilderOverlayOut 200ms ease;
-}
-
-.theme-builder-sheet {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: auto;
-  z-index: var(--z-theme-drawer);
-  width: min(var(--theme-drawer-width, 26.25rem), 100vw);
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  border-left: 1px solid var(--border);
-  border-right: 0;
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: -12px 0 40px rgb(0 0 0 / 12%);
-  transition: width 180ms ease;
-}
-
-.theme-builder-sheet[data-collapsed="true"] {
-  width: 3.5rem;
-}
-
-.theme-builder-sheet[data-state="open"] {
-  animation: themeBuilderIn 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.theme-builder-sheet[data-state="closed"] {
-  animation: themeBuilderOut 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes themeBuilderIn {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes themeBuilderOut {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes themeBuilderOverlayIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes themeBuilderOverlayOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@media (max-width: 1023.98px) {
-  .theme-builder-sheet {
-    width: min(var(--theme-drawer-width, 23.75rem), 23.75rem, 100vw);
-  }
-}
-
 @media (max-width: 767.98px) {
-  .theme-builder-sheet {
-    width: 100vw;
-    border-left: 0;
+  .app-main {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
-}
 
-.theme-builder-header {
-  background: var(--card);
-}
-
-.theme-builder-scroll {
-  min-width: 0;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-}
-
-.theme-builder-footer {
-  background: var(--card);
-}
-
-.theme-builder-collapse {
-  display: grid;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--theme-button-radius, var(--radius-md));
-  background: var(--card);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.theme-builder-collapse:hover {
-  background: var(--surface);
-  color: var(--foreground);
-}
-
-.theme-builder-rail {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding-block: 5rem;
-  background: var(--card);
-  color: var(--primary);
-  cursor: pointer;
-}
-
-.theme-builder-rail span {
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  writing-mode: vertical-rl;
-}
-
-.theme-builder-floating {
-  position: fixed;
-  top: 50%;
-  right: 0;
-  z-index: 45;
-  display: grid;
-  width: 2.5rem;
-  height: 3rem;
-  transform: translateY(-50%);
-  place-items: center;
-  border: 1px solid var(--border);
-  border-right: 0;
-  border-radius: var(--theme-button-radius, var(--radius-md)) 0 0 var(--theme-button-radius, var(--radius-md));
-  background: var(--card);
-  color: var(--primary);
-  box-shadow: var(--shadow-sm-value);
-  cursor: pointer;
-  transition: background-color var(--theme-button-transition-ms, 150ms) ease;
-}
-
-.theme-builder-floating:hover {
-  background: var(--primary-light);
-}
-
-@media (max-width: 767.98px) {
-  .theme-builder-floating {
-    top: auto;
-    bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
-    right: 1.25rem;
-    transform: none;
-    border-right: 1px solid var(--border);
-    border-radius: 999px;
+  .app-shell[data-mobile-nav="drawer"] .app-main {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 
@@ -198,7 +23,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   border: 1px solid var(--border);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
   background: var(--surface);
   padding: 0.75rem;
 }
@@ -253,13 +78,14 @@
 .theme-mode-switch {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: var(--theme-button-radius, var(--radius-md));
+  border-radius: var(--radius-md);
   background: var(--surface);
   padding: 0.125rem;
 }
 
 .theme-mode-switch button {
-  border-radius: calc(var(--theme-button-radius, var(--radius-md)) - 2px);
+  min-height: var(--theme-control-min-hit-area, 1.5rem);
+  border-radius: calc(var(--radius-md) - 2px);
   padding: 0.25rem 0.625rem;
   color: var(--muted);
   font-size: 0.6875rem;
@@ -275,7 +101,7 @@
 .theme-preset-card,
 .theme-library-item {
   border: 1px solid var(--border);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
   background: var(--card);
   padding: 0.75rem;
 }
@@ -283,7 +109,7 @@
 .theme-comparison {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
   background: var(--card);
 }
 
@@ -331,7 +157,7 @@
   align-items: flex-start;
   gap: 0.125rem;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  border-radius: var(--theme-button-radius, var(--radius-md));
+  border-radius: var(--radius-md);
   padding: 0.375rem;
   text-align: left;
   cursor: pointer;
@@ -395,9 +221,13 @@
   justify-content: space-between;
   gap: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
   background: var(--card);
   padding: 0.75rem;
+}
+
+.theme-range-input {
+  min-height: var(--theme-control-min-hit-area, 1.5rem);
 }
 
 .theme-color-input {
@@ -413,7 +243,7 @@
 
 .theme-contrast-preview {
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
   padding: 0.875rem;
 }
 
@@ -422,7 +252,7 @@
   align-items: center;
   gap: 0.375rem;
   border: 1px solid currentColor;
-  border-radius: var(--theme-button-radius, var(--radius-md));
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, currentColor 12%, transparent);
   padding: 0.375rem 0.625rem;
   font-size: 0.6875rem;
@@ -475,7 +305,7 @@
   display: flex;
   align-items: flex-end;
   border: 1px solid var(--border);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
   padding: 0.75rem;
 }
 
@@ -483,7 +313,7 @@
   max-height: 22rem;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: var(--theme-card-radius);
+  border-radius: var(--radius-md);
 }
 
 .theme-contrast-row {

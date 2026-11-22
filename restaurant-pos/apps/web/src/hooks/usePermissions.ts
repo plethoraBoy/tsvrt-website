@@ -19,15 +19,16 @@ export function usePermissions() {
     return permissionsForRole(user?.role ?? "");
   }, [storedPermissions, user?.role]);
 
+  const isSuperAdmin = useMemo(() => isSuperAdminRole(user?.role), [user?.role]);
+
   const can = useCallback(
     (permission?: string | null) => {
       if (!permission) return true;
-      return hasPermission(permissions, permission);
+      if (permission === "superadmin") return isSuperAdmin;
+      return isSuperAdmin || hasPermission(permissions, permission);
     },
-    [permissions],
+    [permissions, isSuperAdmin],
   );
-
-  const isSuperAdmin = useMemo(() => isSuperAdminRole(user?.role), [user?.role]);
 
   return { can, isSuperAdmin, permissions, user };
 }

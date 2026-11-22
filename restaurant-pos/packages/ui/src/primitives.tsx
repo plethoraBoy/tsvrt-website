@@ -8,10 +8,12 @@ export type BadgeSize = "sm" | "md";
 
 const badgeTones: Record<BadgeTone, { soft: string; solid: string; outline: string; dot: string }> = {
   neutral: {
-    soft: "bg-secondary text-muted",
+    // Neutral styling comes from --badge-* so it stays independent of other
+    // tones; solid keeps its high-contrast treatment.
+    soft: "",
     solid: "bg-foreground text-background",
-    outline: "border border-line text-muted",
-    dot: "text-muted",
+    outline: "border",
+    dot: "",
   },
   success: {
     soft: "bg-success-bg text-success",
@@ -51,6 +53,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       ref={ref}
       data-variant={variant}
       data-tone={tone}
+      data-slot="badge"
       className={cn(
         "ui-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold",
         size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs",
@@ -72,26 +75,37 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   /** Lower emphasis for inputs placed inside a surface or card. */
   variant?: "primary" | "secondary";
   invalid?: boolean;
+  /** Marks a validated field; consumes `--input-success-border`. */
+  valid?: boolean;
   fullWidth?: boolean;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, variant = "primary", invalid = false, fullWidth = true, ...props }, ref) => (
-    <input
-      ref={ref}
-      data-variant={variant}
-      data-invalid={invalid || undefined}
-      aria-invalid={invalid || props["aria-invalid"] || undefined}
-      className={cn(
-        "ui-input h-10 rounded-[var(--radius-md)] border border-line bg-card px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:pointer-events-none disabled:opacity-50 read-only:bg-secondary",
-        variant === "secondary" && "bg-secondary",
-        invalid && "border-danger bg-danger-bg text-danger focus:border-danger focus:ring-danger/10",
-        fullWidth && "w-full",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, variant = "primary", invalid = false, valid = false, fullWidth = true, ...props }, ref) => {
+    const ariaInvalid = props["aria-invalid"];
+    const showValid =
+      valid &&
+      !invalid &&
+      (ariaInvalid === undefined || ariaInvalid === false || ariaInvalid === "false");
+    return (
+      <input
+        ref={ref}
+        data-variant={variant}
+        data-invalid={invalid || undefined}
+        data-valid={showValid || undefined}
+        aria-invalid={invalid || props["aria-invalid"] || undefined}
+        className={cn(
+          "ui-input h-10 rounded-[var(--radius-md)] border border-line bg-card px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:pointer-events-none disabled:opacity-50 read-only:bg-secondary",
+          variant === "secondary" && "bg-secondary",
+          invalid && "border-danger bg-danger-bg text-danger focus:border-danger focus:ring-danger/10",
+          showValid && "border-[var(--input-success-border)] focus:border-[var(--input-success-border)]",
+          fullWidth && "w-full",
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 Input.displayName = "Input";
 

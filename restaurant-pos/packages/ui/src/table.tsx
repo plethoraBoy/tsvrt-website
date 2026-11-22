@@ -6,7 +6,7 @@ export interface TableProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: "primary" | "secondary";
 }
 
-/** Card-style wrapper with a horizontal scroll container (HeroUI table-root). */
+/** Card-style wrapper with a horizontal scroll container. */
 export function Table({
   variant = "primary",
   className,

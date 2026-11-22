@@ -26,7 +26,7 @@ describe("configuration contract", () => {
     expect(DESIGN_TOKENS.tracking.labelWide).toBe("--tracking-label-wide");
     expect(DESIGN_TOKENS.border.strong).toBe("--border-width-strong");
     expect(DESIGN_TOKENS.layout.contentMaxWidth).toBe("--layout-content-max-width");
-    expect(DESIGN_TOKENS.zIndex.themeDrawer).toBe("--z-theme-drawer");
+    expect(DESIGN_TOKENS.zIndex.sheet).toBe("--z-sheet");
   });
 
   it("derives no-flash theme fallbacks from the shared palette", () => {

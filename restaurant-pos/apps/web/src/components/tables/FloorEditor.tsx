@@ -150,7 +150,7 @@ export function FloorEditor({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-muted tabular-nums">
+                      <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-caption font-medium text-muted tabular-nums">
                         {t("tables.orders.count", { count: tableOrders.length })}
                       </span>
                       <button
@@ -177,7 +177,7 @@ export function FloorEditor({
                     </div>
                   </div>
 
-                  <div className="mt-3 min-h-[1.25rem] text-xs">
+                  <div className="mt-3 min-h-5 text-xs">
                     {group ? (
                       <span className="font-medium text-primary">
                         {t("tables.merge.mergedInto", { number: primaryNumber })}

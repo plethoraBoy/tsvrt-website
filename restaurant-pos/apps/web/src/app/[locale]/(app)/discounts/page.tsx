@@ -43,7 +43,7 @@ export default function DiscountsPage() {
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const canView = can("payments.view");
-  const canCreate = can("payments.create");
+  const canCreate = can("settings.manage");
 
   const [show, setShow] = useState(false);
   const [form, setForm] = useState<DiscountFormValues>(emptyForm);

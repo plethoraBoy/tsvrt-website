@@ -227,7 +227,7 @@ export default function AdminPage() {
       </section>
 
       <Dialog open={show} onOpenChange={setShow}>
-        <DialogContent closeLabel={t("actions.close")} className="max-h-[90vh] overflow-y-auto">
+        <DialogContent closeLabel={t("actions.close")} className="max-h-[var(--layout-modal-max-height-lg)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? t("editRole") : t("addRole")}</DialogTitle>
           </DialogHeader>

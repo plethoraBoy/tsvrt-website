@@ -65,7 +65,16 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
   // Nest installs its body parser during app.init(). Parse here first so the
   // empty-body guard below sees the same req.body the controllers will receive.
   // body-parser skips requests it has already parsed, so this is not duplicated.
-  app.use(express.json({ limit: "10mb" }));
+  app.use(
+    express.json({
+      limit: "10mb",
+      // Webhook signatures must be verified against the exact received bytes.
+      // Attaching the raw body here keeps all existing controllers unchanged.
+      verify: (req, _res, buffer) => {
+        (req as Request & { rawBody?: string }).rawBody = buffer.toString("utf8");
+      },
+    })
+  );
 
   // A generic API runner can submit an empty JSON object to a write route.
   // Reject that at the edge with a clear 400 instead of letting Prisma throw an
