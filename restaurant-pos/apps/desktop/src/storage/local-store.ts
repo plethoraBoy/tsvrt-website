@@ -10,6 +10,7 @@ import {
   type ScannerConfigInput,
   type SerializedOfflineOperation
 } from "../shared/contract";
+import { reportStorageFailure } from "./storage-errors";
 
 const storeDataInputSchema = z.object({
   version: z.number().int().optional(),
@@ -74,7 +75,8 @@ export class LocalStore {
         queue: parsed.data.queue ?? [],
         scanner: parsed.data.scanner ?? { ...defaultScanner }
       };
-    } catch {
+    } catch (error) {
+      reportStorageFailure("local", `read:${this.filePath}`, error);
       return defaults();
     }
   }
@@ -101,8 +103,10 @@ export class LocalStore {
         this.fileSystem.writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), { mode: 0o600 });
         this.fileSystem.unlinkSync(temporary);
       }
-    } catch {
-      // Persistence failures must never take down the app; in-memory state remains valid.
+    } catch (error) {
+      // Persistence failures must never take down the app or drop queued work;
+      // in-memory state remains valid and the failure is reported to the shell.
+      reportStorageFailure("local", this.filePath, error);
     }
   }
 }

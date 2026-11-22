@@ -26,7 +26,6 @@ export async function createMainWindow(
     minWidth: 800,
     minHeight: 600,
     show: false,
-    fullscreen: services.startup.fullscreen,
     backgroundColor: services.startup.theme === "dark" ? "#111827" : "#ffffff",
     title: messages.desktop.title,
     webPreferences: {
@@ -47,7 +46,16 @@ export async function createMainWindow(
     ...(resolution.allowedFilePrefix ? { allowedFilePrefix: resolution.allowedFilePrefix } : {})
   });
 
+  // Apply fullscreen after the window is ready: setting it at construction can
+  // race the native window on some platforms, and a destroyed window must not
+  // be shown from this lifecycle callback.
   window.once("ready-to-show", () => {
+    if (window.isDestroyed()) return;
+    try {
+      window.setFullScreen?.(services.startup.fullscreen);
+    } catch {
+      // The window is still usable in windowed mode if fullscreen is rejected.
+    }
     window.show();
     window.focus();
   });
@@ -55,14 +63,16 @@ export async function createMainWindow(
   try {
     await window.loadURL(resolution.url);
   } catch {
+    if (window.isDestroyed()) return window;
     const localizedPage = writeErrorPage(
       electron.app.getPath("userData"),
       locale,
       "http://localhost:3000"
     );
-    await window
-      .loadFile(localizedPage)
-      .catch(() => window.loadFile(errorPagePath(electron)).catch(() => undefined));
+    await window.loadFile(localizedPage).catch(() => {
+      if (window.isDestroyed()) return undefined;
+      return window.loadFile(errorPagePath(electron)).catch(() => undefined);
+    });
   }
 
   return window;

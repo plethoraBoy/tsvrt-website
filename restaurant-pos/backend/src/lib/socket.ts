@@ -103,7 +103,7 @@ export function registerSocketHandlers(io: Server): void {
   });
 }
 
-export function initSocket(httpServer: HttpServer, corsOrigin: string) {
+export function initSocket(httpServer: HttpServer, corsOrigin: string | string[]) {
   socket.io = new Server(httpServer, { cors: { origin: corsOrigin, credentials: true } });
   registerSocketHandlers(socket.io);
   return socket.io;

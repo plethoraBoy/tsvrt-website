@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CashDrawerAdapter } from "../src/hardware/peripherals";
-import { ReceiptFormatter } from "../src/hardware/printer";
+import { PrinterManager, ReceiptFormatter } from "../src/hardware/printer";
+import type { BrowserWindowConstructor } from "../src/types/electron";
 import { KeyboardWedgeScannerAdapter } from "../src/hardware/scanner";
 
 describe("hardware adapters", () => {
@@ -28,5 +29,28 @@ describe("hardware adapters", () => {
     expect(result.ok).toBe(false);
     expect(result.status.overall).toBe("error");
     expect(result.detail).toBe("Cash drawer failed");
+  });
+
+  it("reports stub printer connections as failures instead of fake successes", async () => {
+    const printer = new PrinterManager(
+      class {} as unknown as BrowserWindowConstructor,
+      { width: "80mm" },
+      "en",
+    );
+    const result = await printer.printReceipt({
+      orderId: "order-1",
+      orderNumber: "#1",
+      width: "80mm",
+      connection: "usb",
+      locale: "en",
+      lines: [{ label: "Tea", quantity: 1, amountMinor: 100 }],
+      subtotalMinor: 100,
+      taxMinor: 0,
+      totalMinor: 100,
+      copies: 1,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.detail).toContain("usb");
   });
 });

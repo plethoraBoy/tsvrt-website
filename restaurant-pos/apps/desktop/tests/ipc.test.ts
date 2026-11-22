@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { registerIpcHandlers } from "../src/main/ipc";
 import type { DesktopServices } from "../src/main/services";
 import { CHANNELS, EVENTS } from "../src/shared/channels";
+import { reportStorageFailure, resetStorageFailures } from "../src/storage/storage-errors";
 import type { ElectronApi } from "../src/types/electron";
 
 interface Broadcast {
@@ -45,6 +46,8 @@ function createHarness(serviceOverrides: Partial<DesktopServices> = {}) {
 }
 
 describe("main IPC", () => {
+  beforeEach(() => resetStorageFailures());
+
   it("broadcasts validated keyboard-wedge scanner events sent from preload", () => {
     const { listeners, broadcasts } = createHarness();
     const listener = listeners.get(CHANNELS.scannerReport);
@@ -79,5 +82,33 @@ describe("main IPC", () => {
     expect(result.ok).toBe(true);
     expect(result.data?.locale).toBe("ta");
     expect(applied).toEqual(["ta"]);
+  });
+
+  it("exposes storage failures through the validated status channel", async () => {
+    reportStorageFailure("local", "C:/pos/state.json", new Error("disk full"));
+    const { handlers } = createHarness();
+    const handler = handlers.get(CHANNELS.appGetStorageStatus);
+    expect(handler).toBeTruthy();
+
+    const result = (await handler?.({}, undefined)) as {
+      ok: boolean;
+      data?: { failedOperations: number; scope?: string; lastError?: string };
+    };
+    expect(result.ok).toBe(true);
+    expect(result.data?.failedOperations).toBe(1);
+    expect(result.data?.scope).toBe("local");
+    expect(result.data?.lastError).toBe("disk full");
+  });
+
+  it("does not report secure token deletion as successful when it fails", async () => {
+    const { handlers } = createHarness({
+      secureStore: { clear: () => false } as unknown as DesktopServices["secureStore"]
+    });
+    const handler = handlers.get(CHANNELS.authClearTokens);
+    expect(handler).toBeTruthy();
+
+    const result = (await handler?.({}, undefined)) as { ok: boolean; error?: { code: string } };
+    expect(result.ok).toBe(false);
+    expect(result.error?.code).toBe("UNAVAILABLE");
   });
 });

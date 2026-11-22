@@ -3,13 +3,19 @@ import { pathToFileURL } from "node:url";
 import { registerIpcHandlers } from "./ipc";
 import { createServices, type DesktopServices } from "./services";
 import { createMainWindow } from "./window";
+import { createWindowController } from "./window-controller";
 import { WebAppLoader, type WebAppResolution } from "./web-loader";
-import { loadElectron, type BrowserWindowLike } from "../types/electron";
+import { loadElectron } from "../types/electron";
 
 const electron = loadElectron();
 let services: DesktopServices | null = null;
 let resolution: WebAppResolution | null = null;
-let mainWindow: BrowserWindowLike | null = null;
+
+const windowController = createWindowController({
+  isReady: () => Boolean(services),
+  create: () => createMainWindow(electron, services as DesktopServices, resolution ?? errorResolution()),
+  onError: (error) => console.error("[desktop] window creation failed:", error)
+});
 
 function resourcesPath(): string {
   const processResources = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
@@ -29,21 +35,14 @@ function errorResolution(): WebAppResolution {
 }
 
 async function openWindow(): Promise<void> {
-  if (!services || mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow?.focus();
-    return;
-  }
-  const activeResolution = resolution ?? errorResolution();
-  mainWindow = await createMainWindow(electron, services as DesktopServices, activeResolution);
-  mainWindow.on("closed", () => {
-    mainWindow = null;
-  });
+  await windowController.open();
 }
 
 electron.app.on("second-instance", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.show();
-    mainWindow.focus();
+  const window = windowController.current();
+  if (window && !window.isDestroyed()) {
+    window.show();
+    window.focus();
   }
 });
 

@@ -4,6 +4,11 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const workspaceRoot = fileURLToPath(new URL("../../", import.meta.url));
 
+// Server-side rewrite target. NEXT_PUBLIC_API_BASE_URL is a browser-relative
+// path ("/api") and cannot be used as a rewrite destination, so deployments
+// must provide the backend origin explicitly. Localhost remains the dev default.
+const backendOrigin = (process.env.BACKEND_ORIGIN ?? "http://localhost:4000").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   output: "standalone",
@@ -20,8 +25,8 @@ const nextConfig: NextConfig = {
   ],
   async rewrites() {
     return [
-      { source: "/api/:path*", destination: "http://localhost:4000/api/:path*" },
-      { source: "/socket.io/:path*", destination: "http://localhost:4000/socket.io/:path*" },
+      { source: "/api/:path*", destination: `${backendOrigin}/api/:path*` },
+      { source: "/socket.io/:path*", destination: `${backendOrigin}/socket.io/:path*` },
     ];
   },
 };

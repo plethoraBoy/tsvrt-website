@@ -22,6 +22,7 @@ import {
   scannerConfigSchema,
   scannerReportSchema,
   serializedOfflineOperationSchema,
+  storageStatusSchema,
   syncStatusSchema,
   updateStatusSchema,
   type HardwareStatusView,
@@ -29,6 +30,7 @@ import {
   type IpcResult
 } from "../shared/contract";
 import { sanitizeStartupConfig } from "../config/startup";
+import { getLastStorageFailure, getStorageFailureSequence } from "../storage/storage-errors";
 import type { ElectronApi } from "../types/electron";
 import { safeExternalUrl } from "./navigation";
 import type { DesktopServices } from "./services";
@@ -130,6 +132,14 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
     sanitizeStartupConfig(services.startup)
   );
 
+  register(CHANNELS.appGetStorageStatus, noPayloadSchema, storageStatusSchema, () => {
+    const last = getLastStorageFailure();
+    return {
+      failedOperations: getStorageFailureSequence(),
+      ...(last ? { scope: last.scope, lastError: last.message } : {})
+    };
+  });
+
   register(CHANNELS.appOpenExternal, openExternalSchema, null, ({ url }) => {
     if (!safeExternalUrl(url)) {
       throw new HandlerError("VALIDATION_ERROR", translate(currentLocale(services), "desktop.ipc.externalUrlNotAllowed"));
@@ -219,7 +229,14 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
       );
     }
   });
-  register(CHANNELS.authClearTokens, noPayloadSchema, null, () => services.secureStore.clear());
+  register(CHANNELS.authClearTokens, noPayloadSchema, null, () => {
+    if (!services.secureStore.clear()) {
+      throw new HandlerError(
+        "UNAVAILABLE",
+        translate(currentLocale(services), "desktop.ipc.secureStorageUnavailable")
+      );
+    }
+  });
   register(CHANNELS.authHasTokens, noPayloadSchema, z.boolean(), () => services.secureStore.hasTokens());
 
   register(CHANNELS.updateGetStatus, noPayloadSchema, updateStatusSchema, () => services.updater.getStatus());

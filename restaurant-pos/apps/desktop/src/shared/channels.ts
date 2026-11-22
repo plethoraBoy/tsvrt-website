@@ -2,6 +2,7 @@
 export const CHANNELS = {
   appGetInfo: "app:getInfo",
   appGetStartupConfig: "app:getStartupConfig",
+  appGetStorageStatus: "app:getStorageStatus",
   appOpenExternal: "app:openExternal",
 
   preferencesGet: "preferences:get",
@@ -46,6 +47,7 @@ export const EVENTS = {
   preferencesChanged: "event:preferences-changed",
   queueChanged: "event:queue-changed",
   cacheChanged: "event:cache-changed",
+  storageError: "event:storage-error",
   updateStatus: "event:update-status"
 } as const;
 

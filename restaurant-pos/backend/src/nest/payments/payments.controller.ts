@@ -39,7 +39,8 @@ export class PaymentsController {
   @Post()
   @ApiOperation({ summary: "Record a payment with Idempotency-Key replay protection" })
   @Permissions(PERMISSIONS.payments.create)
-  record(@Body() body: RecordPaymentInput, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
+  async record(@Body() body: RecordPaymentInput, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
+    await this.payments.assertOrderAccess(body.orderId, user);
     const key = request.headers["idempotency-key"];
     return this.payments.record(body, typeof key === "string" ? key : undefined, user, {
       ip: request.ip,
@@ -49,18 +50,27 @@ export class PaymentsController {
 
   @Get("order/:orderId")
   @Permissions(PERMISSIONS.payments.view)
-  list(@Param("orderId") orderId: string) {
+  async list(@Param("orderId") orderId: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.payments.assertOrderAccess(orderId, user);
     return this.payments.list(orderId);
+  }
+
+  @Get("refunds")
+  @Permissions(PERMISSIONS.payments.view)
+  async listRefunds(@Query("orderId") orderId: string | undefined, @CurrentUser() user: AuthenticatedUser) {
+    if (orderId) await this.payments.assertOrderAccess(orderId, user);
+    return this.payments.listRefunds(orderId, user);
   }
 
   @Post("refund")
   @ApiOperation({ summary: "Refund a payment with Idempotency-Key replay protection" })
   @Permissions(PERMISSIONS.payments.refund)
-  refund(
+  async refund(
     @Body() body: { orderId: string; amount: string | number; reason: string },
     @CurrentUser() user: AuthenticatedUser,
     @Headers("idempotency-key") idempotencyKey?: string
   ) {
+    await this.payments.assertOrderAccess(body.orderId, user);
     return this.payments.refund(body, user, idempotencyKey);
   }
 

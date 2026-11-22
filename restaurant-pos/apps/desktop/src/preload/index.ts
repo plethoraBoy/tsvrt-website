@@ -15,11 +15,13 @@ import type {
   ScannerConfigRequest,
   ScannerReportInput,
   SerializedOfflineOperation,
+  StorageStatusView,
   SyncStatusView,
   UpdateStatusView
 } from "../shared/contract";
 import type { DesktopApi, Unsubscribe } from "../shared/renderer-api";
 import { loadElectron } from "../types/electron";
+import { startWebAuthMirror } from "./auth-mirror";
 
 const { contextBridge, ipcRenderer } = loadElectron();
 
@@ -81,6 +83,8 @@ const api: DesktopApi = {
   app: {
     getInfo: () => invoke<AppInfo>(CHANNELS.appGetInfo),
     getStartupConfig: () => invoke<PublicStartupConfig>(CHANNELS.appGetStartupConfig),
+    getStorageStatus: () => invoke<StorageStatusView>(CHANNELS.appGetStorageStatus),
+    onStorageError: (listener) => subscribe<StorageStatusView>(EVENTS.storageError, listener),
     openExternal: (url) => invoke<void>(CHANNELS.appOpenExternal, { url })
   },
   preferences: {
@@ -143,6 +147,10 @@ const api: DesktopApi = {
 };
 
 contextBridge.exposeInMainWorld("posDesktop", api as unknown as Record<string, unknown>);
+
+// Keep the encrypted main-process token store aligned with the web session
+// that the renderer already owns under localStorage's user/accessToken/refreshToken.
+startWebAuthMirror(api.auth);
 
 // The main process reports startup settings before any window content is loaded.
 void api.app

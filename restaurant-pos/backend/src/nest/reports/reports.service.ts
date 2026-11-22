@@ -35,6 +35,17 @@ import {
   type ShiftedPeriod,
 } from "./summary-helpers";
 
+/** Explicit whitelist: staff reports must never expose passwordHash or refresh tokens. */
+const STAFF_REPORT_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  active: true,
+  createdAt: true,
+  role: { select: { name: true } },
+  branch: { select: { name: true } },
+} satisfies Prisma.UserSelect;
+
 interface OrderWhere {
   status: { not: string };
   branchId?: string;
@@ -843,7 +854,7 @@ export class ReportsService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
         where,
-        include: { role: true, branch: true },
+        select: STAFF_REPORT_SELECT,
         orderBy: { name: "asc" },
         skip,
         take: filters.pageSize,
@@ -862,7 +873,7 @@ export class ReportsService {
   async staff(query: ReportQuery): Promise<unknown[] | ReportFile> {
     const filters = this.filters(query, "none");
     if (isReportExportFormat(filters.format)) return this.exportFile("staff-report", filters, () => this.staffRows(filters));
-    return this.prisma.user.findMany({ where: this.staffWhere(filters), include: { role: true } });
+    return this.prisma.user.findMany({ where: this.staffWhere(filters), select: STAFF_REPORT_SELECT });
   }
 
   async staffExport(query: ReportQuery): Promise<string> {
@@ -881,7 +892,7 @@ export class ReportsService {
   async staffRows(filters: ReportFilters): Promise<CsvCell[][]> {
     const users = await this.prisma.user.findMany({
       where: this.staffWhere(filters),
-      include: { role: true, branch: true },
+      select: STAFF_REPORT_SELECT,
       orderBy: { name: "asc" },
     });
     const locale = filters.locale ?? "en";

@@ -398,25 +398,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = useMemo(() => navGroups.flatMap((group) => group.items), [navGroups]);
 
-  const currentNav = useMemo(() => {
-    for (const group of navGroups) {
-      const item = group.items.find((candidate) => isActive(candidate.to));
-      if (item) return { group: group.label, item };
+  let currentNav: { group: string; item: NavItem } | null = null;
+  for (const group of navGroups) {
+    const item = group.items.find((candidate) => isActive(candidate.to));
+    if (item) {
+      currentNav = { group: group.label, item };
+      break;
     }
-    return null;
-  }, [isActive, navGroups]);
+  }
 
   const currentLabel = currentNav?.item.label ?? t("nav.dashboard");
-  const breadcrumb = useMemo(() => {
-    const items: Array<{ label: string; href?: string }> = [
-      { label: t("app.shell.home"), href: "/" },
-    ];
-    if (currentNav?.group && currentNav.group !== currentNav.item.label) {
-      items.push({ label: currentNav.group });
-    }
-    items.push({ label: currentNav?.item.label ?? t("nav.dashboard") });
-    return items;
-  }, [currentNav, t]);
+  const breadcrumb: Array<{ label: string; href?: string }> = [
+    { label: t("app.shell.home"), href: "/" },
+  ];
+  if (currentNav?.group && currentNav.group !== currentNav.item.label) {
+    breadcrumb.push({ label: currentNav.group });
+  }
+  breadcrumb.push({ label: currentNav?.item.label ?? t("nav.dashboard") });
   const branchLabel = user?.branchName ?? t("app.shell.mainBranch");
 
   const searchResults = useMemo(() => {
@@ -484,7 +482,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="app-shell flex min-h-0 overflow-hidden">
+    <div
+      className="app-shell flex min-h-0 overflow-hidden"
+      // The current shell is a fixed standard/drawer/solid layout; these hooks
+      // keep the shared CSS and integration tests aligned with that behaviour.
+      data-nav-layout="standard"
+      data-mobile-nav="drawer"
+      data-nav-surface="solid"
+    >
       {mobileOpen ? (
         <button
           type="button"
@@ -799,7 +804,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav
           aria-label={t("app.shell.mobileNavigation")}
-          className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
+          className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
           {[
             { href: "/", icon: House, label: t("nav.dashboard") },
@@ -815,7 +820,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-[11px] font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30",
                   active && "text-primary",
                 )}
               >
@@ -827,7 +832,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-[11px] font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30"
+            className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30"
           >
             <Menu size={20} aria-hidden />
             <span className="max-w-full truncate">{t("app.shell.more")}</span>

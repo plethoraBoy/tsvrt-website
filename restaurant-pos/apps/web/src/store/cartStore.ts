@@ -33,6 +33,8 @@ export interface PosCartSnapshot {
   customerId?: string;
   customerName?: string;
   charges: PosCharges;
+  /** Stable across retries so a committed order is never submitted twice. */
+  idempotencyKey?: string;
 }
 
 export type ChargeAmountKey = "orderDiscountMinor" | "serviceChargeMinor" | "deliveryChargeMinor";
@@ -56,6 +58,7 @@ interface CartState extends PersistedCart {
   setCharges: (charges: PosCharges) => void;
   setCharge: (key: ChargeAmountKey, minor: number) => void;
   setTaxRule: (rule: TaxRule) => void;
+  setIdempotencyKey: (key?: string) => void;
   hold: () => boolean;
   resume: () => boolean;
 }
@@ -88,6 +91,7 @@ function writePersisted(state: CartState): void {
     customerName: state.customerName,
     charges: state.charges,
     held: state.held,
+    idempotencyKey: state.idempotencyKey,
   };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
@@ -120,25 +124,32 @@ export const useCartStore = create<CartState>((set, get) => {
         customerName: saved.customerName,
         charges: saved.charges ? { ...EMPTY_CHARGES, ...saved.charges } : { ...EMPTY_CHARGES },
         held: saved.held ?? null,
+        idempotencyKey: saved.idempotencyKey,
         hydrated: true,
       });
     },
 
-    addLine: (line) => commit({ lines: addCartLine(get().lines, line) }),
-    changeQuantity: (key, delta) => commit({ lines: changeLineQuantity(get().lines, key, delta) }),
-    removeLine: (key) => commit({ lines: removeCartLine(get().lines, key) }),
-    clear: () => commit({ ...emptySnapshot, charges: { ...EMPTY_CHARGES } }),
+    addLine: (line) => commit({ lines: addCartLine(get().lines, line), idempotencyKey: undefined }),
+    changeQuantity: (key, delta) =>
+      commit({ lines: changeLineQuantity(get().lines, key, delta), idempotencyKey: undefined }),
+    removeLine: (key) => commit({ lines: removeCartLine(get().lines, key), idempotencyKey: undefined }),
+    clear: () => commit({ ...emptySnapshot, charges: { ...EMPTY_CHARGES }, idempotencyKey: undefined }),
 
-    setNotes: (notes) => commit({ notes }),
+    setNotes: (notes) => commit({ notes, idempotencyKey: undefined }),
     setOrderType: (orderType) =>
-      commit({ orderType, tableId: orderType === "DINE_IN" ? get().tableId : undefined }),
-    setTableId: (tableId) => commit({ tableId }),
+      commit({
+        orderType,
+        tableId: orderType === "DINE_IN" ? get().tableId : undefined,
+        idempotencyKey: undefined,
+      }),
+    setTableId: (tableId) => commit({ tableId, idempotencyKey: undefined }),
     setCustomer: (customer) =>
-      commit({ customerId: customer?.id, customerName: customer?.name }),
-    setCharges: (charges) => commit({ charges: { ...EMPTY_CHARGES, ...charges } }),
+      commit({ customerId: customer?.id, customerName: customer?.name, idempotencyKey: undefined }),
+    setCharges: (charges) => commit({ charges: { ...EMPTY_CHARGES, ...charges }, idempotencyKey: undefined }),
     setCharge: (key, minor) =>
       commit({
         charges: { ...get().charges, [key]: Math.max(0, Math.floor(minor) || 0) },
+        idempotencyKey: undefined,
       }),
     setTaxRule: (taxRule) => {
       const current = get().taxRule;
@@ -149,8 +160,9 @@ export const useCartStore = create<CartState>((set, get) => {
         current.mode === taxRule.mode &&
         current.interState === taxRule.interState;
       if (unchanged) return;
-      set({ taxRule });
+      commit({ taxRule, idempotencyKey: undefined });
     },
+    setIdempotencyKey: (key) => commit({ idempotencyKey: key }),
 
     hold: () => {
       const state = get();
@@ -163,8 +175,9 @@ export const useCartStore = create<CartState>((set, get) => {
         customerId: state.customerId,
         customerName: state.customerName,
         charges: state.charges,
+        idempotencyKey: state.idempotencyKey,
       };
-      commit({ held: snapshot, ...emptySnapshot, charges: { ...EMPTY_CHARGES } });
+      commit({ held: snapshot, ...emptySnapshot, charges: { ...EMPTY_CHARGES }, idempotencyKey: undefined });
       return true;
     },
     resume: () => {

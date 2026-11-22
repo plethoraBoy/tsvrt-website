@@ -12,6 +12,7 @@ import type {
   ScannerConfigRequest,
   ScannerReportInput,
   SerializedOfflineOperation,
+  StorageStatusView,
   SyncStatusView,
   UpdateStatusView
 } from "./contract";
@@ -23,6 +24,8 @@ export interface DesktopApi {
   app: {
     getInfo(): Promise<AppInfo>;
     getStartupConfig(): Promise<PublicStartupConfig>;
+    getStorageStatus(): Promise<StorageStatusView>;
+    onStorageError(listener: (failure: StorageStatusView) => void): Unsubscribe;
     openExternal(url: string): Promise<void>;
   };
   preferences: {

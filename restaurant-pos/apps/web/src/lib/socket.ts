@@ -30,3 +30,12 @@ export function connectSocket(branchId?: string) {
   if (!socket.connected) socket.connect();
   else joinActiveBranch();
 }
+
+/** Keep the socket handshake token aligned with a refreshed HTTP session. */
+export function refreshSocketAuth() {
+  socket.auth = { token: getAccessToken() };
+  if (socket.connected) {
+    socket.disconnect();
+    socket.connect();
+  }
+}

@@ -50,6 +50,12 @@ export const appInfoSchema = z.object({
   isPackaged: z.boolean()
 });
 
+export const storageStatusSchema = z.object({
+  failedOperations: z.number().int().min(0),
+  scope: z.enum(["local", "secure"]).optional(),
+  lastError: z.string().optional()
+});
+
 export const openExternalSchema = z.object({
   url: z.string().url().max(2048)
 });
@@ -192,6 +198,7 @@ export const updateStatusSchema = z.object({
 export type StartupConfig = z.infer<typeof startupConfigSchema>;
 export type PublicStartupConfig = z.infer<typeof publicStartupConfigSchema>;
 export type AppInfo = z.infer<typeof appInfoSchema>;
+export type StorageStatusView = z.infer<typeof storageStatusSchema>;
 export type PreferencesInput = z.infer<typeof preferencesSchema>;
 export type QueueOperationInput = z.infer<typeof queueOperationSchema>;
 export type QueueOperationRequest = z.input<typeof queueOperationSchema>;

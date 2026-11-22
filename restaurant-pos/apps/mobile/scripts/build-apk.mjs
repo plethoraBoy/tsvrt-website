@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -74,19 +75,38 @@ function linkTree(source, destination, insideDependencies = false) {
   }
 }
 
+const SHADOW_SENTINEL = ".restaurant-pos-apk-shadow";
+let activeShadowRoot = null;
+
+/**
+ * Create a short, uniquely-owned build tree inside the approved temp directory.
+ * Never probe or delete drive-root candidates; a stale/misidentified sentinel
+ * must not be allowed to remove unrelated files.
+ */
 function createShadowBuildRoot() {
-  if (!isWindows || process.env[shadowMarker] || scriptDir.length < 90) return null;
-  const volumeRoot = path.parse(repoRoot).root;
-  const candidates = [..."abcdefghijklmnopqrstuvwxyz"].map((name) => path.join(volumeRoot, name));
-  for (const candidate of candidates) {
-    const sentinel = path.join(candidate, ".restaurant-pos-apk-shadow");
-    if (fs.existsSync(candidate) && !fs.existsSync(sentinel)) continue;
-    fs.rmSync(candidate, { recursive: true, force: true, maxRetries: 3 });
-    linkTree(repoRoot, candidate);
-    fs.writeFileSync(sentinel, repoRoot);
-    return candidate;
+  if (!isWindows || process.env[shadowMarker]) return null;
+  const shadowRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skyview-apk-"));
+  fs.writeFileSync(path.join(shadowRoot, SHADOW_SENTINEL), repoRoot);
+  linkTree(repoRoot, shadowRoot);
+  activeShadowRoot = shadowRoot;
+  return shadowRoot;
+}
+
+function removeShadowBuildRoot(shadowRoot) {
+  if (!shadowRoot || shadowRoot !== activeShadowRoot) return;
+  const sentinel = path.join(shadowRoot, SHADOW_SENTINEL);
+  let owned = false;
+  try {
+    owned = fs.existsSync(sentinel) && fs.readFileSync(sentinel, "utf8") === repoRoot;
+  } catch {
+    owned = false;
   }
-  return null;
+  if (!owned) {
+    console.warn(`[mobile] Refusing to remove unowned shadow path: ${shadowRoot}`);
+    return;
+  }
+  fs.rmSync(shadowRoot, { recursive: true, force: true, maxRetries: 3 });
+  activeShadowRoot = null;
 }
 
 function configureShortCMakeStaging() {
@@ -213,7 +233,7 @@ if (shadowRoot) {
     }
   } finally {
     try {
-      fs.rmSync(shadowRoot, { recursive: true, force: true, maxRetries: 3 });
+      removeShadowBuildRoot(shadowRoot);
     } catch {
       // Best effort only: a leftover shadow tree does not affect the produced APK.
     }

@@ -208,6 +208,11 @@ export default function PosTerminalEnhanced() {
       notify(t("validation.branch.required", { defaultValue: "Select a branch before placing an order" }), "error");
       return;
     }
+    const idempotencyKey =
+      activeDraft?.idempotencyKey ?? cart.idempotencyKey ?? globalThis.crypto.randomUUID();
+    // Persist before submitting so a lost response or page reload cannot
+    // generate a second key for the same order attempt.
+    cart.setIdempotencyKey(idempotencyKey);
     const draft = buildOrderDraft({
       branchId: resolvedBranchId,
       orderType: cart.orderType,
@@ -217,7 +222,7 @@ export default function PosTerminalEnhanced() {
       notes: cart.notes,
       charges: cart.charges,
       serviceTaxRule: taxRule,
-      idempotencyKey: activeDraft?.idempotencyKey,
+      idempotencyKey,
     });
     if (!draft.ok) {
       notify(t(draft.message), "error");
@@ -237,6 +242,7 @@ export default function PosTerminalEnhanced() {
       customerId: cart.customerId,
       customerName: cart.customerName,
       charges: cart.charges,
+      idempotencyKey: cart.idempotencyKey,
     };
     if (activeDraft) {
       const updated = await updateHeldDraft(activeDraft.id, {

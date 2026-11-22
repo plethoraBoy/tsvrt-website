@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable } from "@nes
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedisService } from "./redis.service";
+import { isRetryableRequestError } from "./retryable-request.exception";
 
 export interface IdempotentResult<T> {
   value: T;
@@ -47,6 +48,9 @@ export class IdempotencyService {
       if (existing.status === "COMPLETED" && existing.response) {
         return { value: JSON.parse(existing.response) as T, replayed: true };
       }
+      if (existing.status === "FAILED") {
+        throw new ConflictException("Idempotency-Key request previously failed; retry with a new key");
+      }
       throw new ConflictException("Idempotency-Key request is still in progress");
     }
 
@@ -68,7 +72,35 @@ export class IdempotencyService {
       await this.redis.set(`idem:${scope}:${key}`, JSON.stringify({ requestHash, response }), 86400);
       return { value, replayed: false };
     } catch (error) {
-      await this.prisma.idempotencyKey.deleteMany({ where: { scope, key } });
+      // Retryable conflicts are raised inside a transaction before any write
+      // commits, so the key can be released for a same-key retry.
+      if (isRetryableRequestError(error)) {
+        try {
+          await this.prisma.idempotencyKey.deleteMany({ where: { scope, key } });
+          await this.redis.del(`idem:${scope}:${key}`);
+        } catch (cleanupError) {
+          throw combinedFailure("Retryable handler failed and its idempotency key could not be released", error, cleanupError);
+        }
+        throw error;
+      }
+
+      // Never delete the key after an ordinary failed handler: writes the
+      // handler committed before throwing would otherwise be replayed.
+      // Persist the terminal state so retries fail deterministically.
+      try {
+        await this.prisma.idempotencyKey.update({
+          where,
+          data: { status: "FAILED", response: JSON.stringify({ error: "HANDLER_FAILED" }) },
+        });
+      } catch (markError) {
+        throw combinedFailure("Handler failed and its idempotency key could not be marked FAILED", error, markError);
+      }
+
+      try {
+        await this.redis.del(`idem:${scope}:${key}`);
+      } catch (cacheError) {
+        throw combinedFailure("Handler failed and its idempotency cache entry could not be cleared", error, cacheError);
+      }
       throw error;
     }
   }
@@ -77,6 +109,14 @@ export class IdempotencyService {
 function extractId(value: unknown): string | null {
   if (value && typeof value === "object" && "id" in value) return String((value as { id: unknown }).id);
   return null;
+}
+
+function combinedFailure(message: string, handlerError: unknown, secondaryError: unknown): Error {
+  const describe = (error: unknown) =>
+    error instanceof Error ? error.message : typeof error === "string" ? error : JSON.stringify(error);
+  return new Error(`${message}: ${describe(handlerError)}; secondary failure: ${describe(secondaryError)}`, {
+    cause: { handlerError, secondaryError },
+  });
 }
 
 function decimalSafeReplacer(_key: string, value: unknown): unknown {

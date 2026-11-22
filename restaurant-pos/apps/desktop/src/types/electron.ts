@@ -55,6 +55,7 @@ export interface BrowserWindowLike {
   loadFile(filePath: string): Promise<void>;
   show(): void;
   focus(): void;
+  setFullScreen?(fullscreen: boolean): void;
   isDestroyed(): boolean;
   destroy(): void;
   setTitle(title: string): void;

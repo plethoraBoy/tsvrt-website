@@ -6,13 +6,15 @@ import { IdempotencyService } from "../common/idempotency.service";
 import { AuditService, AuditContext } from "../audit/audit.service";
 import { ensureInvoiceForOrder } from "../common/invoice";
 import { reverseOrderStock } from "../../lib/stock.js";
+import { recomputeTableStatus } from "../../lib/table-status.js";
 import { socket } from "../../lib/socket.js";
 import { generateOrderNumber, isUniqueConstraintError, ORDER_NUMBER_MAX_RETRIES } from "../../lib/order-number.js";
 import { DEFAULT_KITCHEN_STATION, isOrderItemStatus } from "../../lib/order-item-status.js";
 import { randomUUID } from "crypto";
 import type { AuthenticatedUser } from "../common/decorators/current-user.decorator";
-import { ACTIVE_ORDER_STATUSES, isActiveOrderStatus } from "../floors/order-status";
-import { groupForTable, MERGE_SETTING_PREFIX, parseMergeGroups } from "../floors/merge-state";
+import { assertBranchAccess, scopedBranchId } from "../common/branch-scope";
+import { RetryableRequestException } from "../common/retryable-request.exception";
+import { ACTIVE_ORDER_STATUSES } from "../floors/order-status";
 import type { CreateSplitsInput, LinkTableInput, SettleSplitInput } from "./orders.schemas";
 import { splitByPercentages, splitEvenly, validateCustomAmounts } from "./split-allocation";
 import { parseSplitPlan, serializeSplitPlan, splitSettingKey, type Split, type SplitPlan } from "./split-state";
@@ -21,7 +23,7 @@ interface OrderItemInput {
   menuItemId: string;
   variantName?: string;
   quantity: number;
-  addons?: Array<{ name?: string; addonName?: string; price?: string | number; quantity?: number }>;
+  addons?: Array<{ addonId?: string; name?: string; addonName?: string; price?: string | number; quantity?: number }>;
   discount?: string | number;
   notes?: string;
 }
@@ -47,6 +49,19 @@ const ORDER_INCLUDE = {
   kitchenTickets: true,
   invoice: true,
 } satisfies Prisma.OrderInclude;
+
+/** Forward-only POS workflow. Cancellation uses the dedicated permission route. */
+const ORDER_TRANSITIONS: Record<string, readonly string[]> = {
+  PENDING: ["ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"],
+  ACCEPTED: ["PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"],
+  PREPARING: ["READY", "SERVED", "COMPLETED", "CANCELLED"],
+  READY: ["SERVED", "COMPLETED", "CANCELLED"],
+  SERVED: ["COMPLETED", "CANCELLED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+const ORDER_STATUSES = new Set(Object.keys(ORDER_TRANSITIONS));
 
 @Injectable()
 export class OrdersService {
@@ -74,12 +89,35 @@ export class OrdersService {
     return this.prisma.order.findUnique({ where: { id }, include: ORDER_INCLUDE });
   }
 
+  async assertOrderAccess(id: string, user: AuthenticatedUser | undefined) {
+    const order = await this.prisma.order.findFirst({
+      where: { id, deletedAt: null },
+      select: { id: true, branchId: true },
+    });
+    if (!order) throw new NotFoundException(`Order ${id} not found`);
+    assertBranchAccess(user, order.branchId);
+    return order;
+  }
+
   async create(input: CreateOrderInput, user: AuthenticatedUser | undefined, idempotencyKey?: string, context: AuditContext = {}) {
     if (!input.items?.length) throw new BadRequestException("At least one item is required");
     if (input.items.some((item) => !Number.isInteger(Number(item.quantity)) || Number(item.quantity) <= 0)) {
       throw new BadRequestException("Item quantities must be positive integers");
     }
+    const monetaryInputs = [
+      input.discount ?? 0,
+      input.serviceCharge ?? 0,
+      input.deliveryCharge ?? 0,
+      ...input.items.flatMap((item) => [
+        item.discount ?? 0,
+        ...(item.addons ?? []).map((addon) => addon.price ?? 0),
+      ]),
+    ];
+    if (monetaryInputs.some((value) => D(value).isNegative())) {
+      throw new BadRequestException("Discounts, charges and add-on prices cannot be negative");
+    }
 
+    const auditData: { orderTotals: ReturnType<typeof calculateOrderTotals> | null } = { orderTotals: null };
     const result = await this.idempotency.run("orders.create", idempotencyKey, input, async () => {
       const taxConfig = await this.prisma.taxConfig.findFirst({ where: { active: true } });
       const intraRate = taxConfig ? D(taxConfig.cgst).plus(taxConfig.sgst) : null;
@@ -89,20 +127,49 @@ export class OrdersService {
       const menuIds = [...new Set(input.items.map((item) => item.menuItemId))];
       const menuItems = await this.prisma.menuItem.findMany({
         where: { id: { in: menuIds } },
-        include: { variants: true, recipes: { include: { items: true } } },
+        include: {
+          variants: true,
+          recipes: { include: { items: true } },
+          addonGroups: { include: { addonGroup: { include: { addons: true } } } },
+        },
       });
       const byId = new Map(menuItems.map((item) => [item.id, item]));
 
-      const lineInputs = input.items.map((item) => {
+      // Never trust client-supplied add-on prices. Resolve every add-on from
+      // the menu configuration for that item and compute its price server-side.
+      const resolvedAddons = input.items.map((item) => {
         const menuItem = byId.get(item.menuItemId);
         if (!menuItem) throw new NotFoundException(`Menu item ${item.menuItemId} not found`);
+        const allowed = menuItem.addonGroups.flatMap((group) => group.addonGroup.addons);
+        return (item.addons ?? []).flatMap((requested) => {
+          const quantity = Math.max(1, Math.floor(Number(requested.quantity) || 1));
+          if (requested.addonId) {
+            const match = allowed.find((addon) => addon.id === requested.addonId);
+            if (!match) throw new BadRequestException(`Add-on ${requested.addonId} is not available for this menu item`);
+            return [{ addonName: match.name, price: D(match.price), quantity }];
+          }
+          const names = String(requested.name ?? requested.addonName ?? "")
+            .split(",")
+            .map((name) => name.trim())
+            .filter(Boolean);
+          if (!names.length) throw new BadRequestException("Add-on name or addonId is required");
+          const matches = allowed.filter((addon) => names.includes(addon.name));
+          if (matches.length !== names.length) {
+            throw new BadRequestException("Add-on is not available for this menu item");
+          }
+          return matches.map((addon) => ({ addonName: addon.name, price: D(addon.price), quantity }));
+        });
+      });
+
+      const lineInputs = input.items.map((item, index) => {
+        const menuItem = byId.get(item.menuItemId)!;
         let unitPrice = D(menuItem.price);
         if (item.variantName) {
           const variant = menuItem.variants.find((candidate) => candidate.name === item.variantName);
           if (variant) unitPrice = unitPrice.plus(variant.priceDelta);
         }
-        const addonTotal = (item.addons ?? []).reduce(
-          (sum, addon) => sum.plus(D(addon.price ?? 0).times(addon.quantity ?? 1)),
+        const addonTotal = resolvedAddons[index].reduce(
+          (sum, addon) => sum.plus(addon.price.times(addon.quantity)),
           D(0)
         );
         const rate = interState ? (interRate ?? D(menuItem.taxRate)) : (intraRate ?? D(menuItem.taxRate));
@@ -123,6 +190,7 @@ export class OrdersService {
         }
         throw error;
       }
+      auditData.orderTotals = totals;
 
       const itemCreates = input.items.map((item, index) => {
         const menuItem = byId.get(item.menuItemId)!;
@@ -138,10 +206,10 @@ export class OrdersService {
           total: str(line.total),
           notes: item.notes ?? null,
           addons: {
-            create: (item.addons ?? []).map((addon) => ({
-              addonName: addon.name ?? addon.addonName ?? "Addon",
-              price: str(D(addon.price ?? 0)),
-              quantity: addon.quantity ?? 1,
+            create: resolvedAddons[index].map((addon) => ({
+              addonName: addon.addonName,
+              price: str(addon.price),
+              quantity: addon.quantity,
             })),
           },
           _station: menuItem.station,
@@ -200,11 +268,20 @@ export class OrdersService {
             }
 
             for (const [ingredientId, quantity] of consumption) {
-              await tx.inventory.upsert({
-                where: { branchId_ingredientId: { branchId: input.branchId, ingredientId } },
-                update: { quantity: { decrement: str(quantity) } },
-                create: { branchId: input.branchId, ingredientId, quantity: str(quantity.negated()) },
+              const location = { branchId_ingredientId: { branchId: input.branchId, ingredientId } };
+              const current = await tx.inventory.findUnique({ where: location });
+              if (!current || D(current.quantity).lt(quantity)) {
+                throw new BadRequestException(`Insufficient stock for ingredient ${ingredientId}`);
+              }
+              const deducted = await tx.inventory.updateMany({
+                where: {
+                  branchId: input.branchId,
+                  ingredientId,
+                  quantity: { gte: quantity },
+                },
+                data: { quantity: { decrement: str(quantity) } },
               });
+              if (deducted.count !== 1) throw new RetryableRequestException("Inventory changed concurrently; retry the order");
             }
             return created;
           });
@@ -214,40 +291,70 @@ export class OrdersService {
         }
       }
 
+      return order;
+    });
+
+    if (!result.replayed && auditData.orderTotals) {
+      const created = result.value;
+      const totals = auditData.orderTotals;
       await this.audit.record(
         "CREATE",
         "Order",
-        order.id,
-        { orderNumber: order.orderNumber, total: totals.total.toNumber(), cgst: totals.cgst.toNumber(), sgst: totals.sgst.toNumber(), igst: totals.igst.toNumber() },
+        created.id,
+        {
+          orderNumber: created.orderNumber,
+          total: totals.total.toNumber(),
+          cgst: totals.cgst.toNumber(),
+          sgst: totals.sgst.toNumber(),
+          igst: totals.igst.toNumber(),
+        },
         { ...context, userId: user?.id }
       );
-
-      socket.io?.to(`branch:${order.branchId}`).emit("order:new", order);
-      socket.io?.to(`kitchen:${order.branchId}`).emit("order:new", order);
-      return order;
-    });
+      socket.io?.to(`branch:${created.branchId}`).emit("order:new", created);
+      socket.io?.to(`kitchen:${created.branchId}`).emit("order:new", created);
+    }
     return result.value;
   }
 
-  async updateStatus(id: string, status: string, reason?: string, context: AuditContext = {}) {
-    const allowed = ["PENDING", "ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"];
-    if (!allowed.includes(status)) throw new BadRequestException("Invalid order status");
+  async updateStatus(
+    id: string,
+    status: string,
+    reason?: string,
+    context: AuditContext = {},
+    options: { allowCancelled?: boolean } = {}
+  ) {
+    if (!ORDER_STATUSES.has(status)) throw new BadRequestException("Invalid order status");
+    if (status === "CANCELLED" && !options.allowCancelled) {
+      throw new BadRequestException("Use the cancel endpoint to cancel an order");
+    }
 
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
         items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } },
+        payments: true,
         table: true,
       },
     });
     if (!order) throw new NotFoundException(`Order ${id} not found`);
+    // Cancellation is idempotent: a retry must not fail or re-credit stock.
+    if (status === "CANCELLED" && order.status === "CANCELLED") return order;
+    if (!ORDER_TRANSITIONS[order.status]?.includes(status)) {
+      throw new ConflictException(`Cannot change order status from ${order.status} to ${status}`);
+    }
+    if (status === "COMPLETED") {
+      const paid = order.payments.reduce((sum, payment) => sum.plus(payment.amount), D(0));
+      if (paid.lt(D(order.total).minus("0.01"))) {
+        throw new ConflictException("Order must be fully paid before it can be completed");
+      }
+    }
 
     const shouldReverseStock = status === "CANCELLED" && order.status !== "CANCELLED";
     const updated = await this.prisma.$transaction(async (tx) => {
       const result = await tx.order.update({ where: { id }, data: { status } });
       if (shouldReverseStock) await reverseOrderStock(tx, order, context.userId);
       if ((status === "COMPLETED" || status === "CANCELLED") && order.tableId) {
-        await tx.diningTable.update({ where: { id: order.tableId }, data: { status: "AVAILABLE" } }).catch(() => undefined);
+        await recomputeTableStatus(tx, order.tableId);
       }
       return result;
     });
@@ -286,32 +393,16 @@ export class OrdersService {
   }
 
   cancel(id: string, context: AuditContext = {}) {
-    return this.updateStatus(id, "CANCELLED", "Cancelled by user", context);
+    return this.updateStatus(id, "CANCELLED", "Cancelled by user", context, { allowCancelled: true });
   }
 
-  private async recomputeTableStatus(tx: Prisma.TransactionClient, tableId: string | null): Promise<void> {
-    if (!tableId) return;
-    const table = await tx.diningTable.findUnique({ where: { id: tableId } });
-    if (!table) return;
-
-    const settings = await tx.setting.findMany({ where: { key: { startsWith: MERGE_SETTING_PREFIX } } });
-    const groups = settings.flatMap((setting) => parseMergeGroups(setting.value));
-    const group = groupForTable(groups, tableId);
-    if (group && group.primaryTableId !== tableId) {
-      await tx.diningTable.update({ where: { id: tableId }, data: { status: "MERGED" } });
-      return;
-    }
-
-    const orders = await tx.order.findMany({ where: { tableId, deletedAt: null }, select: { status: true } });
-    const active = orders.some((order) => isActiveOrderStatus(order.status));
-    await tx.diningTable.update({ where: { id: tableId }, data: { status: active ? "OCCUPIED" : "AVAILABLE" } });
-  }
-
-  async listOrdersByTables(tableIds: string[]) {
+  async listOrdersByTables(tableIds: string[], user?: AuthenticatedUser) {
     if (tableIds.length === 0) return [];
+    const branchId = scopedBranchId(user);
     const orders = await this.prisma.order.findMany({
       where: {
         tableId: { in: tableIds },
+        ...(branchId ? { branchId } : {}),
         deletedAt: null,
         status: { in: [...ACTIVE_ORDER_STATUSES] },
       },
@@ -342,8 +433,8 @@ export class OrdersService {
 
       const previousTableId = order.tableId;
       const updated = await tx.order.update({ where: { id: orderId }, data: { tableId: input.tableId } });
-      if (previousTableId && previousTableId !== input.tableId) await this.recomputeTableStatus(tx, previousTableId);
-      await this.recomputeTableStatus(tx, input.tableId);
+      if (previousTableId && previousTableId !== input.tableId) await recomputeTableStatus(tx, previousTableId);
+      await recomputeTableStatus(tx, input.tableId);
       return { updated, previousTableId };
     });
 
@@ -360,7 +451,7 @@ export class OrdersService {
 
       const previousTableId = order.tableId;
       const updated = await tx.order.update({ where: { id: orderId }, data: { tableId: null } });
-      await this.recomputeTableStatus(tx, previousTableId);
+      await recomputeTableStatus(tx, previousTableId);
       return updated;
     });
 
@@ -376,6 +467,13 @@ export class OrdersService {
   async createSplits(orderId: string, input: CreateSplitsInput, context: AuditContext = {}) {
     const order = await this.prisma.order.findFirst({ where: { id: orderId, deletedAt: null } });
     if (!order) throw new NotFoundException(`Order ${orderId} not found`);
+    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+      throw new BadRequestException("Cannot create split plans for a settled or cancelled order");
+    }
+    const existingPayments = await this.prisma.payment.count({ where: { orderId } });
+    if (existingPayments > 0) {
+      throw new BadRequestException("Order already has payments; cannot create a new split plan");
+    }
 
     const totalMinor = Math.round(Number(order.total) * 100);
     if (totalMinor <= 0) throw new BadRequestException("Order total must be greater than zero");
@@ -440,6 +538,7 @@ export class OrdersService {
     // A deterministic key protects clients that do not send Idempotency-Key
     // (the existing split UI does not) from double-settling a split.
     const scope = "orders.settleSplit";
+    let splitAudit: { splitId: string; amountMinor: number; method: string; reference?: string | null } | null = null;
     const result = await this.idempotency.run(
       scope,
       idempotencyKey ?? `${orderId}:${splitId}`,
@@ -489,7 +588,7 @@ export class OrdersService {
             where: { key, value: setting.value },
             data: { value: serializeSplitPlan(nextPlan) },
           });
-          if (claimed.count !== 1) throw new ConflictException("Split plan changed concurrently; retry the request");
+          if (claimed.count !== 1) throw new RetryableRequestException("Split plan changed concurrently; retry the request");
 
           const amount = D(settledSplit.amountMinor).dividedBy(100);
           if (amount.gt(0)) {
@@ -510,28 +609,27 @@ export class OrdersService {
               throw new BadRequestException("Split amounts do not add up to the order total");
             }
             await tx.order.update({ where: { id: orderId }, data: { status: "COMPLETED" } });
-            if (order.tableId) {
-              await tx.diningTable.update({ where: { id: order.tableId }, data: { status: "AVAILABLE" } }).catch(() => undefined);
-            }
+            await recomputeTableStatus(tx, order.tableId);
             await ensureInvoiceForOrder(tx, orderId);
           }
           return { plan: nextPlan, settled: settledSplit };
         });
-
-        await this.audit.record(
-          "UPDATE",
-          "OrderSplit",
-          orderId,
-          { splitId, amountMinor: settled.amountMinor, method: input.method, reference: input.reference },
-          context
-        );
-        const order = await this.prisma.order.findUnique({ where: { id: orderId } });
-        if (order?.branchId) {
-          socket.io?.to(`branch:${order.branchId}`).emit("order:updated", { id: order.id, status: order.status });
-        }
+        splitAudit = {
+          splitId,
+          amountMinor: settled.amountMinor,
+          method: input.method,
+          reference: input.reference,
+        };
         return updatedPlan;
       }
     );
+    if (!result.replayed && splitAudit) {
+      await this.audit.record("UPDATE", "OrderSplit", orderId, splitAudit, context);
+      const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+      if (order?.branchId) {
+        socket.io?.to(`branch:${order.branchId}`).emit("order:updated", { id: order.id, status: order.status });
+      }
+    }
     return result.value;
   }
 }

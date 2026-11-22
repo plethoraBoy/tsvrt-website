@@ -25,7 +25,7 @@ export async function createGateway() {
   gateway.use(nestApp.getHttpAdapter().getInstance());
 
   const server = createServer(gateway);
-  initSocket(server, config.corsOrigin);
+  initSocket(server, resolveCorsOrigins());
 
   return { gateway, server, nestApp };
 }

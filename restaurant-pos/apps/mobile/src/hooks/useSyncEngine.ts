@@ -12,14 +12,22 @@ import { useOnlineStatus } from "./useOnlineStatus";
 
 export interface SyncEngine {
   syncNow: () => Promise<void>;
+  /** Re-queues operations that exhausted their automatic attempts. */
+  retryFailed: () => Promise<void>;
   pending: number;
+  failed: number;
   syncing: boolean;
 }
 
 export function useSyncEngine(): SyncEngine {
   const operations = useOfflineStore((state) => state.operations);
   const syncing = useOfflineStore((state) => state.syncing);
+  const failed = useOfflineStore((state) => state.operations.filter((operation) => operation.status === "FAILED").length);
   const online = useOnlineStatus();
+
+  const retryFailed = useCallback(async () => {
+    await useOfflineStore.getState().retryFailed();
+  }, []);
 
   const syncNow = useCallback(async () => {
     const store = useOfflineStore.getState();
@@ -72,8 +80,8 @@ export function useSyncEngine(): SyncEngine {
   }, [online]);
 
   useEffect(() => {
-    if (online && operations.length > 0 && !syncing) void syncNow();
-  }, [online, operations.length, syncing, syncNow]);
+    if (online && (operations.length > 0 || failed > 0) && !syncing) void syncNow();
+  }, [online, operations.length, failed, syncing, syncNow]);
 
-  return { syncNow, pending: operations.length, syncing };
+  return { syncNow, retryFailed, pending: operations.length, failed, syncing };
 }

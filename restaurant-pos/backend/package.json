@@ -7,7 +7,9 @@
     "dev:gateway": "tsx watch src/gateway.ts",
     "dev:nest": "tsx watch src/nest/main.ts",
     "dev:express": "tsx watch src/server.ts",
+    "prebuild": "prisma generate",
     "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "pretypecheck": "prisma generate",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/gateway.js",
     "start:gateway": "node dist/gateway.js",
@@ -17,6 +19,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
     "test:db": "tsx tests/setup/test-db.ts",
+    "pretest": "prisma generate",
     "test": "tsx tests/setup/test-db.ts && vitest run"
   },
   "dependencies": {

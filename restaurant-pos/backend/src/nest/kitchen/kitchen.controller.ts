@@ -7,6 +7,7 @@ import { socket } from "../../lib/socket.js";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
+import { assertBranchAccess, scopedBranchId } from "../common/branch-scope";
 import {
   DEFAULT_KITCHEN_STATION,
   isKitchenTicketStatus,
@@ -24,7 +25,12 @@ export class KitchenController {
 
   @Get("tickets")
   @Permissions(PERMISSIONS.kitchen.view)
-  async tickets(@Query("branchId") branchId?: string, @Query("station") station?: string) {
+  async tickets(
+    @Query("branchId") branchId: string | undefined,
+    @Query("station") station: string | undefined,
+    @CurrentUser() user: AuthenticatedUser
+  ) {
+    const allowedBranchId = scopedBranchId(user, branchId);
     const tickets = await this.prisma.kitchenTicket.findMany({
       where: station ? { station } : {},
       include: {
@@ -34,7 +40,7 @@ export class KitchenController {
       },
       orderBy: { createdAt: "asc" },
     });
-    return branchId ? tickets.filter((ticket) => ticket.order?.branchId === branchId) : tickets;
+    return allowedBranchId ? tickets.filter((ticket) => ticket.order?.branchId === allowedBranchId) : tickets;
   }
 
   @Patch("tickets/:id")
@@ -52,6 +58,7 @@ export class KitchenController {
       include: { order: { include: { items: { include: { menuItem: true } } } } },
     });
     if (!existing) throw new NotFoundException(`Kitchen ticket ${id} not found`);
+    assertBranchAccess(user, existing.order?.branchId);
 
     const status = body.status;
     const itemStatus = itemStatusForTicketStatus(status);

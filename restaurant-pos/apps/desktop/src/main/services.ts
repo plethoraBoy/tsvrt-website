@@ -9,6 +9,7 @@ import type { StartupConfig } from "../shared/contract";
 import { LocalStore } from "../storage/local-store";
 import { PreferencesStore } from "../storage/preferences-store";
 import { SecureStore } from "../storage/secure-store";
+import { subscribeStorageFailures } from "../storage/storage-errors";
 import type { ElectronApi } from "../types/electron";
 import { AppUpdater } from "./updater";
 import { WebAppLoader } from "./web-loader";
@@ -124,6 +125,14 @@ export function createServices(options: ServiceOptions): DesktopServices {
     broadcast(EVENTS.syncStatus, sync.status());
   });
   hardware.subscribe((status) => broadcast(EVENTS.hardwareStatus, status));
+  subscribeStorageFailures((failure) => {
+    console.error(`[desktop] ${failure.scope} storage failure (${failure.key}):`, failure.message);
+    broadcast(EVENTS.storageError, {
+      failedOperations: failure.sequence,
+      scope: failure.scope,
+      lastError: failure.message
+    });
+  });
 
   if (startup.offlineEnabled) sync.start();
 

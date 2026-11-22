@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { randomUUID } from "crypto";
 import { D, str } from "../nest/common/money.js";
 
 export const ORDER_STOCK_REVERSAL_REASON = "ORDER_REVERSAL";
@@ -21,9 +22,10 @@ interface RecipeBackedOrder {
 }
 
 /**
- * Return recipe consumption to inventory once per order. A StockAdjustment row keyed by
- * `ORDER_REVERSAL:<orderId>` acts as the idempotency marker, so repeated cancellations,
- * refunds, or retries cannot double-credit stock.
+ * Return recipe consumption to inventory once per order. A unique Setting row
+ * keyed `stock.reversal.v1:<orderId>` is the atomic claim. Older orders only
+ * have the legacy `ORDER_REVERSAL:<orderId>` StockAdjustment marker, so that
+ * marker is honoured and migrated into the new claim without re-crediting.
  */
 export async function reverseOrderStock(
   tx: Prisma.TransactionClient,
@@ -31,7 +33,21 @@ export async function reverseOrderStock(
   userId?: string | null
 ): Promise<boolean> {
   const reason = orderStockReversalReason(order.id);
-  if (await tx.stockAdjustment.findFirst({ where: { reason } })) return false;
+  // Atomic claim inside the caller's transaction. A unique Setting row is a
+  // durable marker; concurrent cancellations/refunds cannot both credit stock.
+  const claimKey = `stock.reversal.v1:${order.id}`;
+  const claimed = await tx.$executeRaw`INSERT INTO "Setting" ("id", "key", "value")
+    VALUES (${randomUUID()}, ${claimKey}, ${JSON.stringify({ orderId: order.id, createdAt: new Date().toISOString() })})
+    ON CONFLICT ("key") DO NOTHING`;
+  if (claimed === 0) return false;
+
+  // Orders cancelled before the Setting claim existed already have a legacy
+  // adjustment marker. Record the new claim, but do not credit stock twice.
+  const legacyMarker = await tx.stockAdjustment.findFirst({
+    where: { reason },
+    select: { id: true },
+  });
+  if (legacyMarker) return false;
 
   const consumption = new Map<string, Prisma.Decimal>();
   for (const item of order.items) {

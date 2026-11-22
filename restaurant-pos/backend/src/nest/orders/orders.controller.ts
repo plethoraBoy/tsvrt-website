@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Headers, Inject, Param, Patch, Post, Query, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Headers,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { OrdersService, type CreateOrderInput } from "./orders.service";
@@ -35,14 +47,15 @@ export class OrdersController {
   @Get("by-tables")
   @ApiOperation({ summary: "List active orders linked to the given tables" })
   @Permissions(PERMISSIONS.orders.view)
-  listByTables(@Query("tableIds") tableIds?: string) {
+  listByTables(@Query("tableIds") tableIds: string | undefined, @CurrentUser() user: AuthenticatedUser) {
     const ids = (tableIds ?? "").split(",").map((id) => id.trim()).filter(Boolean);
-    return this.orders.listOrdersByTables(parseInput(tableIdsQuerySchema, ids));
+    return this.orders.listOrdersByTables(parseInput(tableIdsQuerySchema, ids), user);
   }
 
   @Get(":id")
   @Permissions(PERMISSIONS.orders.view)
-  get(@Param("id") id: string) {
+  async get(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.get(id);
   }
 
@@ -69,19 +82,33 @@ export class OrdersController {
 
   @Patch(":id/status")
   @Permissions(PERMISSIONS.orders.update)
-  updateStatus(@Param("id") id: string, @Body() body: { status: string; reason?: string }, @Req() request: Request) {
-    return this.orders.updateStatus(id, body.status, body.reason, { ip: request.ip, userAgent: request.headers["user-agent"] });
+  async updateStatus(
+    @Param("id") id: string,
+    @Body() body: { status: string; reason?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request
+  ) {
+    await this.orders.assertOrderAccess(id, user);
+    if (body.status === "CANCELLED") {
+      throw new ForbiddenException("Use the cancel endpoint to cancel an order");
+    }
+    return this.orders.updateStatus(id, body.status, body.reason, {
+      ip: request.ip,
+      userAgent: request.headers["user-agent"],
+      userId: user?.id,
+    });
   }
 
   @Patch(":id/items/:itemId/status")
   @Permissions(PERMISSIONS.orders.update)
-  updateItemStatus(
+  async updateItemStatus(
     @Param("id") id: string,
     @Param("itemId") itemId: string,
     @Body() body: { status: string },
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: Request
   ) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.updateItemStatus(id, itemId, body.status, {
       userId: user?.id,
       ip: request.ip,
@@ -91,28 +118,32 @@ export class OrdersController {
 
   @Post(":id/cancel")
   @Permissions(PERMISSIONS.orders.cancel)
-  cancel(@Param("id") id: string, @Req() request: Request) {
-    return this.orders.cancel(id, { ip: request.ip, userAgent: request.headers["user-agent"] });
+  async cancel(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
+    await this.orders.assertOrderAccess(id, user);
+    return this.orders.cancel(id, { ip: request.ip, userAgent: request.headers["user-agent"], userId: user?.id });
   }
 
   @Post(":id/link-table")
   @ApiOperation({ summary: "Link an existing order to a dining table" })
   @Permissions(PERMISSIONS.orders.update)
-  linkTable(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+  async linkTable(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.linkTable(id, parseInput(linkTableSchema, body), { userId: user?.id });
   }
 
   @Post(":id/unlink-table")
   @ApiOperation({ summary: "Unlink an order from its dining table" })
   @Permissions(PERMISSIONS.orders.update)
-  unlinkTable(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+  async unlinkTable(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.unlinkTable(id, { userId: user?.id });
   }
 
   @Post(":id/transfer-table")
   @ApiOperation({ summary: "Transfer an order to another dining table" })
   @Permissions(PERMISSIONS.orders.update)
-  transferTable(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+  async transferTable(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    await this.orders.assertOrderAccess(id, user);
     const input = parseInput(linkTableSchema, body);
     return this.orders.transferTable(id, input.tableId, { userId: user?.id });
   }
@@ -120,27 +151,30 @@ export class OrdersController {
   @Get(":id/splits")
   @ApiOperation({ summary: "Get payable splits for an order" })
   @Permissions(PERMISSIONS.orders.view)
-  getSplits(@Param("id") id: string) {
+  async getSplits(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.getSplits(id);
   }
 
   @Post(":id/splits")
   @ApiOperation({ summary: "Split an order into payable splits" })
   @Permissions(PERMISSIONS.orders.update)
-  createSplits(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+  async createSplits(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.createSplits(id, parseInput(createSplitsSchema, body), { userId: user?.id });
   }
 
   @Post(":id/splits/:splitId/settle")
   @ApiOperation({ summary: "Mark one payable split as settled" })
   @Permissions(PERMISSIONS.orders.update)
-  settleSplit(
+  async settleSplit(
     @Param("id") id: string,
     @Param("splitId") splitId: string,
     @Body() body: unknown,
     @CurrentUser() user: AuthenticatedUser,
     @Headers("idempotency-key") idempotencyKey?: string
   ) {
+    await this.orders.assertOrderAccess(id, user);
     return this.orders.settleSplit(
       id,
       splitId,

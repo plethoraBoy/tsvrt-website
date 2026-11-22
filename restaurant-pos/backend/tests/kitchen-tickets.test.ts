@@ -89,7 +89,11 @@ describe("Kitchen tickets", () => {
     const tickets = await prisma.kitchenTicket.findMany({ where: { orderId: order.id } });
     const main = tickets.find((ticket) => ticket.station === "MAIN")!;
     const beverages = tickets.find((ticket) => ticket.station === "BEVERAGES")!;
-    const user = { id: (await prisma.user.findFirstOrThrow()).id } as any;
+    const user = {
+      id: (await prisma.user.findFirstOrThrow()).id,
+      branchId: branch.id,
+      role: { name: "STAFF" },
+    } as any;
     const request = { ip: "127.0.0.1", headers: { "user-agent": "test" } } as any;
 
     await expect(kitchen.update(main.id, { status: "SURPRISE" }, user, request)).rejects.toThrow(

@@ -8,7 +8,7 @@ import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { resolveRequestLocale, translate, type LocaleRequest } from "./common/i18n";
 import { decimalReplacer } from "./common/money";
-import { resolveCorsOrigin, resolveCorsOrigins } from "../config/runtime.js";
+import { resolveCorsOrigins } from "../config/runtime.js";
 import { initSocket } from "../lib/socket.js";
 
 interface CreateNestAppOptions {
@@ -27,7 +27,6 @@ const BODY_OPTIONAL_WRITE_ROUTES = [
 
 export async function createNestApp(options: CreateNestAppOptions = {}) {
   const corsOrigins = resolveCorsOrigins();
-  const corsOrigin = resolveCorsOrigin();
   const app = await NestFactory.create(AppModule, { cors: { origin: corsOrigins, credentials: true } });
   const config = app.get(ConfigService);
 
@@ -109,7 +108,7 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
   });
 
   if (options.initSocketServer !== false) {
-    initSocket(app.getHttpServer(), config.get<string>("corsOrigin") || corsOrigin);
+    initSocket(app.getHttpServer(), corsOrigins);
   }
 
   if (config.get<boolean>("swaggerEnabled")) {

@@ -180,7 +180,10 @@ class StubPrinterTransport implements PrinterTransport {
 
   async print(job: PrintJob, locale: Locale = "en"): Promise<{ ok: boolean; message?: string }> {
     if (!this.writer) {
-      return { ok: true, message: translate(locale, "desktop.printer.simulated", { connection: this.kind }) };
+      // A deterministic stub cannot produce a physical receipt. Report an
+      // honest failure so callers can fall back to the documented web print
+      // path instead of showing a receipt as printed.
+      return { ok: false, message: translate(locale, "desktop.printer.failed", { connection: this.kind }) };
     }
     try {
       await this.writer(job);

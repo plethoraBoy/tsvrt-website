@@ -108,9 +108,11 @@ vi.mock("@/components/layout/ThemeToggle", () => ({ default: () => null }));
 vi.mock("@/components/layout/BranchSelector", () => ({ default: () => null }));
 vi.mock("@/components/layout/ConnectivityBadge", () => ({ default: () => null }));
 
-vi.mock("@restaurant-pos/ui", () => {
+vi.mock("@restaurant-pos/ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@restaurant-pos/ui")>();
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
+    ...actual,
     Dialog: ({ open, children }: { open?: boolean; children?: ReactNode }) =>
       open ? <div>{children}</div> : null,
     DialogContent: Box,
@@ -121,6 +123,14 @@ vi.mock("@restaurant-pos/ui", () => {
     DropdownItem: Box,
     DropdownSeparator: () => null,
     DropdownTrigger: Box,
+    Sheet: ({ open, children }: { open?: boolean; children?: ReactNode }) =>
+      open ? <div>{children}</div> : null,
+    SheetContent: Box,
+    SheetDescription: Box,
+    SheetFooter: Box,
+    SheetHeader: Box,
+    SheetTitle: Box,
+    SheetTrigger: Box,
     Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   };
 });
@@ -139,15 +149,11 @@ describe("AppLayout navigation chrome", () => {
     expect(container.querySelector(".app-shell")).toHaveAttribute("data-nav-surface", "solid");
 
     for (const label of [
-      "app.groups.overview",
-      "app.groups.sales",
-      "app.groups.operations",
+      "app.groups.service",
       "app.groups.kitchen",
-      "app.groups.inventory",
-      "app.groups.customers",
-      "app.groups.workforce",
-      "app.groups.finance",
-      "app.groups.reports",
+      "app.groups.supply",
+      "app.groups.people",
+      "app.groups.insights",
       "app.groups.business",
       "app.groups.system",
     ]) {

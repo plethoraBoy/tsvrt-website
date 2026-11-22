@@ -17,6 +17,7 @@ interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   setAuth: (user: AuthUser, at: string, rt: string) => void;
+  setTokens: (at: string, rt: string) => void;
   updateUser: (user: AuthUser) => void;
   logout: () => void;
 }
@@ -39,6 +40,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.setItem("accessToken", at);
     localStorage.setItem("refreshToken", rt);
     set({ user, accessToken: at, refreshToken: rt });
+  },
+  setTokens: (at, rt) => {
+    localStorage.setItem("accessToken", at);
+    localStorage.setItem("refreshToken", rt);
+    set({ accessToken: at, refreshToken: rt });
   },
   updateUser: (user) => {
     localStorage.setItem("user", JSON.stringify(user));
