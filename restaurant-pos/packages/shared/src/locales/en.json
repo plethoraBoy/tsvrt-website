@@ -203,7 +203,7 @@
       "runAll": "Run all APIs",
       "running": "Running {current}/{total}",
       "done": "Finished {count} calls",
-      "confirm": "Run all {count} endpoints? Write and delete operations will change data.",
+      "confirm": "Run all {count} endpoints? Write operations will change data; delete operations are skipped.",
       "endpoint": "Endpoint",
       "result": "Result",
       "time": "Time",
@@ -216,6 +216,7 @@
       "requestFailed": "Request failed",
       "noSample": "No sample value for path parameter {name}",
       "noSampleBody": "Skipped: this endpoint needs request data that is not available in the sample database",
+      "skippedDestructive": "Skipped: delete operations are not run in bulk to protect sample data",
       "backendOffline": "Start the backend before running APIs.",
       "skipped": "SKIP"
     }

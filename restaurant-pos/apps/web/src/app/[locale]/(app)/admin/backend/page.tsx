@@ -59,6 +59,8 @@ const methodTone: Record<ApiEndpoint["method"], string> = {
 };
 
 function runPriority(endpoint: ApiEndpoint): number {
+  if (endpoint.id === "POST /api/auth/login") return -1;
+  if (endpoint.id === "POST /api/auth/logout") return 3;
   if (endpoint.safe) return 0;
   return endpoint.method === "DELETE" ? 2 : 1;
 }
@@ -226,11 +228,18 @@ export default function BackendPage() {
       setNotice(t("apis.backendOffline"));
       return;
     }
-    const targets = (includeWrites ? endpoints : endpoints.filter((endpoint) => endpoint.safe))
+    const skippedDeletes = includeWrites ? endpoints.filter((endpoint) => endpoint.method === "DELETE") : [];
+    const targets = (includeWrites
+      ? endpoints.filter((endpoint) => endpoint.method !== "DELETE")
+      : endpoints.filter((endpoint) => endpoint.safe))
       .slice()
       .sort((a, b) => runPriority(a) - runPriority(b));
-    if (!targets.length) return;
+    if (!targets.length && !skippedDeletes.length) return;
     if (includeWrites && !window.confirm(t("apis.confirm", { count: targets.length }))) return;
+
+    for (const endpoint of skippedDeletes) {
+      skipCall(endpoint, t("apis.skippedDestructive"));
+    }
 
     let activeSamples = samples;
     try {
