@@ -56,6 +56,8 @@ model User {
   auditLogs    AuditLog[]
   refreshTokens RefreshToken[]
   passwordResetOtps PasswordResetOtp[]
+  posDrafts    PosDraft[]
+  wasteRecords WasteRecord[]
   lastLoginAt  DateTime?
   deletedAt    DateTime?
 
@@ -93,6 +95,8 @@ model Branch {
   menuPrices  BranchMenuPrice[]
   menuSchedules MenuAvailabilitySchedule[]
   ingredientBatches IngredientBatch[]
+  posDrafts   PosDraft[]
+  wasteRecords WasteRecord[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
@@ -262,11 +266,14 @@ model Ingredient {
   unit          String
   minStock      Decimal    @default(0)
   costPerUnit   Decimal    @default(0)
+  reorderPoint  Decimal    @default(0)
+  leadTimeDays  Int        @default(0)
   inventories        Inventory[]
   recipeItems        RecipeItem[]
   purchaseOrderItems PurchaseOrderItem[]
   stockAdjustments   StockAdjustment[]
   batches            IngredientBatch[]
+  wasteRecords       WasteRecord[]
   createdAt          DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -308,6 +315,7 @@ model Supplier {
   email     String?
   phone     String?
   address   String?
+  leadTimeDays Int @default(0)
   pos       PurchaseOrder[]
   batches   IngredientBatch[]
   createdAt DateTime @default(now())
@@ -375,6 +383,7 @@ model IngredientBatch {
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
   usages              BatchUsage[]
+  wasteRecords        WasteRecord[]
 
   @@unique([branchId, ingredientId, batchCode])
   @@index([branchId, expiryDate])
@@ -680,4 +689,63 @@ model IdempotencyKey {
 
   @@unique([scope, key])
   @@index([expiresAt])
+}
+
+/// Configurable kitchen stations used by the kitchen board and menu routing.
+model KitchenStation {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+/// Singleton loyalty rules for the restaurant (`restaurantId` defaults to "default").
+model LoyaltyProgramConfig {
+  id              String   @id @default(cuid())
+  restaurantId    String   @unique @default("default")
+  earnRate        Decimal  @default(0.02)
+  redeemRate      Decimal  @default(1)
+  minRedeemPoints Int      @default(100)
+  expiryDays      Int      @default(365)
+  active          Boolean  @default(true)
+  updatedAt       DateTime @default(now()) @updatedAt
+}
+
+/// Immutable record of stock written off as waste, with optional batch ancestry.
+model WasteRecord {
+  id           String          @id @default(cuid())
+  branchId     String
+  branch       Branch          @relation(fields: [branchId], references: [id])
+  ingredientId String
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id])
+  batchId      String?
+  batch        IngredientBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  quantity     Decimal
+  unitCost     Decimal         @default(0)
+  reason       String?
+  userId       String?
+  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+
+  @@index([branchId, createdAt])
+  @@index([ingredientId])
+}
+
+/// Offline POS cart drafts. Ownership is enforced by the drafts.sync API.
+model PosDraft {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  payload   String
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([userId, key])
 }

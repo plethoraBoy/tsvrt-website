@@ -3,7 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
-import { resolveCorsOrigin } from "./config/runtime.js";
+import { resolveCorsOrigins } from "./config/runtime.js";
 
 export const app = express();
 // Prisma Decimal fields serialize to strings by default. Keep the legacy
@@ -28,7 +28,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(helmet());
-app.use(cors({ origin: resolveCorsOrigin(), credentials: true }));
+app.use(cors({ origin: resolveCorsOrigins(), credentials: true }));
 app.use(express.json({ limit: "10mb" }));
 app.use(morgan("dev"));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 1000 }));

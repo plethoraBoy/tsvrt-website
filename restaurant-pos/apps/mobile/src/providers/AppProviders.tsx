@@ -1,15 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import * as Network from "expo-network";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { AppState, ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/lib/api";
-import { discoverBackendUrl } from "@/lib/backendDiscovery";
+import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
 import { queryClient } from "@/lib/queryClient";
 import { paletteFor } from "@/lib/theme";
 import { translate } from "@/lib/i18n";
 import { registerForPushNotifications } from "@/lib/notifications";
 import { readOfflineSession } from "@/lib/offlineSession";
-import { hydrateTokens } from "@/lib/secureTokenStorage";
+import { hydrateTokens, resetTokenHydration } from "@/lib/secureTokenStorage";
 import { useCartStore } from "@/stores/cart";
 import { useLocalOrdersStore } from "@/stores/localOrders";
 import { useNotificationStore } from "@/stores/notifications";
@@ -49,7 +49,8 @@ function BootGate({
 
   useEffect(() => {
     let active = true;
-    let subscription: { remove: () => void } | null = null;
+    let networkSubscription: { remove: () => void } | null = null;
+    let appStateSubscription: { remove: () => void } | null = null;
     let discoveryRun = 0;
 
     const applyBackend = async () => {
@@ -58,11 +59,12 @@ function BootGate({
       if (!active || run !== discoveryRun) return;
       if (api.getBaseUrl() === backendUrl) return;
       api.setBaseUrl(backendUrl);
+      // Tokens belong to the backend that issued them.
       queryClient.clear();
     };
 
     void (async () => {
-      const [savedOfflineAccess] = await Promise.all([
+      const bootResults = await Promise.all([
         readOfflineSession(),
         hydrateTokens(),
         usePreferencesStore.getState().hydrate(),
@@ -70,19 +72,35 @@ function BootGate({
         useOfflineStore.getState().hydrate(),
         useNotificationStore.getState().hydrate(),
         useLocalOrdersStore.getState().hydrate(),
-        applyBackend(),
+        // Local-only: never probe the network before rendering the login screen.
+        resolveInitialBackendUrl(),
       ]);
       if (!active) return;
+
+      const savedOfflineAccess = bootResults[0] as boolean;
+      const initialBackendUrl = bootResults[7] as string;
+      api.setBaseUrl(initialBackendUrl);
       setOfflineAccess(savedOfflineAccess);
       setReady(true);
       void registerForPushNotifications();
-      subscription = Network.addNetworkStateListener(() => {
+
+      // Discovery runs after the UI is interactive and is time-boxed internally.
+      void applyBackend();
+
+      networkSubscription = Network.addNetworkStateListener(() => {
+        void applyBackend();
+      });
+      appStateSubscription = AppState.addEventListener("change", (state) => {
+        if (state !== "active") return;
+        resetTokenHydration();
         void applyBackend();
       });
     })();
+
     return () => {
       active = false;
-      subscription?.remove();
+      networkSubscription?.remove();
+      appStateSubscription?.remove();
     };
   }, []);
 

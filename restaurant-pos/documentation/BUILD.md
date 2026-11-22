@@ -82,6 +82,14 @@ yarn workspace @restaurant-pos/mobile exec expo prebuild --platform android --cl
 yarn build:apk
 ```
 
+The build script applies release size settings to the generated Gradle project on every run
+(resource shrinking, Hermes, R8, PNG crunching, explicit ABI list) because the `android/` directory
+is git-ignored. The default APK is universal. To build a smaller device-specific APK, set
+`MOBILE_APK_ARCHS`, for example `MOBILE_APK_ARCHS='armeabi-v7a,arm64-v8a' yarn build:apk`. Do not
+publish a device-specific APK as the generic web download. `yarn build:aab` produces an AAB for
+stores, and R8 `mapping.txt` is retained under `apps/mobile/dist-apk/`. See
+`documentation/APK_SIZE_BASELINE.md` for the measured baseline and exact commands.
+
 The signed APK is copied to `apps/mobile/dist-apk/Restaurant-POS-<version>.apk` and published for
 download by the POS web app at `apps/web/public/downloads/restaurant-pos.apk`. The Administration →
 Mobile App screen shows a QR code, direct link and share action for that file. That page calls

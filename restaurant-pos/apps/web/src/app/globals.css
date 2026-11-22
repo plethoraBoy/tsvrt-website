@@ -181,10 +181,6 @@
 }
 
 @media (max-width: 767.98px) {
-  .app-shell main {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
-  }
-
   .theme-builder-floating {
     top: auto;
     bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));

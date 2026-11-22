@@ -14,7 +14,9 @@ import {
 import {
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -182,7 +184,7 @@ export function LinkButton({
 }
 
 const linkStyles = StyleSheet.create({
-  base: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, alignSelf: "flex-start" },
+  base: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, alignSelf: "flex-start" },
   text: { fontSize: 13, fontWeight: "600" },
 });
 
@@ -555,7 +557,7 @@ const radioStyles = StyleSheet.create({
   options: { gap: 10 },
   vertical: { flexDirection: "column" },
   horizontal: { flexDirection: "row", flexWrap: "wrap" },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 36 },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   circle: { alignItems: "center", justifyContent: "center" },
   dot: { width: 10, height: 10 },
 });
@@ -913,7 +915,7 @@ export function Stepper({
 }: StepperProps) {
   const { colors, radii } = useAppTheme();
   const [focusedButton, setFocusedButton] = useState<"decrease" | "increase" | null>(null);
-  const buttonSize = size === "sm" ? 30 : 36;
+  const buttonSize = size === "sm" ? 36 : 40;
   const canDecrease = !disabled && value - step >= min;
   const canIncrease = !disabled && value + step <= max;
 
@@ -938,7 +940,7 @@ export function Stepper({
         focusable={enabled}
         onFocus={() => setFocusedButton(key)}
         onBlur={() => setFocusedButton((current) => (current === key ? null : current))}
-        hitSlop={6}
+        hitSlop={12}
         accessible
         accessibilityRole="button"
         accessibilityLabel={buttonLabel}
@@ -1055,9 +1057,14 @@ export function BottomSheet({
               <CloseButton size="sm" onPress={onClose} />
             </View>
           ) : null}
-          <ScrollView style={contentStyle} keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
+          <KeyboardAvoidingView
+            style={{ flexShrink: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            <ScrollView style={contentStyle} keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          </KeyboardAvoidingView>
         </View>
       </View>
     </Modal>
@@ -1289,7 +1296,7 @@ const overlayStyles = StyleSheet.create({
   dialog: { width: "100%", maxWidth: 420, borderWidth: 1, padding: 16, gap: 8 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 8 },
   popoverTrigger: {
-    minHeight: 36,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -1401,7 +1408,7 @@ export function TagGroup({
 
 const tagStyles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  tag: { paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: "center" },
+  tag: { paddingHorizontal: 10, paddingVertical: 6, minHeight: 44, justifyContent: "center" },
   text: { fontSize: 12, fontWeight: "600" },
 });
 
@@ -1467,7 +1474,7 @@ export function Slider({
         onBlur={() => setFocused(false)}
         disabled={disabled}
         focusable={!disabled}
-        hitSlop={{ top: 10, bottom: 10 }}
+        hitSlop={{ top: 18, bottom: 18 }}
         accessible
         accessibilityRole="slider"
         accessibilityLabel={accessibilityLabel ?? label ?? "Slider"}

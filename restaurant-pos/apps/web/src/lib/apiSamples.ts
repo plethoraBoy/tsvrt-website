@@ -8,6 +8,7 @@ export interface ApiSamples {
   branchId?: string;
   categoryId?: string;
   categoryName?: string;
+  csvCategoryName?: string;
   customerId?: string;
   deletableFloorId?: string;
   deletableIngredientId?: string;
@@ -18,6 +19,7 @@ export interface ApiSamples {
   invoiceId?: string;
   menuItemId?: string;
   mergeGroupId?: string;
+  mergeTableIds?: string[];
   orderId?: string;
   orderItemId?: string;
   paidOrderAmount?: number;
@@ -30,11 +32,11 @@ export interface ApiSamples {
   reservationId?: string;
   runToken?: string;
   scheduleId?: string;
-  secondTableId?: string;
   shiftId?: string;
   splitId?: string;
   supplierId?: string;
   tableId?: string;
+  tablePosition?: { posX: number; posY: number };
   taxConfigId?: string;
   ticketId?: string;
   unusedRoleId?: string;
@@ -208,6 +210,42 @@ export async function collectApiSamples(): Promise<ApiSamples> {
       asArray(isRecord(ingredient) ? ingredient.inventories : undefined).length === 0 &&
       !batchIngredientIds.has(idOf(ingredient)),
   );
+  const mergedTableIds = new Set(
+    mergeGroups.flatMap((group) => asArray(isRecord(group) ? group.tableIds : undefined).map(idOf)),
+  );
+  const mergeTableIds =
+    floors
+      .map((floor) =>
+        asArray(isRecord(floor) ? floor.tables : undefined)
+          .filter((table) => {
+            const id = idOf(table);
+            return (
+              id &&
+              !mergedTableIds.has(id) &&
+              textOf(isRecord(table) ? table.status : undefined) !== "MERGED"
+            );
+          })
+          .map(idOf)
+          .filter((id): id is string => Boolean(id)),
+      )
+      .find((ids) => ids.length >= 2)
+      ?.slice(0, 2) ?? [];
+  const csvCategory = categories.slice(1).find(isRecord) ?? firstCategory;
+  const occupiedPositions = new Set(
+    asArray(isRecord(firstFloor) ? firstFloor.tables : undefined).map((table) => {
+      const record = isRecord(table) ? table : {};
+      return `${record.posX},${record.posY}`;
+    }),
+  );
+  let tablePosition: { posX: number; posY: number } | undefined;
+  for (let posY = 0; posY <= 240 && !tablePosition; posY += 10) {
+    for (let posX = 0; posX <= 240; posX += 10) {
+      if (!occupiedPositions.has(`${posX},${posY}`)) {
+        tablePosition = { posX, posY };
+        break;
+      }
+    }
+  }
 
   let scheduleId: string | undefined;
   if (menuItemId) {
@@ -236,6 +274,7 @@ export async function collectApiSamples(): Promise<ApiSamples> {
     branchId: idOf(firstBranch) ?? idOf(firstOrder?.branchId),
     categoryId: idOf(firstCategory),
     categoryName: textOf(firstCategory?.name, "Starters"),
+    csvCategoryName: textOf(csvCategory?.name, "Starters"),
     customerId: idOf(customers[0]),
     deletableFloorId: idOf(deletableFloor),
     deletableIngredientId: idOf(deletableIngredient),
@@ -246,6 +285,7 @@ export async function collectApiSamples(): Promise<ApiSamples> {
     invoiceId: idOf(invoiceRecord),
     menuItemId,
     mergeGroupId: idOf(mergeGroups[0]),
+    mergeTableIds,
     orderId: sampleOrderId,
     orderItemId: idOf(asArray(firstOrder?.items)[0]),
     paidOrderAmount: positiveNumber(
@@ -261,11 +301,11 @@ export async function collectApiSamples(): Promise<ApiSamples> {
     reservationId: idOf(reservations[0]),
     runToken,
     scheduleId,
-    secondTableId: idOf(tables[1]),
     shiftId: idOf(shifts[0]),
     splitId,
     supplierId: idOf(suppliers[0]),
     tableId: idOf(tables[0]),
+    tablePosition,
     taxConfigId: idOf(taxConfigs[0]),
     ticketId: idOf(tickets[0]),
     unusedRoleId: idOf(unusedRole),
@@ -390,15 +430,14 @@ export function sampleRequestBody(endpoint: ApiEndpoint, samples: ApiSamples): s
     case "PUT /api/floors/{id}":
       return json({ name: `API Floor ${suffix}`, sortOrder: 99 });
     case "POST /api/floors/tables":
-      return samples.floorId
+      return samples.floorId && samples.tablePosition
         ? json({
             floorId: samples.floorId,
             number: `A-${suffix}`.slice(0, 20),
             capacity: 4,
             status: "AVAILABLE",
             shape: "square",
-            posX: 10,
-            posY: 10,
+            ...samples.tablePosition,
           })
         : undefined;
     case "PUT /api/floors/tables/{id}":
@@ -412,8 +451,8 @@ export function sampleRequestBody(endpoint: ApiEndpoint, samples: ApiSamples): s
         ? json({ floorId: samples.floorId, positions: [{ id: samples.tableId, posX: 30, posY: 30, shape: "square" }] })
         : undefined;
     case "POST /api/floors/tables/merge":
-      return samples.tableId && samples.secondTableId
-        ? json({ tableIds: [samples.tableId, samples.secondTableId], primaryTableId: samples.tableId })
+      return samples.mergeTableIds?.length === 2
+        ? json({ tableIds: samples.mergeTableIds, primaryTableId: samples.mergeTableIds[0] })
         : undefined;
     case "POST /api/floors/tables/unmerge":
       return samples.mergeGroupId ? json({ groupId: samples.mergeGroupId }) : undefined;
@@ -459,8 +498,8 @@ export function sampleRequestBody(endpoint: ApiEndpoint, samples: ApiSamples): s
       return json({ status: "PREPARING" });
 
     case "POST /api/menu-csv/import":
-      return samples.categoryName
-        ? json({ csv: `id,category,name,description,price,cost,taxRate,station,available,veg\n,${samples.categoryName},API CSV ${suffix},,99,0,0,MAIN,true,true\n`, dryRun: false })
+      return samples.csvCategoryName
+        ? json({ csv: `id,category,name,description,price,cost,taxRate,station,available,veg\n,${samples.csvCategoryName},API CSV ${suffix},,99,0,0,MAIN,true,true\n`, dryRun: false })
         : undefined;
 
     case "POST /api/menu-items":

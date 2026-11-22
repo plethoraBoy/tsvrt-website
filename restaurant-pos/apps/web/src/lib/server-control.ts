@@ -22,6 +22,13 @@ function findWorkspaceRoot(start: string): string {
 
 const workspaceRoot = process.env.WORKSPACE_ROOT ?? findWorkspaceRoot(process.cwd());
 export const backendUrl = process.env.BACKEND_CONTROL_URL ?? "http://localhost:4000";
+export const backendPort = (() => {
+  try {
+    return new URL(backendUrl).port || "4000";
+  } catch {
+    return "4000";
+  }
+})();
 export const startCommand = "corepack yarn workspace @restaurant-pos/backend dev";
 export const logFilePath = path.join(workspaceRoot, "backend", ".logs", "backend-dev.log");
 
@@ -114,7 +121,9 @@ export async function startBackend(): Promise<BackendActionResult> {
         detached: true,
         windowsHide: true,
         stdio: ["ignore", logFd, logFd],
-        env: process.env,
+        // The Next dev process may carry PORT=3000; never let the backend
+        // inherit it and collide with the web server.
+        env: { ...process.env, PORT: backendPort },
       });
       closeSync(logFd);
       child.unref();

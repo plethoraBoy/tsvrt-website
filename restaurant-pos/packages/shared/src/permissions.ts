@@ -19,6 +19,13 @@ export const PERMISSIONS = {
   branches: { view: "branches.view", manage: "branches.manage" },
   roles: { view: "roles.view", create: "roles.create", update: "roles.update", delete: "roles.delete" },
   permissions: { view: "permissions.view" },
+  audit: { view: "audit.view" },
+  reservations: { view: "reservations.view", create: "reservations.create", update: "reservations.update", delete: "reservations.delete" },
+  recipes: { view: "recipes.view", manage: "recipes.manage" },
+  loyalty: { view: "loyalty.view", configure: "loyalty.configure" },
+  waste: { view: "waste.view", create: "waste.create" },
+  stations: { view: "stations.view", manage: "stations.manage" },
+  drafts: { sync: "drafts.sync" },
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS][keyof (typeof PERMISSIONS)[keyof typeof PERMISSIONS]];
@@ -30,15 +37,25 @@ export const ADMIN_ONLY_PERMISSIONS: ReadonlySet<string> = new Set([
   PERMISSIONS.roles.update,
   PERMISSIONS.roles.delete,
   PERMISSIONS.permissions.view,
+  PERMISSIONS.audit.view,
 ]);
 
-/** Legacy "manage" grants also satisfy the granular create/update/delete checks. */
+/** Legacy "manage" grants also satisfy the granular view/create/update/delete checks. */
 export const PERMISSION_ALIASES: Record<string, readonly string[]> = {
+  [PERMISSIONS.menu.manage]: [PERMISSIONS.menu.view],
+  [PERMISSIONS.tables.manage]: [PERMISSIONS.tables.view],
+  [PERMISSIONS.inventory.manage]: [PERMISSIONS.inventory.view],
+  [PERMISSIONS.customers.manage]: [PERMISSIONS.customers.view],
   [PERMISSIONS.staff.manage]: [
+    PERMISSIONS.staff.view,
     PERMISSIONS.staff.create,
     PERMISSIONS.staff.update,
     PERMISSIONS.staff.delete,
   ],
+  [PERMISSIONS.settings.manage]: [PERMISSIONS.settings.view],
+  [PERMISSIONS.recipes.manage]: [PERMISSIONS.recipes.view],
+  [PERMISSIONS.loyalty.configure]: [PERMISSIONS.loyalty.view],
+  [PERMISSIONS.stations.manage]: [PERMISSIONS.stations.view],
 };
 
 export const ALL_PERMISSION_KEYS: readonly string[] = Object.values(PERMISSIONS).flatMap((group) =>
@@ -77,8 +94,15 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.tables.manage,
     PERMISSIONS.menu.view,
     PERMISSIONS.kitchen.view,
+    PERMISSIONS.reservations.view,
+    PERMISSIONS.reservations.create,
   ],
-  KITCHEN_STAFF: [PERMISSIONS.kitchen.view, PERMISSIONS.kitchen.update, PERMISSIONS.orders.view],
+  KITCHEN_STAFF: [
+    PERMISSIONS.kitchen.view,
+    PERMISSIONS.kitchen.update,
+    PERMISSIONS.orders.view,
+    PERMISSIONS.stations.view,
+  ],
   INVENTORY_MANAGER: [
     PERMISSIONS.dashboard.view,
     PERMISSIONS.inventory.view,
@@ -86,6 +110,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.menu.view,
     PERMISSIONS.reports.view,
     PERMISSIONS.reports.export,
+    PERMISSIONS.recipes.view,
+    PERMISSIONS.recipes.manage,
+    PERMISSIONS.waste.view,
+    PERMISSIONS.waste.create,
   ],
   ACCOUNTANT: [
     PERMISSIONS.dashboard.view,
@@ -94,6 +122,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.reports.view,
     PERMISSIONS.reports.export,
     PERMISSIONS.customers.view,
+    PERMISSIONS.audit.view,
+    PERMISSIONS.loyalty.view,
   ],
 };
 

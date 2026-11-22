@@ -20,6 +20,7 @@ interface NotificationState {
   hydrated: boolean;
   hydrate: () => Promise<void>;
   add: (input: Omit<AppNotification, "id" | "createdAt" | "read">) => Promise<void>;
+  markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
   clear: () => Promise<void>;
 }
@@ -42,6 +43,12 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
         read: false,
       };
       set({ items: [item, ...get().items].slice(0, 100) });
+      persist();
+    },
+    markRead: async (id) => {
+      set({
+        items: get().items.map((item) => (item.id === id ? { ...item, read: true } : item)),
+      });
       persist();
     },
     markAllRead: async () => {

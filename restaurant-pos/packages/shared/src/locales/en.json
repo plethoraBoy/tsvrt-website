@@ -111,13 +111,166 @@
       "inactive": "Inactive",
       "contact": "Contact",
       "monthlySalary": "Monthly salary"
+    },
+    "noPermission": "You do not have permission to view this screen."
+  },
+  "business": {
+    "common": {
+      "title": "Business control",
+      "subtitle": "Manage every part of the restaurant from one place.",
+      "add": "Add",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "view": "View",
+      "download": "Download",
+      "share": "Share",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "name": "Name",
+      "code": "Code",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "amount": "Amount",
+      "reason": "Reason",
+      "notes": "Notes",
+      "date": "Date",
+      "time": "Time",
+      "type": "Type",
+      "value": "Value",
+      "branch": "Branch",
+      "supplier": "Supplier",
+      "ingredient": "Ingredient",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitCost": "Unit cost",
+      "cost": "Cost",
+      "customer": "Customer",
+      "partySize": "Party size",
+      "table": "Table",
+      "menuItem": "Menu item",
+      "points": "Points",
+      "station": "Station",
+      "key": "Key",
+      "createdAt": "Created",
+      "updatedAt": "Updated",
+      "reorderPoint": "Reorder point",
+      "leadTimeDays": "Lead time (days)",
+      "expiryDate": "Expiry date",
+      "batchCode": "Batch code",
+      "reference": "Reference",
+      "method": "Method",
+      "order": "Order",
+      "invoice": "Invoice",
+      "spent": "Spent",
+      "visits": "Visits",
+      "lastVisit": "Last visit",
+      "noData": "No data yet"
+    },
+    "branches": {
+      "title": "Branches",
+      "subtitle": "Manage restaurants and branch locations.",
+      "restaurant": "Restaurant",
+      "gstin": "GSTIN"
+    },
+    "discounts": {
+      "title": "Discount templates",
+      "subtitle": "Create reusable cart discounts.",
+      "typePercent": "Percent",
+      "typeFixed": "Fixed"
+    },
+    "refunds": {
+      "title": "Refunds",
+      "subtitle": "Review and issue payment refunds.",
+      "issue": "Issue refund"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "subtitle": "Download receipts and share invoices.",
+      "pdf": "PDF",
+      "receipt": "Receipt",
+      "whatsapp": "WhatsApp"
+    },
+    "reservations": {
+      "title": "Reservations",
+      "subtitle": "Manage bookings and table holds.",
+      "booked": "Booked",
+      "seated": "Seated",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Trace every change made in the system.",
+      "entity": "Entity",
+      "action": "Action",
+      "details": "Details"
+    },
+    "shifts": {
+      "title": "Shift scheduling",
+      "subtitle": "Plan staff shifts and track cashups.",
+      "start": "Start",
+      "end": "End",
+      "openingCash": "Opening cash",
+      "closingCash": "Closing cash"
+    },
+    "recipes": {
+      "title": "Recipes & costing",
+      "subtitle": "Map ingredients to menu items and calculate food cost.",
+      "yield": "Yield",
+      "cost": "Cost",
+      "margin": "Margin"
+    },
+    "waste": {
+      "title": "Wastage",
+      "subtitle": "Record spoilage and reduce food cost leakage.",
+      "record": "Record waste",
+      "spoilage": "Spoilage"
+    },
+    "loyalty": {
+      "title": "Loyalty rules",
+      "subtitle": "Configure how points are earned and redeemed.",
+      "earnRate": "Earn rate",
+      "redeemRate": "Redeem rate",
+      "minRedeem": "Minimum redeem points",
+      "expiryDays": "Expiry days"
+    },
+    "analytics": {
+      "title": "Business analytics",
+      "subtitle": "Customer value, retention, and reorder intelligence.",
+      "clv": "Customer lifetime value",
+      "retention": "Retention",
+      "reorder": "Reorder suggestions"
+    },
+    "stations": {
+      "title": "Kitchen stations",
+      "subtitle": "Route tickets to the right kitchen station.",
+      "sortOrder": "Sort order"
+    },
+    "drafts": {
+      "title": "Synced drafts",
+      "subtitle": "Resume held POS drafts across devices.",
+      "resume": "Resume",
+      "sync": "Sync",
+      "payload": "Payload"
+    },
+    "settings": {
+      "title": "Business settings",
+      "subtitle": "Server-backed preferences that apply to every device.",
+      "value": "Value",
+      "save": "Save settings"
     }
   },
   "nav": {
     "dashboard": "Dashboard",
     "pos": "POS Terminal",
+    "posShort": "POS",
     "orders": "Orders",
     "kitchen": "Kitchen Display",
+    "kitchenShort": "Kitchen",
     "menu": "Menu Management",
     "tables": "Table Management",
     "inventory": "Inventory",
@@ -130,12 +283,27 @@
     "backend": "Backend & APIs",
     "suppliers": "Suppliers",
     "purchaseOrders": "Purchase Orders",
+    "purchaseOrderManagement": "Purchase Orders",
     "stockLevels": "Stock Levels",
     "batches": "Batches",
     "allSummaries": "All Summaries",
     "pendingOrders": "Pending Orders",
     "preparingOrders": "Preparing Orders",
-    "taxes": "Taxes / GST"
+    "taxes": "Taxes / GST",
+    "branches": "Branches",
+    "discounts": "Discounts",
+    "refunds": "Refunds",
+    "invoices": "Invoices",
+    "reservations": "Reservations",
+    "audit": "Audit Log",
+    "shifts": "Shifts",
+    "recipes": "Recipes",
+    "waste": "Wastage",
+    "loyalty": "Loyalty Rules",
+    "analytics": "Analytics",
+    "stations": "Kitchen Stations",
+    "drafts": "Synced Drafts",
+    "businessSettings": "Business Settings"
   },
   "mobileApp": {
     "title": "Mobile app",
@@ -278,6 +446,10 @@
     "resetFailed": "We couldn't send the code. Check the email and try again.",
     "invalidCode": "That code is invalid or has expired.",
     "invalid": "Email, username, or password is incorrect.",
+    "backendUnreachable": "The restaurant server is unreachable. Check the network and try again.",
+    "serverError": "The restaurant server could not complete sign-in. Try again.",
+    "sessionExpired": "Your session expired. Sign in again.",
+    "storageUnavailable": "The app could not save your session securely. Try again.",
     "signOut": "Sign out"
   },
   "appearance": {
@@ -349,6 +521,7 @@
       "discount": "Discount",
       "serviceCharge": "Service charge",
       "deliveryCharge": "Delivery charge",
+      "charges": "Charges",
       "tax": "Tax",
       "grandTotal": "Grand total",
       "notes": "Order notes",
@@ -470,6 +643,7 @@
   },
   "orders": {
     "title": "Orders",
+    "details": "Order details",
     "all": "All",
     "noOrders": "No orders found",
     "statuses": {
@@ -1280,7 +1454,16 @@
     "lowStock": "{item} is below minimum stock",
     "syncComplete": "Sync completed",
     "syncFailed": "Sync failed — will retry",
-    "paymentRecorded": "Payment recorded"
+    "paymentRecorded": "Payment recorded",
+    "markAllRead": "Mark all read",
+    "clear": "Clear",
+    "kinds": {
+      "order": "Order",
+      "payment": "Payment",
+      "sync": "Sync",
+      "stock": "Stock",
+      "info": "Info"
+    }
   },
   "receipt": {
     "gstin": "GSTIN",

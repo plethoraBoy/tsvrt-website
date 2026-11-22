@@ -49,7 +49,7 @@ export default function ThemeToggle({ className }: { className?: string }) {
       aria-pressed={resolved === "dark"}
       title={label}
       className={cn(
-        "control-input inline-flex size-9 shrink-0 items-center justify-center p-0",
+        "control-input inline-flex size-11 shrink-0 items-center justify-center p-0",
         className,
       )}
     >

@@ -6,6 +6,7 @@ import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { IngredientBatchesService } from "./batches.service";
+import { ReorderAlertsService } from "./reorder-alerts.service";
 
 @ApiTags("inventory")
 @ApiBearerAuth()
@@ -13,7 +14,8 @@ import { IngredientBatchesService } from "./batches.service";
 export class InventoryController {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(IngredientBatchesService) private readonly batches: IngredientBatchesService
+    @Inject(IngredientBatchesService) private readonly batches: IngredientBatchesService,
+    @Inject(ReorderAlertsService) private readonly alerts: ReorderAlertsService
   ) {}
 
   @Get()
@@ -47,6 +49,12 @@ export class InventoryController {
       where: branchId ? { branchId } : {},
       include: { ingredient: true, branch: true },
     });
+  }
+
+  @Get("reorder/alerts")
+  @Permissions(PERMISSIONS.inventory.view)
+  reorderAlerts(@Query("branchId") branchId?: string, @CurrentUser() user?: AuthenticatedUser) {
+    return this.alerts.list(user, branchId);
   }
 
   @Post("inventory/adjust")

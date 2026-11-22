@@ -22,6 +22,12 @@ import { InventoryModule } from "./inventory/inventory.module";
 import { CustomersModule } from "./customers/customers.module";
 import { ReportsModule } from "./reports/reports.module";
 import { ReservationsModule } from "./reservations/reservations.module";
+import { RecipesModule } from "./recipes/recipes.module";
+import { SettingsModule } from "./settings/settings.module";
+import { LoyaltyModule } from "./loyalty/loyalty.module";
+import { WasteModule } from "./waste/waste.module";
+import { PosDraftsModule } from "./pos-drafts/pos-drafts.module";
+import { KitchenStationsModule } from "./kitchen-stations/kitchen-stations.module";
 
 @Module({
   imports: [
@@ -46,6 +52,12 @@ import { ReservationsModule } from "./reservations/reservations.module";
     CustomersModule,
     ReportsModule,
     ReservationsModule,
+    RecipesModule,
+    SettingsModule,
+    LoyaltyModule,
+    WasteModule,
+    PosDraftsModule,
+    KitchenStationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

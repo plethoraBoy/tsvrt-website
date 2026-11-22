@@ -21,6 +21,13 @@ export class ReportsController {
     return file.body;
   }
 
+  @Get("analytics")
+  @ApiOperation({ summary: "Customer lifetime value, retention, reorder and wastage analytics" })
+  @Permissions(PERMISSIONS.reports.view)
+  analytics(@Query() query: ReportQuery) {
+    return this.reports.analytics(query);
+  }
+
   @Get("sales/paged")
   @ApiOperation({ summary: "Paginated sales records with optional filters" })
   @Permissions(PERMISSIONS.reports.view)

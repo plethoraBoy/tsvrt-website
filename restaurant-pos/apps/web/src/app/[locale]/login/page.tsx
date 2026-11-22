@@ -168,7 +168,7 @@ export default function LoginPage() {
   const fieldInput = "h-12 border-0 bg-transparent text-[15px] font-medium text-foreground placeholder:text-muted focus:outline-none focus-visible:ring-0";
 
   const iconButton =
-    "rounded-lg p-1.5 text-muted outline-none transition hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40";
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted outline-none transition hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40";
 
   const primaryButton =
     "h-12 w-full rounded-2xl text-sm font-semibold text-primary-contrast shadow-lg shadow-primary/25 transition hover:shadow-xl hover:shadow-primary/30 active:scale-[0.99]";
@@ -285,7 +285,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={backToLogin}
-                      className="inline-flex items-center gap-1.5 rounded-lg text-xs font-bold text-muted transition hover:bg-surface hover:text-foreground"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-bold text-muted transition hover:bg-surface hover:text-foreground"
                     >
                       <ArrowLeft size={14} aria-hidden />
                       {t("auth.backToSignIn")}
@@ -340,7 +340,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={backToLogin}
-                      className="inline-flex items-center gap-1.5 rounded-lg text-xs font-bold text-muted transition hover:bg-surface hover:text-foreground"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-bold text-muted transition hover:bg-surface hover:text-foreground"
                     >
                       <ArrowLeft size={14} aria-hidden />
                       {t("auth.backToSignIn")}
@@ -506,7 +506,7 @@ export default function LoginPage() {
                           setResetError("");
                           setResetNotice("");
                         }}
-                        className="rounded-full border border-border bg-background/60 px-3 py-1.5 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-primary/10"
+                        className="inline-flex min-h-11 items-center rounded-full border border-border bg-background/60 px-3 text-xs font-bold text-primary transition hover:border-primary/40 hover:bg-primary/10"
                       >
                         {t("auth.forgotPassword")}
                       </button>

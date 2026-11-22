@@ -27,6 +27,22 @@ export const BUILTIN_NAV_KEYS = [
   "allSummaries",
   "pendingOrders",
   "preparingOrders",
+  "taxes",
+  "branches",
+  "discounts",
+  "refunds",
+  "invoices",
+  "purchaseOrderManagement",
+  "reservations",
+  "audit",
+  "shifts",
+  "recipes",
+  "waste",
+  "loyalty",
+  "analytics",
+  "stations",
+  "drafts",
+  "businessSettings",
 ] as const;
 
 export type BuiltInNavKey = (typeof BUILTIN_NAV_KEYS)[number];

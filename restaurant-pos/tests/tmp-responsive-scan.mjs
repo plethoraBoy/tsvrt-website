@@ -11,8 +11,8 @@ const routes = [
 ];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const out = [];
-for (const width of [390, 768]) {
-  const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
+for (const width of [390, 768, 1440]) {
+  const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : width === 768 ? 900 : 1000 } });
   const page = await context.newPage();
   let loggedIn = false;
   for (const [name, route, needsAuth] of routes) {
@@ -22,7 +22,7 @@ for (const width of [390, 768]) {
         await page.locator('input[name="identifier"]').fill("admin@pos.com");
         await page.locator('input[name="password"]').fill("password123");
         await page.getByRole("button", { name: "Sign in" }).click();
-        await page.waitForURL(/\/(en)?\/?$/, { timeout: 30000 });
+        await page.waitForURL(/\/(en)?\/?$/, { timeout: 30000, waitUntil: "domcontentloaded" });
         loggedIn = true;
       }
       await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded" });
@@ -49,11 +49,21 @@ for (const width of [390, 768]) {
           return { tag: el.tagName, cls: (el.className || "").toString().slice(0, 90), left: Math.round(r.left), right: Math.round(r.right), scroller: scrollableAncestor(el), interactive: Boolean(el.closest("button,a,input,select,textarea,[role=button],[role=tab]")) };
         });
         const clippedInteractive = offenders.filter((o) => o.interactive && !o.scroller);
-        const small = [...document.querySelectorAll("button,a[href],input,select,[role=button]")].filter((el) => {
+        const smallEls = [...document.querySelectorAll("button,a[href],input,select,[role=button]")].filter((el) => {
           if (!vis(el)) return false;
           const r = el.getBoundingClientRect();
           return r.width < 44 || r.height < 44;
-        }).length;
+        });
+        const small = smallEls.length;
+        const smallDetails = smallEls.slice(0, 12).map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            tag: el.tagName,
+            cls: (el.className || "").toString().slice(0, 100),
+            label: el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 30),
+            size: `${Math.round(r.width)}x${Math.round(r.height)}`,
+          };
+        });
         return {
           docOverflow: document.documentElement.scrollWidth - w,
           bodyOverflow: document.body.scrollWidth - w,
@@ -62,6 +72,7 @@ for (const width of [390, 768]) {
           offenders: offenders.slice(0, 10),
           clippedInteractive: clippedInteractive.slice(0, 6),
           smallTargets: small,
+          smallDetails,
           h1: document.querySelector("h1")?.textContent?.trim().slice(0, 50) || null,
         };
       });

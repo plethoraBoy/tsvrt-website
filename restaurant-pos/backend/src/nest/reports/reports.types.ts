@@ -1,3 +1,5 @@
+import type { ReorderAlert } from "../inventory/reorder-alerts";
+
 export interface ReportTopItem {
   name: string;
   qty: number;
@@ -152,4 +154,36 @@ export interface BusinessSummaryReport {
   sales: BusinessSummarySales;
   staff: BusinessSummaryStaff;
   procurement: BusinessSummaryProcurement;
+}
+
+export interface AnalyticsCustomerLifetimeValue {
+  customerId: string;
+  name: string;
+  orders: number;
+  spent: number;
+  repeatRate: number;
+  lastVisit: string;
+}
+
+export interface AnalyticsRetention {
+  month: string;
+  returning: number;
+  total: number;
+  rate: number;
+}
+
+export interface AnalyticsWastage {
+  ingredientId: string;
+  name: string;
+  quantity: number;
+  cost: number;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AnalyticsReport {
+  customerLifetimeValue: AnalyticsCustomerLifetimeValue[];
+  retention: AnalyticsRetention[];
+  reorder: ReorderAlert[];
+  wastage: AnalyticsWastage[];
 }

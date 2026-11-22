@@ -1450,7 +1450,25 @@
   }
 
   [data-dashboard-grid] {
-    grid-template-columns: repeat(var(--theme-dashboard-columns, 6), minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  @media (min-width: 768px) {
+    [data-dashboard-grid] {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    [data-dashboard-grid] {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    [data-dashboard-grid] {
+      grid-template-columns: repeat(var(--theme-dashboard-columns, 6), minmax(0, 1fr)) !important;
+    }
   }
 
   .app-shell main .grid {
@@ -1515,6 +1533,44 @@
 
   html[data-density="spacious"] {
     zoom: calc(var(--theme-density-scale, 1) * 1);
+  }
+
+  /* Keep every real control tappable on phones and small tablets. This is
+     intentionally last in the component layer so theme token rules cannot
+     reduce the minimum below WCAG 2.5.8 target size. */
+  @media (max-width: 1023.98px) {
+    button,
+    a[href],
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+    select,
+    textarea,
+    [role="button"],
+    [role="tab"] {
+      min-height: 2.75rem !important;
+    }
+
+    button,
+    a[href],
+    [role="button"],
+    [role="tab"] {
+      min-width: 2.75rem !important;
+    }
+  }
+
+  /* The mobile bottom navigation is fixed over the viewport. Reserve space
+     inside the scroll container so full-height routes (notably the POS
+     terminal) keep their last controls above it. This must stay after the
+     theme page-padding rule so the safe-area inset is never removed. */
+  @media (max-width: 767.98px) {
+    .app-shell main {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Bottom-anchored toasts must clear the fixed mobile navigation.
+       Top-anchored preferences are intentionally left untouched. */
+    html:not([data-toast-position="top-right"]):not([data-toast-position="top-center"]) .ui-toast-viewport {
+      bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
   }
 }
 

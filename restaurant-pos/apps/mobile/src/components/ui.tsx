@@ -5,13 +5,17 @@ import {
   useEffect,
   useMemo,
   useState,
+  type ElementRef,
   type ReactNode,
+  type Ref,
 } from "react";
 import {
   ActivityIndicator,
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -26,7 +30,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 /** Turns a #RRGGBB theme token into a translucent surface for soft tones. */
@@ -56,6 +60,10 @@ interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Wrap the content so form inputs stay above the on-screen keyboard. */
+  keyboardAvoiding?: boolean;
+  /** Safe-area edges. Modals should pass `["top", "bottom"]`. */
+  safeAreaEdges?: Edge[];
 }
 
 export function Screen({
@@ -65,6 +73,8 @@ export function Screen({
   contentStyle,
   refreshing,
   onRefresh,
+  keyboardAvoiding = false,
+  safeAreaEdges = ["top"],
 }: ScreenProps) {
   const { colors } = useAppTheme();
   const body = (
@@ -72,23 +82,34 @@ export function Screen({
       {children}
     </View>
   );
+  const content = scroll ? (
+    <ScrollView
+      contentContainerStyle={[{ flexGrow: 1 }, contentStyle]}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} />
+        ) : undefined
+      }
+      keyboardShouldPersistTaps="handled"
+    >
+      {body}
+    </ScrollView>
+  ) : (
+    body
+  );
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={[{ flexGrow: 1 }, contentStyle]}
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} />
-            ) : undefined
-          }
-          keyboardShouldPersistTaps="handled"
+    <SafeAreaView edges={safeAreaEdges} style={{ flex: 1, backgroundColor: colors.background }}>
+      {keyboardAvoiding ? (
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
         >
-          {body}
-        </ScrollView>
+          {content}
+        </KeyboardAvoidingView>
       ) : (
-        body
+        content
       )}
     </SafeAreaView>
   );
@@ -167,9 +188,12 @@ export function Card({
 
 const styles = StyleSheet.create({
   card: { padding: 14, borderWidth: 1, marginBottom: 12 },
-  titleRow: { flexDirection: "row", alignItems: "center", marginBottom: 16, gap: 12 },
-  title: { fontSize: 22, fontWeight: "700" },
-  subtitle: { fontSize: 13, marginTop: 4 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderWidth: 1, marginBottom: 16 },
+  titleIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  titleRail: { width: 4, alignSelf: "stretch", minHeight: 36 },
+  titleEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  title: { fontSize: 20, lineHeight: 25, fontWeight: "700" },
+  subtitle: { fontSize: 12, lineHeight: 17 },
 });
 
 export interface CardHeaderProps {
@@ -256,15 +280,43 @@ export function ScreenTitle({
   title,
   subtitle,
   action,
+  eyebrow,
+  icon,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  eyebrow?: string;
+  icon?: ReactNode;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, radii } = useAppTheme();
   return (
-    <View style={styles.titleRow}>
-      <View style={{ flex: 1 }}>
+    <View
+      style={[
+        styles.titleRow,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderRadius: radii.lg,
+        },
+      ]}
+    >
+      {icon ? (
+        <View
+          style={[
+            styles.titleIcon,
+            { backgroundColor: withAlpha(colors.primary, 0.12), borderRadius: radii.md },
+          ]}
+        >
+          {icon}
+        </View>
+      ) : (
+        <View style={[styles.titleRail, { backgroundColor: colors.primary, borderRadius: radii.sm }]} />
+      )}
+      <View style={{ flex: 1, gap: 2 }}>
+        {eyebrow ? (
+          <Text style={[styles.titleEyebrow, { color: colors.primary }]}>{eyebrow}</Text>
+        ) : null}
         <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
         {subtitle ? <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{subtitle}</Text> : null}
       </View>
@@ -277,15 +329,17 @@ export function SectionTitle({ title, action }: { title: string; action?: ReactN
   const { colors } = useAppTheme();
   return (
     <View style={sectionStyles.row}>
+      <View style={[sectionStyles.marker, { backgroundColor: colors.primary }]} />
       <Text style={[sectionStyles.text, { color: colors.foreground }]}>{title}</Text>
-      {action}
+      {action ? <View style={{ marginLeft: "auto" }}>{action}</View> : null}
     </View>
   );
 }
 
 const sectionStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  text: { fontSize: 16, fontWeight: "600" },
+  row: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10, minHeight: 24 },
+  marker: { width: 3, height: 16, borderRadius: 2 },
+  text: { fontSize: 15, fontWeight: "700" },
 });
 
 export type ButtonVariant =
@@ -435,7 +489,7 @@ const buttonStyles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: "row",
   },
-  sm: { minHeight: 36, paddingHorizontal: 12 },
+  sm: { minHeight: 44, paddingHorizontal: 12 },
   md: { minHeight: 44, paddingHorizontal: 16 },
   lg: { minHeight: 48, paddingHorizontal: 20 },
   icon: { width: 44, height: 44, minHeight: 44, paddingHorizontal: 0 },
@@ -504,7 +558,7 @@ export function ButtonGroup({
 }
 
 const groupStyles = StyleSheet.create({
-  container: { flexWrap: "nowrap", alignItems: "stretch" },
+  container: { flexWrap: "wrap", alignItems: "stretch", gap: 6 },
 });
 
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
@@ -660,6 +714,35 @@ const alertStyles = StyleSheet.create({
   description: { fontSize: 12, lineHeight: 17 },
 });
 
+/** Standard API-failure state with an optional retry action. */
+export function ErrorState({
+  message,
+  description,
+  retryLabel,
+  onRetry,
+  style,
+}: {
+  message: string;
+  description?: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Alert
+      tone="danger"
+      title={message}
+      description={description}
+      style={style}
+      action={
+        onRetry && retryLabel ? (
+          <Button label={retryLabel} variant="dangerSoft" size="sm" onPress={onRetry} />
+        ) : undefined
+      }
+    />
+  );
+}
+
 export function Spinner({
   size = "small",
   color,
@@ -781,6 +864,8 @@ export interface InputProps extends Omit<TextInputProps, "style"> {
   startElement?: ReactNode;
   endElement?: ReactNode;
   readOnly?: boolean;
+  /** Ref to the native TextInput, for focus chaining. */
+  inputRef?: Ref<ElementRef<typeof TextInput>>;
 }
 
 /** HeroUI-inspired input with label, description, error and focus states. */
@@ -802,6 +887,7 @@ export function Input({
   editable,
   multiline,
   accessibilityLabel,
+  inputRef,
   ...rest
 }: InputProps) {
   const { colors, radii } = useAppTheme();
@@ -832,6 +918,7 @@ export function Input({
         {startElement}
         <TextInput
           {...rest}
+          ref={inputRef}
           multiline={multiline}
           editable={editable !== false && !readOnly}
           onFocus={(event) => {
@@ -876,7 +963,7 @@ const inputStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  fieldSm: { minHeight: 38 },
+  fieldSm: { minHeight: 44 },
   fieldMultiline: { alignItems: "flex-start" },
   input: { flex: 1, paddingVertical: 0, fontSize: 14 },
   help: { fontSize: 12, lineHeight: 16, marginTop: 4 },
@@ -1013,7 +1100,7 @@ export function Checkbox({
 }
 
 const checkboxStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   box: { alignItems: "center", justifyContent: "center" },
 });
 
@@ -1101,7 +1188,7 @@ export function Switch({
 }
 
 const switchStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   track: { width: 40, height: 22, borderWidth: 1, padding: 2, justifyContent: "center" },
   thumb: { width: 16, height: 16, borderRadius: 8 },
 });
@@ -1554,7 +1641,7 @@ export function Segmented<T extends string>({
 const segmentedStyles = StyleSheet.create({
   scroll: { marginBottom: 12 },
   track: { flexDirection: "row", gap: 4 },
-  option: { alignItems: "center", justifyContent: "center" },
+  option: { alignItems: "center", justifyContent: "center", minHeight: 44 },
   label: { fontSize: 13 },
   underline: { position: "absolute", left: 8, right: 8, bottom: 0, height: 2, borderRadius: 1 },
 });
@@ -1577,15 +1664,32 @@ export function EmptyState({
   action,
   style,
 }: EmptyStateProps) {
-  const { colors } = useAppTheme();
+  const { colors, radii } = useAppTheme();
   return (
     <View
       accessible
       accessibilityRole="text"
       accessibilityLabel={title ? `${title}. ${message}` : message}
-      style={[emptyStyles.wrap, style]}
+      style={[
+        emptyStyles.wrap,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderRadius: radii.lg,
+        },
+        style,
+      ]}
     >
-      {icon}
+      {icon ? (
+        <View
+          style={[
+            emptyStyles.icon,
+            { backgroundColor: withAlpha(colors.primary, 0.1), borderRadius: radii.xl },
+          ]}
+        >
+          {icon}
+        </View>
+      ) : null}
       {title ? <Text style={[emptyStyles.title, { color: colors.foreground }]}>{title}</Text> : null}
       <Text style={[emptyStyles.text, { color: colors.mutedForeground }]}>{message}</Text>
       {description ? (
@@ -1597,16 +1701,27 @@ export function EmptyState({
 }
 
 const emptyStyles = StyleSheet.create({
-  wrap: { paddingVertical: 40, alignItems: "center", justifyContent: "center", gap: 6 },
-  title: { fontSize: 15, fontWeight: "600", textAlign: "center" },
-  text: { fontSize: 14, textAlign: "center" },
+  wrap: {
+    minHeight: 160,
+    padding: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  icon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  title: { fontSize: 16, fontWeight: "700", textAlign: "center" },
+  text: { fontSize: 14, lineHeight: 20, textAlign: "center" },
   description: { fontSize: 12, lineHeight: 17, textAlign: "center" },
 });
 
-export function LoadingState() {
+export function LoadingState({ label }: { label?: string }) {
+  const { colors } = useAppTheme();
   return (
     <View style={emptyStyles.wrap}>
-      <Spinner />
+      <Spinner color={colors.primary} />
+      {label ? <Text style={[emptyStyles.text, { color: colors.mutedForeground }]}>{label}</Text> : null}
     </View>
   );
 }
@@ -1615,23 +1730,44 @@ export function KeyValue({ label, value }: { label: string; value: string }) {
   const { colors } = useAppTheme();
   return (
     <View style={keyValueStyles.row}>
-      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{label}</Text>
-      <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>{value}</Text>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13, flexShrink: 1 }}>{label}</Text>
+      <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const keyValueStyles = StyleSheet.create({
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, gap: 16 },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    minHeight: 40,
+    paddingVertical: 6,
+    gap: 16,
+  },
 });
 
 export function StatCard({ label, value, tone }: { label: string; value: string; tone?: BadgeTone }) {
   const { colors, radii } = useAppTheme();
   const accent = tone === "success" ? colors.success : tone === "danger" ? colors.destructive : colors.primary;
   return (
-    <Card style={{ flexGrow: 1, flexBasis: "45%", marginBottom: 10, borderLeftWidth: 3, borderLeftColor: accent, borderRadius: radii.lg }}>
-      <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: colors.foreground, fontSize: 19, fontWeight: "700", marginTop: 6 }}>{value}</Text>
+    <Card
+      style={{
+        flexGrow: 1,
+        flexBasis: "46%",
+        minHeight: 92,
+        marginBottom: 10,
+        borderLeftWidth: 3,
+        borderLeftColor: accent,
+        borderRadius: radii.lg,
+      }}
+    >
+      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: "500" }}>{label}</Text>
+      <Text style={{ color: colors.foreground, fontSize: 20, lineHeight: 25, fontWeight: "700", marginTop: 6 }}>
+        {value}
+      </Text>
     </Card>
   );
 }

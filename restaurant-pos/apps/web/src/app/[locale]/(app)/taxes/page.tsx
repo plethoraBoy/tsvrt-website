@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Pencil } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
+import { apiErrorMessage } from "@/components/business/apiError";
 import api from "@/lib/api";
 
 interface TaxConfig {
@@ -16,96 +18,140 @@ interface TaxConfig {
   active: boolean;
 }
 
+const emptyTaxForm = {
+  name: "",
+  cgst: 0,
+  sgst: 0,
+  igst: 0,
+  serviceCharge: 0,
+  active: true,
+};
+
 export default function TaxesPage() {
-  const t = useTranslations();
+  const t = useTranslations("business");
+  const settings = useTranslations("settings");
+  const common = useTranslations("common");
+  const nav = useTranslations("nav");
   const queryClient = useQueryClient();
-  const [taxForm, setTaxForm] = useState({
-    name: "",
-    cgst: 0,
-    sgst: 0,
-    igst: 0,
-    serviceCharge: 0,
-    active: true,
-  });
+  const [taxForm, setTaxForm] = useState(emptyTaxForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
 
   const { data: taxes, isLoading, isError } = useQuery({
     queryKey: ["taxes"],
-    queryFn: async () => (await api.get("/payments/tax-configs")).data,
+    queryFn: async () => (await api.get<TaxConfig[]>("/payments/tax-configs")).data,
   });
+
+  const onSaved = () => {
+    queryClient.invalidateQueries({ queryKey: ["taxes"] });
+    setTaxForm(emptyTaxForm);
+    setEditingId(null);
+    setFormError("");
+  };
 
   const saveTax = useMutation({
     mutationFn: async () => (await api.post("/payments/tax-configs", taxForm)).data,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taxes"] });
-      setTaxForm({ name: "", cgst: 0, sgst: 0, igst: 0, serviceCharge: 0, active: true });
-    },
+    onSuccess: onSaved,
+    onError: (error) => setFormError(apiErrorMessage(error, common("states.error"))),
   });
+
+  const updateTax = useMutation({
+    mutationFn: async ({ id, values }: { id: string; values: typeof emptyTaxForm }) =>
+      (await api.put<TaxConfig>(`/payments/tax-configs/${id}`, values)).data,
+    onSuccess: onSaved,
+    onError: (error) => setFormError(apiErrorMessage(error, common("states.error"))),
+  });
+
+  const submit = () => {
+    setFormError("");
+    if (editingId) updateTax.mutate({ id: editingId, values: taxForm });
+    else saveTax.mutate();
+  };
+
+  const startEdit = (tax: TaxConfig) => {
+    setEditingId(tax.id);
+    setTaxForm({
+      name: tax.name,
+      cgst: Number(tax.cgst || 0),
+      sgst: Number(tax.sgst || 0),
+      igst: Number(tax.igst || 0),
+      serviceCharge: Number(tax.serviceCharge || 0),
+      active: tax.active,
+    });
+    setFormError("");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setTaxForm(emptyTaxForm);
+    setFormError("");
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5">
       <div className="page-header">
         <div>
-          <h1 className="page-title">{t("settings.tax.title")}</h1>
-          <p className="mt-1 text-sm text-muted">{t("settings.sections.tax")}</p>
+          <h1 className="page-title">{nav("taxes")}</h1>
+          <p className="mt-1 text-sm text-muted">{settings("sections.tax")}</p>
         </div>
       </div>
 
       <section className="panel">
         <div className="panel-header">
-          <h2 className="section-title">{t("settings.tax.title")}</h2>
+          <h2 className="section-title">{settings("tax.title")}</h2>
         </div>
         <div className="panel-body space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block min-w-0">
-              <span className="field-label">{t("settings.tax.name")}</span>
+              <span className="field-label">{t("common.name")}</span>
               <input
                 className="control-input w-full min-w-0"
-                placeholder={t("settings.tax.name")}
-                aria-label={t("settings.tax.name")}
+                placeholder={t("common.name")}
+                aria-label={t("common.name")}
                 value={taxForm.name}
                 onChange={(event) => setTaxForm({ ...taxForm, name: event.target.value })}
               />
             </label>
             <label className="block min-w-0">
-              <span className="field-label">{t("settings.tax.cgst")}</span>
+              <span className="field-label">{settings("tax.cgst")}</span>
               <input
                 className="control-input w-full min-w-0 tabular-nums"
                 type="number"
-                placeholder={t("settings.tax.cgst")}
-                aria-label={t("settings.tax.cgst")}
+                placeholder={settings("tax.cgst")}
+                aria-label={settings("tax.cgst")}
                 value={taxForm.cgst}
                 onChange={(event) => setTaxForm({ ...taxForm, cgst: Number(event.target.value) })}
               />
             </label>
             <label className="block min-w-0">
-              <span className="field-label">{t("settings.tax.sgst")}</span>
+              <span className="field-label">{settings("tax.sgst")}</span>
               <input
                 className="control-input w-full min-w-0 tabular-nums"
                 type="number"
-                placeholder={t("settings.tax.sgst")}
-                aria-label={t("settings.tax.sgst")}
+                placeholder={settings("tax.sgst")}
+                aria-label={settings("tax.sgst")}
                 value={taxForm.sgst}
                 onChange={(event) => setTaxForm({ ...taxForm, sgst: Number(event.target.value) })}
               />
             </label>
             <label className="block min-w-0">
-              <span className="field-label">{t("settings.tax.igst")}</span>
+              <span className="field-label">{settings("tax.igst")}</span>
               <input
                 className="control-input w-full min-w-0 tabular-nums"
                 type="number"
-                placeholder={t("settings.tax.igst")}
-                aria-label={t("settings.tax.igst")}
+                placeholder={settings("tax.igst")}
+                aria-label={settings("tax.igst")}
                 value={taxForm.igst}
                 onChange={(event) => setTaxForm({ ...taxForm, igst: Number(event.target.value) })}
               />
             </label>
             <label className="block min-w-0">
-              <span className="field-label">{t("settings.tax.serviceCharge")}</span>
+              <span className="field-label">{settings("tax.serviceCharge")}</span>
               <input
                 className="control-input w-full min-w-0 tabular-nums"
                 type="number"
-                placeholder={t("settings.tax.serviceCharge")}
-                aria-label={t("settings.tax.serviceCharge")}
+                placeholder={settings("tax.serviceCharge")}
+                aria-label={settings("tax.serviceCharge")}
                 value={taxForm.serviceCharge}
                 onChange={(event) =>
                   setTaxForm({ ...taxForm, serviceCharge: Number(event.target.value) })
@@ -117,16 +163,22 @@ export default function TaxesPage() {
           <div className="toolbar">
             <button
               type="button"
-              onClick={() => saveTax.mutate()}
-              disabled={!taxForm.name || saveTax.isPending}
+              onClick={submit}
+              disabled={!taxForm.name || saveTax.isPending || updateTax.isPending}
               className="btn-primary"
             >
-              {t("settings.tax.add")}
+              {editingId ? common("actions.save") : settings("tax.add")}
             </button>
+            {editingId ? (
+              <button type="button" onClick={cancelEdit} className="btn-ghost">
+                {common("actions.cancel")}
+              </button>
+            ) : null}
           </div>
 
-          {isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
-          {isError ? <ErrorState label={t("common.states.error")} /> : null}
+          {formError ? <ErrorState label={formError} /> : null}
+          {isLoading ? <LoadingState label={common("states.loading")} /> : null}
+          {isError ? <ErrorState label={common("states.error")} /> : null}
 
           <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line">
             <ul className="divide-y divide-line text-sm">
@@ -135,7 +187,7 @@ export default function TaxesPage() {
                   <div className="min-w-0">
                     <div className="font-medium text-foreground">{tax.name}</div>
                     <div className="mt-0.5 text-xs text-muted tabular-nums">
-                      {t("settings.tax.summary", {
+                      {settings("tax.summary", {
                         cgst: tax.cgst,
                         sgst: tax.sgst,
                         igst: tax.igst,
@@ -143,16 +195,26 @@ export default function TaxesPage() {
                       })}
                     </div>
                   </div>
-                  {tax.active ? (
-                    <span className="status-badge status-success">{t("settings.tax.active")}</span>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {tax.active ? (
+                      <span className="status-badge status-success">{t("common.active")}</span>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="btn-ghost px-2 py-1 text-xs"
+                      aria-label={`${common("actions.edit")} ${tax.name}`}
+                      onClick={() => startEdit(tax)}
+                    >
+                      <Pencil size={14} aria-hidden /> {common("actions.edit")}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           </div>
 
           {!isLoading && !isError && !(taxes ?? []).length ? (
-            <EmptyState label={t("common.states.empty")} />
+            <EmptyState label={common("states.empty")} />
           ) : null}
         </div>
       </section>

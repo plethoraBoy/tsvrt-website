@@ -27,6 +27,7 @@ interface BackendStatus {
   logFilePath: string;
   startCommand: string;
   controlEnabled: boolean;
+  writesEnabled?: boolean;
   error?: string;
 }
 
@@ -49,6 +50,15 @@ interface RunProgress {
   current: number;
   total: number;
 }
+
+type PendingWrite =
+  | { kind: "run-all"; targets: ApiEndpoint[]; skippedDeletes: ApiEndpoint[] }
+  | { kind: "single"; endpoint: ApiEndpoint };
+
+const DEV_CONTROL_TOKEN_STORAGE_KEY = "devControlToken";
+const DEV_CONTROL_TOKEN_HEADER = "x-dev-control-token";
+const WRITES_DISABLED_NOTICE =
+  "API tester writes are disabled. Set NEXT_PUBLIC_ENABLE_API_TESTER_WRITES=true and restart the dev server to enable them.";
 
 const methodTone: Record<ApiEndpoint["method"], string> = {
   GET: "status-success",
@@ -78,12 +88,22 @@ export default function BackendPage() {
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const [devToken, setDevToken] = useState("");
+  const [pendingWrite, setPendingWrite] = useState<PendingWrite | null>(null);
   const refreshTokenRef = useRef<string | undefined>(undefined);
+
+  const controlHeaders = useCallback((): HeadersInit => {
+    const token = devToken.trim();
+    return token ? { [DEV_CONTROL_TOKEN_HEADER]: token } : {};
+  }, [devToken]);
 
   const statusQuery = useQuery({
     queryKey: ["dev", "backend", "status"],
     queryFn: async (): Promise<BackendStatus> => {
-      const response = await fetch("/api/dev/backend/status", { cache: "no-store" });
+      const response = await fetch("/api/dev/backend/status", {
+        cache: "no-store",
+        headers: controlHeaders(),
+      });
       const data = (await response.json()) as BackendStatus & { error?: string };
       if (!response.ok) throw new Error(data.error ?? t("server.loadError"));
       return data;
@@ -95,7 +115,10 @@ export default function BackendPage() {
   const specQuery = useQuery({
     queryKey: ["dev", "backend", "spec"],
     queryFn: async (): Promise<ApiEndpoint[]> => {
-      const response = await fetch("/api/dev/backend/spec", { cache: "no-store" });
+      const response = await fetch("/api/dev/backend/spec", {
+        cache: "no-store",
+        headers: controlHeaders(),
+      });
       const data = (await response.json()) as { paths?: Record<string, unknown>; error?: string };
       if (!response.ok) throw new Error(data.error ?? t("apis.loadError"));
       return endpointsFromSpec({ paths: data.paths ?? {} });
@@ -115,6 +138,24 @@ export default function BackendPage() {
   const endpoints = specQuery.data ?? FALLBACK_ENDPOINTS;
   const specLoading = specQuery.isPending;
   const specError = specQuery.error instanceof Error ? t("apis.fallback", { error: specQuery.error.message }) : "";
+  const writesEnabled = status?.writesEnabled === true;
+
+  useEffect(() => {
+    let stored = "";
+    try {
+      stored = window.sessionStorage.getItem(DEV_CONTROL_TOKEN_STORAGE_KEY) ?? "";
+    } catch {
+      // Storage may be unavailable in private browsing; controls still work for this render.
+    }
+    if (!stored) return;
+    // Defer the state update so the mount effect does not trigger a cascading
+    // render; the stored token still seeds every dev-control request.
+    queueMicrotask(() => {
+      setDevToken(stored);
+      void queryClient.invalidateQueries({ queryKey: ["dev", "backend", "status"] });
+      void queryClient.invalidateQueries({ queryKey: ["dev", "backend", "spec"] });
+    });
+  }, [queryClient]);
 
   useEffect(() => {
     if (!notice) return;
@@ -223,20 +264,11 @@ export default function BackendPage() {
     [bodies, samples, skipCall, t, values],
   );
 
-  const runAll = async (includeWrites: boolean) => {
+  const executeTargets = async (targets: ApiEndpoint[], skippedDeletes: ApiEndpoint[] = []) => {
     if (!statusQuery.data?.running) {
       setNotice(t("apis.backendOffline"));
       return;
     }
-    const skippedDeletes = includeWrites ? endpoints.filter((endpoint) => endpoint.method === "DELETE") : [];
-    const targets = (includeWrites
-      ? endpoints.filter((endpoint) => endpoint.method !== "DELETE")
-      : endpoints.filter((endpoint) => endpoint.safe))
-      .slice()
-      .sort((a, b) => runPriority(a) - runPriority(b));
-    if (!targets.length && !skippedDeletes.length) return;
-    if (includeWrites && !window.confirm(t("apis.confirm", { count: targets.length }))) return;
-
     for (const endpoint of skippedDeletes) {
       skipCall(endpoint, t("apis.skippedDestructive"));
     }
@@ -262,10 +294,75 @@ export default function BackendPage() {
     await queryClient.invalidateQueries({ queryKey: ["dev", "backend", "samples"] });
   };
 
+  const runReadAll = async () => {
+    const targets = endpoints
+      .filter((endpoint) => endpoint.safe)
+      .slice()
+      .sort((a, b) => runPriority(a) - runPriority(b));
+    if (!targets.length) return;
+    await executeTargets(targets);
+  };
+
+  const requestRunAllWrites = () => {
+    if (!writesEnabled) {
+      setNotice(WRITES_DISABLED_NOTICE);
+      return;
+    }
+    if (!statusQuery.data?.running) {
+      setNotice(t("apis.backendOffline"));
+      return;
+    }
+    const skippedDeletes = endpoints.filter((endpoint) => endpoint.method === "DELETE");
+    const targets = endpoints
+      .filter((endpoint) => !endpoint.safe && endpoint.method !== "DELETE")
+      .slice()
+      .sort((a, b) => runPriority(a) - runPriority(b));
+    if (!targets.length && !skippedDeletes.length) return;
+    setPendingWrite({ kind: "run-all", targets, skippedDeletes });
+  };
+
+  const requestSingleRun = (endpoint: ApiEndpoint) => {
+    if (endpoint.safe) {
+      void runEndpoint(endpoint);
+      return;
+    }
+    if (!writesEnabled) {
+      setNotice(WRITES_DISABLED_NOTICE);
+      return;
+    }
+    setPendingWrite({ kind: "single", endpoint });
+  };
+
+  const confirmPendingWrite = async () => {
+    if (!pendingWrite) return;
+    const pending = pendingWrite;
+    setPendingWrite(null);
+    if (pending.kind === "run-all") {
+      await executeTargets(pending.targets, pending.skippedDeletes);
+      return;
+    }
+    await runEndpoint(pending.endpoint);
+  };
+
+  const updateDevToken = (next: string) => {
+    setDevToken(next);
+    try {
+      if (next.trim()) window.sessionStorage.setItem(DEV_CONTROL_TOKEN_STORAGE_KEY, next);
+      else window.sessionStorage.removeItem(DEV_CONTROL_TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignore storage failures; the token still applies to this render.
+    }
+    void queryClient.invalidateQueries({ queryKey: ["dev", "backend", "status"] });
+    void queryClient.invalidateQueries({ queryKey: ["dev", "backend", "spec"] });
+  };
+
   const controlServer = async (action: "start" | "stop") => {
     setBusyAction(action);
     try {
-      const response = await fetch(`/api/dev/backend/${action}`, { method: "POST" });
+      const response = await fetch(`/api/dev/backend/${action}`, {
+        method: "POST",
+        headers: controlHeaders(),
+      });
       const data = (await response.json()) as ControlResult;
       setNotice(data.message);
       await queryClient.invalidateQueries({ queryKey: ["dev", "backend", "status"] });
@@ -330,6 +427,18 @@ export default function BackendPage() {
           ) : null}
         </div>
         <div className="panel-body space-y-3">
+          <label className="block">
+            <span className="field-label">Dev control token</span>
+            <input
+              type="password"
+              className="control-input w-full min-w-0"
+              value={devToken}
+              placeholder="Required when DEV_CONTROL_TOKEN is set"
+              autoComplete="off"
+              onChange={(event) => updateDevToken(event.target.value)}
+            />
+            <span className="muted block text-caption">Stored for this browser tab only.</span>
+          </label>
           {statusError ? <ErrorState label={statusError} /> : null}
           {!status && !statusError ? <LoadingState label={t("server.loading")} /> : null}
           {status ? (
@@ -411,6 +520,36 @@ export default function BackendPage() {
           {specError ? <p className="muted text-xs">{specError}</p> : null}
           {!specLoading && endpoints.length === 0 ? <EmptyState label={t("apis.empty")} /> : null}
 
+          {pendingWrite ? (
+            <div
+              className="space-y-2 rounded-[var(--radius-md)] border border-line p-3"
+              role="alertdialog"
+              aria-labelledby="api-write-confirmation-title"
+            >
+              <p id="api-write-confirmation-title" className="font-semibold">
+                Confirm write execution
+              </p>
+              <p className="muted text-sm">
+                {pendingWrite.kind === "run-all"
+                  ? t("apis.confirm", { count: pendingWrite.targets.length })
+                  : `This will execute ${pendingWrite.endpoint.method} ${pendingWrite.endpoint.path} and change server data.`}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={() => void confirmPendingWrite()}
+                  disabled={progress !== null}
+                >
+                  Confirm and run
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setPendingWrite(null)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap items-end gap-3">
             <label className="min-w-48 flex-1">
               <span className="field-label">{t("apis.search")}</span>
@@ -435,19 +574,21 @@ export default function BackendPage() {
             <button
               type="button"
               className="btn-primary"
-              onClick={() => void runAll(false)}
-              disabled={progress !== null || filtered.length === 0}
+              onClick={() => void runReadAll()}
+              disabled={progress !== null || endpoints.length === 0}
             >
               <Play size={16} aria-hidden /> {t("apis.runReadAll")}
             </button>
             <button
               type="button"
               className="btn-danger"
-              onClick={() => void runAll(true)}
-              disabled={progress !== null || endpoints.length === 0}
+              onClick={requestRunAllWrites}
+              disabled={progress !== null || endpoints.length === 0 || !writesEnabled}
+              title={writesEnabled ? undefined : WRITES_DISABLED_NOTICE}
             >
               <Play size={16} aria-hidden /> {t("apis.runAll")}
             </button>
+            {!writesEnabled ? <p className="muted w-full text-caption">{WRITES_DISABLED_NOTICE}</p> : null}
           </div>
 
           {progress ? (
@@ -484,6 +625,7 @@ export default function BackendPage() {
                         body={bodies[endpoint.id] ?? sampleRequestBody(endpoint, samples) ?? ""}
                         result={result}
                         copied={copiedId === endpoint.id}
+                        writeEnabled={writesEnabled}
                         labels={{
                           run: t("apis.run"),
                           skipped: t("apis.skipped"),
@@ -494,7 +636,7 @@ export default function BackendPage() {
                         onToggle={() => setExpandedId(expanded ? "" : endpoint.id)}
                         onParamChange={(name, value) => setValue(endpoint.id, name, value)}
                         onBodyChange={(value) => setBodies((current) => ({ ...current, [endpoint.id]: value }))}
-                        onRun={() => void runEndpoint(endpoint)}
+                        onRun={() => requestSingleRun(endpoint)}
                         onCopy={() => void copyResponse(endpoint.id)}
                       />
                     );
@@ -516,6 +658,7 @@ interface FragmentRowProps {
   body: string;
   result?: CallResult;
   copied: boolean;
+  writeEnabled: boolean;
   labels: { run: string; skipped: string; params: string; body: string; copy: string };
   onToggle: () => void;
   onParamChange: (name: string, value: string) => void;
@@ -531,6 +674,7 @@ function FragmentRow({
   body,
   result,
   copied,
+  writeEnabled,
   labels,
   onToggle,
   onParamChange,
@@ -565,7 +709,13 @@ function FragmentRow({
         <td className="tabular-nums">{result ? `${result.ms} ms` : "—"}</td>
         <td>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary px-2 py-1 text-xs" onClick={onRun}>
+            <button
+              type="button"
+              className="btn-primary px-2 py-1 text-xs"
+              onClick={onRun}
+              disabled={!endpoint.safe && !writeEnabled}
+              title={!endpoint.safe && !writeEnabled ? WRITES_DISABLED_NOTICE : undefined}
+            >
               <Play size={14} aria-hidden /> {labels.run}
             </button>
             <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={onToggle}>

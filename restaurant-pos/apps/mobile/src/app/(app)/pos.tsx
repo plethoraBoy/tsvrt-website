@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { API_ROUTES } from "@restaurant-pos/configuration";
 import {
   buildCartLine,
@@ -15,8 +16,8 @@ import {
 import { ORDER_TYPE_LABEL_KEYS } from "@restaurant-pos/shared";
 import { ORDER_TYPES } from "@restaurant-pos/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Image, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import {
   Alert,
   Badge,
@@ -74,7 +75,16 @@ function ChargeInput({
   const { colors, radii } = useAppTheme();
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(() => minorToRupeeInput(minor));
+  const lastMinorRef = useRef(minor);
   const value = focused ? draft : minorToRupeeInput(minor);
+
+  // Resync on external changes (e.g. cart reset), but let the user's in-progress
+  // text such as "12." survive the echo of their own onChange back through props.
+  useEffect(() => {
+    if (minor === lastMinorRef.current) return;
+    lastMinorRef.current = minor;
+    setDraft(minorToRupeeInput(minor));
+  }, [minor]);
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
@@ -83,15 +93,19 @@ function ChargeInput({
         value={value}
         onFocus={() => {
           setDraft(minorToRupeeInput(minor));
+          lastMinorRef.current = minor;
           setFocused(true);
         }}
         onChangeText={(text) => {
           setDraft(text);
-          onChange(parseRupeesToMinor(text));
+          const nextMinor = parseRupeesToMinor(text);
+          lastMinorRef.current = nextMinor;
+          onChange(nextMinor);
         }}
         onBlur={() => {
           const normalized = parseRupeesToMinor(draft);
           setDraft(minorToRupeeInput(normalized));
+          lastMinorRef.current = normalized;
           setFocused(false);
           onChange(normalized);
         }}
@@ -100,6 +114,8 @@ function ChargeInput({
         placeholderTextColor={colors.mutedForeground}
         style={{
           width: 88,
+          minWidth: 88,
+          minHeight: 44,
           borderWidth: 1,
           borderColor: colors.border,
           borderRadius: radii.sm,
@@ -108,6 +124,7 @@ function ChargeInput({
           paddingHorizontal: 8,
           paddingVertical: 6,
           textAlign: "right",
+          textAlignVertical: "center",
         }}
       />
     </View>
@@ -118,6 +135,8 @@ export default function PosScreen() {
   const t = useT();
   const { locale } = useLocale();
   const { colors, radii } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const stacked = width < 720;
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
 
@@ -140,6 +159,9 @@ export default function PosScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeError, setNoticeError] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const placingRef = useRef(false);
+  const addingRef = useRef(false);
 
   const customers = useCustomers(customerSearch);
 
@@ -191,11 +213,18 @@ export default function PosScreen() {
   }
 
   async function confirmAdd() {
-    if (!customizing) return;
-    await cart.addLine(
-      buildCartLine(customizing, { variantId, addonIds, quantity, notes: lineNotes }),
-    );
-    setCustomizing(null);
+    if (addingRef.current || !customizing) return;
+    addingRef.current = true;
+    setAdding(true);
+    try {
+      await cart.addLine(
+        buildCartLine(customizing, { variantId, addonIds, quantity, notes: lineNotes }),
+      );
+      setCustomizing(null);
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
   }
 
   function onHold() {
@@ -207,48 +236,53 @@ export default function PosScreen() {
   }
 
   async function placeOrder() {
-    if (!totals) return;
-
-    const result = buildOrderDraft({
-      branchId: branchId ?? branches.data?.[0]?.id ?? "default",
-      orderType: cart.orderType,
-      lines: cart.lines,
-      tableId: cart.tableId,
-      customerId: cart.customerId,
-      notes: cart.notes,
-      charges: cart.charges,
-      serviceTaxRule: taxRule,
-    });
-    if (!result.ok) {
-      showNotice(`${t("pos.messages.validationFailed")}: ${t(result.message)}`, true);
-      return;
-    }
-
-    const operation = createOrderOfflineOperation(result.payload, result.idempotencyKey);
-    const cached = {
-      id: result.idempotencyKey,
-      orderNumber: `TEMP-${result.idempotencyKey.slice(0, 8).toUpperCase()}`,
-      totalMinor: result.totalMinor,
-      status: "PENDING" as const,
-      createdAt: operation.createdAt,
-      itemCount: cart.lines.length,
-      synced: false,
-    };
-
-    async function finishOffline() {
-      await useOfflineStore.getState().enqueue(operation);
-      await useLocalOrdersStore.getState().upsert(cached);
-      await useNotificationStore.getState().add({
-        title: t("notifications.orderCreated", { number: cached.orderNumber }),
-        body: cached.orderNumber,
-        kind: "order",
-      });
-      await cart.clear();
-      showNotice(t("pos.messages.offlineQueued"));
-    }
-
+    if (placingRef.current || !totals) return;
+    placingRef.current = true;
     setPlacing(true);
     try {
+      const result = buildOrderDraft({
+        branchId: branchId ?? branches.data?.[0]?.id ?? "default",
+        orderType: cart.orderType,
+        lines: cart.lines,
+        tableId: cart.tableId,
+        customerId: cart.customerId,
+        notes: cart.notes,
+        charges: cart.charges,
+        serviceTaxRule: taxRule,
+      });
+      if (!result.ok) {
+        showNotice(`${t("pos.messages.validationFailed")}: ${t(result.message)}`, true);
+        return;
+      }
+
+      const operation = createOrderOfflineOperation(result.payload, result.idempotencyKey);
+      const cached = {
+        id: result.idempotencyKey,
+        orderNumber: `TEMP-${result.idempotencyKey.slice(0, 8).toUpperCase()}`,
+        totalMinor: result.totalMinor,
+        status: "PENDING" as const,
+        createdAt: operation.createdAt,
+        itemCount: cart.lines.length,
+        synced: false,
+      };
+
+      async function finishOffline() {
+        try {
+          await useOfflineStore.getState().enqueue(operation);
+          await useLocalOrdersStore.getState().upsert(cached);
+          await useNotificationStore.getState().add({
+            title: t("notifications.orderCreated", { number: cached.orderNumber }),
+            body: cached.orderNumber,
+            kind: "order",
+          });
+          await cart.clear();
+          showNotice(t("pos.messages.offlineQueued"));
+        } catch {
+          // Queue/storage failures must be visible; keep the cart for a retry.
+          showNotice(t("pos.messages.orderFailed"), true);
+        }
+      }
+
       if (!online) {
         await finishOffline();
         return;
@@ -279,14 +313,22 @@ export default function PosScreen() {
       } catch {
         await finishOffline();
       }
+    } catch {
+      showNotice(t("pos.messages.orderFailed"), true);
     } finally {
+      placingRef.current = false;
       setPlacing(false);
     }
   }
 
   return (
-    <Screen scroll={false} style={{ paddingHorizontal: 12, paddingTop: 12 }}>
-      <ScreenTitle title={t("pos.title")} subtitle={t("app.tagline")} />
+    <Screen scroll={false} keyboardAvoiding style={{ paddingHorizontal: 12, paddingTop: 12 }}>
+      <ScreenTitle
+        title={t("pos.title")}
+        subtitle={t("app.tagline")}
+        eyebrow={t("app.name")}
+        icon={<MaterialCommunityIcons name="cash-register" size={22} color={colors.primary} />}
+      />
       <SyncBanner />
       {notice ? (
         <Alert tone={noticeError ? "danger" : "success"} title={notice} />
@@ -309,9 +351,16 @@ export default function PosScreen() {
         </View>
       ) : null}
 
-      <View style={{ flexDirection: "row", gap: 10, flex: 1, minHeight: 0 }}>
+      <View
+        style={{
+          flexDirection: stacked ? "column" : "row",
+          gap: 10,
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
         {/* Menu pane */}
-        <View style={{ flex: 3, minWidth: 0 }}>
+        <View style={{ flex: stacked ? 1 : 3, minWidth: 0, minHeight: 0, flexShrink: 1 }}>
           <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
           <TagGroup
             label={t("pos.categories")}
@@ -399,7 +448,17 @@ export default function PosScreen() {
         </View>
 
         {/* Cart pane */}
-        <View style={{ flex: 2, minWidth: 0, borderLeftWidth: 1, borderLeftColor: colors.border, paddingLeft: 10 }}>
+        <View
+          style={{
+            flex: stacked ? 1 : 2,
+            minWidth: 0,
+            minHeight: 0,
+            flexShrink: 1,
+            ...(stacked
+              ? { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }
+              : { borderLeftWidth: 1, borderLeftColor: colors.border, paddingLeft: 10 }),
+          }}
+        >
           <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 15, marginBottom: 8 }}>
             {t("pos.cart.title")}
           </Text>
@@ -410,7 +469,12 @@ export default function PosScreen() {
             variant="secondary"
           />
           {cart.orderType === "DINE_IN" ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ marginBottom: 8, flexShrink: 1, minHeight: 0 }}
+            >
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {tables.map((table) => {
                   const selected = cart.tableId === table.id;
@@ -418,16 +482,24 @@ export default function PosScreen() {
                     <Pressable
                       key={table.id}
                       onPress={() => void cart.setTableId(selected ? undefined : table.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("pos.cart.selectTable")}: ${table.number}`}
+                      accessibilityState={{ selected }}
+                      hitSlop={4}
                       style={{
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
+                        minHeight: 44,
+                        minWidth: 44,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        alignItems: "center",
+                        justifyContent: "center",
                         borderRadius: radii.sm,
                         backgroundColor: selected ? colors.primary : colors.card,
                         borderWidth: 1,
                         borderColor: selected ? colors.primary : colors.border,
                       }}
                     >
-                      <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 12 }}>
+                      <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 12, fontWeight: "600" }}>
                         {table.number}
                       </Text>
                     </Pressable>
@@ -437,7 +509,7 @@ export default function PosScreen() {
             </ScrollView>
           ) : null}
 
-          <View style={{ marginBottom: 10 }}>
+          <View style={{ marginBottom: 10, flexShrink: 1, minHeight: 0 }}>
             <Input
               value={customerSearch}
               onChangeText={setCustomerSearch}
@@ -510,7 +582,13 @@ export default function PosScreen() {
                     decreaseLabel={t("pos.stepper.decrease")}
                     increaseLabel={t("pos.stepper.increase")}
                   />
-                  <Pressable onPress={() => void cart.removeLine(line.key)} hitSlop={8}>
+                  <Pressable
+                    onPress={() => void cart.removeLine(line.key)}
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("pos.cart.removeLine", { name: localizedItemName(line, locale) })}
+                    style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+                  >
                     <Text style={{ color: colors.destructive, fontSize: 12 }}>{t("common.actions.delete")}</Text>
                   </Pressable>
                 </View>
@@ -527,7 +605,7 @@ export default function PosScreen() {
               style={{ marginBottom: 12 }}
             />
 
-            <SectionTitle title="Charges (₹)" />
+            <SectionTitle title={t("pos.cart.charges")} />
             <ChargeInput
               label={t("pos.cart.discount")}
               minor={cart.charges.orderDiscountMinor}
@@ -598,7 +676,7 @@ export default function PosScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setCustomizing(null)}
       >
-        <Screen>
+        <Screen keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
           {customizing ? (
             <>
               <ScreenTitle
@@ -683,7 +761,12 @@ export default function PosScreen() {
                 minHeight={60}
                 style={{ marginBottom: 16 }}
               />
-              <Button label={t("pos.item.add")} onPress={() => void confirmAdd()} />
+              <Button
+                label={t("pos.item.add")}
+                onPress={() => void confirmAdd()}
+                disabled={adding}
+                loading={adding}
+              />
               <View style={{ marginTop: 10, marginBottom: 24 }}>
                 <LinkButton
                   label={t("common.actions.cancel")}

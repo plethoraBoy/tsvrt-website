@@ -1,12 +1,13 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { createOfflineOperation } from "@restaurant-pos/business-logic";
 import { API_ROUTES } from "@restaurant-pos/configuration";
 import { stockAdjustmentSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Text, View } from "react-native";
-import { Alert, Button, Card, Chip, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle } from "@/components/ui";
+import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, type AlertTone } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useBranches, useInventory } from "@/hooks/useApiQueries";
 import { useNotificationStore } from "@/stores/notifications";
@@ -29,6 +30,12 @@ export default function InventoryScreen() {
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = useState<AlertTone>("info");
+
+  function showNotice(message: string, tone: AlertTone) {
+    setNotice(message);
+    setNoticeTone(tone);
+  }
 
   const adjust = useMutation({
     mutationFn: (payload: unknown) => api.post(`${API_ROUTES.inventory}/adjust`, payload),
@@ -45,7 +52,7 @@ export default function InventoryScreen() {
       reason: reason || undefined,
     });
     if (!parsed.success) {
-      setNotice(t(parsed.error.issues[0]?.message ?? "validation.stock.quantityNonZero"));
+      showNotice(t(parsed.error.issues[0]?.message ?? "validation.stock.quantityNonZero"), "danger");
       return;
     }
 
@@ -63,21 +70,39 @@ export default function InventoryScreen() {
     if (online) {
       try {
         await adjust.mutateAsync(operation.payload);
-        await useNotificationStore.getState().add({
-          title: t("inventory.actions.adjust"),
-          body: reason || undefined,
-          kind: "stock",
-        });
+        try {
+          await useNotificationStore.getState().add({
+            title: t("inventory.actions.adjust"),
+            body: reason || undefined,
+            kind: "stock",
+          });
+        } catch {
+          // The adjustment is already saved; a failed local notification must not queue a duplicate.
+        }
+        showNotice(t("common.states.success"), "success");
         setShowForm(false);
         setQuantity("");
         setReason("");
         return;
-      } catch {
-        // Queue below.
+      } catch (reason) {
+        // A server-side validation error must be shown, never replayed offline.
+        if (reason instanceof ApiError && [400, 422].includes(reason.status)) {
+          showNotice(reason.message, "danger");
+          return;
+        }
+        // Network/5xx failures are safe to queue and replay with the idempotency key.
       }
     }
-    await useOfflineStore.getState().enqueue(operation);
-    setNotice(t("pos.messages.offlineQueued"));
+
+    try {
+      await useOfflineStore.getState().enqueue(operation);
+    } catch {
+      showNotice(t("common.states.error"), "danger");
+      return;
+    }
+    // The queue is persisted and replayed by the sync dispatcher, so the online
+    // cache is deliberately left untouched until that replay succeeds.
+    showNotice(t("pos.messages.offlineQueued"), "warning");
     setShowForm(false);
   }
 
@@ -85,13 +110,34 @@ export default function InventoryScreen() {
     <Screen onRefresh={() => void inventory.refetch()} refreshing={inventory.isFetching}>
       <ScreenTitle
         title={t("inventory.title")}
+        subtitle={t("app.tagline")}
+        eyebrow={t("app.name")}
+        icon={<MaterialCommunityIcons name="package-variant-closed" size={22} color={colors.primary} />}
         action={<Button label={t("inventory.actions.adjust")} onPress={() => setShowForm(true)} />}
       />
       <SyncBanner />
-      {notice ? <Alert tone="success" title={notice} /> : null}
+      {notice ? <Alert tone={noticeTone} title={notice} /> : null}
 
-      {inventory.isLoading ? <LoadingState /> : null}
-      {!inventory.isLoading && (inventory.data ?? []).length === 0 ? (
+      {inventory.isLoading || branches.isLoading ? (
+        <LoadingState label={t("common.states.loading")} />
+      ) : null}
+      {inventory.isError ? (
+        <ErrorState
+          message={t("common.states.error")}
+          description={t("common.states.offline")}
+          retryLabel={t("common.actions.retry")}
+          onRetry={() => void inventory.refetch()}
+        />
+      ) : null}
+      {branches.isError ? (
+        <ErrorState
+          message={t("common.states.error")}
+          description={t("common.states.offline")}
+          retryLabel={t("common.actions.retry")}
+          onRetry={() => void branches.refetch()}
+        />
+      ) : null}
+      {!inventory.isLoading && !inventory.isError && (inventory.data ?? []).length === 0 ? (
         <EmptyState message={t("common.states.empty")} />
       ) : null}
 
@@ -114,8 +160,9 @@ export default function InventoryScreen() {
       })}
 
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowForm(false)}>
-        <Screen>
+        <Screen keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
           <ScreenTitle title={t("inventory.actions.adjust")} />
+          {notice ? <Alert tone={noticeTone} title={notice} /> : null}
           {(inventory.data ?? []).map((row) => (
             <Button
               key={row.id}

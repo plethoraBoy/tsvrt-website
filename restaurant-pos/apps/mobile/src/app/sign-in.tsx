@@ -1,129 +1,204 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ElementRef } from "react";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput as RNTextInput, View } from "react-native";
+import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { ApiError, getApiBaseUrl } from "@/lib/api";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { Alert, Button, Card, Input, Screen } from "@/components/ui";
 
 export default function SignInScreen() {
-  const { signIn, signInOffline } = useAuth();
+  const { signIn, signInOffline, authenticated } = useAuth();
+  const router = useRouter();
   const t = useT();
   const { colors, radii } = useAppTheme();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+  const passwordRef = useRef<ElementRef<typeof RNTextInput> | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // The index redirect only runs once. If auth is granted while this screen is
+  // mounted, move forward immediately instead of waiting for an app restart.
+  useEffect(() => {
+    if (authenticated) router.replace("/dashboard");
+  }, [authenticated, router]);
+
+  function describeError(reason: unknown): string {
+    if (reason instanceof ApiError) {
+      if (reason.status === 0) {
+        return reason.code === "TIMEOUT" ? t("auth.serverError") : t("auth.backendUnreachable");
+      }
+      if (reason.status === 401) return t("auth.invalid");
+      if (reason.status === 400 || reason.status === 422) {
+        if (reason.message.startsWith("validation.")) return t(reason.message);
+        return reason.message;
+      }
+      return t("auth.serverError");
+    }
+    if (reason instanceof Error) {
+      if (reason.message === "auth.storageUnavailable") return t("auth.storageUnavailable");
+      if (reason.message.startsWith("validation.")) return t(reason.message);
+    }
+    return t("auth.serverError");
+  }
 
   async function submit() {
+    if (busy || offlineBusy) return;
+    Keyboard.dismiss();
     setBusy(true);
     setError(null);
     try {
-      await signIn(email, password);
+      await signIn(identifier, password);
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "auth.invalid";
-      setError(message.startsWith("validation.") ? t(message) : t("auth.invalid"));
+      if (mounted.current) setError(describeError(reason));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
 
+  async function submitOffline() {
+    if (busy || offlineBusy) return;
+    setOfflineBusy(true);
+    setError(null);
+    try {
+      await signInOffline();
+    } catch (reason) {
+      if (mounted.current) setError(describeError(reason));
+    } finally {
+      if (mounted.current) setOfflineBusy(false);
+    }
+  }
+
+  const version = Constants.expoConfig?.version ?? "1.0.0";
+  const endpoint = getApiBaseUrl().replace(/^https?:\/\//, "");
+
   return (
-    <Screen contentStyle={styles.content}>
-      <View style={styles.hero}>
-        <View style={[styles.heroMark, { backgroundColor: colors.primary, borderRadius: radii.xl }]}>
-          <View style={styles.heroGlowTop} />
-          <View style={styles.heroGlowBottom} />
-          <MaterialCommunityIcons name="chef-hat" size={30} color={colors.primaryForeground} />
+    <Screen contentStyle={styles.content} keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
+      <View style={styles.layout}>
+        <View style={styles.hero}>
+          <View style={[styles.heroMark, { backgroundColor: colors.primary, borderRadius: radii.lg }]}>
+            <MaterialCommunityIcons name="chef-hat" size={28} color={colors.primaryForeground} />
+          </View>
+          <Text style={[styles.title, { color: colors.foreground }]}>{t("auth.title")}</Text>
+          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+            {t("auth.subtitle")}
+          </Text>
         </View>
-        <Text style={[styles.title, { color: colors.foreground }]}>{t("app.name")}</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          {t("auth.subtitle")}
-        </Text>
-      </View>
 
-      <Card
-        variant="default"
-        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xl }]}
-      >
-        <View style={[styles.cardAccent, { backgroundColor: colors.primary }]} />
+        <Card
+          variant="default"
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              borderRadius: radii.xl,
+            },
+          ]}
+        >
+          <View style={styles.cardBody}>
+            <Input
+              label={t("auth.identifier")}
+              value={identifier}
+              onChangeText={(value) => {
+                setIdentifier(value);
+                if (error) setError(null);
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username"
+              returnKeyType="next"
+              placeholder={t("auth.identifier")}
+              placeholderTextColor={colors.mutedForeground}
+              startElement={
+                <MaterialCommunityIcons name="account-outline" size={19} color={colors.mutedForeground} />
+              }
+              inputStyle={styles.inputText}
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
 
-        <View style={styles.cardBody}>
-          <Input
-            label={t("auth.email")}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="username"
-            placeholder="name@restaurant.com"
-            placeholderTextColor={colors.mutedForeground}
-            startElement={
-              <MaterialCommunityIcons name="email-outline" size={19} color={colors.mutedForeground} />
-            }
-            inputStyle={styles.inputText}
-          />
+            <Input
+              label={t("auth.password")}
+              value={password}
+              onChangeText={(value) => {
+                setPassword(value);
+                if (error) setError(null);
+              }}
+              secureTextEntry={!showPassword}
+              autoComplete="current-password"
+              returnKeyType="go"
+              blurOnSubmit
+              placeholder="••••••••"
+              placeholderTextColor={colors.mutedForeground}
+              onSubmitEditing={() => void submit()}
+              startElement={
+                <MaterialCommunityIcons name="lock-outline" size={19} color={colors.mutedForeground} />
+              }
+              endElement={
+                <Pressable
+                  onPress={() => setShowPassword((value) => !value)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
+                  hitSlop={12}
+                  style={styles.eyeButton}
+                >
+                  <MaterialCommunityIcons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={20}
+                    color={colors.mutedForeground}
+                  />
+                </Pressable>
+              }
+              inputStyle={styles.inputText}
+              inputRef={passwordRef}
+            />
 
-          <Input
-            label={t("auth.password")}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            autoComplete="current-password"
-            placeholder="••••••••"
-            placeholderTextColor={colors.mutedForeground}
-            onSubmitEditing={() => void submit()}
-            startElement={
-              <MaterialCommunityIcons name="lock-outline" size={19} color={colors.mutedForeground} />
-            }
-            endElement={
-              <Pressable
-                onPress={() => setShowPassword((value) => !value)}
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
-                hitSlop={8}
-                style={styles.eyeButton}
-              >
-                <MaterialCommunityIcons
-                  name={showPassword ? "eye-off-outline" : "eye-outline"}
-                  size={19}
-                  color={colors.mutedForeground}
-                />
-              </Pressable>
-            }
-            inputStyle={styles.inputText}
-          />
+            {error ? <Alert title={error} tone="danger" style={styles.error} /> : null}
 
-          {error ? (
-            <Alert title={error} tone="danger" style={styles.error} />
-          ) : null}
+            <Button
+              label={busy ? t("auth.signingIn") : t("auth.signIn")}
+              onPress={() => void submit()}
+              loading={busy}
+              disabled={offlineBusy}
+              size="lg"
+              fullWidth
+              icon={<MaterialCommunityIcons name="login" size={18} color={colors.primaryForeground} />}
+              style={[styles.primaryButton, { backgroundColor: colors.primary, borderRadius: radii.lg }]}
+            />
 
-          <Button
-            label={t("auth.signIn")}
-            onPress={() => void submit()}
-            loading={busy}
-            size="lg"
-            fullWidth
-            icon={<MaterialCommunityIcons name="login" size={18} color={colors.primaryForeground} />}
-            style={[styles.primaryButton, { backgroundColor: colors.primary, borderRadius: radii.lg }]}
-          />
+            <Button
+              label={`${t("common.states.offline")} — POS`}
+              variant="secondary"
+              size="lg"
+              fullWidth
+              disabled={busy || offlineBusy}
+              loading={offlineBusy}
+              onPress={() => void submitOffline()}
+              icon={<MaterialCommunityIcons name="wifi-off" size={18} color={colors.foreground} />}
+              style={[styles.offlineButton, { backgroundColor: colors.secondary, borderRadius: radii.lg }]}
+            />
+          </View>
+        </Card>
 
-          <Button
-            label={`${t("common.states.offline")} — POS`}
-            variant="secondary"
-            size="lg"
-            fullWidth
-            onPress={() => void signInOffline()}
-            icon={<MaterialCommunityIcons name="wifi-off" size={18} color={colors.foreground} />}
-            style={[styles.offlineButton, { backgroundColor: colors.secondary, borderRadius: radii.lg }]}
-          />
+        <View style={styles.footer}>
+          <View style={[styles.footerDot, { backgroundColor: colors.success }]} />
+          <Text style={[styles.footerText, { color: colors.mutedForeground }]} numberOfLines={1}>
+            {endpoint} · v{version}
+          </Text>
         </View>
-      </Card>
-
-      <View style={styles.footer}>
-        <View style={[styles.footerDot, { backgroundColor: colors.success }]} />
-        <Text style={[styles.footerText, { color: colors.mutedForeground }]}>{t("app.name")}</Text>
       </View>
     </Screen>
   );
@@ -132,42 +207,29 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   content: {
     justifyContent: "center",
-    paddingVertical: 28,
+    paddingVertical: 24,
+  },
+  layout: {
+    width: "100%",
+    maxWidth: 460,
+    alignSelf: "center",
   },
   hero: {
     alignItems: "center",
-    marginBottom: 28,
+    marginBottom: 24,
   },
   heroMark: {
-    width: 64,
-    height: 64,
+    width: 56,
+    height: 56,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 18,
-    overflow: "hidden",
-  },
-  heroGlowTop: {
-    position: "absolute",
-    width: 52,
-    height: 52,
-    top: -24,
-    left: -16,
-    borderRadius: 26,
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
-  },
-  heroGlowBottom: {
-    position: "absolute",
-    width: 44,
-    height: 44,
-    bottom: -22,
-    right: -14,
-    borderRadius: 22,
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    marginBottom: 16,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: "700",
+    textAlign: "center",
   },
   subtitle: {
     fontSize: 14,
@@ -179,40 +241,37 @@ const styles = StyleSheet.create({
     padding: 0,
     marginBottom: 0,
     overflow: "hidden",
-    shadowColor: "#0f172a",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    elevation: 6,
-  },
-  cardAccent: {
-    height: 4,
   },
   cardBody: {
     padding: 20,
+    gap: 14,
   },
   inputText: {
     fontSize: 15,
     fontWeight: "500",
   },
   eyeButton: {
-    padding: 4,
+    width: 28,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   error: {
-    marginBottom: 14,
+    marginBottom: 0,
   },
   primaryButton: {
-    marginTop: 4,
+    marginTop: 2,
   },
   offlineButton: {
-    marginTop: 10,
+    marginTop: 0,
   },
   footer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    marginTop: 22,
+    marginTop: 20,
+    paddingHorizontal: 12,
   },
   footerDot: {
     width: 7,
@@ -220,7 +279,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   footerText: {
+    flexShrink: 1,
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
 });

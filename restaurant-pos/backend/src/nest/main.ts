@@ -7,7 +7,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { decimalReplacer } from "./common/money";
-import { resolveCorsOrigin } from "../config/runtime.js";
+import { resolveCorsOrigin, resolveCorsOrigins } from "../config/runtime.js";
 import { initSocket } from "../lib/socket.js";
 
 interface CreateNestAppOptions {
@@ -25,8 +25,9 @@ const BODY_OPTIONAL_WRITE_ROUTES = [
 ];
 
 export async function createNestApp(options: CreateNestAppOptions = {}) {
+  const corsOrigins = resolveCorsOrigins();
   const corsOrigin = resolveCorsOrigin();
-  const app = await NestFactory.create(AppModule, { cors: { origin: corsOrigin, credentials: true } });
+  const app = await NestFactory.create(AppModule, { cors: { origin: corsOrigins, credentials: true } });
   const config = app.get(ConfigService);
 
   app.use(
@@ -42,7 +43,7 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
           styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
           imgSrc: ["'self'", "data:", "https://validator.swagger.io"],
-          connectSrc: ["'self'", corsOrigin],
+          connectSrc: ["'self'", ...corsOrigins],
         },
       },
       crossOriginEmbedderPolicy: false,

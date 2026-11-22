@@ -86,6 +86,7 @@ describe("AppLayout navigation chrome", () => {
       "app.groups.supply",
       "app.groups.people",
       "app.groups.insights",
+      "app.groups.business",
       "app.groups.system",
     ]) {
       expect(screen.getByText(label)).not.toBeNull();
@@ -113,6 +114,35 @@ describe("AppLayout navigation chrome", () => {
       ["nav.stockLevels", "/inventory#stock"],
       ["nav.batches", "/inventory#batches"],
       ["nav.allSummaries", "/reports#summary"],
+    ] as const) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
+  });
+
+  it("exposes every basic-to-advanced section in the expanded navigation", () => {
+    render(
+      <AppLayout>
+        <div>page content</div>
+      </AppLayout>
+    );
+
+    for (const [name, href] of [
+      ["nav.reservations", "/reservations"],
+      ["nav.drafts", "/drafts"],
+      ["nav.recipes", "/recipes"],
+      ["nav.stations", "/stations"],
+      ["nav.purchaseOrderManagement", "/purchase-orders"],
+      ["nav.waste", "/waste"],
+      ["nav.shifts", "/shifts"],
+      ["nav.loyalty", "/loyalty"],
+      ["nav.analytics", "/analytics"],
+      ["nav.branches", "/branches"],
+      ["nav.discounts", "/discounts"],
+      ["nav.refunds", "/refunds"],
+      ["nav.invoices", "/invoices"],
+      ["nav.taxes", "/taxes"],
+      ["nav.businessSettings", "/business-settings"],
+      ["nav.audit", "/audit"],
     ] as const) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }

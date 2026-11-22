@@ -11,7 +11,7 @@ export class AuditController {
 
   @Get()
   @ApiOperation({ summary: "List audit history" })
-  @Permissions(PERMISSIONS.settings.view)
+  @Permissions(PERMISSIONS.audit.view)
   list(@Query("entity") entity?: string, @Query("entityId") entityId?: string, @Query("take") take?: string) {
     return this.prisma.auditLog.findMany({
       where: {
