@@ -268,7 +268,7 @@ export default function MenuPage() {
               <Field label={t("menu.fields.category")} htmlFor="menu-item-category">
                 <select
                   id="menu-item-category"
-                  className="control-input"
+                  className="control-input w-full min-w-0 w-full min-w-0"
                   value={form.categoryId}
                   aria-label={t("menu.fields.category")}
                   onChange={(event) => setForm({ ...form, categoryId: event.target.value })}
@@ -283,7 +283,7 @@ export default function MenuPage() {
               <Field label={t("menu.fields.station")} htmlFor="menu-item-station">
                 <select
                   id="menu-item-station"
-                  className="control-input"
+                  className="control-input w-full min-w-0 w-full min-w-0"
                   value={form.station}
                   aria-label={t("menu.fields.station")}
                   onChange={(event) => setForm({ ...form, station: event.target.value })}

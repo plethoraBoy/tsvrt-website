@@ -91,7 +91,7 @@ export default function LoyaltyRedemptionDialog({
           <Field label={t("customers.fields.selectCustomer")} htmlFor="redeem-customer">
             <select
               id="redeem-customer"
-              className="control-input"
+              className="control-input w-full min-w-0 w-full min-w-0"
               value={customerId}
               onChange={(event) => {
                 setCustomerId(event.target.value);

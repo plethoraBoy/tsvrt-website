@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import { deleteBranchPrice, fetchBranches, fetchBranchPrices, saveBranchPrice } from "@/lib/menu/api";
 import type { ApiBranchPrice } from "@/lib/menu/types";
@@ -54,61 +55,91 @@ export function BranchPriceEditor({ itemId }: { itemId: string }) {
         {rows.length === 0 ? (
           <p className="field-help">{t("common.states.empty")}</p>
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("common.labels.branch")}</th>
-                  <th>{t("common.labels.price")}</th>
-                  <th>{t("menu.fields.enabled")}</th>
-                  <th className="text-right">{t("common.actions.edit")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-medium">{row.branch?.name ?? row.branchId}</td>
-                    <td>
+          <DataTable<ApiBranchPrice>
+            data={rows}
+            columns={
+              [
+                {
+                  id: "branch",
+                  header: t("common.labels.branch"),
+                  cell: (row) => (
+                    <span className="font-medium">{row.branch?.name ?? row.branchId}</span>
+                  ),
+                  value: (row) => row.branch?.name ?? row.branchId,
+                  sortable: true,
+                },
+                {
+                  id: "price",
+                  header: t("common.labels.price"),
+                  cell: (row) => (
+                    <input
+                      className="table-input w-32 tabular-nums"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={toNumber(row.price)}
+                      onChange={(event) => patch(row.id, { price: Number(event.target.value) })}
+                      aria-label={t("common.labels.price")}
+                    />
+                  ),
+                  value: (row) => toNumber(row.price),
+                  sortable: true,
+                  align: "right",
+                },
+                {
+                  id: "enabled",
+                  header: t("menu.fields.enabled"),
+                  cell: (row) => (
+                    <label className="inline-flex items-center gap-2 text-sm text-foreground">
                       <input
-                        className="table-input w-32 tabular-nums"
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={toNumber(row.price)}
-                        onChange={(event) => patch(row.id, { price: Number(event.target.value) })}
-                        aria-label={t("common.labels.price")}
+                        type="checkbox"
+                        checked={row.active}
+                        onChange={(event) => patch(row.id, { active: event.target.checked })}
                       />
-                    </td>
-                    <td>
-                      <label className="inline-flex items-center gap-2 text-sm text-foreground">
-                        <input
-                          type="checkbox"
-                          checked={row.active}
-                          onChange={(event) => patch(row.id, { active: event.target.checked })}
-                        />
-                        {t("menu.fields.enabled")}
-                      </label>
-                    </td>
-                    <td>
-                      <div className="toolbar justify-end">
-                        <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => save.mutate(row)}>
-                          {t("common.actions.save")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => remove.mutate(row.branchId)}
-                          aria-label={t("common.actions.delete")}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-danger transition-colors hover:border-danger"
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      {t("menu.fields.enabled")}
+                    </label>
+                  ),
+                  value: (row) => (row.active ? "1" : "0"),
+                },
+                {
+                  id: "actions",
+                  header: t("common.actions.edit"),
+                  cell: (row) => (
+                    <div className="toolbar justify-end">
+                      <button
+                        type="button"
+                        className="btn-secondary h-9 px-3 text-xs"
+                        onClick={() => save.mutate(row)}
+                      >
+                        {t("common.actions.save")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => remove.mutate(row.branchId)}
+                        aria-label={t("common.actions.delete")}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-danger transition-colors hover:border-danger"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ),
+                  align: "right",
+                },
+              ] satisfies DataTableColumn<ApiBranchPrice>[]
+            }
+            getRowId={(row) => row.id}
+            ariaLabel={t("menu.sections.branchPrices")}
+            emptyLabel={t("common.states.empty")}
+            labels={{
+              search: t("common.actions.search"),
+              searchPlaceholder: t("pos.searchPlaceholder"),
+              all: t("pos.all"),
+              rowsPerPage: t("reports.fields.pageSize"),
+              showing: (from, to, total) => `${from}–${to} ${t("reports.labels.of")} ${total}`,
+              previousPage: t("common.actions.back"),
+              nextPage: t("common.actions.next"),
+            }}
+          />
         )}
 
         <AddBranchPrice itemId={itemId} branches={(branches ?? []).filter((branch) => !rows.some((row) => row.branchId === branch.id))} />
@@ -142,7 +173,7 @@ function AddBranchPrice({
       <label className="block">
         <span className="field-label">{t("common.labels.branch")}</span>
         <select
-          className="control-input"
+          className="control-input w-full min-w-0 w-full min-w-0"
           value={branchId}
           onChange={(event) => setBranchId(event.target.value)}
           aria-label={t("common.labels.branch")}
@@ -158,7 +189,7 @@ function AddBranchPrice({
       <label className="block">
         <span className="field-label">{t("common.labels.price")}</span>
         <input
-          className="control-input tabular-nums"
+          className="control-input w-full min-w-0 tabular-nums"
           type="number"
           min={0}
           step="0.01"

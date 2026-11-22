@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Alert, Badge, Button } from "@restaurant-pos/ui";
+import { Alert, Badge, Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import {
@@ -163,7 +163,7 @@ export default function PurchaseOrderReceivePanel({
             <label className="block">
               <span className="field-label">{t("inventory.receiving.selectOrder")}</span>
               <select
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={selectedOrderId}
                 onChange={(event) => {
                   setSelectedOrderId(event.target.value);
@@ -192,51 +192,93 @@ export default function PurchaseOrderReceivePanel({
                   </Badge>
                 )}
 
-                <div className="table-wrap">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>{t("common.labels.name")}</th>
-                        <th>{t("inventory.receiving.ordered")}</th>
-                        <th>{t("inventory.receiving.received")}</th>
-                        <th>{t("inventory.receiving.remaining")}</th>
-                        <th>{t("inventory.receiving.receiveQuantity")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(selectedOrder.items ?? []).map((item) => {
-                        const remaining = defaultReceiveQuantity(item);
-                        const draft = drafts[item.id];
-                        return (
-                          <tr key={item.id}>
-                            <td className="font-medium">
-                              {item.ingredient?.name ?? item.ingredientId}
-                            </td>
-                            <td className="tabular-nums">{toDecimalNumber(item.quantity)}</td>
-                            <td className="tabular-nums">{toDecimalNumber(item.receivedQty)}</td>
-                            <td className="tabular-nums">{remaining}</td>
-                            <td>
-                              <input
-                                type="number"
-                                min={0}
-                                max={remaining}
-                                step="any"
-                                className="table-input w-24 tabular-nums"
-                                value={draft ?? String(remaining)}
-                                onChange={(event) =>
-                                  setDrafts((current) => ({
-                                    ...current,
-                                    [item.id]: event.target.value,
-                                  }))
-                                }
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable<NonNullable<PurchaseOrderRecord["items"]>[number]>
+                  data={selectedOrder.items ?? []}
+                  columns={
+                    [
+                      {
+                        id: "name",
+                        header: t("common.labels.name"),
+                        cell: (item) => (
+                          <span className="font-medium">
+                            {item.ingredient?.name ?? item.ingredientId}
+                          </span>
+                        ),
+                        value: (item) => item.ingredient?.name ?? item.ingredientId,
+                        sortable: true,
+                      },
+                      {
+                        id: "ordered",
+                        header: t("inventory.receiving.ordered"),
+                        cell: (item) => (
+                          <span className="tabular-nums">{toDecimalNumber(item.quantity)}</span>
+                        ),
+                        value: (item) => toDecimalNumber(item.quantity),
+                        sortable: true,
+                        align: "right",
+                      },
+                      {
+                        id: "received",
+                        header: t("inventory.receiving.received"),
+                        cell: (item) => (
+                          <span className="tabular-nums">{toDecimalNumber(item.receivedQty)}</span>
+                        ),
+                        value: (item) => toDecimalNumber(item.receivedQty),
+                        sortable: true,
+                        align: "right",
+                      },
+                      {
+                        id: "remaining",
+                        header: t("inventory.receiving.remaining"),
+                        cell: (item) => (
+                          <span className="tabular-nums">{defaultReceiveQuantity(item)}</span>
+                        ),
+                        value: (item) => defaultReceiveQuantity(item),
+                        sortable: true,
+                        align: "right",
+                      },
+                      {
+                        id: "receiveQuantity",
+                        header: t("inventory.receiving.receiveQuantity"),
+                        cell: (item) => {
+                          const remaining = defaultReceiveQuantity(item);
+                          return (
+                            <input
+                              type="number"
+                              min={0}
+                              max={remaining}
+                              step="any"
+                              className="table-input w-24 tabular-nums"
+                              value={drafts[item.id] ?? String(remaining)}
+                              onChange={(event) =>
+                                setDrafts((current) => ({
+                                  ...current,
+                                  [item.id]: event.target.value,
+                                }))
+                              }
+                              aria-label={`${t("inventory.receiving.receiveQuantity")} ${
+                                item.ingredient?.name ?? item.ingredientId
+                              }`}
+                            />
+                          );
+                        },
+                        align: "right",
+                      },
+                    ] satisfies DataTableColumn<NonNullable<PurchaseOrderRecord["items"]>[number]>[]
+                  }
+                  getRowId={(item) => item.id}
+                  ariaLabel={t("inventory.sections.purchaseOrders")}
+                  emptyLabel={t("common.states.empty")}
+                  labels={{
+                    search: t("common.actions.search"),
+                    searchPlaceholder: t("pos.searchPlaceholder"),
+                    all: t("pos.all"),
+                    rowsPerPage: t("reports.fields.pageSize"),
+                    showing: (from, to, total) => `${from}–${to} ${t("reports.labels.of")} ${total}`,
+                    previousPage: t("common.actions.back"),
+                    nextPage: t("common.actions.next"),
+                  }}
+                />
 
                 <div className="toolbar border-t border-line pt-4">
                   <Button

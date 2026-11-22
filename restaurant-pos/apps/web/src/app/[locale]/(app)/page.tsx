@@ -16,7 +16,14 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import { Alert, Badge, Button, Spinner } from "@restaurant-pos/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  DataTable,
+  Spinner,
+  type DataTableColumn,
+} from "@restaurant-pos/ui";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import CustomSections from "@/components/dashboard/CustomSections";
 import api from "@/lib/api";
@@ -149,7 +156,7 @@ export default function DashboardPage() {
           <span className="field-label">{t("reports.fields.from")}</span>
           <input
             type="date"
-            className="control-input"
+            className="control-input w-full min-w-0 w-full min-w-0"
             value={filters.from}
             onChange={(event) => setFilters({ ...filters, from: event.target.value })}
           />
@@ -158,7 +165,7 @@ export default function DashboardPage() {
           <span className="field-label">{t("reports.fields.to")}</span>
           <input
             type="date"
-            className="control-input"
+            className="control-input w-full min-w-0 w-full min-w-0"
             value={filters.to}
             onChange={(event) => setFilters({ ...filters, to: event.target.value })}
           />
@@ -166,7 +173,7 @@ export default function DashboardPage() {
         <label className="flex min-w-48 flex-1 flex-col sm:max-w-64">
           <span className="field-label">{t("reports.fields.branch")}</span>
           <select
-            className="control-input"
+            className="control-input w-full min-w-0 w-full min-w-0"
             value={filters.branchId}
             onChange={(event) => setFilters({ ...filters, branchId: event.target.value })}
           >
@@ -181,7 +188,7 @@ export default function DashboardPage() {
         <label className="flex min-w-48 flex-1 flex-col sm:max-w-64">
           <span className="field-label">{t("reports.fields.category")}</span>
           <select
-            className="control-input"
+            className="control-input w-full min-w-0 w-full min-w-0"
             value={filters.categoryId}
             onChange={(event) => setFilters({ ...filters, categoryId: event.target.value })}
           >
@@ -314,8 +321,8 @@ export default function DashboardPage() {
       </div>
 
       <div className="panel">
-        <div className="panel-header">
-          <div className="flex items-center gap-3">
+        <div className="panel-header flex-wrap gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
               <ChefHat size={18} aria-hidden />
             </span>
@@ -326,7 +333,7 @@ export default function DashboardPage() {
               <h2 className="section-title">{t("kitchen.title")}</h2>
             </div>
           </div>
-          <Button asChild variant="outline" size="sm" className="h-9 text-xs">
+          <Button asChild variant="outline" size="sm" className="h-9 shrink-0 text-xs">
             <Link href="/kitchen">
               {t("kitchen.title")}
               <ArrowUpRight size={14} aria-hidden />
@@ -342,7 +349,7 @@ export default function DashboardPage() {
                 <Link
                   key={ticket.id}
                   href="/kitchen"
-                  className="flex flex-col rounded-[var(--radius-md)] border border-line bg-surface p-4 transition-colors hover:border-primary"
+                  className="flex min-w-0 flex-col rounded-[var(--radius-md)] border border-line bg-surface p-4 transition-colors hover:border-primary"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -355,7 +362,7 @@ export default function DashboardPage() {
                     </div>
                     <Badge
                       tone={status === "ready" ? "success" : "info"}
-                      className="shrink-0"
+                      className="max-w-[45%] shrink-0 truncate"
                     >
                       {t(`kitchen.status.${status}`)}
                     </Badge>
@@ -405,38 +412,66 @@ export default function DashboardPage() {
         <div className="panel-header">
           <h2 className="section-title">{t("dashboard.sections.transactions")}</h2>
         </div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t("dashboard.table.orderNumber")}</th>
-                <th>{t("dashboard.table.table")}</th>
-                <th>{t("dashboard.table.total")}</th>
-                <th>{t("dashboard.table.status")}</th>
-                <th>{t("dashboard.table.time")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(dashboard.data?.recent ?? []).map((order) => (
-                <tr key={order.id}>
-                  <td className="font-semibold">{order.orderNumber}</td>
-                  <td>{order.table?.number ?? t("dashboard.none")}</td>
-                  <td className="font-semibold tabular-nums">{money(Number(order.total))}</td>
-                  <td>
-                    <Badge>{t(`orders.statuses.${order.status}`)}</Badge>
-                  </td>
-                  <td className="text-muted tabular-nums">{formatTime(order.createdAt)}</td>
-                </tr>
-              ))}
-              {!dashboard.data?.recent?.length ? (
-                <tr>
-                  <td colSpan={5} className="muted py-8 text-center">
-                    {t("dashboard.empty")}
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+        <div className="panel-body">
+          <DataTable<DashboardReport["recent"][number]>
+          data={dashboard.data?.recent ?? []}
+          columns={
+            [
+              {
+                id: "orderNumber",
+                header: t("dashboard.table.orderNumber"),
+                cell: (order) => <span className="font-semibold">{order.orderNumber}</span>,
+                value: (order) => order.orderNumber,
+                sortable: true,
+              },
+              {
+                id: "table",
+                header: t("dashboard.table.table"),
+                cell: (order) => order.table?.number ?? t("dashboard.none"),
+                value: (order) => order.table?.number ?? "",
+                sortable: true,
+              },
+              {
+                id: "total",
+                header: t("dashboard.table.total"),
+                cell: (order) => (
+                  <span className="font-semibold tabular-nums">{money(Number(order.total))}</span>
+                ),
+                value: (order) => Number(order.total),
+                sortable: true,
+                align: "right",
+              },
+              {
+                id: "status",
+                header: t("dashboard.table.status"),
+                cell: (order) => <Badge>{t(`orders.statuses.${order.status}`)}</Badge>,
+                value: (order) => order.status,
+              },
+              {
+                id: "time",
+                header: t("dashboard.table.time"),
+                cell: (order) => (
+                  <span className="text-muted tabular-nums">{formatTime(order.createdAt)}</span>
+                ),
+                value: (order) => order.createdAt,
+                sortable: true,
+              },
+            ] satisfies DataTableColumn<DashboardReport["recent"][number]>[]
+          }
+          getRowId={(order) => order.id}
+          ariaLabel={t("dashboard.sections.transactions")}
+          emptyLabel={t("dashboard.empty")}
+          labels={{
+            search: t("common.actions.search"),
+            searchPlaceholder: t("pos.searchPlaceholder"),
+            all: t("pos.all"),
+            rowsPerPage: t("reports.fields.pageSize"),
+            showing: (from, to, total) =>
+              `${from}–${to} ${t("reports.labels.of")} ${total}`,
+            previousPage: t("common.actions.back"),
+            nextPage: t("common.actions.next"),
+          }}
+          />
         </div>
       </div>
     </div>

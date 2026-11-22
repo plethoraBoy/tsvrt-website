@@ -128,122 +128,124 @@ export function SplitBillingPanel({
       <div className="panel-header">
         <h2 className="section-title">{t("tables.actions.split")}</h2>
       </div>
-      <div className="panel-body space-y-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="space-y-0">
-            <span className="field-label">{t("common.labels.orderNumber")}</span>
-            <select
-              className="control-input w-full"
-              value={selectedOrderId}
-              onChange={(event) => onSelectOrder(event.target.value)}
-            >
-              <option value="">{t("common.actions.select")}</option>
-              {orders.map((order) => (
-                <option key={order.id} value={order.id}>
-                  {order.orderNumber}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-0">
-            <span className="field-label">{t("tables.split.modeLabel")}</span>
-            <select
-              className="control-input w-full"
-              value={mode}
-              onChange={(event) => setMode(event.target.value as SplitMode)}
-            >
-              {MODES.map((option) => (
-                <option key={option} value={option}>
-                  {t(`tables.split.mode.${option.toLowerCase()}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label className="block space-y-0">
-          <span className="field-label">{t("tables.split.count")}</span>
-          <input
-            type="number"
-            min={2}
-            max={20}
-            className="control-input w-24 tabular-nums"
-            value={count}
-            onChange={(event) => setCount(Math.min(20, Math.max(2, Number(event.target.value) || 2)))}
-          />
-        </label>
-
-        {mode === "PERCENTAGE" ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {percentageValues.map((value, index) => (
-              <label key={index} className="space-y-0">
-                <span className="field-label">{t("tables.split.item", { index: index + 1 })} — {t("tables.split.percentage")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="0.01"
-                  className="control-input w-full tabular-nums"
-                  value={value}
-                  onChange={(event) => setPercentages((previous) => withValueAtIndex(previous, index, event.target.value))}
-                />
-              </label>
-            ))}
+      <div className="panel-body space-y-5">
+        <div className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface/40 p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="min-w-0">
+              <span className="field-label">{t("common.labels.orderNumber")}</span>
+              <select
+                className="control-input w-full min-w-0 w-full min-w-0"
+                value={selectedOrderId}
+                onChange={(event) => onSelectOrder(event.target.value)}
+              >
+                <option value="">{t("common.actions.select")}</option>
+                {orders.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    {order.orderNumber}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="min-w-0">
+              <span className="field-label">{t("tables.split.modeLabel")}</span>
+              <select
+                className="control-input w-full min-w-0 w-full min-w-0"
+                value={mode}
+                onChange={(event) => setMode(event.target.value as SplitMode)}
+              >
+                {MODES.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`tables.split.mode.${option.toLowerCase()}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        ) : null}
 
-        {mode === "CUSTOM" ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {amountValues.map((value, index) => (
-              <label key={index} className="space-y-0">
-                <span className="field-label">{t("tables.split.item", { index: index + 1 })} — {t("common.labels.amount")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  className="control-input w-full tabular-nums"
-                  value={value}
-                  onChange={(event) => setAmounts((previous) => withValueAtIndex(previous, index, event.target.value))}
-                />
-              </label>
-            ))}
-          </div>
-        ) : null}
+          <label className="block max-w-[12rem]">
+            <span className="field-label">{t("tables.split.count")}</span>
+            <input
+              type="number"
+              min={2}
+              max={20}
+              className="control-input w-full min-w-0 w-full tabular-nums"
+              value={count}
+              onChange={(event) => setCount(Math.min(20, Math.max(2, Number(event.target.value) || 2)))}
+            />
+          </label>
 
-        <div className="space-y-1 rounded-[var(--radius-md)] border border-line bg-surface p-3 text-sm">
-          <div className="eyebrow">{t("tables.split.preview")}</div>
-          {preview.map((amountMinor, index) => (
-            <div key={index} className="flex justify-between gap-2">
-              <span>{t("tables.split.item", { index: index + 1 })}</span>
-              <span className="tabular-nums">{money(amountMinor / 100)}</span>
+          {mode === "PERCENTAGE" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {percentageValues.map((value, index) => (
+                <label key={index} className="min-w-0">
+                  <span className="field-label">{t("tables.split.item", { index: index + 1 })} — {t("tables.split.percentage")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    className="control-input w-full min-w-0 w-full tabular-nums"
+                    value={value}
+                    onChange={(event) => setPercentages((previous) => withValueAtIndex(previous, index, event.target.value))}
+                  />
+                </label>
+              ))}
             </div>
-          ))}
-          <div className="flex justify-between gap-2 border-t border-line pt-1 font-semibold">
-            <span>{t("common.labels.total")}</span>
-            <span className="tabular-nums">{money(totalMinor / 100)}</span>
-          </div>
-        </div>
+          ) : null}
 
-        <button type="button" className="btn-primary" disabled={busy || !selectedOrderId} onClick={handleCreate}>
-          {t("tables.split.create")}
-        </button>
+          {mode === "CUSTOM" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {amountValues.map((value, index) => (
+                <label key={index} className="min-w-0">
+                  <span className="field-label">{t("tables.split.item", { index: index + 1 })} — {t("common.labels.amount")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    className="control-input w-full min-w-0 w-full tabular-nums"
+                    value={value}
+                    onChange={(event) => setAmounts((previous) => withValueAtIndex(previous, index, event.target.value))}
+                  />
+                </label>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="space-y-2 rounded-[var(--radius-md)] border border-line bg-card p-3 text-sm">
+            <div className="eyebrow m-0">{t("tables.split.preview")}</div>
+            {preview.map((amountMinor, index) => (
+              <div key={index} className="flex items-center justify-between gap-3">
+                <span className="text-muted">{t("tables.split.item", { index: index + 1 })}</span>
+                <span className="font-medium tabular-nums">{money(amountMinor / 100)}</span>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 border-t border-line pt-2 font-semibold">
+              <span>{t("common.labels.total")}</span>
+              <span className="tabular-nums">{money(totalMinor / 100)}</span>
+            </div>
+          </div>
+
+          <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy || !selectedOrderId} onClick={handleCreate}>
+            {t("tables.split.create")}
+          </button>
+        </div>
 
         {plan ? (
-          <div className="space-y-2 border-t border-line pt-3">
-            <h3 className="eyebrow">{t("tables.split.created")}</h3>
+          <div className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface/40 p-4">
+            <h3 className="eyebrow m-0">{t("tables.split.created")}</h3>
             {plan.splits.map((split, index) => (
-              <div key={split.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line bg-card p-2 text-sm">
-                <div>
+              <div key={split.id} className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-line bg-card p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <div className="font-semibold">{split.label ?? t("tables.split.item", { index: index + 1 })}</div>
-                  <div className="muted text-xs tabular-nums">
+                  <div className="text-xs text-muted tabular-nums">
                     {money(split.amountMinor / 100)}
                     {split.settled ? ` · ${t("tables.split.settled")}` : ""}
                   </div>
                 </div>
                 {split.settled ? null : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                     <select
-                      className="control-input text-xs"
+                      className="control-input w-full min-w-0 w-full min-w-0 text-xs sm:w-40"
                       aria-label={t("common.labels.method")}
                       value={methods[split.id] ?? "CASH"}
                       onChange={(event) => setMethods((previous) => ({
@@ -259,7 +261,7 @@ export function SplitBillingPanel({
                     </select>
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="btn-secondary w-full sm:w-auto"
                       disabled={busy}
                       onClick={() => handleSettle(split.id)}
                     >
@@ -271,11 +273,13 @@ export function SplitBillingPanel({
             ))}
           </div>
         ) : (
-          <p className="muted text-sm">{t("tables.split.noSplits")}</p>
+          <div className="rounded-[var(--radius-md)] border border-dashed border-line bg-surface/20 px-4 py-5 text-sm text-muted">
+            {t("tables.split.noSplits")}
+          </div>
         )}
 
         {error ? (
-          <p role="alert" className="rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs font-medium text-danger">
+          <p role="alert" className="rounded-[var(--radius-md)] border border-danger/20 bg-danger/5 px-3 py-2 text-sm font-medium text-danger">
             {error}
           </p>
         ) : null}

@@ -219,7 +219,7 @@ export default function IngredientBatchPanel({
             <label className="block">
               <span className="field-label">{t("inventory.batches.fields.batchCode")}</span>
               <input
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={draft.batchCode}
                 onChange={(event) => setDraft({ ...draft, batchCode: event.target.value })}
               />
@@ -227,7 +227,7 @@ export default function IngredientBatchPanel({
             <label className="block">
               <span className="field-label">{t("inventory.batches.fields.ingredient")}</span>
               <select
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={draft.ingredientId}
                 onChange={(event) => setDraft({ ...draft, ingredientId: event.target.value })}
               >
@@ -245,7 +245,7 @@ export default function IngredientBatchPanel({
                 type="number"
                 min={0}
                 step="0.001"
-                className="control-input tabular-nums"
+                className="control-input w-full min-w-0 tabular-nums"
                 value={draft.quantity}
                 onChange={(event) => setDraft({ ...draft, quantity: event.target.value })}
               />
@@ -254,7 +254,7 @@ export default function IngredientBatchPanel({
               <span className="field-label">{t("inventory.batches.fields.expiryDate")}</span>
               <input
                 type="date"
-                className="control-input tabular-nums"
+                className="control-input w-full min-w-0 tabular-nums"
                 value={draft.expiryDate}
                 onChange={(event) => setDraft({ ...draft, expiryDate: event.target.value })}
               />
@@ -265,7 +265,7 @@ export default function IngredientBatchPanel({
                 type="number"
                 min={0}
                 step="0.01"
-                className="control-input tabular-nums"
+                className="control-input w-full min-w-0 tabular-nums"
                 value={draft.unitCost}
                 onChange={(event) => setDraft({ ...draft, unitCost: event.target.value })}
               />
@@ -273,7 +273,7 @@ export default function IngredientBatchPanel({
             <label className="block">
               <span className="field-label">{t("inventory.batches.fields.supplier")}</span>
               <select
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={draft.supplierId}
                 onChange={(event) => setDraft({ ...draft, supplierId: event.target.value })}
               >
@@ -288,7 +288,7 @@ export default function IngredientBatchPanel({
             <label className="block md:col-span-2">
               <span className="field-label">{t("inventory.batches.fields.purchaseOrder")}</span>
               <select
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={draft.purchaseOrderId}
                 onChange={(event) => setDraft({ ...draft, purchaseOrderId: event.target.value })}
               >

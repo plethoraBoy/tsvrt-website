@@ -26,6 +26,7 @@ import {
   unmergeTables,
   updateTablePosition,
   updateTableStatus,
+  deleteTable,
 } from "@/lib/tables/api";
 import type { GridPoint } from "@/lib/tables/layout";
 import type { CreateSplitsPayload, SettleSplitPayload, TableStatus } from "@/lib/tables/types";
@@ -153,6 +154,14 @@ export default function TablesPage() {
     onSuccess: invalidateTables,
     onError: onMutationError,
   });
+  const deleteTableMutation = useMutation({
+    mutationFn: (id: string) => deleteTable(id),
+    onSuccess: async (_data, id) => {
+      setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
+      await invalidateTables();
+    },
+    onError: onMutationError,
+  });
 
   const busy = [
     moveMutation,
@@ -166,6 +175,7 @@ export default function TablesPage() {
     unlinkMutation,
     createSplitsMutation,
     settleSplitMutation,
+    deleteTableMutation,
   ].some((mutation) => mutation.isPending);
 
   const handleToggleSelect = (tableId: string, additive: boolean) => {
@@ -184,14 +194,22 @@ export default function TablesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-5">
-      <div className="page-header">
-        <div className="min-w-0">
+    <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 space-y-1">
           <h1 className="page-title">{t("tables.title")}</h1>
-          <p className="page-subtitle">{t("tables.subtitle")}</p>
+          <p className="page-subtitle max-w-3xl">{t("tables.subtitle")}</p>
         </div>
-        <div className="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-          <div className="card min-w-0 px-3 py-2">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
+          <div className="min-w-0 flex-1 rounded-[var(--radius-lg)] border border-line bg-card px-3 py-2 shadow-sm sm:min-w-[18rem]">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-xs font-medium uppercase tracking-wide text-muted">
+                {t("tables.editor.floor")}
+              </span>
+              <span className="text-xs text-muted tabular-nums">
+                {t("tables.selection.count", { count: selectedTables.length })}
+              </span>
+            </div>
             <Tabs
               value={activeFloorId ?? ""}
               onValueChange={(value) => {
@@ -201,7 +219,7 @@ export default function TablesPage() {
               variant="secondary"
               align="start"
             >
-              <TabsList label={t("tables.editor.floor")}>
+              <TabsList label={t("tables.editor.floor")} className="w-full flex-wrap">
                 {floors.map((candidate) => (
                   <TabsTrigger key={candidate.id} value={candidate.id}>
                     {candidate.name}
@@ -209,13 +227,15 @@ export default function TablesPage() {
                 ))}
               </TabsList>
             </Tabs>
-            {!floors.length ? <span className="text-xs text-muted">{t("common.states.empty")}</span> : null}
+            {!floors.length ? (
+              <span className="mt-2 block text-xs text-muted">{t("common.states.empty")}</span>
+            ) : null}
           </div>
           <Button
             type="button"
             disabled={!floors.length || busy}
             onClick={() => setAddTableOpen(true)}
-            className="w-full sm:w-auto"
+            className="w-full shrink-0 sm:w-auto"
           >
             <Plus size={16} aria-hidden="true" />
             {t("tables.addTable")}
@@ -226,19 +246,22 @@ export default function TablesPage() {
       {floorsQuery.isError ? <ErrorState label={t("common.states.error")} /> : null}
       {error ? <ErrorState label={error} /> : null}
 
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <FloorEditor
-          floor={floor}
-          groups={groups}
-          orders={orders}
-          selectedIds={selectedIds}
-          busy={busy}
-          onToggleSelect={handleToggleSelect}
-          onMove={(id, point) => moveMutation.mutate({ id, point })}
-          onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-        />
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1.65fr)_24rem]">
+        <div className="min-w-0">
+          <FloorEditor
+            floor={floor}
+            groups={groups}
+            orders={orders}
+            selectedIds={selectedIds}
+            busy={busy}
+            onToggleSelect={handleToggleSelect}
+            onMove={(id, point) => moveMutation.mutate({ id, point })}
+            onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+            onDelete={(id) => deleteTableMutation.mutate(id)}
+          />
+        </div>
 
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-6 xl:sticky xl:top-4">
           <MergeTransferPanel
             tables={tables}
             floors={floors}

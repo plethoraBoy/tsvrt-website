@@ -84,7 +84,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
           {rows.map((row) => (
             <div key={row.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-6">
               <select
-                className="control-input text-sm"
+                className="control-input w-full min-w-0 text-sm"
                 value={row.dayOfWeek}
                 onChange={(event) => patchRow(row.id, { dayOfWeek: Number(event.target.value) })}
                 aria-label={t("menu.fields.day")}
@@ -96,7 +96,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
                 ))}
               </select>
               <input
-                className="control-input text-sm"
+                className="control-input w-full min-w-0 text-sm"
                 type="time"
                 value={minuteToTime(row.startMinute)}
                 onChange={(event) => {
@@ -106,7 +106,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
                 aria-label={t("common.labels.from")}
               />
               <input
-                className="control-input text-sm"
+                className="control-input w-full min-w-0 text-sm"
                 type="time"
                 value={minuteToTime(row.endMinute)}
                 onChange={(event) => {
@@ -116,7 +116,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
                 aria-label={t("common.labels.to")}
               />
               <select
-                className="control-input text-sm"
+                className="control-input w-full min-w-0 text-sm"
                 value={row.branchId ?? ""}
                 onChange={(event) => patchRow(row.id, { branchId: event.target.value || null })}
                 aria-label={t("common.labels.branch")}
@@ -157,7 +157,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
           <label className="block">
             <span className="field-label">{t("menu.fields.day")}</span>
             <select
-              className="control-input text-sm"
+              className="control-input w-full min-w-0 text-sm"
               value={draft.dayOfWeek}
               onChange={(event) => setDraft({ ...draft, dayOfWeek: Number(event.target.value) })}
               aria-label={t("menu.fields.day")}
@@ -172,7 +172,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
           <label className="block">
             <span className="field-label">{t("common.labels.from")}</span>
             <input
-              className="control-input text-sm"
+              className="control-input w-full min-w-0 text-sm"
               type="time"
               value={minuteToTime(draft.startMinute)}
               onChange={(event) => {
@@ -185,7 +185,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
           <label className="block">
             <span className="field-label">{t("common.labels.to")}</span>
             <input
-              className="control-input text-sm"
+              className="control-input w-full min-w-0 text-sm"
               type="time"
               value={minuteToTime(draft.endMinute)}
               onChange={(event) => {
@@ -198,7 +198,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
           <label className="block">
             <span className="field-label">{t("common.labels.branch")}</span>
             <select
-              className="control-input text-sm"
+              className="control-input w-full min-w-0 text-sm"
               value={draft.branchId ?? ""}
               onChange={(event) => setDraft({ ...draft, branchId: event.target.value || null })}
               aria-label={t("common.labels.branch")}

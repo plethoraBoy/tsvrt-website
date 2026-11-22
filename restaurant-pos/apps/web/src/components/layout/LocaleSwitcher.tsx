@@ -12,7 +12,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
 
-export default function LocaleSwitcher({ className = "control-input" }: { className?: string }) {
+export default function LocaleSwitcher({ className = "control-input w-full min-w-0 sm:w-44" }: { className?: string }) {
   const locale = useLocale();
   const t = useTranslations("languages");
   const pathname = usePathname();
@@ -29,11 +29,11 @@ export default function LocaleSwitcher({ className = "control-input" }: { classN
       }}
     >
       <DropdownTrigger
-        aria-label={t("label")}
-        className={cn("inline-flex items-center justify-between gap-2", className)}
+        aria-label={`${t("label")}: ${t(locale)}`}
+        className={cn("inline-flex w-full min-w-0 items-center justify-between gap-2 sm:w-44", className)}
       >
-        <span>{t(locale)}</span>
-        <ChevronDown size={14} aria-hidden />
+        <span className="min-w-0 truncate">{t(locale)}</span>
+        <ChevronDown size={14} aria-hidden className="shrink-0" />
       </DropdownTrigger>
       <DropdownContent label={t("label")}>
         {routing.locales.map((option) => (

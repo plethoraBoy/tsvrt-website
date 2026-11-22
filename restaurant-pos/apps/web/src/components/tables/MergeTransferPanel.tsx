@@ -125,51 +125,65 @@ export function MergeTransferPanel({
 
   return (
     <div className="panel">
-      <div className="panel-header">
-        <h2 className="section-title">{t("tables.actions.merge")}</h2>
-        <span className="text-xs text-muted tabular-nums">
-          {t("tables.selection.count", { count: selectedTables.length })}
-        </span>
+      <div className="panel-header flex-col items-start gap-2 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <h2 className="section-title">{t("tables.actions.merge")}</h2>
+          <p className="mt-1 text-xs text-muted">{t("tables.selection.count", { count: selectedTables.length })}</p>
+        </div>
       </div>
-      <div className="panel-body space-y-4">
-        {selectedTables.length >= 2 ? (
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <label className="min-w-0">
-              <span className="field-label">{t("tables.merge.primary")}</span>
-              <select
-                className="control-input"
-                value={primaryTableId}
-                onChange={(event) => setPrimaryOverride(event.target.value)}
-              >
-                {selectedTables.map((table) => (
-                  <option key={table.id} value={table.id}>
-                    {t("tables.table", { number: table.number })}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={handleMerge}>
-              {t("tables.actions.merge")}
-            </button>
+      <div className="panel-body space-y-5">
+        <div className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface/40 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="eyebrow m-0">{t("tables.actions.merge")}</h3>
+            {selectedGroup ? (
+              <span className="text-xs text-muted tabular-nums">
+                {t("tables.merge.mergedInto", { number: primaryNumber })}
+              </span>
+            ) : null}
           </div>
-        ) : null}
-        {selectedGroup ? (
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => onUnmerge(selectedGroup.id)}>
-            {t("tables.merge.unmerge", { number: primaryNumber })}
-          </button>
-        ) : null}
+          {selectedTables.length >= 2 ? (
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <label className="min-w-0">
+                <span className="field-label">{t("tables.merge.primary")}</span>
+                <select
+                  className="control-input w-full min-w-0 w-full min-w-0"
+                  value={primaryTableId}
+                  onChange={(event) => setPrimaryOverride(event.target.value)}
+                >
+                  {selectedTables.map((table) => (
+                    <option key={table.id} value={table.id}>
+                      {t("tables.table", { number: table.number })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={handleMerge}>
+                {t("tables.actions.merge")}
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">{t("tables.validation.selectTwo")}</p>
+          )}
+          {selectedGroup ? (
+            <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy} onClick={() => onUnmerge(selectedGroup.id)}>
+              {t("tables.merge.unmerge", { number: primaryNumber })}
+            </button>
+          ) : null}
+        </div>
 
-        <div className="divider" />
-
-        <div className="space-y-2">
-          <h3 className="eyebrow">{t("tables.actions.transfer")}</h3>
-          <div className="grid gap-2 sm:grid-cols-2">
+        <div className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface/40 p-4">
+          <h3 className="eyebrow m-0">{t("tables.actions.transfer")}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-0">
               <span className="field-label">{t("common.labels.orderNumber")}</span>
-              <select className="control-input w-full" value={orderId} onChange={(event) => {
-                setOrderId(event.target.value);
-                setDestinationTableId("");
-              }}>
+              <select
+                className="control-input w-full min-w-0 w-full min-w-0"
+                value={orderId}
+                onChange={(event) => {
+                  setOrderId(event.target.value);
+                  setDestinationTableId("");
+                }}
+              >
                 <option value="">{t("common.actions.select")}</option>
                 {orders.map((order) => (
                   <option key={order.id} value={order.id}>
@@ -181,7 +195,7 @@ export function MergeTransferPanel({
             <label className="space-y-0">
               <span className="field-label">{t("common.labels.to")}</span>
               <select
-                className="control-input w-full"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={destinationTableId}
                 onChange={(event) => setDestinationTableId(event.target.value)}
               >
@@ -194,49 +208,46 @@ export function MergeTransferPanel({
               </select>
             </label>
           </div>
-          <div className="toolbar">
-            <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={handleTransfer}>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary min-w-[9rem] flex-1" disabled={busy} onClick={handleTransfer}>
               {t("tables.actions.transfer")}
             </button>
-            <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy || !selectedTables[0]} onClick={handleLink}>
+            <button type="button" className="btn-secondary min-w-[9rem] flex-1" disabled={busy || !selectedTables[0]} onClick={handleLink}>
               {t("tables.transfer.link")}
             </button>
-            <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy || !unlinkTarget} onClick={handleUnlink}>
+            <button type="button" className="btn-secondary min-w-[9rem] flex-1" disabled={busy || !unlinkTarget} onClick={handleUnlink}>
               {t("tables.transfer.unlink", { number: unlinkTarget?.number ?? "" })}
             </button>
           </div>
         </div>
 
         {selectedTables[0] ? (
-          <>
-            <div className="divider" />
-            <div className="space-y-2">
-              <h3 className="eyebrow">{t("tables.transfer.moveToFloor")}</h3>
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <label className="min-w-0">
-                  <span className="field-label">{t("tables.editor.floor")}</span>
-                  <select
-                    className="control-input"
-                    value={targetFloorId}
-                    onChange={(event) => setFloorOverride(event.target.value)}
-                  >
-                    {floors.map((floor) => (
-                      <option key={floor.id} value={floor.id}>
-                        {floor.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy} onClick={handleMoveTable}>
-                  {t("common.actions.save")}
-                </button>
-              </div>
+          <div className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface/40 p-4">
+            <h3 className="eyebrow m-0">{t("tables.transfer.moveToFloor")}</h3>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <label className="min-w-0">
+                <span className="field-label">{t("tables.editor.floor")}</span>
+                <select
+                  className="control-input w-full min-w-0 w-full min-w-0"
+                  value={targetFloorId}
+                  onChange={(event) => setFloorOverride(event.target.value)}
+                >
+                  {floors.map((floor) => (
+                    <option key={floor.id} value={floor.id}>
+                      {floor.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy} onClick={handleMoveTable}>
+                {t("common.actions.save")}
+              </button>
             </div>
-          </>
+          </div>
         ) : null}
 
         {error ? (
-          <p role="alert" className="rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs font-medium text-danger">
+          <p role="alert" className="rounded-[var(--radius-md)] border border-danger/20 bg-danger/5 px-3 py-2 text-sm font-medium text-danger">
             {error}
           </p>
         ) : null}

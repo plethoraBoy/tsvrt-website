@@ -440,7 +440,7 @@ function ColorControl({
       />
       <div className="mt-2 flex items-center gap-2">
         <input
-          className="control-input h-8 flex-1 font-mono text-caption uppercase"
+          className="control-input w-full min-w-0 h-8 flex-1 font-mono text-caption uppercase"
           value={draft}
           aria-label={`${label} ${hint}`}
           onChange={(event) => setDraft(event.target.value)}
@@ -888,7 +888,7 @@ export default function ThemeBuilder() {
               <label className="block">
                 <span className="field-label">{label("themeName")}</span>
                 <input
-                  className="control-input"
+                  className="control-input w-full min-w-0"
                   value={config.themeName}
                   placeholder={label("placeholder.themeName")}
                   onChange={(event) => patch("themeName", event.target.value)}
@@ -1400,7 +1400,7 @@ export default function ThemeBuilder() {
             <div className="panel-body space-y-4">
               <div className="flex gap-2">
                 <input
-                  className="control-input flex-1"
+                  className="control-input w-full min-w-0 flex-1"
                   value={saveName}
                   placeholder={label("placeholder.themeName")}
                   onChange={(event) => setSaveName(event.target.value)}
@@ -1420,7 +1420,7 @@ export default function ThemeBuilder() {
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
                 <input
-                  className="control-input pl-9"
+                  className="control-input w-full min-w-0 pl-9"
                   value={themeQuery}
                   placeholder={label("placeholder.searchThemes")}
                   aria-label={label("placeholder.searchThemes")}
@@ -1466,7 +1466,7 @@ export default function ThemeBuilder() {
                         </button>
                         {renameId === theme.id ? (
                           <input
-                            className="control-input h-8 flex-1"
+                            className="control-input w-full min-w-0 h-8 flex-1"
                             value={renameValue}
                             aria-label={label("status.rename")}
                             onChange={(event) => setRenameValue(event.target.value)}
@@ -1559,7 +1559,7 @@ export default function ThemeBuilder() {
                         <label className="min-w-40 flex-1">
                           <span className="field-label">{defaultLabel}</span>
                           <input
-                            className="control-input"
+                            className="control-input w-full min-w-0"
                             value={preference.label}
                             placeholder={defaultLabel}
                             aria-label={t("themeBuilder.fields.label")}
@@ -1680,7 +1680,7 @@ export default function ThemeBuilder() {
                             <label>
                               <span className="field-label">{t("themeBuilder.fields.title")}</span>
                               <input
-                                className="control-input"
+                                className="control-input w-full min-w-0"
                                 value={section.title}
                                 onChange={(event) => patchSection(section.id, { title: event.target.value })}
                               />
@@ -1688,7 +1688,7 @@ export default function ThemeBuilder() {
                             <label>
                               <span className="field-label">{t("themeBuilder.fields.linkLabel")}</span>
                               <input
-                                className="control-input"
+                                className="control-input w-full min-w-0"
                                 value={section.linkLabel}
                                 onChange={(event) => patchSection(section.id, { linkLabel: event.target.value })}
                               />
@@ -1696,7 +1696,7 @@ export default function ThemeBuilder() {
                             <label className="sm:col-span-2">
                               <span className="field-label">{t("themeBuilder.fields.body")}</span>
                               <textarea
-                                className="control-input min-h-24 py-2"
+                                className="control-input w-full min-w-0 min-h-24 py-2"
                                 value={section.body}
                                 onChange={(event) => patchSection(section.id, { body: event.target.value })}
                               />
@@ -1704,7 +1704,7 @@ export default function ThemeBuilder() {
                             <label className="sm:col-span-2">
                               <span className="field-label">{t("themeBuilder.fields.linkHref")}</span>
                               <input
-                                className="control-input"
+                                className="control-input w-full min-w-0"
                                 placeholder="/orders"
                                 value={section.href}
                                 onChange={(event) => patchSection(section.id, { href: event.target.value })}
@@ -1803,7 +1803,7 @@ export default function ThemeBuilder() {
                           onChange={(event) => setValue(event.target.value.toLowerCase())}
                         />
                         <input
-                          className="control-input h-9 min-w-0 flex-1 font-mono text-xs uppercase"
+                          className="control-input w-full min-w-0 h-9 min-w-0 flex-1 font-mono text-xs uppercase"
                           value={value}
                           aria-label={label(kind === "fg" ? "a11y.foreground" : "a11y.background")}
                           onChange={(event) => {
@@ -1922,7 +1922,7 @@ export default function ThemeBuilder() {
               <label className="block">
                 <span className="field-label">{label("a11y.mediaStops")}</span>
                 <input
-                  className="control-input font-mono text-xs"
+                  className="control-input w-full min-w-0 font-mono text-xs"
                   value={mediaStops}
                   aria-label={label("a11y.mediaStops")}
                   onChange={(event) => setMediaStops(event.target.value)}
@@ -1968,7 +1968,7 @@ export default function ThemeBuilder() {
                         patch("designTokens.mediaOverlay.color", event.target.value.toLowerCase())
                       }
                     />
-                    <span className="control-input flex items-center font-mono text-xs uppercase">
+                    <span className="control-input w-full min-w-0 flex items-center font-mono text-xs uppercase">
                       {mediaOverlay.color}
                     </span>
                   </div>
@@ -2125,7 +2125,7 @@ export default function ThemeBuilder() {
               type="file"
               accept="application/json,.json"
               aria-label={label("action.import")}
-              className="control-input"
+              className="control-input w-full min-w-0"
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
@@ -2134,7 +2134,7 @@ export default function ThemeBuilder() {
               }}
             />
             <textarea
-              className="control-input min-h-48 font-mono text-xs"
+              className="control-input w-full min-w-0 min-h-48 font-mono text-xs"
               value={importText}
               aria-label={label("status.importTitle")}
               placeholder='{ "config": { ... } }'

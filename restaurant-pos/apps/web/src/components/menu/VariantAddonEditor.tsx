@@ -160,9 +160,9 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
               setVariantDrafts((current) => ({ ...current, [variant.id]: { ...draft, ...next } }));
             return (
               <div key={variant.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-5">
-                <input className="control-input text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
-                <input className="control-input text-sm tabular-nums" type="number" step="0.01" value={draft.priceDelta} onChange={(event) => patch({ priceDelta: event.target.value })} aria-label={t("menu.fields.priceDelta")} />
-                <input className="control-input text-sm" value={draft.sku} onChange={(event) => patch({ sku: event.target.value })} aria-label={t("menu.fields.sku")} />
+                <input className="control-input w-full min-w-0 text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
+                <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" step="0.01" value={draft.priceDelta} onChange={(event) => patch({ priceDelta: event.target.value })} aria-label={t("menu.fields.priceDelta")} />
+                <input className="control-input w-full min-w-0 text-sm" value={draft.sku} onChange={(event) => patch({ sku: event.target.value })} aria-label={t("menu.fields.sku")} />
                 <label className="inline-flex items-center gap-2 text-sm text-foreground">
                   <input type="checkbox" checked={draft.available} onChange={(event) => patch({ available: event.target.checked })} />
                   {t("menu.fields.available")}
@@ -186,15 +186,15 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
           <div className="grid grid-cols-2 gap-2 border-t border-line pt-4 md:grid-cols-5">
             <label className="block">
               <span className="field-label">{t("common.labels.name")}</span>
-              <input className="control-input text-sm" placeholder={t("common.labels.name")} value={variantNew.name} onChange={(event) => setVariantNew({ ...variantNew, name: event.target.value })} />
+              <input className="control-input w-full min-w-0 text-sm" placeholder={t("common.labels.name")} value={variantNew.name} onChange={(event) => setVariantNew({ ...variantNew, name: event.target.value })} />
             </label>
             <label className="block">
               <span className="field-label">{t("menu.fields.priceDelta")}</span>
-              <input className="control-input text-sm tabular-nums" type="number" step="0.01" placeholder={t("menu.fields.priceDelta")} value={variantNew.priceDelta} onChange={(event) => setVariantNew({ ...variantNew, priceDelta: event.target.value })} />
+              <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" step="0.01" placeholder={t("menu.fields.priceDelta")} value={variantNew.priceDelta} onChange={(event) => setVariantNew({ ...variantNew, priceDelta: event.target.value })} />
             </label>
             <label className="block">
               <span className="field-label">{t("menu.fields.sku")}</span>
-              <input className="control-input text-sm" placeholder={t("menu.fields.sku")} value={variantNew.sku} onChange={(event) => setVariantNew({ ...variantNew, sku: event.target.value })} />
+              <input className="control-input w-full min-w-0 text-sm" placeholder={t("menu.fields.sku")} value={variantNew.sku} onChange={(event) => setVariantNew({ ...variantNew, sku: event.target.value })} />
             </label>
             <label className="block">
               <span className="field-label">{t("menu.fields.available")}</span>
@@ -230,13 +230,13 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
             return (
               <div key={group.id} className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface p-3">
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-                  <input className="control-input text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
+                  <input className="control-input w-full min-w-0 text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
                   <label className="inline-flex items-center gap-2 text-sm text-foreground">
                     <input type="checkbox" checked={draft.required} onChange={(event) => patch({ required: event.target.checked })} />
                     {t("menu.fields.required")}
                   </label>
-                  <input className="control-input text-sm tabular-nums" type="number" min={0} value={draft.minSelect} onChange={(event) => patch({ minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
-                  <input className="control-input text-sm tabular-nums" type="number" min={0} value={draft.maxSelect} onChange={(event) => patch({ maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
+                  <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" min={0} value={draft.minSelect} onChange={(event) => patch({ minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
+                  <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" min={0} value={draft.maxSelect} onChange={(event) => patch({ maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
                   <div className="toolbar justify-end">
                     <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveGroup.mutate({ id: group.id, draft })}>
                       {t("common.actions.save")}
@@ -270,8 +270,8 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                     setAddonDrafts((current) => ({ ...current, [addon.id]: { ...addonDraft, ...next } }));
                   return (
                     <div key={addon.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-card p-2 md:grid-cols-4">
-                      <input className="control-input text-sm" value={addonDraft.name} onChange={(event) => patchAddon({ name: event.target.value })} aria-label={t("common.labels.name")} />
-                      <input className="control-input text-sm tabular-nums" type="number" step="0.01" value={addonDraft.price} onChange={(event) => patchAddon({ price: event.target.value })} aria-label={t("common.labels.price")} />
+                      <input className="control-input w-full min-w-0 text-sm" value={addonDraft.name} onChange={(event) => patchAddon({ name: event.target.value })} aria-label={t("common.labels.name")} />
+                      <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" step="0.01" value={addonDraft.price} onChange={(event) => patchAddon({ price: event.target.value })} aria-label={t("common.labels.price")} />
                       <label className="inline-flex items-center gap-2 text-sm text-foreground">
                         <input type="checkbox" checked={addonDraft.available} onChange={(event) => patchAddon({ available: event.target.checked })} />
                         {t("menu.fields.available")}
@@ -296,11 +296,11 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                 <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-4">
                   <label className="block">
                     <span className="field-label">{t("menu.actions.newAddon")}</span>
-                    <input className="control-input text-sm" placeholder={t("menu.actions.newAddon")} value={pendingAddon.name} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, name: event.target.value } }))} />
+                    <input className="control-input w-full min-w-0 text-sm" placeholder={t("menu.actions.newAddon")} value={pendingAddon.name} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, name: event.target.value } }))} />
                   </label>
                   <label className="block">
                     <span className="field-label">{t("common.labels.price")}</span>
-                    <input className="control-input text-sm tabular-nums" type="number" step="0.01" placeholder={t("common.labels.price")} value={pendingAddon.price} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, price: event.target.value } }))} />
+                    <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" step="0.01" placeholder={t("common.labels.price")} value={pendingAddon.price} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, price: event.target.value } }))} />
                   </label>
                   <span />
                   <div className="flex items-end">
@@ -316,7 +316,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
           <div className="grid gap-2 border-t border-line pt-4 md:grid-cols-3">
             <label className="block">
               <span className="field-label">{t("menu.actions.attachGroup")}</span>
-              <select className="control-input text-sm" value={attachId} onChange={(event) => setAttachId(event.target.value)} aria-label={t("menu.actions.attachGroup")}>
+              <select className="control-input w-full min-w-0 text-sm" value={attachId} onChange={(event) => setAttachId(event.target.value)} aria-label={t("menu.actions.attachGroup")}>
                 <option value="">{t("menu.actions.attachGroup")}</option>
                 {attachable.map((group) => (
                   <option key={group.id} value={group.id}>
@@ -339,7 +339,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <label className="block">
               <span className="field-label">{t("menu.actions.newGroup")}</span>
-              <input className="control-input text-sm" placeholder={t("menu.actions.newGroup")} value={groupNew.name} onChange={(event) => setGroupNew({ ...groupNew, name: event.target.value })} />
+              <input className="control-input w-full min-w-0 text-sm" placeholder={t("menu.actions.newGroup")} value={groupNew.name} onChange={(event) => setGroupNew({ ...groupNew, name: event.target.value })} />
             </label>
             <label className="block">
               <span className="field-label">{t("menu.fields.required")}</span>
@@ -349,11 +349,11 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
             </label>
             <label className="block">
               <span className="field-label">{t("menu.fields.minSelect")}</span>
-              <input className="control-input text-sm tabular-nums" type="number" min={0} value={groupNew.minSelect} onChange={(event) => setGroupNew({ ...groupNew, minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
+              <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" min={0} value={groupNew.minSelect} onChange={(event) => setGroupNew({ ...groupNew, minSelect: Number(event.target.value) })} aria-label={t("menu.fields.minSelect")} />
             </label>
             <label className="block">
               <span className="field-label">{t("menu.fields.maxSelect")}</span>
-              <input className="control-input text-sm tabular-nums" type="number" min={0} value={groupNew.maxSelect} onChange={(event) => setGroupNew({ ...groupNew, maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
+              <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" min={0} value={groupNew.maxSelect} onChange={(event) => setGroupNew({ ...groupNew, maxSelect: Number(event.target.value) })} aria-label={t("menu.fields.maxSelect")} />
             </label>
           </div>
         </div>

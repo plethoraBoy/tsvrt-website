@@ -30,6 +30,7 @@ import type {
   SupplierRecord,
 } from "@/lib/inventory/types";
 import { useAuthStore } from "@/store/authStore";
+import { setHash, useHash } from "@/hooks/useHash";
 
 const tabs = ["stock", "ingredients", "batches", "suppliers", "purchaseOrders"] as const;
 
@@ -38,7 +39,14 @@ export default function InventoryPage() {
   const money = useMoney();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
-  const [tab, setTab] = useState<(typeof tabs)[number]>("ingredients");
+  // Sidebar process links use /inventory#<tab> so staff land directly on the
+  // right workflow step; tab clicks update the same hash to keep them in sync.
+  const hash = useHash();
+  const tab = (tabs as readonly string[]).includes(hash)
+    ? (hash as (typeof tabs)[number])
+    : "ingredients";
+  const setTab = (value: string) => setHash(value === "ingredients" ? "" : value);
+
   const [ingredientForm, setIngredientForm] = useState({
     name: "",
     unit: "",

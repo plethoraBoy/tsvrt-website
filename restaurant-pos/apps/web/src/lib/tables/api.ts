@@ -40,6 +40,10 @@ export async function moveTableToFloor(id: string, floorId: string): Promise<Din
   return (await api.patch<DiningTable>(`/floors/tables/${id}/floor`, { floorId })).data;
 }
 
+export async function deleteTable(id: string): Promise<void> {
+  await api.delete(`/floors/tables/${id}`);
+}
+
 export async function mergeTables(input: {
   tableIds: string[];
   primaryTableId: string;

@@ -84,7 +84,7 @@ export default function FeedbackDialog({
           <Field label={t("customers.fields.selectCustomer")} htmlFor="feedback-customer">
             <select
               id="feedback-customer"
-              className="control-input"
+              className="control-input w-full min-w-0 w-full min-w-0"
               value={customerId}
               onChange={(event) => {
                 setCustomerId(event.target.value);

@@ -9,10 +9,11 @@ import {
   type PosCartLine,
   type PosMenuItemView,
 } from "@restaurant-pos/pos-core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CircleDot, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CircleDot, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { enqueue, syncQueue } from "@/lib/offlineQueue";
@@ -39,6 +40,11 @@ interface BackendOrderResponse {
   orderNumber: string;
 }
 
+interface BranchOption {
+  id: string;
+  name: string;
+}
+
 type OrderDraft = Extract<ReturnType<typeof buildOrderDraft>, { ok: true }>;
 
 interface SubmitVariables {
@@ -51,6 +57,14 @@ export default function PosTerminalEnhanced() {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: async () => (await api.get<BranchOption[]>("/branches")).data,
+    enabled: !branchId,
+  });
+  // Super Admin accounts may have no branch assignment. Never send a placeholder
+  // branch id: it violates the order foreign key and returns a 500.
+  const resolvedBranchId = branchId ?? branches.data?.[0]?.id;
   const cart = useCartStore();
   const layoutMode = usePosLayoutStore((state) => state.mode);
   const hydrateLayout = usePosLayoutStore((state) => state.hydrate);
@@ -188,8 +202,12 @@ export default function PosTerminalEnhanced() {
 
   const submitOrder = () => {
     if (submittingRef.current) return;
+    if (!resolvedBranchId) {
+      notify(t("validation.branch.required", { defaultValue: "Select a branch before placing an order" }), "error");
+      return;
+    }
     const draft = buildOrderDraft({
-      branchId: branchId ?? "default",
+      branchId: resolvedBranchId,
       orderType: cart.orderType,
       lines: cart.lines,
       tableId: cart.tableId,
@@ -310,6 +328,15 @@ export default function PosTerminalEnhanced() {
               {t("pos.cart.grandTotal")}
             </span>
           </div>
+          <Link
+            href="/"
+            aria-label={t("nav.dashboard")}
+            title={t("nav.dashboard")}
+            className="btn-secondary h-10 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <ArrowLeft size={16} aria-hidden />
+            <span className="hidden sm:inline">{t("nav.dashboard")}</span>
+          </Link>
           <TouchLayoutToggle />
           <button
             type="button"

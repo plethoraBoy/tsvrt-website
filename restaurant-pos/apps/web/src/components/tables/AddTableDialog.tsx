@@ -130,7 +130,7 @@ export default function AddTableDialog({ floors, activeFloorId, isSaving, onCrea
             <Field label={t("tables.editor.floor")} htmlFor="add-table-floor" required>
               <select
                 id="add-table-floor"
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={floorId}
                 disabled={isSaving}
                 onChange={(event) => {
@@ -149,7 +149,7 @@ export default function AddTableDialog({ floors, activeFloorId, isSaving, onCrea
             <Field label={t("tables.create.number")} htmlFor="add-table-number" required>
               <input
                 id="add-table-number"
-                className="control-input tabular-nums"
+                className="control-input w-full min-w-0 tabular-nums"
                 value={number}
                 maxLength={20}
                 disabled={isSaving}
@@ -167,7 +167,7 @@ export default function AddTableDialog({ floors, activeFloorId, isSaving, onCrea
                 type="number"
                 min={1}
                 max={50}
-                className="control-input tabular-nums"
+                className="control-input w-full min-w-0 tabular-nums"
                 value={capacity}
                 disabled={isSaving}
                 onChange={(event) => {
@@ -180,7 +180,7 @@ export default function AddTableDialog({ floors, activeFloorId, isSaving, onCrea
             <Field label={t("common.labels.status")} htmlFor="add-table-status" required>
               <select
                 id="add-table-status"
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={status}
                 disabled={isSaving}
                 onChange={(event) => setStatus(event.target.value as CreatableTableStatus)}
@@ -196,7 +196,7 @@ export default function AddTableDialog({ floors, activeFloorId, isSaving, onCrea
             <Field label={t("tables.create.shape")} htmlFor="add-table-shape" required>
               <select
                 id="add-table-shape"
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={shape}
                 disabled={isSaving}
                 onChange={(event) => setShape(event.target.value as TableShape)}

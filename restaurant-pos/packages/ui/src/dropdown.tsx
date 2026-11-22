@@ -185,6 +185,8 @@ export function DropdownContent({ children, className, label }: DropdownContentP
       const viewportHeight = window.innerHeight;
       const viewportWidth = window.innerWidth;
 
+      const maxHeight = Math.max(160, viewportHeight - 16);
+      const maxWidth = Math.max(160, viewportWidth - 16);
       let top = context.placement.startsWith("top")
         ? triggerRect.top - contentRect.height - gap
         : triggerRect.bottom + gap;
@@ -202,6 +204,8 @@ export function DropdownContent({ children, className, label }: DropdownContentP
         position: "fixed",
         top,
         left,
+        maxHeight,
+        maxWidth,
         visibility: "visible",
       });
     };

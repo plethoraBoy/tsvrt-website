@@ -30,6 +30,7 @@ import { useDateTime, useMoney } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/PageStates";
 import { DialogActions } from "@/components/common/DialogActions";
+import { setHash, useHash } from "@/hooks/useHash";
 
 const statuses = ["PENDING", "ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"] as const;
 const methods = ["CASH", "UPI", "CARD", "QR", "ONLINE"] as const;
@@ -83,7 +84,12 @@ export default function OrdersPage() {
   const formatDateTime = useDateTime();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
-  const [status, setStatus] = useState("");
+  // Sidebar process links use /orders#<STATUS> to open a focused queue;
+  // changing the status filter writes the same hash back to the URL.
+  const hash = useHash();
+  const status = (statuses as readonly string[]).includes(hash) ? hash : "";
+  const setStatus = (value: string) => setHash(value);
+
   const [payOrder, setPayOrder] = useState<OrderRecord | null>(null);
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   const [amount, setAmount] = useState(0);
@@ -126,11 +132,11 @@ export default function OrdersPage() {
 
   return (
     <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-5">
-      <div className="page-header">
-        <div>
+      <div className="page-header flex-col! items-stretch! justify-start! xl:flex-row! xl:items-end! xl:justify-between!">
+        <div className="min-w-0">
           <h1 className="page-title">{t("orders.title")}</h1>
         </div>
-        <div className="card px-3 py-2.5">
+        <div className="card min-w-0 max-w-full overflow-hidden px-3 py-2.5">
           <Tabs
             value={status}
             onValueChange={setStatus}
@@ -188,7 +194,7 @@ export default function OrdersPage() {
                     if (next) requestStatusChange(order, next);
                   }}
                 >
-                  <DropdownTrigger className="control-input flex h-9 min-w-36 items-center justify-between gap-2 text-xs">
+                  <DropdownTrigger className="control-input w-full min-w-0 flex h-9 min-w-36 items-center justify-between gap-2 text-xs">
                     <span className="min-w-0 truncate">{t(`orders.statuses.${order.status}`)}</span>
                     <ChevronDown size={14} aria-hidden className="shrink-0 text-muted" />
                   </DropdownTrigger>
@@ -273,7 +279,7 @@ export default function OrdersPage() {
           <Field label={t("common.labels.method")} htmlFor="payment-method">
             <select
               id="payment-method"
-              className="control-input"
+              className="control-input w-full min-w-0 w-full min-w-0"
               value={method}
               aria-label={t("common.labels.method")}
               onChange={(event) => setMethod(event.target.value as PaymentMethod)}

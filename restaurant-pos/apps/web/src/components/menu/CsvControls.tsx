@@ -69,7 +69,7 @@ export function CsvControls({ onImported }: { onImported: () => void }) {
       <div className="panel-body space-y-3">
         <div className="toolbar">
           <input
-            className="control-input max-w-80 text-xs"
+            className="control-input w-full min-w-0 max-w-80 text-xs"
             type="file"
             accept=".csv,text/csv"
             onChange={onFileChange}

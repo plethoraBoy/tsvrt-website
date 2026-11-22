@@ -433,6 +433,69 @@
     @apply bg-sidebar-active text-sidebar-foreground shadow-[inset_3px_0_0_0_var(--primary)] hover:bg-sidebar-active hover:text-sidebar-foreground;
   }
 
+  /* Small layout accents for the application chrome. Every surface and
+     accent resolves through existing tokens so theme-builder edits propagate. */
+  .nav-group__header {
+    @apply flex w-full items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-caption font-semibold uppercase tracking-[var(--tracking-label)] text-sidebar-muted outline-none transition-colors hover:bg-sidebar-active hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-primary/30;
+  }
+
+  .nav-group__count {
+    @apply inline-flex min-w-5 items-center justify-center rounded-full border border-sidebar-border px-1 py-px text-[10px] font-semibold leading-none text-sidebar-muted;
+  }
+
+  .nav-link__dot {
+    @apply ms-auto size-1.5 shrink-0 rounded-full;
+    background: var(--theme-sidebar-indicator-color, var(--primary));
+  }
+
+  .live-dot {
+    @apply size-1.5 shrink-0 rounded-full bg-success;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent);
+  }
+
+  .sidebar-workspace {
+    @apply flex min-w-0 items-center gap-2 rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active/40 px-2.5 py-1.5 text-caption font-medium text-sidebar-foreground;
+  }
+
+  .sidebar-workspace--compact {
+    @apply mx-auto size-8 justify-center px-0;
+  }
+
+  .user-card {
+    @apply relative rounded-[var(--radius-lg)] border border-sidebar-border bg-sidebar-active/40 p-1 transition-colors hover:bg-sidebar-active/70;
+  }
+
+  .user-card__main {
+    @apply flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30;
+  }
+
+  .user-card__avatar {
+    @apply grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-sidebar-foreground;
+  }
+
+  .user-card__role {
+    @apply mt-1 inline-flex max-w-full items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[var(--tracking-label)] text-sidebar-muted;
+  }
+
+  .user-card__logout {
+    @apply absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-md)] text-sidebar-muted opacity-100 outline-none transition-all hover:bg-sidebar-active hover:text-danger focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary/30;
+  }
+
+  @media (min-width: 768px) {
+    .sidebar .user-card__logout {
+      opacity: 0;
+    }
+
+    .sidebar .user-card:hover .user-card__logout,
+    .sidebar .user-card__logout:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  .topbar-search {
+    border-color: var(--theme-search-border, var(--border));
+  }
+
   .divider {
     @apply h-px w-full bg-line;
   }
@@ -446,7 +509,10 @@
   }
 
   .dropdown__popover {
-    @apply max-h-80 min-w-48 overflow-y-auto rounded-[var(--radius-lg)] border border-line bg-card p-1.5 text-foreground shadow-lift;
+    @apply max-h-80 overflow-y-auto rounded-[var(--radius-lg)] border border-line bg-card p-1.5 text-foreground shadow-lift;
+    min-width: min(12rem, calc(100vw - 1rem));
+    max-width: calc(100vw - 1rem);
+    width: max-content;
     z-index: var(--z-dropdown);
     animation: dropdownIn 0.12s ease-out;
   }
@@ -859,6 +925,30 @@
     color: var(--sidebar-foreground);
   }
 
+  /* Status badges use light-theme tinted tokens; on the dark POS chrome those
+     tints composite to a nearly black background and fail AA. Use the dark
+     palette inside dark chrome only, matching the dark theme tokens. */
+  .pos-header .status-success,
+  .login-hero .status-success {
+    color: #4ade80;
+    background-color: rgb(74 222 128 / 0.14);
+  }
+  .pos-header .status-warning,
+  .login-hero .status-warning {
+    color: #fbbf24;
+    background-color: rgb(251 191 36 / 0.14);
+  }
+  .pos-header .status-danger,
+  .login-hero .status-danger {
+    color: #f87171;
+    background-color: rgb(248 113 113 / 0.14);
+  }
+  .pos-header .status-info,
+  .login-hero .status-info {
+    color: #60a5fa;
+    background-color: rgb(96 165 250 / 0.14);
+  }
+
   .app-shell main a:not(.ui-button):not(.btn-primary):not(.btn-secondary):not(.btn-ghost):not(.btn-danger) {
     font-weight: var(--theme-link-weight, 600);
     text-decoration-line: var(--theme-link-decoration, none);
@@ -1040,6 +1130,20 @@
     box-shadow: inset var(--theme-sidebar-indicator-width, 3px) 0 0 0 var(--theme-sidebar-indicator-color, var(--primary));
   }
 
+  .sidebar .nav-link.nav-link--active {
+    box-shadow:
+      inset var(--theme-sidebar-indicator-width, 3px) 0 0 0 var(--theme-sidebar-indicator-color, var(--primary)),
+      inset 0 0 0 1px color-mix(in srgb, var(--theme-sidebar-indicator-color, var(--primary)) 20%, transparent);
+  }
+
+  .sidebar .nav-link:hover svg {
+    color: var(--theme-icon-hover-color, var(--sidebar-foreground));
+  }
+
+  .sidebar .nav-link.nav-link--active svg {
+    color: var(--theme-sidebar-indicator-color, var(--theme-sidebar-icon-color, currentColor));
+  }
+
   .sidebar ul ul .nav-link {
     padding-left: calc(0.75rem + var(--theme-sidebar-nested-indent, 1rem));
   }
@@ -1071,6 +1175,26 @@
     stroke-width: var(--theme-icon-stroke, 1.8);
   }
 
+  .topbar .topbar-breadcrumb__home {
+    width: 14px;
+    height: 14px;
+  }
+
+  .topbar .topbar-breadcrumb__chevron {
+    width: 12px;
+    height: 12px;
+  }
+
+  .topbar .topbar-branch__icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .topbar .topbar-search__icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
   .control-input,
   .table-input,
   .ui-input,
@@ -1084,6 +1208,10 @@
     color: var(--theme-input-fg, var(--foreground));
     border-color: var(--theme-input-border-color, var(--border));
     border-radius: var(--theme-input-radius, var(--theme-button-radius));
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .control-input::placeholder,
@@ -1114,8 +1242,28 @@
   }
 
   select,
-  .ui-select {
+  .ui-select,
+  .ui-select-trigger {
     border-radius: var(--theme-select-radius, var(--theme-input-radius));
+    max-width: 100%;
+  }
+
+  .ui-select-root {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ui-select-trigger {
+    min-height: var(--theme-input-height, var(--theme-control-height));
+    background: var(--theme-input-bg, var(--card));
+    color: var(--theme-input-fg, var(--foreground));
+    border-color: var(--theme-input-border-color, var(--border));
+  }
+
+  .ui-select-listbox {
+    background: var(--theme-dropdown-bg, var(--card));
+    border-radius: var(--theme-popup-radius, var(--radius-lg));
+    max-width: calc(100vw - 1rem);
   }
 
   textarea,

@@ -237,7 +237,12 @@ export default function CartPanel({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background p-3">
+      <div
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background p-3"
+        role="region"
+        aria-label={t("pos.cart.title")}
+        tabIndex={0}
+      >
         {cart.lines.length === 0 ? (
           <EmptyState
             title={t("pos.cart.empty")}

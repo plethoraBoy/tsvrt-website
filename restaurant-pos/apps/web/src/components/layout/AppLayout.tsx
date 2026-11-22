@@ -5,22 +5,39 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   BarChart3,
   Bell,
+  Boxes,
   ChefHat,
   ChevronDown,
+  ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   ClipboardList,
+  Clock,
+  Cog,
   Command,
+  CookingPot,
+  FileBarChart,
+  Flame,
+  House,
+  Layers,
   LayoutDashboard,
+  Lightbulb,
   LogOut,
   MapPin,
   Menu,
   Package,
+  Percent,
   Search,
+  Server,
   Settings,
+  ShieldCheck,
+  ShoppingCart,
+  Smartphone,
   Table2,
+  Truck,
   Utensils,
   Users,
+  UsersRound,
   X,
   Zap,
 } from "lucide-react";
@@ -39,22 +56,40 @@ import {
 import LocaleSwitcher from "@/components/layout/LocaleSwitcher";
 import ThemeBuilderDrawer from "@/components/layout/ThemeBuilderDrawer";
 import ThemeSwitcher from "@/components/layout/ThemeSwitcher";
+import ThemeToggle from "@/components/layout/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useHash } from "@/hooks/useHash";
+import { PERMISSIONS } from "@restaurant-pos/shared";
 import {
   type BuiltInNavKey,
   safeInternalHref,
   useThemeBuilderStore,
 } from "@/store/themeBuilderStore";
 
-type NavKey = BuiltInNavKey | "custom-section";
+type NavKey = BuiltInNavKey | "admin" | "mobile" | "backend" | "taxes" | "custom-section";
+
+// Hash fragments let one process page expose several focused entry points
+// without creating new routes or permissions.
+type NavTarget = {
+  to: string;
+  path: string;
+  hash: string;
+};
+
+function navTarget(to: string): NavTarget {
+  const [path, hash = ""] = to.split("#");
+  return { to, path, hash };
+}
 
 type NavItem = {
   to: string;
   key: NavKey;
   icon: typeof LayoutDashboard;
   label: string;
+  permission?: string;
 };
 
 type NavGroup = {
@@ -74,32 +109,106 @@ const defaultNavGroups: DefaultNavGroup[] = [
     id: "service",
     labelKey: "app.groups.service",
     items: [
-      { to: "/", key: "dashboard", icon: LayoutDashboard },
-      { to: "/pos", key: "pos", icon: Utensils },
-      { to: "/orders", key: "orders", icon: ClipboardList },
-      { to: "/kitchen", key: "kitchen", icon: ChefHat },
+      { to: "/", key: "dashboard", icon: LayoutDashboard, permission: PERMISSIONS.dashboard.view },
+      { to: "/pos", key: "pos", icon: Utensils, permission: PERMISSIONS.orders.view },
+      { to: "/orders", key: "orders", icon: ClipboardList, permission: PERMISSIONS.orders.view },
+      {
+        to: "/orders#PENDING",
+        key: "pendingOrders",
+        icon: Clock,
+        permission: PERMISSIONS.orders.view,
+      },
+      { to: "/tables", key: "tables", icon: Table2, permission: PERMISSIONS.tables.view },
     ],
   },
   {
-    id: "operations",
-    labelKey: "app.groups.operations",
+    id: "kitchen",
+    labelKey: "app.groups.kitchen",
     items: [
-      { to: "/menu", key: "menu", icon: Utensils },
-      { to: "/tables", key: "tables", icon: Table2 },
-      { to: "/inventory", key: "inventory", icon: Package },
+      { to: "/kitchen", key: "kitchen", icon: ChefHat, permission: PERMISSIONS.kitchen.view },
+      {
+        to: "/orders#PREPARING",
+        key: "preparingOrders",
+        icon: Flame,
+        permission: PERMISSIONS.orders.view,
+      },
+      { to: "/menu", key: "menu", icon: Utensils, permission: PERMISSIONS.menu.view },
     ],
   },
   {
-    id: "business",
-    labelKey: "app.groups.business",
+    id: "supply",
+    labelKey: "app.groups.supply",
     items: [
-      { to: "/customers", key: "customers", icon: Users },
-      { to: "/staff", key: "staff", icon: Users },
-      { to: "/reports", key: "reports", icon: BarChart3 },
-      { to: "/settings", key: "settings", icon: Settings },
+      { to: "/inventory", key: "inventory", icon: Package, permission: PERMISSIONS.inventory.view },
+      {
+        to: "/inventory#suppliers",
+        key: "suppliers",
+        icon: Truck,
+        permission: PERMISSIONS.inventory.view,
+      },
+      {
+        to: "/inventory#purchaseOrders",
+        key: "purchaseOrders",
+        icon: ShoppingCart,
+        permission: PERMISSIONS.inventory.view,
+      },
+      {
+        to: "/inventory#stock",
+        key: "stockLevels",
+        icon: Boxes,
+        permission: PERMISSIONS.inventory.view,
+      },
+      {
+        to: "/inventory#batches",
+        key: "batches",
+        icon: Layers,
+        permission: PERMISSIONS.inventory.view,
+      },
+    ],
+  },
+  {
+    id: "people",
+    labelKey: "app.groups.people",
+    items: [
+      { to: "/customers", key: "customers", icon: Users, permission: PERMISSIONS.customers.view },
+      { to: "/staff", key: "staff", icon: UsersRound, permission: PERMISSIONS.staff.view },
+    ],
+  },
+  {
+    id: "insights",
+    labelKey: "app.groups.insights",
+    items: [
+      { to: "/reports", key: "reports", icon: BarChart3, permission: PERMISSIONS.reports.view },
+      {
+        to: "/reports#summary",
+        key: "allSummaries",
+        icon: FileBarChart,
+        permission: PERMISSIONS.reports.view,
+      },
+    ],
+  },
+  {
+    id: "system",
+    labelKey: "app.groups.system",
+    items: [
+      { to: "/taxes", key: "taxes", icon: Percent, permission: PERMISSIONS.settings.view },
+      { to: "/settings", key: "settings", icon: Settings, permission: PERMISSIONS.settings.view },
+      { to: "/admin", key: "admin", icon: ShieldCheck, permission: PERMISSIONS.roles.view },
+      { to: "/admin/mobile", key: "mobile", icon: Smartphone, permission: PERMISSIONS.roles.view },
+      { to: "/admin/backend", key: "backend", icon: Server, permission: PERMISSIONS.roles.view },
     ],
   },
 ];
+
+const groupIcons: Record<string, typeof LayoutDashboard> = {
+  service: Zap,
+  kitchen: CookingPot,
+  supply: Truck,
+  people: UsersRound,
+  insights: Lightbulb,
+  system: Cog,
+  custom: LayoutDashboard,
+};
 
 let clockTimestamp = 0;
 let clockInterval: number | undefined;
@@ -150,9 +259,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
   const user = useAuthStore((state) => state.user);
+  const { can } = usePermissions();
   const logout = useAuthStore((state) => state.logout);
   const router = useRouter();
   const pathname = usePathname();
+  const hash = useHash();
   const now = useClock();
   const themeBuilderConfig = useThemeBuilderStore((state) => state.config);
 
@@ -160,8 +271,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     service: true,
-    operations: true,
-    business: true,
+    kitchen: true,
+    supply: true,
+    people: true,
+    insights: true,
+    system: true,
   });
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -170,39 +284,50 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const shortcutHint = useSyncExternalStore(subscribeNoop, getShortcutHint, getServerShortcutHint);
 
   const isActive = useCallback(
-    (to: string) =>
-      to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`),
-    [pathname],
+    (to: string) => {
+      const target = navTarget(to);
+      const pathActive =
+        target.path === "/"
+          ? pathname === "/"
+          : pathname === target.path || pathname.startsWith(`${target.path}/`);
+      if (!pathActive) return false;
+      if (target.hash) return hash === target.hash;
+      return !hash;
+    },
+    [pathname, hash],
   );
 
   const navGroups = useMemo<NavGroup[]>(() => {
     const preferences = new Map(themeBuilderConfig.navigation.map((pref) => [pref.key, pref]));
 
-    const groups = defaultNavGroups.map((group) => ({
-      id: group.id,
-      label: t(group.labelKey),
-      items: group.items
-        .map((item, index) => {
-          const preference = preferences.get(item.key as BuiltInNavKey);
-          const order = preference
-            ? themeBuilderConfig.navigation.findIndex((entry) => entry.key === item.key)
-            : index;
-          return {
-            ...item,
-            label: preference?.label?.trim() || t(`nav.${item.key}`),
-            visible: preference?.visible ?? true,
-            order,
-          };
-        })
-        .filter((item) => item.visible)
-        .sort((left, right) => left.order - right.order)
-        .map((item) => ({
-          to: item.to,
-          key: item.key,
-          icon: item.icon,
-          label: item.label,
-        })),
-    }));
+    const groups: NavGroup[] = defaultNavGroups
+      .map((group) => ({
+        id: group.id,
+        label: t(group.labelKey),
+        items: group.items
+          .map((item, index) => {
+            const preference = preferences.get(item.key as BuiltInNavKey);
+            const order = preference
+              ? themeBuilderConfig.navigation.findIndex((entry) => entry.key === item.key)
+              : index;
+            return {
+              ...item,
+              label: preference?.label?.trim() || t(`nav.${item.key}`),
+              visible: preference?.visible ?? true,
+              order,
+            };
+          })
+          .filter((item) => item.visible && can(item.permission))
+          .sort((left, right) => left.order - right.order)
+          .map((item) => ({
+            to: item.to,
+            key: item.key,
+            icon: item.icon,
+            label: item.label,
+            permission: item.permission,
+          })),
+      }))
+      .filter((group) => group.items.length > 0);
 
     const customItems: NavItem[] = themeBuilderConfig.sections
       .filter((section) => section.visible && section.showInNav)
@@ -211,6 +336,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         key: "custom-section",
         icon: LayoutDashboard,
         label: section.title.trim() || t("themeBuilder.sections.newTitle"),
+        permission: undefined,
       }));
 
     if (customItems.length > 0) {
@@ -222,7 +348,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
 
     return groups;
-  }, [t, themeBuilderConfig]);
+  }, [t, themeBuilderConfig, can]);
 
   const navItems = useMemo(() => navGroups.flatMap((group) => group.items), [navGroups]);
 
@@ -232,6 +358,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [isActive, navItems, t]);
 
   const breadcrumb = useMemo(() => [currentLabel], [currentLabel]);
+  const branchLabel = user?.branchName ?? t("app.shell.mainBranch");
 
   const searchResults = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -273,11 +400,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Link
         href={item.to}
         onClick={() => setMobileOpen(false)}
-        className={cn("nav-link", active && "nav-link-active")}
+        className={cn("nav-link py-3 md:py-2.5", active && "nav-link-active nav-link--active")}
+        data-active={active ? "true" : undefined}
         aria-current={active ? "page" : undefined}
       >
         <Icon size={18} className="shrink-0" aria-hidden />
-        {!collapsed ? <span className="truncate">{item.label}</span> : null}
+        {!collapsed ? <span className="min-w-0 flex-1 truncate">{item.label}</span> : null}
+        {active ? <span className="nav-link__dot" aria-hidden /> : null}
         {collapsed && active ? <span className="sr-only">{item.label}</span> : null}
       </Link>
     );
@@ -316,11 +445,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       >
         <div
           className={cn(
-            "flex h-16 shrink-0 items-center border-b border-sidebar-border px-4",
+            "flex h-16 shrink-0 items-center border-b border-sidebar-border bg-sidebar-active/40 px-4 md:bg-transparent",
             collapsed && "md:justify-center md:px-2"
           )}
         >
-          <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={t("app.name")}>
+          <Link href="/" className="flex min-w-0 items-center gap-3">
             <span
               data-sidebar-logo
               className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] bg-primary text-primary-contrast"
@@ -337,6 +466,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </span>
               </span>
             ) : null}
+            {collapsed ? <span className="sr-only">{t("app.name")}</span> : null}
           </Link>
           <button
             type="button"
@@ -348,68 +478,114 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
+        <div
+          className={cn(
+            "shrink-0 border-b border-sidebar-border px-3 py-2",
+            collapsed && "px-2"
+          )}
+        >
+          <div
+            className={cn("sidebar-workspace", collapsed && "sidebar-workspace--compact")}
+            title={branchLabel}
+          >
+            <span className="live-dot" aria-hidden />
+            {!collapsed ? (
+              <>
+                <span className="sr-only">{t("common.labels.branch")}:</span>
+                <MapPin size={12} className="shrink-0 text-sidebar-muted" aria-hidden />
+                <span className="min-w-0 truncate">{branchLabel}</span>
+                <span className="sr-only">{t("common.states.online")}</span>
+              </>
+            ) : (
+              <span className="sr-only">{branchLabel}</span>
+            )}
+          </div>
+        </div>
+
         <nav
           className="min-h-0 flex-1 overflow-y-auto px-2 py-3"
           aria-label={t("app.shell.primaryNavigation")}
         >
-          {navGroups.map((group) => (
-            <div key={group.id} className="mb-4">
-              {!collapsed ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpanded((value) => ({ ...value, [group.id]: value[group.id] === false }))
-                  }
-                  className="flex w-full items-center justify-between px-3 pb-1.5 text-caption font-semibold uppercase tracking-[var(--tracking-label)] text-sidebar-muted transition-colors hover:text-sidebar-foreground"
-                  aria-expanded={expanded[group.id] !== false}
-                >
-                  {group.label}
-                  <ChevronDown
-                    size={14}
-                    className={cn(
-                      "transition-transform",
-                      expanded[group.id] === false && "-rotate-90"
-                    )}
-                    aria-hidden
-                  />
-                </button>
-              ) : (
-                <div className="mx-3 mb-2 h-px bg-sidebar-border" />
-              )}
-              {!collapsed && expanded[group.id] === false ? null : (
-                <ul className="space-y-1">{group.items.map(renderNavItem)}</ul>
-              )}
-            </div>
-          ))}
+          {navGroups.map((group) => {
+            const GroupIcon = groupIcons[group.id] ?? LayoutDashboard;
+            const groupOpen = expanded[group.id] !== false;
+            return (
+              <div
+                key={group.id}
+                className={cn(
+                  "mb-3 md:mb-4",
+                  !collapsed &&
+                    "mt-3 border-t border-sidebar-border/60 pt-3 first:mt-0 first:border-t-0 first:pt-0"
+                )}
+              >
+                {!collapsed ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpanded((value) => ({ ...value, [group.id]: value[group.id] === false }))
+                    }
+                    className="nav-group__header"
+                    aria-expanded={groupOpen}
+                  >
+                    <GroupIcon size={13} className="shrink-0 text-sidebar-muted" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
+                    <span className="nav-group__count" aria-hidden>
+                      {group.items.length}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={cn("shrink-0 transition-transform", !groupOpen && "-rotate-90")}
+                      aria-hidden
+                    />
+                  </button>
+                ) : (
+                  <div className="mx-3 mb-2 h-px bg-sidebar-border" role="separator" />
+                )}
+                {!collapsed && !groupOpen ? null : (
+                  <ul className="space-y-1">{group.items.map(renderNavItem)}</ul>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className={cn("shrink-0 border-t border-sidebar-border p-3", collapsed && "md:px-2")}>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 text-left transition-colors hover:bg-sidebar-active",
-              collapsed && "md:justify-center"
-            )}
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-sidebar-foreground">
-              {(user?.name ?? "?")
-                .split(" ")
-                .map((part) => part[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
-            </span>
-            {!collapsed ? (
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold text-sidebar-foreground">
-                  {user?.name}
-                </span>
-                <span className="block truncate text-caption text-sidebar-muted">{user?.role}</span>
+          <div className="user-card">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={cn("user-card__main", !collapsed && "pr-9", collapsed && "md:justify-center md:px-1.5")}
+            >
+              <span className="user-card__avatar">
+                {(user?.name ?? "?")
+                  .split(" ")
+                  .map((part) => part[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase()}
               </span>
+              {!collapsed ? (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-sidebar-foreground">
+                    {user?.name}
+                  </span>
+                  {user?.role ? <span className="user-card__role">{user.role}</span> : null}
+                </span>
+              ) : null}
+              <span className="sr-only">{t("auth.signOut")}</span>
+            </button>
+            {!collapsed ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label={t("auth.signOut")}
+                title={t("auth.signOut")}
+                className="user-card__logout"
+              >
+                <LogOut size={14} aria-hidden />
+              </button>
             ) : null}
-            {!collapsed ? <LogOut size={15} className="text-sidebar-muted" aria-hidden /> : null}
-          </button>
+          </div>
         </div>
       </aside>
 
@@ -432,10 +608,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
 
-          <div className="hidden min-w-0 items-center gap-2 text-xs text-muted lg:flex">
+          <div className="topbar-breadcrumb hidden min-w-0 items-center gap-2 rounded-[var(--radius-md)] border border-line/70 bg-surface/50 px-2.5 py-1.5 text-xs text-muted lg:flex">
+            <House size={14} className="topbar-breadcrumb__home shrink-0 text-muted" aria-hidden />
             {breadcrumb.map((crumb, index) => (
-              <span key={`${crumb}-${index}`} className="flex items-center gap-2">
-                {index > 0 ? <span className="text-muted/60">/</span> : null}
+              <span key={`${crumb}-${index}`} className="flex min-w-0 items-center gap-2">
+                {index > 0 ? (
+                  <span className="text-subtle" aria-hidden>
+                    /
+                  </span>
+                ) : (
+                  <ChevronRight size={12} className="topbar-breadcrumb__chevron shrink-0 text-subtle" aria-hidden />
+                )}
                 <span className={cn("truncate", index === breadcrumb.length - 1 && "font-semibold text-foreground")}>
                   {crumb}
                 </span>
@@ -446,18 +629,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="ml-auto hidden h-9 w-64 items-center gap-2 rounded-[var(--theme-header-search-radius)] border border-line bg-[var(--theme-search-bg)] px-3 text-xs text-muted transition-colors hover:bg-card lg:flex"
+            className="topbar-search ml-auto hidden h-9 w-64 items-center gap-2 rounded-[var(--theme-header-search-radius)] border bg-[var(--theme-search-bg)] px-2.5 text-xs text-muted shadow-sm outline-none transition-[background-color,border-color,box-shadow] hover:bg-card hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/20 lg:flex"
           >
-            <Search size={15} aria-hidden />
+            <span className="topbar-search__icon">
+              <Search size={15} aria-hidden />
+            </span>
             <span className="flex-1 text-left">{t("common.actions.search")}</span>
             <span className="kbd">{shortcutHint}</span>
           </button>
 
-          <div className="hidden items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs text-muted xl:flex">
-            <MapPin size={14} aria-hidden />
-            <span className="max-w-32 truncate font-medium text-foreground">
-              {user?.branchName ?? t("app.shell.mainBranch")}
-            </span>
+          <div
+            className="topbar-branch hidden items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs text-muted shadow-sm xl:flex"
+            title={branchLabel}
+          >
+            <span className="live-dot" aria-hidden />
+            <MapPin size={14} className="topbar-branch__icon shrink-0 text-muted" aria-hidden />
+            <span className="max-w-32 truncate font-medium text-foreground">{branchLabel}</span>
           </div>
 
           <div className="hidden text-right text-xs text-muted 2xl:block">
@@ -492,8 +679,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Bell size={18} />
           </button>
 
-          <LocaleSwitcher className="control-input hidden w-auto text-xs sm:flex" />
-          <ThemeSwitcher className="control-input hidden w-auto text-xs sm:flex" />
+          <ThemeToggle />
+          <LocaleSwitcher className="control-input w-full min-w-0 hidden w-auto text-xs sm:flex" />
+          <ThemeSwitcher className="control-input w-full min-w-0 hidden w-auto text-xs sm:flex" />
           <ThemeBuilderDrawer />
 
           <Dropdown placement="bottom-end">
@@ -509,8 +697,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <p className="truncate text-xs text-muted">{user?.email}</p>
               </div>
               <div className="mt-2 flex gap-2 sm:hidden">
-                <LocaleSwitcher className="control-input w-full text-xs" />
-                <ThemeSwitcher className="control-input w-full text-xs" />
+                <LocaleSwitcher className="control-input w-full min-w-0 w-full text-xs" />
+                <ThemeSwitcher className="control-input w-full min-w-0 w-full text-xs" />
               </div>
               <div className="mt-2 sm:hidden">
                 <DropdownSeparator />
@@ -527,6 +715,43 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="min-h-0 flex-1 overflow-auto bg-background">{children}</main>
+
+        <nav
+          aria-label={t("app.shell.mobileNavigation")}
+          className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
+        >
+          {[
+            { href: "/", icon: House, label: t("nav.dashboard") },
+            { href: "/pos", icon: Utensils, label: t("nav.pos") },
+            { href: "/orders", icon: ClipboardList, label: t("nav.orders") },
+            { href: "/reports", icon: BarChart3, label: t("nav.reports") },
+          ].map(({ href, icon: Icon, label }) => {
+            const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-[11px] font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30",
+                  active && "text-primary",
+                )}
+              >
+                <Icon size={20} aria-hidden />
+                <span className="max-w-full truncate">{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-[11px] font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <Menu size={20} aria-hidden />
+            <span className="max-w-full truncate">{t("app.shell.more")}</span>
+          </button>
+        </nav>
       </div>
 
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
@@ -543,7 +768,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("common.actions.search")}
-              className="control-input mt-4"
+              className="control-input w-full min-w-0 mt-4"
               aria-label={t("common.actions.search")}
             />
             <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto">
@@ -596,7 +821,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
             {navItems
-              .filter((item) => ["/pos", "/orders", "/inventory", "/reports"].includes(item.to))
+              .filter((item) => {
+                const target = navTarget(item.to);
+                return (
+                  !target.hash &&
+                  ["/pos", "/orders", "/kitchen", "/inventory", "/reports", "/staff"].includes(
+                    target.path,
+                  )
+                );
+              })
               .map((item, index) => {
                 const Icon = item.icon;
                 return (

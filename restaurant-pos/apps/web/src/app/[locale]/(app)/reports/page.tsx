@@ -7,12 +7,15 @@ import { ChevronDown, Download } from "lucide-react";
 import {
   Badge,
   Button,
+  DataTable,
   Dropdown,
   DropdownContent,
   DropdownItem,
   DropdownTrigger,
   Field,
   Input,
+  type DataTableColumn,
+  type DataTableSortState,
 } from "@restaurant-pos/ui";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import api from "@/lib/api";
@@ -29,6 +32,8 @@ import {
   type ReportExportType,
 } from "@/lib/reports/exports";
 import { compareSalesReports, formatComparisonDelta } from "@/lib/reports/summary";
+import type { BusinessSummaryReport } from "@/lib/reports/business-summary";
+import BusinessSummaryPanel from "@/components/reports/BusinessSummaryPanel";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import type {
   BranchOption,
@@ -42,8 +47,6 @@ import type {
 } from "@/lib/reports/types";
 import { useAuthStore } from "@/store/authStore";
 
-const PAGE_SIZES = [10, 25, 50];
-
 export default function ReportsPage() {
   const t = useTranslations();
   const money = useMoney();
@@ -55,7 +58,12 @@ export default function ReportsPage() {
     categoryId: "",
   }));
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(10);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<DataTableSortState>({
+    columnId: "createdAt",
+    direction: "desc",
+  });
   const [exportType, setExportType] = useState<ReportExportType>("sales");
 
   const filterParams = useMemo(() => buildReportQuery(filters), [filters]);
@@ -80,6 +88,11 @@ export default function ReportsPage() {
     return [{ id: userBranchId, name: user?.branchName ?? userBranchId }, ...list];
   }, [branches.data, user?.branchName, userBranchId]);
 
+  const summary = useQuery({
+    queryKey: ["reports", "summary", filterParams],
+    queryFn: async () =>
+      (await api.get<BusinessSummaryReport>("/reports/summary", { params: filterParams })).data,
+  });
   const sales = useQuery({
     queryKey: ["reports", "sales", filterParams],
     queryFn: async () => (await api.get<SalesReport>("/reports/sales", { params: filterParams })).data,
@@ -89,10 +102,17 @@ export default function ReportsPage() {
     queryFn: async () => (await api.get<SalesReport>("/reports/sales", { params: previousParams })).data,
   });
   const pagedSales = useQuery({
-    queryKey: ["reports", "sales-paged", filterParams, page, pageSize],
+    queryKey: ["reports", "sales-paged", filterParams, page, pageSize, search, sort],
     queryFn: async () =>
       (await api.get<PagedEnvelope<SalesOrderRecord>>("/reports/sales/paged", {
-        params: { ...filterParams, page, pageSize },
+        params: {
+          ...filterParams,
+          page,
+          pageSize,
+          search,
+          sortBy: sort.columnId,
+          sortDir: sort.direction,
+        },
       })).data,
   });
   const inventory = useQuery({
@@ -162,7 +182,7 @@ export default function ReportsPage() {
                 if (value && isReportExportType(value)) setExportType(value);
               }}
             >
-              <DropdownTrigger className="control-input flex w-full items-center justify-between gap-2 text-left">
+              <DropdownTrigger className="control-input w-full min-w-0 flex w-full items-center justify-between gap-2 text-left">
                 <span className="min-w-0 truncate">{t(REPORT_EXPORT_TYPE_LABEL_KEYS[exportType])}</span>
                 <ChevronDown size={14} aria-hidden className="shrink-0 text-muted" />
               </DropdownTrigger>
@@ -217,7 +237,7 @@ export default function ReportsPage() {
         <Field label={t("reports.fields.branch")} htmlFor="reports-branch">
           <select
             id="reports-branch"
-            className="control-input"
+            className="control-input w-full min-w-0 w-full min-w-0"
             value={filters.branchId}
             onChange={(event) => {
               setFilters({ ...filters, branchId: event.target.value });
@@ -235,7 +255,7 @@ export default function ReportsPage() {
         <Field label={t("reports.fields.category")} htmlFor="reports-category">
           <select
             id="reports-category"
-            className="control-input"
+            className="control-input w-full min-w-0 w-full min-w-0"
             value={filters.categoryId}
             onChange={(event) => {
               setFilters({ ...filters, categoryId: event.target.value });
@@ -251,6 +271,17 @@ export default function ReportsPage() {
           </select>
         </Field>
       </section>
+
+      <div id="summary" className="scroll-mt-4">
+        <BusinessSummaryPanel
+          data={summary.data}
+          loading={summary.isLoading}
+          error={summary.isError}
+          onViewRecords={() =>
+            document.getElementById("sales-records")?.scrollIntoView({ behavior: "smooth", block: "start" })
+          }
+        />
+      </div>
 
       {sales.isLoading || pagedSales.isLoading ? (
         <LoadingState label={t("common.states.loading")} />
@@ -361,87 +392,110 @@ export default function ReportsPage() {
         </section>
       </div>
 
-      <section className="panel">
+      <section id="sales-records" className="panel">
         <div className="panel-header">
           <h2 className="section-title">{t("reports.sections.records")}</h2>
-          <label className="flex items-center gap-2 text-xs font-medium text-muted">
-            {t("reports.fields.pageSize")}
-            <select
-              className="table-input h-9 w-16 tabular-nums"
-              value={pageSize}
-              onChange={(event) => {
-                setPageSize(Number(event.target.value));
+        </div>
+        <div className="panel-body">
+          <DataTable<SalesOrderRecord>
+            data={pagedSales.data?.data ?? []}
+            columns={
+              [
+                {
+                  id: "createdAt",
+                  header: t("common.labels.date"),
+                  cell: (order) => (
+                    <span className="tabular-nums">
+                      {new Date(order.createdAt).toLocaleString()}
+                    </span>
+                  ),
+                  value: (order) => order.createdAt,
+                  sortable: true,
+                  nowrap: true,
+                },
+                {
+                  id: "orderNumber",
+                  header: t("common.labels.orderNumber"),
+                  cell: (order) => <span className="tabular-nums">{order.orderNumber}</span>,
+                  value: (order) => order.orderNumber,
+                  sortable: true,
+                },
+                {
+                  id: "branch",
+                  header: t("common.labels.branch"),
+                  cell: (order) => order.branch?.name ?? t("dashboard.none"),
+                  value: (order) => order.branch?.name ?? "",
+                },
+                {
+                  id: "items",
+                  header: t("reports.labels.items"),
+                  cell: (order) => (
+                    <span className="block max-w-xs truncate">
+                      {order.items.length === 0
+                        ? t("dashboard.none")
+                        : order.items
+                            .map(
+                              (item) =>
+                                `${item.menuItem?.nameTa || item.menuItem?.name || ""} × ${item.quantity}`
+                            )
+                            .join(", ")}
+                    </span>
+                  ),
+                  value: (order) =>
+                    order.items
+                      .map((item) => item.menuItem?.nameTa || item.menuItem?.name || "")
+                      .join(" "),
+                },
+                {
+                  id: "total",
+                  header: t("common.labels.total"),
+                  cell: (order) => (
+                    <span className="font-medium tabular-nums">{money(Number(order.total))}</span>
+                  ),
+                  value: (order) => Number(order.total),
+                  sortable: true,
+                  align: "right",
+                  nowrap: true,
+                },
+              ] satisfies DataTableColumn<SalesOrderRecord>[]
+            }
+            getRowId={(order) => order.id}
+            ariaLabel={t("reports.sections.records")}
+            emptyLabel={t("common.states.empty")}
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: t("pos.searchPlaceholder"),
+            }}
+            sort={{
+              value: sort,
+              onChange: (next) =>
+                setSort(next ?? { columnId: "createdAt", direction: "desc" }),
+            }}
+            pagination={{
+              page: pagedSales.data?.page ?? page,
+              pageSize,
+              total: pagedSales.data?.total ?? 0,
+              onPageChange: setPage,
+              onPageSizeChange: (size) => {
+                setPageSize(size);
                 setPage(1);
-              }}
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="table-wrap border-t border-line">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t("common.labels.date")}</th>
-                <th>{t("common.labels.orderNumber")}</th>
-                <th>{t("common.labels.branch")}</th>
-                <th>{t("reports.labels.items")}</th>
-                <th className="text-right">{t("common.labels.total")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(pagedSales.data?.data ?? []).map((order) => (
-                <tr key={order.id}>
-                  <td className="tabular-nums">{new Date(order.createdAt).toLocaleString()}</td>
-                  <td className="tabular-nums">{order.orderNumber}</td>
-                  <td>{order.branch?.name ?? t("dashboard.none")}</td>
-                  <td className="max-w-xs truncate">
-                    {order.items.length === 0
-                      ? t("dashboard.none")
-                      : order.items
-                          .map((item) => `${item.menuItem?.nameTa || item.menuItem?.name || ""} × ${item.quantity}`)
-                          .join(", ")}
-                  </td>
-                  <td className="text-right font-medium tabular-nums">{money(Number(order.total))}</td>
-                </tr>
-              ))}
-              {!pagedSales.data?.data?.length && (
-                <tr>
-                  <td colSpan={5} className="text-muted">
-                    {t("common.states.empty")}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="toolbar justify-between border-t border-line bg-surface px-4 py-3 text-xs text-muted tabular-nums">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
-          >
-            {t("common.actions.back")}
-          </Button>
-          <span>
-            {t("reports.labels.page")} {pagedSales.data?.page ?? page} {t("reports.labels.of")}{" "}
-            {pagedSales.data?.totalPages ?? 1} · {pagedSales.data?.total ?? 0} {t("reports.labels.records")}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={page >= (pagedSales.data?.totalPages ?? 1)}
-            onClick={() => setPage((current) => current + 1)}
-          >
-            {t("common.actions.next")}
-          </Button>
+              },
+              disabled: pagedSales.isFetching,
+              hideWhenSinglePage: false,
+            }}
+            labels={{
+              search: t("common.actions.search"),
+              clearSearch: t("common.actions.cancel"),
+              searchPlaceholder: t("pos.searchPlaceholder"),
+              all: t("pos.all"),
+              rowsPerPage: t("reports.fields.pageSize"),
+              showing: (from, to, total) =>
+                `${from}–${to} ${t("reports.labels.of")} ${total} ${t("reports.labels.records")}`,
+              previousPage: t("common.actions.back"),
+              nextPage: t("common.actions.next"),
+            }}
+          />
         </div>
       </section>
     </div>

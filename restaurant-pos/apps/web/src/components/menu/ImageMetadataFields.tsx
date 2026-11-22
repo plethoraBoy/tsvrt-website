@@ -18,7 +18,7 @@ export function ImageMetadataFields({
       <label className="block">
         <span className="field-label">{t("menu.fields.imageUrl")}</span>
         <input
-          className="control-input"
+          className="control-input w-full min-w-0 w-full min-w-0"
           placeholder={t("menu.fields.imageUrl")}
           value={value.imageUrl}
           onChange={(event) => update("imageUrl", event.target.value)}
@@ -27,7 +27,7 @@ export function ImageMetadataFields({
       <label className="block">
         <span className="field-label">{t("menu.fields.imageAlt")}</span>
         <input
-          className="control-input"
+          className="control-input w-full min-w-0 w-full min-w-0"
           placeholder={t("menu.fields.imageAlt")}
           value={value.imageAlt}
           onChange={(event) => update("imageAlt", event.target.value)}
@@ -36,7 +36,7 @@ export function ImageMetadataFields({
       <label className="block sm:col-span-2">
         <span className="field-label">{t("menu.fields.imageCredit")}</span>
         <input
-          className="control-input"
+          className="control-input w-full min-w-0 w-full min-w-0"
           placeholder={t("menu.fields.imageCredit")}
           value={value.imageCredit}
           onChange={(event) => update("imageCredit", event.target.value)}

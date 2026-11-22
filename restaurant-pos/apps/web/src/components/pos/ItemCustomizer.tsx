@@ -173,7 +173,7 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
             <label className="min-w-48 flex-1">
               <span className={labelClass}>{t("pos.cart.itemNotes")}</span>
               <input
-                className="control-input"
+                className="control-input w-full min-w-0 w-full min-w-0"
                 value={notes}
                 maxLength={1000}
                 onChange={(event) => setNotes(event.target.value)}

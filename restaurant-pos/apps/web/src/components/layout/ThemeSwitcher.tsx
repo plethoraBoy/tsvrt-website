@@ -6,7 +6,7 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "@resta
 import { cn } from "@/lib/cn";
 import { THEME_MODES, useThemeStore, type Theme } from "@/store/themeStore";
 
-export default function ThemeSwitcher({ className = "control-input" }: { className?: string }) {
+export default function ThemeSwitcher({ className = "control-input w-full min-w-0 sm:w-44" }: { className?: string }) {
   const t = useTranslations("appearance");
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
@@ -22,11 +22,11 @@ export default function ThemeSwitcher({ className = "control-input" }: { classNa
       }}
     >
       <DropdownTrigger
-        aria-label={t("label")}
-        className={cn("inline-flex items-center justify-between gap-2", className)}
+        aria-label={`${t("label")}: ${t(theme)}`}
+        className={cn("inline-flex w-full min-w-0 items-center justify-between gap-2 sm:w-44", className)}
       >
-        <span>{t(theme)}</span>
-        <ChevronDown size={14} aria-hidden />
+        <span className="min-w-0 truncate">{t(theme)}</span>
+        <ChevronDown size={14} aria-hidden className="shrink-0" />
       </DropdownTrigger>
       <DropdownContent label={t("label")}>
         {THEME_MODES.map((mode) => (
