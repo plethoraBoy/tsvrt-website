@@ -52,7 +52,7 @@ for (const width of WIDTHS) {
     try {
       if (needsAuth && !loggedIn) {
         await page.goto(`${BASE}/en/login`, { waitUntil: 'domcontentloaded' });
-        await page.locator('input[type="email"]').first().fill('admin@pos.com');
+        await page.locator('input[name="identifier"]').first().fill('admin@pos.com');
         const inputs = page.locator('form input');
         await inputs.nth(1).fill('password123');
         await page.getByRole('button', { name: 'Sign in' }).click();

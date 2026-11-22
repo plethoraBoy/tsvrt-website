@@ -109,12 +109,20 @@ export class OrdersService {
         return { unitPrice, addonTotal, quantity: Number(item.quantity), discount: item.discount ?? 0, taxRate: rate, interState };
       });
 
-      const totals = calculateOrderTotals(lineInputs, {
-        orderDiscount: input.discount ?? 0,
-        serviceCharge: input.serviceCharge ?? 0,
-        deliveryCharge: input.deliveryCharge ?? 0,
-        interState,
-      });
+      let totals;
+      try {
+        totals = calculateOrderTotals(lineInputs, {
+          orderDiscount: input.discount ?? 0,
+          serviceCharge: input.serviceCharge ?? 0,
+          deliveryCharge: input.deliveryCharge ?? 0,
+          interState,
+        });
+      } catch (error) {
+        if (error instanceof Error && error.message === "order.discountTooHigh") {
+          throw new BadRequestException("order.discountTooHigh");
+        }
+        throw error;
+      }
 
       const itemCreates = input.items.map((item, index) => {
         const menuItem = byId.get(item.menuItemId)!;

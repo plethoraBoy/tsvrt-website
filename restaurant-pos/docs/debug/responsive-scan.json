@@ -1,0 +1,1109 @@
+[
+  {
+    "width": 390,
+    "name": "login",
+    "route": "/en/login",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 3,
+    "h1": "Restaurant operations, in sync"
+  },
+  {
+    "width": 390,
+    "name": "dashboard",
+    "route": "/en",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 28,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "table ui-datatable__table",
+        "left": 37,
+        "right": 482,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 37,
+        "right": 482,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 482,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 301,
+        "right": 401,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 401,
+        "right": 482,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "inline-flex w-full items-center gap-1.5 rounded-[var(--radius-md)] outline-none transition",
+        "left": 417,
+        "right": 466,
+        "scroller": "DIV.table-wrap",
+        "interactive": true
+      },
+      {
+        "tag": "SPAN",
+        "cls": "min-w-0 flex-1 text-left justify-start",
+        "left": 417,
+        "right": 446,
+        "scroller": "DIV.table-wrap",
+        "interactive": true
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "left": 37,
+        "right": 482,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 482,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "ui-datatable__cell text-left justify-start",
+        "left": 301,
+        "right": 401,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 30,
+    "h1": "Operations overview"
+  },
+  {
+    "width": 390,
+    "name": "pos",
+    "route": "/en/pos",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 25,
+    "h1": "Point of Sale"
+  },
+  {
+    "width": 390,
+    "name": "orders",
+    "route": "/en/orders",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 2,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 406,
+        "right": 474,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 490,
+        "right": 551,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 34,
+    "h1": "Orders"
+  },
+  {
+    "width": 390,
+    "name": "kitchen",
+    "route": "/en/kitchen",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 1,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 358,
+        "right": 403,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 31,
+    "h1": "Kitchen Display"
+  },
+  {
+    "width": 390,
+    "name": "menu",
+    "route": "/en/menu",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 52,
+    "h1": "Menu management"
+  },
+  {
+    "width": 390,
+    "name": "tables",
+    "route": "/en/tables",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 1,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 270,
+        "right": 427,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 38,
+    "h1": "Floor & table management"
+  },
+  {
+    "width": 390,
+    "name": "inventory",
+    "route": "/en/inventory",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 1,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 300,
+        "right": 395,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 23,
+    "h1": "Inventory & recipes"
+  },
+  {
+    "width": 390,
+    "name": "customers",
+    "route": "/en/customers",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 20,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "DIV",
+        "cls": "ui-card rounded-[var(--radius-lg)] border text-foreground border-line bg-card shadow-card ",
+        "left": 16,
+        "right": 425,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex items-start justify-between gap-2",
+        "left": 33,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "SPAN",
+        "cls": "ui-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold px-",
+        "left": 320,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "divider",
+        "left": 33,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DL",
+        "cls": "space-y-1.5 text-xs",
+        "left": 33,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex justify-between gap-2",
+        "left": 33,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DD",
+        "cls": "tabular-nums text-foreground",
+        "left": 343,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex justify-between gap-2",
+        "left": 33,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DD",
+        "cls": "truncate text-right text-foreground",
+        "left": 149,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "toolbar pt-3",
+        "left": 33,
+        "right": 408,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 24,
+    "h1": "Customers"
+  },
+  {
+    "width": 390,
+    "name": "staff",
+    "route": "/en/staff",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 85,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "table ui-datatable__table",
+        "left": 37,
+        "right": 625,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 37,
+        "right": 625,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 625,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 339,
+        "right": 415,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 415,
+        "right": 528,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-right justify-end",
+        "left": 528,
+        "right": 625,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "left": 37,
+        "right": 625,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 625,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "ui-datatable__cell text-left justify-start",
+        "left": 339,
+        "right": 415,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "SPAN",
+        "cls": "status-badge status-success",
+        "left": 351,
+        "right": 403,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 54,
+    "h1": "Staff management"
+  },
+  {
+    "width": 390,
+    "name": "reports",
+    "route": "/en/reports",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 70,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "w-full text-sm",
+        "left": 37,
+        "right": 553,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 37,
+        "right": 553,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "border-b border-line text-left text-xs text-muted",
+        "left": 37,
+        "right": 553,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "px-2 py-2 text-right font-medium",
+        "left": 339,
+        "right": 422,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "px-2 py-2 text-right font-medium",
+        "left": 422,
+        "right": 504,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "px-2 py-2 text-right font-medium",
+        "left": 504,
+        "right": 553,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TBODY",
+        "cls": "divide-y divide-line",
+        "left": 37,
+        "right": 553,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 553,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "px-2 py-2 text-right tabular-nums",
+        "left": 339,
+        "right": 422,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "px-2 py-2 text-right tabular-nums",
+        "left": 422,
+        "right": 504,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 35,
+    "h1": "Reports & analytics"
+  },
+  {
+    "width": 390,
+    "name": "settings",
+    "route": "/en/settings",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 25,
+    "h1": "Settings"
+  },
+  {
+    "width": 390,
+    "name": "tamil",
+    "route": "/ta",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 41,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "table ui-datatable__table",
+        "left": 37,
+        "right": 616,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 37,
+        "right": 616,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 616,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 366,
+        "right": 521,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 521,
+        "right": 616,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "inline-flex w-full items-center gap-1.5 rounded-[var(--radius-md)] outline-none transition",
+        "left": 537,
+        "right": 600,
+        "scroller": "DIV.table-wrap",
+        "interactive": true
+      },
+      {
+        "tag": "SPAN",
+        "cls": "min-w-0 flex-1 text-left justify-start",
+        "left": 537,
+        "right": 580,
+        "scroller": "DIV.table-wrap",
+        "interactive": true
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "left": 37,
+        "right": 616,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 37,
+        "right": 616,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "ui-datatable__cell text-left justify-start",
+        "left": 366,
+        "right": 521,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 30,
+    "h1": "நடவடிக்கைக் கண்ணோட்டம்"
+  },
+  {
+    "width": 768,
+    "name": "login",
+    "route": "/en/login",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 3,
+    "h1": "Restaurant operations, in sync"
+  },
+  {
+    "width": 768,
+    "name": "dashboard",
+    "route": "/en",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 54,
+    "h1": "Operations overview"
+  },
+  {
+    "width": 768,
+    "name": "pos",
+    "route": "/en/pos",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 2,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "DIV",
+        "cls": "flex items-center gap-2",
+        "left": 297,
+        "right": 846,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary h-10 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:b",
+        "left": 775,
+        "right": 881,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 50,
+    "h1": "Point of Sale"
+  },
+  {
+    "width": 768,
+    "name": "orders",
+    "route": "/en/orders",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 1,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 754,
+        "right": 815,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 61,
+    "h1": "Orders"
+  },
+  {
+    "width": 768,
+    "name": "kitchen",
+    "route": "/en/kitchen",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 55,
+    "h1": "Kitchen Display"
+  },
+  {
+    "width": 768,
+    "name": "menu",
+    "route": "/en/menu",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 1,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "SPAN",
+        "cls": "ui-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold px-",
+        "left": 541,
+        "right": 789,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 76,
+    "h1": "Menu management"
+  },
+  {
+    "width": 768,
+    "name": "tables",
+    "route": "/en/tables",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 1,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 697,
+        "right": 914,
+        "scroller": "DIV.tabs__scroller",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 64,
+    "h1": "Floor & table management"
+  },
+  {
+    "width": 768,
+    "name": "inventory",
+    "route": "/en/inventory",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 4,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "DIV",
+        "cls": "card p-2",
+        "left": 401,
+        "right": 788,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "tabs__list-container",
+        "left": 410,
+        "right": 779,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "tabs__scroller",
+        "left": 410,
+        "right": 779,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "tabs__tab",
+        "left": 684,
+        "right": 779,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": true
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 46,
+    "h1": "Inventory & recipes"
+  },
+  {
+    "width": 768,
+    "name": "customers",
+    "route": "/en/customers",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 45,
+    "h1": "Customers"
+  },
+  {
+    "width": 768,
+    "name": "staff",
+    "route": "/en/staff",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 41,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "table ui-datatable__table",
+        "left": 301,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 301,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 678,
+        "right": 790,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-right justify-end",
+        "left": 790,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "left": 301,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "ui-datatable__cell text-left justify-start",
+        "left": 678,
+        "right": 790,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "ui-datatable__cell text-right justify-end",
+        "left": 790,
+        "right": 887,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "DIV",
+        "cls": "flex flex-wrap justify-end gap-2",
+        "left": 802,
+        "right": 875,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 78,
+    "h1": "Staff management"
+  },
+  {
+    "width": 768,
+    "name": "reports",
+    "route": "/en/reports",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 55,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "w-full text-sm",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "border-b border-line text-left text-xs text-muted",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "px-2 py-2 text-right font-medium",
+        "left": 767,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TBODY",
+        "cls": "divide-y divide-line",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "px-2 py-2 text-right tabular-nums",
+        "left": 767,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TD",
+        "cls": "px-2 py-2 text-right tabular-nums",
+        "left": 767,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 815,
+        "scroller": "DIV.overflow-x-auto",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 59,
+    "h1": "Reports & analytics"
+  },
+  {
+    "width": 768,
+    "name": "settings",
+    "route": "/en/settings",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 0,
+    "clippedInteractiveCount": 0,
+    "offenders": [],
+    "clippedInteractive": [],
+    "smallTargets": 49,
+    "h1": "Settings"
+  },
+  {
+    "width": 768,
+    "name": "tamil",
+    "route": "/ta",
+    "docOverflow": 0,
+    "bodyOverflow": 0,
+    "offenderCount": 37,
+    "clippedInteractiveCount": 0,
+    "offenders": [
+      {
+        "tag": "SPAN",
+        "cls": "ui-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold px-",
+        "left": 615,
+        "right": 802,
+        "scroller": "MAIN.min-h-0 flex-1 overflow-auto bg-background",
+        "interactive": false
+      },
+      {
+        "tag": "TABLE",
+        "cls": "table ui-datatable__table",
+        "left": 301,
+        "right": 889,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "left": 301,
+        "right": 889,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 889,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 630,
+        "right": 795,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TH",
+        "cls": "ui-datatable__header text-left justify-start",
+        "left": 795,
+        "right": 889,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "inline-flex w-full items-center gap-1.5 rounded-[var(--radius-md)] outline-none transition",
+        "left": 811,
+        "right": 873,
+        "scroller": "DIV.table-wrap",
+        "interactive": true
+      },
+      {
+        "tag": "SPAN",
+        "cls": "min-w-0 flex-1 text-left justify-start",
+        "left": 811,
+        "right": 853,
+        "scroller": "DIV.table-wrap",
+        "interactive": true
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "left": 301,
+        "right": 889,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "left": 301,
+        "right": 889,
+        "scroller": "DIV.table-wrap",
+        "interactive": false
+      }
+    ],
+    "clippedInteractive": [],
+    "smallTargets": 54,
+    "h1": "நடவடிக்கைக் கண்ணோட்டம்"
+  }
+]

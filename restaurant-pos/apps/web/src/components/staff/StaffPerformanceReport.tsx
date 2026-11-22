@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { splitDurationMinutes } from "@/lib/staff/attendance";
-import { summarizeStaffPerformance } from "@/lib/staff/performance";
+import { summarizeStaffPerformance, type StaffMemberSummary } from "@/lib/staff/performance";
 import type { AttendanceRecord, StaffUserRecord } from "@/lib/staff/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { useAuthStore } from "@/store/authStore";
@@ -62,29 +63,62 @@ export default function StaffPerformanceReport() {
           </div>
 
           <div className="panel">
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>{t("staff.performance.member")}</th>
-                    <th>{t("common.labels.role")}</th>
-                    <th>{t("staff.performance.shifts")}</th>
-                    <th>{t("staff.performance.hoursLogged")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.members.map((member) => (
-                    <tr key={member.id}>
-                      <td className="font-medium">{member.name}</td>
-                      <td>{member.role}</td>
-                      <td className="tabular-nums">{member.sessions}</td>
-                      <td className="tabular-nums">
-                        {t("staff.attendance.duration", splitDurationMinutes(member.minutes))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="panel-body">
+              <DataTable<StaffMemberSummary>
+                data={summary.members}
+                columns={
+                  [
+                    {
+                      id: "member",
+                      header: t("staff.performance.member"),
+                      cell: (member) => <span className="font-medium">{member.name}</span>,
+                      value: (member) => member.name,
+                      sortable: true,
+                    },
+                    {
+                      id: "role",
+                      header: t("common.labels.role"),
+                      cell: (member) => member.role,
+                      value: (member) => member.role,
+                      sortable: true,
+                    },
+                    {
+                      id: "shifts",
+                      header: t("staff.performance.shifts"),
+                      cell: (member) => (
+                        <span className="tabular-nums">{member.sessions}</span>
+                      ),
+                      value: (member) => member.sessions,
+                      sortable: true,
+                      align: "right",
+                    },
+                    {
+                      id: "hours",
+                      header: t("staff.performance.hoursLogged"),
+                      cell: (member) => (
+                        <span className="tabular-nums">
+                          {t("staff.attendance.duration", splitDurationMinutes(member.minutes))}
+                        </span>
+                      ),
+                      value: (member) => member.minutes,
+                      sortable: true,
+                      align: "right",
+                    },
+                  ] satisfies DataTableColumn<StaffMemberSummary>[]
+                }
+                getRowId={(member) => member.id}
+                ariaLabel={t("staff.sections.performance")}
+                emptyLabel={t("common.states.empty")}
+                labels={{
+                  search: t("common.actions.search"),
+                  searchPlaceholder: t("pos.searchPlaceholder"),
+                  all: t("pos.all"),
+                  rowsPerPage: t("reports.fields.pageSize"),
+                  showing: (from, to, total) => `${from}–${to} ${t("reports.labels.of")} ${total}`,
+                  previousPage: t("common.actions.back"),
+                  nextPage: t("common.actions.next"),
+                }}
+              />
             </div>
           </div>
         </>

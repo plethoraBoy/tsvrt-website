@@ -15,21 +15,44 @@ async function main() {
     { key: "view_reports", label: "View Reports" },
     { key: "process_refunds", label: "Process Refunds" },
     { key: "manage_settings", label: "Manage Settings" },
+    { key: "staff.view", label: "View Staff" },
+    { key: "staff.create", label: "Create Staff" },
+    { key: "staff.update", label: "Edit Staff" },
+    { key: "staff.delete", label: "Delete Staff" },
+    { key: "roles.view", label: "View Roles" },
+    { key: "roles.create", label: "Create Roles" },
+    { key: "roles.update", label: "Edit Roles" },
+    { key: "roles.delete", label: "Delete Roles" },
+    { key: "permissions.view", label: "View Permissions" },
   ];
-  for (const p of permKeys) await prisma.permission.upsert({ where: { key: p.key }, update: {}, create: p });
+  // Reconcile labels so existing databases receive new permissions on reseed.
+  for (const p of permKeys) {
+    await prisma.permission.upsert({ where: { key: p.key }, update: { label: p.label }, create: p });
+  }
 
   // roles
   const roleNames = ["Super Admin", "Restaurant Owner", "Branch Manager", "Cashier", "Waiter", "Kitchen Staff", "Inventory Manager", "Accountant"];
   const roles: Record<string, any> = {};
   for (const name of roleNames) {
-    roles[name] = await prisma.role.upsert({ where: { name }, update: {}, create: { name, description: name } });
+    roles[name] = await prisma.role.upsert({ where: { name }, update: { description: name }, create: { name, description: name } });
   }
-  // grant all perms to super admin & owner
+  // Superadmin alone receives role/permission administration keys. Restaurant
+  // Owner keeps every operational permission but cannot manage roles.
+  const adminOnly = new Set(["roles.view", "roles.create", "roles.update", "roles.delete", "permissions.view"]);
   const allPerms = await prisma.permission.findMany();
-  for (const rname of ["Super Admin", "Restaurant Owner"]) {
-    for (const p of allPerms) {
-      await prisma.rolePermission.upsert({ where: { roleId_permissionId: { roleId: roles[rname].id, permissionId: p.id } }, update: {}, create: { roleId: roles[rname].id, permissionId: p.id } });
-    }
+  const grants: Array<[string, string]> = [];
+  for (const p of allPerms) {
+    grants.push(["Super Admin", p.key]);
+    if (!adminOnly.has(p.key)) grants.push(["Restaurant Owner", p.key]);
+  }
+  for (const [rname, key] of grants) {
+    const permission = allPerms.find((p) => p.key === key);
+    if (!permission) continue;
+    await prisma.rolePermission.upsert({
+      where: { roleId_permissionId: { roleId: roles[rname].id, permissionId: permission.id } },
+      update: {},
+      create: { roleId: roles[rname].id, permissionId: permission.id },
+    });
   }
 
   // restaurant
@@ -144,19 +167,27 @@ async function main() {
   const invRole = roles["Inventory Manager"];
 
   const users = [
-    { email: "admin@pos.com", name: "Admin User", role: adminRole, branch: null },
-    { email: "manager@pos.com", name: "Branch Manager", role: managerRole, branch },
-    { email: "cashier@pos.com", name: "Cashier", role: cashierRole, branch },
-    { email: "waiter@pos.com", name: "Waiter", role: waiterRole, branch },
-    { email: "kitchen@pos.com", name: "Kitchen Staff", role: kitchenRole, branch },
-    { email: "inventory@pos.com", name: "Inventory Manager", role: invRole, branch },
+    { email: "admin@pos.com", username: "admin", name: "Admin User", role: adminRole, branch: null, monthlySalary: 90000 },
+    { email: "manager@pos.com", username: "manager", name: "Branch Manager", role: managerRole, branch, monthlySalary: 70000 },
+    { email: "cashier@pos.com", username: "cashier", name: "Cashier", role: cashierRole, branch, monthlySalary: 35000 },
+    { email: "waiter@pos.com", username: "waiter", name: "Waiter", role: waiterRole, branch, monthlySalary: 30000 },
+    { email: "kitchen@pos.com", username: "kitchen", name: "Kitchen Staff", role: kitchenRole, branch, monthlySalary: 32000 },
+    { email: "inventory@pos.com", username: "inventory", name: "Inventory Manager", role: invRole, branch, monthlySalary: 38000 },
   ];
   for (const u of users) {
-    await prisma.user.upsert({
+    const user = await prisma.user.upsert({
       where: { email: u.email },
       update: {},
-      create: { email: u.email, name: u.name, passwordHash: await hashPassword("password123"), roleId: u.role.id, branchId: u.branch?.id },
+      create: { email: u.email, username: u.username, name: u.name, monthlySalary: u.monthlySalary, passwordHash: await hashPassword("password123"), roleId: u.role.id, branchId: u.branch?.id },
     });
+    // Keep usernames and default salaries on accounts created before those
+    // columns existed, without overwriting values an administrator customised.
+    if (!user.username || Number(user.monthlySalary) === 0) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { ...(!user.username ? { username: u.username } : {}), ...(Number(user.monthlySalary) === 0 ? { monthlySalary: u.monthlySalary } : {}) },
+      });
+    }
   }
 
   // settings

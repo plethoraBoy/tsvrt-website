@@ -25,6 +25,22 @@ yarn dev
 Web: http://localhost:3000. Backend: http://localhost:4000. Swagger: http://localhost:4000/docs.
 Demo login: `admin@pos.com` / `password123`.
 
+Staff may also sign in with a username. Seeded usernames are `admin`, `manager`, `cashier`, `waiter`,
+`kitchen`, and `inventory`. Add or edit usernames and passwords from the Staff screen.
+
+### Password reset email
+
+The "Forgot password?" flow emails a 6-digit code through Gmail SMTP. Set these values in `.env`:
+
+```bash
+GMAIL_USER="your-address@gmail.com"
+GMAIL_PASS="your-16-character-app-password"
+MAIL_FROM="Restaurant POS <your-address@gmail.com>"
+```
+
+Use a Google **App Password** (not the account password). Without these values the reset endpoint
+still responds generically, but no email is delivered.
+
 The active `backend/prisma/schema.prisma` is SQLite for local development and automated tests.
 Seeded data is demo-only; never use it in production.
 
@@ -34,8 +50,10 @@ SQLite migration SQL in `backend/prisma/migrations/` and `database/migrations/` 
 PostgreSQL. For a real PostgreSQL deployment:
 
 1. Provision PostgreSQL 15+ and create the database/user.
-2. Copy `database/schema.postgres.prisma` over `backend/prisma/schema.prisma` so the datasource
-   provider is `postgresql`.
+2. Keep `backend/prisma/schema.prisma` authoritative (SQLite provider, `Decimal` money) and use
+   `database/schema.postgres.prisma` only as an archived PostgreSQL provider reference when planning a
+   provider change. Do not copy it over the active schema without a reviewed migration and a verified
+   backup; see `backend/prisma/README.md` and `database/README.md`.
 3. Set `DATABASE_PROVIDER=postgresql`, `DATABASE_URL=postgresql://...`, and strong distinct values for
    `JWT_SECRET` and `JWT_REFRESH_SECRET`.
 4. Against an empty database, generate the initial PostgreSQL migration with

@@ -274,7 +274,12 @@ export default function PosCartPanel({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background p-3">
+      <div
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-background p-3"
+        role="region"
+        aria-label={t("pos.cart.title")}
+        tabIndex={0}
+      >
         {cart.lines.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-line bg-card p-6 text-center text-muted">
             <span className="grid size-9 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">

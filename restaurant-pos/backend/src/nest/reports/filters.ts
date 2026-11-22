@@ -16,11 +16,17 @@ function isReportFormat(value: string): value is ReportFormat {
   return value === "json" || isReportExportFormat(value);
 }
 
+export type ReportSortColumn = "createdAt" | "orderNumber" | "total";
+export type ReportSortDirection = "asc" | "desc";
+
 export interface ReportFilters {
   from?: Date;
   to?: Date;
   branchId?: string;
   categoryId?: string;
+  search?: string;
+  sortBy: ReportSortColumn;
+  sortDir: ReportSortDirection;
   page: number;
   pageSize: number;
   format: ReportFormat;
@@ -77,7 +83,7 @@ function defaultRange(range: ReportDefaultRange): { from?: Date; to?: Date } {
 
 /** Pure parser shared by all report endpoints; throws stable error codes for bad input. */
 export function parseReportFilters(query: ReportQuery, options: ParseReportFiltersOptions = {}): ReportFilters {
-  const defaultPageSize = options.defaultPageSize ?? 25;
+  const defaultPageSize = options.defaultPageSize ?? 10;
   const maxPageSize = options.maxPageSize ?? 100;
   const fallbackRange = defaultRange(options.defaultRange ?? "none");
 
@@ -90,11 +96,23 @@ export function parseReportFilters(query: ReportQuery, options: ParseReportFilte
   const formatText = queryValue(query, "format");
   if (formatText && !isReportFormat(formatText)) throw new Error("report.invalidFormat");
 
+  const sortBy = queryValue(query, "sortBy") ?? "createdAt";
+  if (sortBy !== "createdAt" && sortBy !== "orderNumber" && sortBy !== "total") {
+    throw new Error("report.invalidSort");
+  }
+  const sortDir = queryValue(query, "sortDir") ?? "desc";
+  if (sortDir !== "asc" && sortDir !== "desc") throw new Error("report.invalidSort");
+
+  const search = queryValue(query, "search");
+
   return {
     from,
     to,
     branchId: queryValue(query, "branchId"),
     categoryId: queryValue(query, "categoryId"),
+    search: search?.slice(0, 120),
+    sortBy,
+    sortDir,
     page: parsePositiveInteger(queryValue(query, "page"), 1, 100000),
     pageSize: parsePositiveInteger(queryValue(query, "pageSize"), defaultPageSize, maxPageSize),
     format: formatText && isReportFormat(formatText) ? formatText : options.defaultFormat ?? "json",

@@ -1,7 +1,7 @@
 import { buildReportQuery } from "./filters";
 import type { ReportFilterState } from "./types";
 
-export const REPORT_EXPORT_TYPES = ["sales", "inventory", "staff"] as const;
+export const REPORT_EXPORT_TYPES = ["sales", "inventory", "staff", "summary"] as const;
 export type ReportExportType = (typeof REPORT_EXPORT_TYPES)[number];
 
 export function isReportExportType(value: string): value is ReportExportType {
@@ -17,6 +17,7 @@ export const REPORT_EXPORT_TYPE_LABEL_KEYS: Record<ReportExportType, ReportI18nK
   sales: "reports.types.dailySales",
   inventory: "reports.types.inventory",
   staff: "reports.types.staff",
+  summary: "reports.types.allSummaries",
 };
 
 export const REPORT_EXPORT_FORMAT_LABEL_KEYS: Record<ReportExportFormat, ReportI18nKey> = {

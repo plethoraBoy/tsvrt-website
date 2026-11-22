@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { socket } from "../lib/socket.js";
 import { reverseOrderStock } from "../lib/stock.js";
+import { D } from "../nest/common/money.js";
 
 const REFUND_SCOPE = "payments.refund";
 
@@ -90,8 +91,9 @@ router.post("/", async (req, res) => {
   // update order status if fully paid
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { payments: true } });
   if (order) {
-    const paid = order.payments.reduce((s, p) => s + Number(p.amount), 0) + Number(amount);
-    if (paid >= Number(order.total) - 0.01) {
+    // `payments` already includes the row just created; adding `amount` again double-counts it.
+    const paid = order.payments.reduce((sum, payment) => sum.plus(payment.amount), D(0));
+    if (paid.gte(D(order.total).minus("0.01"))) {
       await prisma.order.update({ where: { id: orderId }, data: { status: "COMPLETED" } });
       if (order.tableId) await prisma.diningTable.update({ where: { id: order.tableId }, data: { status: "AVAILABLE" } }).catch(() => {});
     }
@@ -128,15 +130,28 @@ router.post("/refund", async (req: any, res) => {
       async () => {
         const order = await prisma.order.findUnique({
           where: { id: orderId },
-          include: { items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } } },
+          include: {
+            payments: true,
+            items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } },
+          },
         });
         if (!order) throw new IdempotencyError(404, "Order not found");
+
+        const paid = order.payments.reduce((sum, payment) => sum.plus(payment.amount), D(0));
+        const refundTotal = await prisma.refund.aggregate({
+          where: { orderId },
+          _sum: { amount: true },
+        });
+        const alreadyRefunded = D(refundTotal._sum.amount ?? 0);
+        if (D(amount).gt(paid.minus(alreadyRefunded))) {
+          throw new IdempotencyError(400, "Refund exceeds the outstanding paid amount");
+        }
 
         return prisma.$transaction(async (tx) => {
           // Lock the order row so concurrent full refunds cannot both credit the same stock reversal.
           await tx.order.update({ where: { id: orderId }, data: { updatedAt: new Date() } });
           const created = await tx.refund.create({ data: { orderId, amount, reason, userId: actorId } });
-          if (Number(amount) >= Number(order.total) - 0.01) {
+          if (alreadyRefunded.plus(D(amount)).gte(D(order.total).minus("0.01"))) {
             await reverseOrderStock(tx, order, actorId ?? undefined);
           }
           return created;

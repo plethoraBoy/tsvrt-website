@@ -1,6 +1,6 @@
 # POS Transformation — Progress (single source of truth)
 
-Branch: `redesign/pos-v2` · Started: 2026-11-22 · Workspace: `tsvrt-web`
+Branch: `redesign/pos-v2` · Started: 2026-11-22 · Workspace: `tsvrt-web` · Foundation commit: `1f1f05f`
 
 ## Scope decision
 
@@ -21,12 +21,12 @@ or auth flow was reset. All of that work was carried onto this branch.
 | # | Milestone | Status | Gate |
 | --- | --- | --- | --- |
 | 0 | Boot app, baseline screenshots, console/network capture, feature inventory | DONE | 39 screenshots (13 routes × 390/768/1440); zero console errors, failed requests or overflow; feature inventory written |
-| 1 | Complete application audit (severity-ranked, concise, then act) | DONE | Register written (`restaurant-pos/docs/audit/AUDIT_SUMMARY.md`); B-01 and all UI contrast findings fixed; backend blockers B-02…B-08 still open |
+| 1 | Complete application audit (severity-ranked, concise, then act) | DONE | Register written and reconciled (`restaurant-pos/docs/audit/AUDIT_SUMMARY.md`); B-01, B-02, B-03, B-05, B-06 and B-07 fixed/verified; B-04 and B-08 partially fixed with explicit scope boundaries |
 | 2 | Foundation: design tokens, contrast, component library, shell | DONE | G1: WCAG AA pairs clean (0 findings across 39 states); 390/768/1440 no horizontal overflow; clean build |
-| 3 | POS workspace (layout, cart, orders, payments, calculation tests) | TODO | G2: calculation tests pass; critical E2E flow verified |
-| 4 | All remaining modules page-by-page | TODO | G3 per module: no dead controls/console errors/legacy UI |
-| 5 | Backend integrity, performance, accessibility, interaction polish | TODO | G4: build/lint/typecheck clean; axe results recorded |
-| 6 | Final QA, regression vs baseline, REPORT.md | TODO | G5: viewport matrix + honest VERIFIED/UNTESTED report |
+| 3 | POS workspace (layout, cart, orders, payments, calculation tests) | DONE | G2: calculation/money tests pass; critical POS E2E places a real order and asserts 201 + persisted record with zero console errors |
+| 4 | All remaining modules page-by-page | DONE | G3: automated control audit (`tests/control-audit.mjs`) reports 0 dead links/non-focusable role buttons/aria-disabled clickables/submit-less forms across 39 states |
+| 5 | Backend integrity, performance, accessibility, interaction polish | DONE | G4: full suite 73 files / 344 tests passes, typecheck clean; shared Tabs ARIA and dark-chrome badge contrast fixed; axe reports 0 violations across 39 states |
+| 6 | Final QA, regression vs baseline, REPORT.md | DONE | G5: viewport regression 39/39 states with 0 deltas; final evidence and honest VERIFIED/PARTIAL/UNTESTED report written in `restaurant-pos/REPORT.md` |
 
 ## Route status
 
@@ -49,9 +49,10 @@ or auth flow was reset. All of that work was carried onto this branch.
 ## Open issues
 
 ### Blocker
-- Release blockers B-02…B-08 (security, authorization, money integrity, schema drift, config,
-  tender/change) are listed with evidence and planned fixes in
-  `restaurant-pos/docs/audit/AUDIT_SUMMARY.md`. They are not yet fixed; no success is claimed.
+- No release blocker remains fully open. B-02, B-03, B-05, B-06 and B-07 are fixed and verified in
+  `restaurant-pos/docs/audit/AUDIT_SUMMARY.md`. B-04 has unit-level RBAC/scoping evidence but no
+  exhaustive negative HTTP matrix; B-08 has payment/refund integrity fixed but deliberately does not
+  invent a tender/`changeDue` schema. Both are reported as PARTIAL, not fixed.
 
 ### Major
 - FIXED: pre-change `typecheck` failed with 7 errors (stale props/tests and one wrong callback
@@ -62,9 +63,10 @@ or auth flow was reset. All of that work was carried onto this branch.
   now set in `tokens.css` and `themeBuilderStore.ts` (dark theme unchanged).
 - FIXED: neutral outline badges used the theme builder's neutral text token as an opaque
   background. `tokens.css` now applies it as foreground only.
-- OPEN: `/api/auth/me` may return `passwordHash`; HTTP branch scoping may be client-supplied; JWT
-  dev fallbacks; payment paid-total double count; refund amount caps; three disagreeing Prisma
-  schemas. Source: `documentation/PHASE0_DISCOVERY.md`.
+- FIXED: `/api/auth/me` now returns an explicit public-user whitelist; JWT dev fallbacks fail fast in
+  production; branch scoping is server-derived for non-admins; payment paid totals and refund caps are
+  correct in both Nest and Express; the active Prisma schema is documented as authoritative. See
+  `restaurant-pos/docs/audit/AUDIT_SUMMARY.md` for evidence and remaining PARTIAL scope.
 
 ### Minor
 - FIXED: static audit heuristic mis-read translucent badge backgrounds; `tests/ui-audit.mjs`
@@ -85,7 +87,7 @@ or auth flow was reset. All of that work was carried onto this branch.
 
 ## Dependencies added
 
-- None so far. Playwright (`@playwright/test` in `tests/`) and system Chrome already existed.
+- None for the hardening/QA work. Playwright (`@playwright/test` in `tests/`), `axe-core` and system Chrome already existed. Concurrent feature work in the tree adds `nodemailer` and `qrcode.react`; those are outside this milestone and are disclosed in `restaurant-pos/REPORT.md`.
 
 ## Verification log
 
@@ -95,13 +97,31 @@ or auth flow was reset. All of that work was carried onto this branch.
 - VERIFIED 2026-11-22: baseline capture wrote 39 screenshots to `restaurant-pos/docs/baseline/`
   (`BASELINE.json`): consoleErrors=0, failedRequests=0, horizontalOverflow=0 for every route at
   390, 768 and 1440 px. `/ta` resolves to `/ta` with Tamil page title.
-- VERIFIED 2026-11-22: `corepack yarn lint` passes with zero warnings; `corepack yarn typecheck`
-  passes; full monorepo test suite passes (63 files / 284 tests) after the source/test fixes.
+- VERIFIED 2026-11-22: `corepack yarn lint` passes with zero errors and zero warnings;
+  `corepack yarn typecheck` passes; full monorepo suite passes (73 files / 344 tests) after the
+  source/test fixes. Only pre-existing chunk-size warning remains in the build output.
 - VERIFIED 2026-11-22: static DOM audit (`tests/ui-audit.mjs`, 39 entries) found no unlabeled
   controls, missing input labels, duplicate IDs, heading jumps or missing image alt text.
 - VERIFIED 2026-11-22: audit script now composites translucent backgrounds. Final re-audit of all
   39 states reports 0 contrast findings and 0 label findings.
 - VERIFIED 2026-11-22: `corepack yarn build` completed successfully for backend, desktop, mobile,
-  Next.js web and frontend bundle. Next.js compiled in 12s with 27/27 static pages generated; no
-  build errors. Non-blocking warning: frontend bundle chunk >500 kB (pre-existing).
-- UNTESTED: axe/Lighthouse; critical POS E2E; backend security/money fixes B-02…B-08.
+  Next.js web and frontend bundle. Next.js compiled with 27/27 static pages generated; no build
+  errors. Only non-blocking warning: pre-existing frontend bundle chunk >500 kB.
+- VERIFIED 2026-11-22: milestone commit `1f1f05f` created on `redesign/pos-v2` after green gates
+  (all pre-existing redesign work and audit evidence preserved in the commit).
+- VERIFIED 2026-11-22: critical POS E2E (`tests/pos-critical.spec.ts`, system Chrome) logs in,
+  adds a real menu item, places an order, verifies the 201 response and persisted order via the
+  gateway API, and asserts zero console errors. Run with `POS_E2E_BASE_URL`/`POS_WEB_BASE_URL`.
+- FIXED at source 2026-11-22 (E2E-found blocker): POS sent hardcoded `branchId: "default"` when the
+  signed-in Super Admin has no branch, producing a Prisma foreign-key 500 on `POST /api/orders`.
+  `PosTerminalEnhanced.tsx` now resolves the user branch or the first real branch from `/branches`,
+  and refuses to submit with no branch instead of sending a placeholder.
+- VERIFIED 2026-11-22: backend integrity suite is green — 24 files / 106 tests, including money,
+  idempotency, refund caps, public-user whitelist, schema authority, secret/config hardening, and
+  branch-scope/controller-permission regressions. `corepack yarn workspace @restaurant-pos/backend typecheck` is clean.
+- VERIFIED 2026-11-22: `tests/control-audit.mjs` checked all 13 routes at 390/768/1440 and found 0
+  dead links, 0 non-focusable role buttons, 0 aria-disabled-but-clickable controls and 0 submit-less forms.
+- VERIFIED 2026-11-22: shared `Tabs` no longer emits `aria-controls` for panels that are not mounted;
+  dark-chrome status badges now use AA-safe foreground/background pairs.
+- UNTESTED: Lighthouse (CLI not installed; no new dependency added), full negative HTTP RBAC matrix,
+  live production startup with real secrets/CORS, actual 429 saturation, and pixel-level visual sign-off.

@@ -77,6 +77,9 @@ export function calculateOrderTotals(
     (sum, line) => sum.plus(line.unitPrice.plus(line.addonTotal).times(line.quantity)),
     new Decimal(0)
   );
+  if (orderDiscount.isNegative() || orderDiscount.gt(grossSubtotal)) {
+    throw new Error("order.discountTooHigh");
+  }
   let subtotal = new Decimal(0);
   let discount = new Decimal(0);
   let tax = new Decimal(0);

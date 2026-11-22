@@ -15,6 +15,9 @@ interface TabsContextValue {
   variant: Variant;
   align: Align;
   baseId: string;
+  // Only triggers whose panel is actually rendered may advertise aria-controls.
+  panelValues: readonly string[];
+  registerPanel: (value: string) => () => void;
 }
 
 const TabsContext = React.createContext<TabsContextValue | null>(null);
@@ -49,6 +52,7 @@ export function Tabs({
   className,
 }: TabsProps) {
   const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
+  const [panelValues, setPanelValues] = React.useState<readonly string[]>([]);
   const baseId = React.useId();
   const value = controlledValue ?? uncontrolledValue;
 
@@ -60,9 +64,14 @@ export function Tabs({
     [controlledValue, onValueChange],
   );
 
+  const registerPanel = React.useCallback((panelValue: string) => {
+    setPanelValues((current) => (current.includes(panelValue) ? current : [...current, panelValue]));
+    return () => setPanelValues((current) => current.filter((entry) => entry !== panelValue));
+  }, []);
+
   const context = React.useMemo<TabsContextValue>(
-    () => ({ value, setValue, orientation, variant, align, baseId }),
-    [value, setValue, orientation, variant, align, baseId],
+    () => ({ value, setValue, orientation, variant, align, baseId, panelValues, registerPanel }),
+    [value, setValue, orientation, variant, align, baseId, panelValues, registerPanel],
   );
 
   return (
@@ -238,7 +247,11 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         data-value={value}
         data-selected={selected || undefined}
         aria-selected={selected}
-        aria-controls={`${context.baseId}-panel-${value}`}
+        aria-controls={
+          context.panelValues.includes(value)
+            ? `${context.baseId}-panel-${value}`
+            : undefined
+        }
         aria-disabled={disabled || undefined}
         tabIndex={selected ? 0 : -1}
         className={cn("tabs__tab", className)}
@@ -262,10 +275,9 @@ export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
   forceMount?: boolean;
 }
 
-export function TabsContent({ value, forceMount = false, className, children, ...props }: TabsContentProps) {
+function MountedTabsPanel({ value, selected, className, children, ...props }: TabsContentProps & { selected: boolean }) {
   const context = useTabsContext();
-  const selected = context.value === value;
-  if (!selected && !forceMount) return null;
+  React.useEffect(() => context.registerPanel(value), [context.registerPanel, value]);
 
   return (
     <div
@@ -280,6 +292,23 @@ export function TabsContent({ value, forceMount = false, className, children, ..
     >
       {children}
     </div>
+  );
+}
+
+export function TabsContent({ value, forceMount = false, className, children, ...props }: TabsContentProps) {
+  const context = useTabsContext();
+  const selected = context.value === value;
+  if (!selected && !forceMount) return null;
+
+  return (
+    <MountedTabsPanel
+      value={value}
+      selected={selected}
+      className={className}
+      {...props}
+    >
+      {children}
+    </MountedTabsPanel>
   );
 }
 TabsContent.displayName = "TabsContent";

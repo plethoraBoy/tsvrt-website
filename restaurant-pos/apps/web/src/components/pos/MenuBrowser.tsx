@@ -125,7 +125,6 @@ export default function MenuBrowser({
                   disabled={!item.available}
                   onClick={() => onSelect(item)}
                   className="pos-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label={`${name} — ${formatMinor(item.priceMinor, locale)}`}
                 >
                   <div className="theme-readable-media relative h-16 shrink-0 overflow-hidden bg-surface">
                     {item.imageUrl ? (

@@ -3,7 +3,7 @@ import { APPEARANCE_MODES, LOCALES, type AppearanceMode, type Locale } from "@re
 import { Text, View } from "react-native";
 import { Dropdown } from "@/components/Dropdown";
 import { Button, Card, Chip, KeyValue, Screen, ScreenTitle, SectionTitle, TableRow } from "@/components/ui";
-import { apiBaseUrl } from "@/lib/api";
+import { getApiBaseUrl } from "@/lib/api";
 import { translate, LOCALE_DISPLAY_NAMES } from "@/lib/i18n";
 import { useBranches } from "@/hooks/useApiQueries";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -85,7 +85,7 @@ export default function SettingsScreen() {
       <Card>
         <KeyValue label={t("common.labels.status")} value={online ? t("common.states.online") : t("common.states.offline")} />
         <KeyValue label={t("offline.pending", { count: pending })} value={String(pending)} />
-        <KeyValue label={t("common.labels.name")} value={apiBaseUrl} />
+        <KeyValue label={t("common.labels.name")} value={getApiBaseUrl()} />
         <View style={{ marginTop: 10 }}>
           <Button
             label={t("common.actions.refresh")}

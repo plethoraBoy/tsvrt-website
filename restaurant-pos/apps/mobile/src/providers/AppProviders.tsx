@@ -1,6 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import * as Network from "expo-network";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
+import { api } from "@/lib/api";
+import { discoverBackendUrl } from "@/lib/backendDiscovery";
 import { queryClient } from "@/lib/queryClient";
 import { paletteFor } from "@/lib/theme";
 import { translate } from "@/lib/i18n";
@@ -46,6 +49,18 @@ function BootGate({
 
   useEffect(() => {
     let active = true;
+    let subscription: { remove: () => void } | null = null;
+    let discoveryRun = 0;
+
+    const applyBackend = async () => {
+      const run = ++discoveryRun;
+      const backendUrl = await discoverBackendUrl();
+      if (!active || run !== discoveryRun) return;
+      if (api.getBaseUrl() === backendUrl) return;
+      api.setBaseUrl(backendUrl);
+      queryClient.clear();
+    };
+
     void (async () => {
       const [savedOfflineAccess] = await Promise.all([
         readOfflineSession(),
@@ -55,14 +70,19 @@ function BootGate({
         useOfflineStore.getState().hydrate(),
         useNotificationStore.getState().hydrate(),
         useLocalOrdersStore.getState().hydrate(),
+        applyBackend(),
       ]);
       if (!active) return;
       setOfflineAccess(savedOfflineAccess);
       setReady(true);
       void registerForPushNotifications();
+      subscription = Network.addNetworkStateListener(() => {
+        void applyBackend();
+      });
     })();
     return () => {
       active = false;
+      subscription?.remove();
     };
   }, []);
 

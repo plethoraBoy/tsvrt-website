@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { D, str } from "../common/money";
+import { D, str, type Numeric } from "../common/money";
 import { buildCsvWithBom, type CsvCell } from "./csv";
 import { renderReportFile, type ReportFile } from "./exports";
 import {
@@ -11,13 +12,37 @@ import {
   type ReportFormat,
   type ReportQuery,
 } from "./filters";
-import type { DashboardReport, PagedEnvelope, SalesReport } from "./reports.types";
+import type {
+  BusinessSummaryReport,
+  BusinessSummarySales,
+  DashboardReport,
+  PagedEnvelope,
+  SalesReport,
+} from "./reports.types";
+import {
+  attendanceHoursBetween,
+  daysInMonth,
+  localDateKey,
+  metricChange,
+  money,
+  proratedSalary,
+  shiftPeriod,
+  utcDateKey,
+  type ShiftedPeriod,
+} from "./summary-helpers";
 
 interface OrderWhere {
   status: { not: string };
   branchId?: string;
   items?: { some: { menuItem: { categoryId: string } } };
   createdAt?: { gte: Date; lte: Date };
+  OR?: Array<{
+    orderNumber?: { contains: string };
+    customer?: { name: { contains: string } };
+    branch?: { name: { contains: string } };
+    table?: { number: { contains: string } };
+    items?: { some: { menuItem: { name?: { contains: string }; nameTa?: { contains: string } } } };
+  }>;
 }
 
 interface InventoryWhere {
@@ -25,6 +50,11 @@ interface InventoryWhere {
   updatedAt?: { gte: Date; lte: Date };
   ingredient?: { recipeItems: { some: { recipe: { menuItem: { categoryId: string } } } } };
 }
+
+type Money = ReturnType<typeof D>;
+
+const PENDING_STATUSES = new Set(["PENDING", "ACCEPTED", "PREPARING"]);
+const COMPLETED_STATUSES = new Set(["COMPLETED", "READY", "SERVED"]);
 
 @Injectable()
 export class ReportsService {
@@ -66,6 +96,17 @@ export class ReportsService {
     if (filters.categoryId) where.items = { some: { menuItem: { categoryId: filters.categoryId } } };
     const date = withDate ? this.dateWhere(filters) : undefined;
     if (date) where.createdAt = date;
+    if (filters.search) {
+      const search = filters.search;
+      where.OR = [
+        { orderNumber: { contains: search } },
+        { customer: { name: { contains: search } } },
+        { branch: { name: { contains: search } } },
+        { table: { number: { contains: search } } },
+        { items: { some: { menuItem: { name: { contains: search } } } } },
+        { items: { some: { menuItem: { nameTa: { contains: search } } } } },
+      ];
+    }
     return where;
   }
 
@@ -152,11 +193,12 @@ export class ReportsService {
     const filters = this.filters(query, "last30Days");
     const where = this.orderWhere(filters);
     const skip = (filters.page - 1) * filters.pageSize;
+    const orderBy = { [filters.sortBy]: filters.sortDir } as const;
     const [data, total] = await this.prisma.$transaction([
       this.prisma.order.findMany({
         where,
         include: { branch: true, customer: true, table: true, items: this.orderInclude().items },
-        orderBy: { createdAt: "desc" },
+        orderBy,
         skip,
         take: filters.pageSize,
       }),
@@ -207,6 +249,419 @@ export class ReportsService {
         ]);
       }
     }
+    return rows;
+  }
+
+  private purchaseWhere(filters: ReportFilters): Prisma.PurchaseOrderWhereInput {
+    const where: Prisma.PurchaseOrderWhereInput = { status: { not: "CANCELLED" } };
+    if (filters.branchId) where.branchId = filters.branchId;
+    const date = this.dateWhere(filters);
+    if (date) where.createdAt = date;
+    if (filters.categoryId) {
+      where.items = {
+        some: {
+          ingredient: {
+            recipeItems: { some: { recipe: { menuItem: { categoryId: filters.categoryId } } } },
+          },
+        },
+      };
+    }
+    return where;
+  }
+
+  private summaryOrderInclude() {
+    return {
+      branch: true,
+      items: { include: { menuItem: { include: { category: true } }, addons: true } },
+    };
+  }
+
+  async summary(query: ReportQuery): Promise<BusinessSummaryReport | ReportFile> {
+    const filters = this.filters(query, "last30Days");
+    if (isReportExportFormat(filters.format)) {
+      return this.exportFile("summary-report", filters, async () => this.summaryRows(await this.businessSummary(filters)));
+    }
+    return this.businessSummary(filters);
+  }
+
+  async summaryExportFile(query: ReportQuery): Promise<ReportFile> {
+    const filters = this.filters(query, "last30Days", "csv");
+    if (!isReportExportFormat(filters.format)) throw new BadRequestException("report.invalidExportFormat");
+    return renderReportFile("summary-report", filters.format, this.summaryRows(await this.businessSummary(filters)));
+  }
+
+  private async businessSummary(filters: ReportFilters): Promise<BusinessSummaryReport> {
+    const generatedAt = new Date().toISOString();
+    const period = shiftPeriod(filters);
+    const current = await this.aggregateSummary(filters, period, generatedAt);
+
+    const previousFrom = period.previousFrom;
+    const previousTo = period.previousTo;
+    const previous =
+      previousFrom && previousTo
+        ? await this.aggregateSummary(
+            { ...filters, from: previousFrom, to: previousTo },
+            {
+              ...period,
+              from: previousFrom,
+              to: previousTo,
+              monthDays: daysInMonth(previousFrom),
+              previousFrom: null,
+              previousTo: null,
+            },
+            generatedAt
+          )
+        : null;
+
+    return {
+      ...current,
+      comparison: {
+        sales: metricChange(current.headline.sales, previous?.headline.sales ?? 0),
+        orders: metricChange(current.headline.orders, previous?.headline.orders ?? 0),
+        buy: metricChange(current.headline.buy, previous?.headline.buy ?? 0),
+        payroll: metricChange(current.headline.payroll, previous?.headline.payroll ?? 0),
+      },
+    };
+  }
+
+  private async aggregateSummary(
+    filters: ReportFilters,
+    period: ShiftedPeriod,
+    generatedAt: string
+  ): Promise<Omit<BusinessSummaryReport, "comparison">> {
+    const date = this.dateWhere(filters);
+    const orders = await this.prisma.order.findMany({
+      where: this.orderWhere(filters),
+      include: this.summaryOrderInclude(),
+      orderBy: { createdAt: "asc" },
+    });
+    const { status: _status, ...orderFiltersWithoutStatus } = this.orderWhere(filters);
+    void _status;
+    const cancelled = await this.prisma.order.count({
+      where: { ...orderFiltersWithoutStatus, status: "CANCELLED" } as Prisma.OrderWhereInput,
+    });
+    const payments = await this.prisma.payment.findMany({
+      where: {
+        ...(date ? { createdAt: date } : {}),
+        order: this.orderWhere(filters, false),
+      },
+    });
+    // Refunds are attributed to the period in which their source order was
+    // created, so a late refund still belongs to the original sales period.
+    const refunds = await this.prisma.refund.findMany({
+      where: { orderId: { in: orders.map((order) => order.id) } },
+    });
+    const users = await this.prisma.user.findMany({
+      where: {
+        active: true,
+        deletedAt: null,
+        ...(filters.branchId ? { branchId: filters.branchId } : {}),
+      },
+      include: { role: true },
+      orderBy: { name: "asc" },
+    });
+    const attendance = await this.prisma.attendance.findMany({
+      where: {
+        userId: { in: users.map((user) => user.id) },
+        ...(date
+          ? { clockIn: { gte: date.gte }, clockOut: { lte: date.lte } }
+          : { clockOut: { not: null } }),
+      },
+    });
+    const purchaseOrders = await this.prisma.purchaseOrder.findMany({
+      where: this.purchaseWhere(filters),
+      include: { supplier: true, items: { include: { ingredient: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+
+    let salesTotal = D(0);
+    let taxTotal = D(0);
+    let discountTotal = D(0);
+    let serviceChargeTotal = D(0);
+    let deliveryChargeTotal = D(0);
+    let refundTotal = D(0);
+    let buyTotal = D(0);
+    let itemsSold = 0;
+    let pending = 0;
+    let completed = 0;
+
+    const salesByDay: Record<string, Money> = {};
+    const buyByDay: Record<string, Money> = {};
+    const paymentBreakdown: Record<string, Money> = {};
+    const byStatus: Record<string, number> = {};
+    const byType: Record<string, number> = {};
+    const byHour: Record<string, number> = {};
+    const topItems = new Map<string, { name: string; qty: number; revenue: Money }>();
+    const topVariants = new Map<string, { name: string; qty: number; revenue: Money }>();
+    const topAddons = new Map<string, { name: string; qty: number; revenue: Money }>();
+    const orderStatsByUser = new Map<string, { orders: number; sales: Money }>();
+    const attendanceByUser = new Map<string, number>();
+    const topSuppliers = new Map<string, { name: string; orders: number; amount: Money }>();
+    const topIngredients = new Map<string, { name: string; qty: Money; cost: Money }>();
+
+    const addMoney = (target: Record<string, Money>, key: string, value: Numeric): void => {
+      target[key] = (target[key] ?? D(0)).plus(value);
+    };
+    const roundMoneyRecord = (source: Record<string, Money>): Record<string, number> =>
+      Object.fromEntries(Object.entries(source).map(([key, value]) => [key, money(value)]));
+    const rankedItems = (source: Map<string, { name: string; qty: number; revenue: Money }>) =>
+      [...source.values()]
+        .map((entry) => ({ name: entry.name, qty: entry.qty, revenue: money(entry.revenue) }))
+        .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name))
+        .slice(0, 10);
+
+    for (const order of orders) {
+      salesTotal = salesTotal.plus(order.total);
+      taxTotal = taxTotal.plus(order.tax);
+      discountTotal = discountTotal.plus(order.discount);
+      serviceChargeTotal = serviceChargeTotal.plus(order.serviceCharge);
+      deliveryChargeTotal = deliveryChargeTotal.plus(order.deliveryCharge);
+      const day = utcDateKey(order.createdAt);
+      addMoney(salesByDay, day, order.total);
+      byStatus[order.status] = (byStatus[order.status] ?? 0) + 1;
+      byType[order.type] = (byType[order.type] ?? 0) + 1;
+      const hour = String(order.createdAt.getUTCHours()).padStart(2, "0");
+      byHour[hour] = (byHour[hour] ?? 0) + 1;
+      if (PENDING_STATUSES.has(order.status)) pending += 1;
+      if (COMPLETED_STATUSES.has(order.status)) completed += 1;
+      if (order.createdById) {
+        const stats = orderStatsByUser.get(order.createdById) ?? { orders: 0, sales: D(0) };
+        stats.orders += 1;
+        stats.sales = stats.sales.plus(order.total);
+        orderStatsByUser.set(order.createdById, stats);
+      }
+      for (const item of order.items) {
+        if (!this.itemMatchesCategory(item, filters.categoryId)) continue;
+        itemsSold += item.quantity;
+        const itemEntry = topItems.get(item.menuItemId) ?? {
+          name: item.menuItem?.nameTa || item.menuItem?.name || item.menuItemId,
+          qty: 0,
+          revenue: D(0),
+        };
+        itemEntry.qty += item.quantity;
+        itemEntry.revenue = itemEntry.revenue.plus(item.total);
+        topItems.set(item.menuItemId, itemEntry);
+
+        const variantName = item.variantName?.trim();
+        if (variantName) {
+          const variant = topVariants.get(variantName) ?? { name: variantName, qty: 0, revenue: D(0) };
+          variant.qty += item.quantity;
+          variant.revenue = variant.revenue.plus(D(item.unitPrice).times(item.quantity));
+          topVariants.set(variantName, variant);
+        }
+        for (const addon of item.addons) {
+          const addonName = addon.addonName.trim();
+          if (!addonName) continue;
+          const entry = topAddons.get(addonName) ?? { name: addonName, qty: 0, revenue: D(0) };
+          entry.qty += addon.quantity;
+          entry.revenue = entry.revenue.plus(D(addon.price).times(addon.quantity));
+          topAddons.set(addonName, entry);
+        }
+      }
+    }
+    if (cancelled > 0) byStatus.CANCELLED = cancelled;
+
+    for (const payment of payments) addMoney(paymentBreakdown, payment.method, payment.amount);
+    for (const refund of refunds) refundTotal = refundTotal.plus(refund.amount);
+    for (const record of attendance) {
+      const hours = attendanceHoursBetween(record.clockIn, record.clockOut);
+      if (hours === null) continue;
+      attendanceByUser.set(record.userId, (attendanceByUser.get(record.userId) ?? 0) + hours);
+    }
+
+    let receivedOrders = 0;
+    let pendingOrders = 0;
+    for (const purchaseOrder of purchaseOrders) {
+      buyTotal = buyTotal.plus(purchaseOrder.total);
+      addMoney(buyByDay, utcDateKey(purchaseOrder.createdAt), purchaseOrder.total);
+      if (purchaseOrder.status === "RECEIVED") receivedOrders += 1;
+      if (purchaseOrder.status === "DRAFT" || purchaseOrder.status === "ORDERED") pendingOrders += 1;
+      const supplierName = purchaseOrder.supplier?.name ?? "Unknown supplier";
+      const supplier = topSuppliers.get(supplierName) ?? { name: supplierName, orders: 0, amount: D(0) };
+      supplier.orders += 1;
+      supplier.amount = supplier.amount.plus(purchaseOrder.total);
+      topSuppliers.set(supplierName, supplier);
+      for (const item of purchaseOrder.items) {
+        const ingredientName = item.ingredient.nameTa || item.ingredient.name || item.ingredientId;
+        const ingredient = topIngredients.get(ingredientName) ?? { name: ingredientName, qty: D(0), cost: D(0) };
+        ingredient.qty = ingredient.qty.plus(item.quantity);
+        ingredient.cost = ingredient.cost.plus(D(item.unitCost).times(item.quantity));
+        topIngredients.set(ingredientName, ingredient);
+      }
+    }
+
+    const monthlyPayroll = users.reduce((sum, user) => sum.plus(user.monthlySalary), D(0));
+    const periodPayroll = users.reduce(
+      (sum, user) => sum.plus(proratedSalary(user.monthlySalary, period.days, period.monthDays)),
+      D(0)
+    );
+    const salesPerStaff = users
+      .map((user) => {
+        const stats = orderStatsByUser.get(user.id);
+        return {
+          userId: user.id,
+          name: user.name,
+          role: user.role?.name ?? "",
+          orders: stats?.orders ?? 0,
+          sales: money(stats?.sales ?? D(0)),
+          monthlySalary: money(user.monthlySalary),
+          periodSalary: proratedSalary(user.monthlySalary, period.days, period.monthDays),
+          attendanceHours: money(attendanceByUser.get(user.id) ?? 0),
+        };
+      })
+      .sort((a, b) => b.sales - a.sales || a.name.localeCompare(b.name));
+    const grossMargin = salesTotal.minus(buyTotal);
+    // Order totals already include tax and charges net of discounts; refunds
+    // are the only deduction from realized sales for this report.
+    const netSales = salesTotal.minus(refundTotal);
+
+    const cart: BusinessSummaryReport["cart"] = {
+      itemsSold,
+      averageItemsPerOrder: orders.length ? money(D(itemsSold).dividedBy(orders.length)) : 0,
+      averageBasketValue: orders.length ? money(salesTotal.dividedBy(orders.length)) : 0,
+      topVariants: rankedItems(topVariants),
+      topAddons: rankedItems(topAddons),
+    };
+    const sales: BusinessSummarySales = {
+      total: money(salesTotal),
+      tax: money(taxTotal),
+      discount: money(discountTotal),
+      serviceCharge: money(serviceChargeTotal),
+      deliveryCharge: money(deliveryChargeTotal),
+      refunds: money(refundTotal),
+      netSales: money(netSales),
+      paymentBreakdown: roundMoneyRecord(paymentBreakdown),
+      topItems: rankedItems(topItems),
+      byDay: roundMoneyRecord(salesByDay),
+    };
+
+    return {
+      generatedAt,
+      period: {
+        from: period.from ? localDateKey(period.from) : null,
+        to: period.to ? localDateKey(period.to) : null,
+        days: period.days,
+      },
+      headline: {
+        sales: money(salesTotal),
+        orders: orders.length,
+        buy: money(buyTotal),
+        sell: money(salesTotal),
+        payroll: money(periodPayroll),
+        grossMargin: money(grossMargin),
+      },
+      cart,
+      orders: {
+        total: orders.length,
+        pending,
+        completed,
+        cancelled,
+        conversionRate: orders.length ? money(D(completed).times(100).dividedBy(orders.length)) : 0,
+        byStatus,
+        byType,
+        byHour,
+      },
+      sales,
+      staff: {
+        headcount: users.length,
+        monthlyPayroll: money(monthlyPayroll),
+        periodPayroll: money(periodPayroll),
+        attendanceHours: money(
+          [...attendanceByUser.values()].reduce((sum, hours) => sum + hours, 0)
+        ),
+        salesPerStaff,
+      },
+      procurement: {
+        buyTotal: money(buyTotal),
+        sellTotal: money(salesTotal),
+        grossMargin: money(grossMargin),
+        purchaseOrders: purchaseOrders.length,
+        receivedOrders,
+        pendingOrders,
+        byDay: { buy: roundMoneyRecord(buyByDay), sell: roundMoneyRecord(salesByDay) },
+        topSuppliers: [...topSuppliers.values()]
+          .map((entry) => ({ name: entry.name, orders: entry.orders, amount: money(entry.amount) }))
+          .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
+          .slice(0, 10),
+        topIngredients: [...topIngredients.values()]
+          .map((entry) => ({ name: entry.name, qty: money(entry.qty), cost: money(entry.cost) }))
+          .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name))
+          .slice(0, 10),
+      },
+    };
+  }
+
+  private summaryRows(report: BusinessSummaryReport): CsvCell[][] {
+    const rows: CsvCell[][] = [["Section", "Label", "Value"]];
+    const add = (section: string, label: string, value: CsvCell): void => {
+      rows.push([section, label, value]);
+    };
+    const addRecord = (section: string, record: Record<string, number>): void => {
+      for (const [key, value] of Object.entries(record)) add(section, key, value);
+    };
+
+    add("Report", "generatedAt", report.generatedAt);
+    add("Period", "from", report.period.from ?? "");
+    add("Period", "to", report.period.to ?? "");
+    add("Period", "days", report.period.days);
+
+    for (const [key, value] of Object.entries(report.headline)) add("Headline", key, value);
+    for (const [key, change] of Object.entries(report.comparison)) {
+      add("Comparison", `${key}.current`, change.current);
+      add("Comparison", `${key}.previous`, change.previous);
+      add("Comparison", `${key}.delta`, change.delta ?? "");
+    }
+
+    add("Cart", "itemsSold", report.cart.itemsSold);
+    add("Cart", "averageItemsPerOrder", report.cart.averageItemsPerOrder);
+    add("Cart", "averageBasketValue", report.cart.averageBasketValue);
+    report.cart.topVariants.forEach((item, index) =>
+      add("Cart", `topVariants[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
+    );
+    report.cart.topAddons.forEach((item, index) =>
+      add("Cart", `topAddons[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
+    );
+
+    for (const key of ["total", "pending", "completed", "cancelled", "conversionRate"] as const) {
+      add("Orders", key, report.orders[key]);
+    }
+    addRecord("Orders.byStatus", report.orders.byStatus);
+    addRecord("Orders.byType", report.orders.byType);
+    addRecord("Orders.byHour", report.orders.byHour);
+
+    for (const key of ["total", "tax", "discount", "serviceCharge", "deliveryCharge", "refunds", "netSales"] as const) {
+      add("Sales", key, report.sales[key]);
+    }
+    addRecord("Sales.paymentBreakdown", report.sales.paymentBreakdown);
+    report.sales.topItems.forEach((item, index) =>
+      add("Sales", `topItems[${index + 1}].${item.name}`, `qty: ${item.qty}; revenue: ${str(D(item.revenue))}`)
+    );
+    addRecord("Sales.byDay", report.sales.byDay);
+
+    add("Staff", "headcount", report.staff.headcount);
+    add("Staff", "monthlyPayroll", report.staff.monthlyPayroll);
+    add("Staff", "periodPayroll", report.staff.periodPayroll);
+    add("Staff", "attendanceHours", report.staff.attendanceHours);
+    report.staff.salesPerStaff.forEach((row, index) => {
+      add("Staff.salesPerStaff", `[${index + 1}].${row.name}`, `role: ${row.role}; userId: ${row.userId}`);
+      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.orders`, row.orders);
+      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.sales`, row.sales);
+      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.monthlySalary`, row.monthlySalary);
+      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.periodSalary`, row.periodSalary);
+      add("Staff.salesPerStaff", `[${index + 1}].${row.name}.attendanceHours`, row.attendanceHours);
+    });
+
+    for (const key of ["buyTotal", "sellTotal", "grossMargin", "purchaseOrders", "receivedOrders", "pendingOrders"] as const) {
+      add("Procurement", key, report.procurement[key]);
+    }
+    addRecord("Procurement.byDay.buy", report.procurement.byDay.buy);
+    addRecord("Procurement.byDay.sell", report.procurement.byDay.sell);
+    report.procurement.topSuppliers.forEach((row, index) =>
+      add("Procurement", `topSuppliers[${index + 1}].${row.name}`, `orders: ${row.orders}; amount: ${str(D(row.amount))}`)
+    );
+    report.procurement.topIngredients.forEach((row, index) =>
+      add("Procurement", `topIngredients[${index + 1}].${row.name}`, `qty: ${row.qty}; cost: ${str(D(row.cost))}`)
+    );
     return rows;
   }
 

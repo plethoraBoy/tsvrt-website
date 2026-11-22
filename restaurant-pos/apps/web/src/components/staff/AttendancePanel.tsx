@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, Badge, Button } from "@restaurant-pos/ui";
+import { Alert, Badge, Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useDateTime, useTime } from "@/lib/format";
@@ -81,26 +81,39 @@ export default function AttendancePanel({ userId, records }: Props) {
         )}
 
         {mine.length > 0 && (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("common.labels.date")}</th>
-                  <th>{t("staff.fields.shift")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mine.map((record) => (
-                  <tr key={record.id}>
-                    <td className="tabular-nums">{formatDateTime(record.clockIn)}</td>
-                    <td className="tabular-nums">
-                      {t("staff.attendance.duration", shiftDurationParts(record.clockIn, record.clockOut))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable<AttendanceRecord>
+            data={mine}
+            columns={
+              [
+                {
+                  id: "date",
+                  header: t("common.labels.date"),
+                  cell: (record) => (
+                    <span className="tabular-nums">{formatDateTime(record.clockIn)}</span>
+                  ),
+                  value: (record) => record.clockIn,
+                  sortable: true,
+                },
+                {
+                  id: "shift",
+                  header: t("staff.fields.shift"),
+                  cell: (record) => (
+                    <span className="tabular-nums">
+                      {t(
+                        "staff.attendance.duration",
+                        shiftDurationParts(record.clockIn, record.clockOut)
+                      )}
+                    </span>
+                  ),
+                  align: "right",
+                },
+              ] satisfies DataTableColumn<AttendanceRecord>[]
+            }
+            getRowId={(record) => record.id}
+            ariaLabel={t("staff.sections.attendance")}
+            emptyLabel={t("common.states.empty")}
+            search={false}
+          />
         )}
       </div>
     </section>

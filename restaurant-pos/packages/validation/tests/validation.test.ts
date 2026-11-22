@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   contrastRatio,
   createOrderSchema,
+  confirmPasswordResetSchema,
   loginSchema,
   meetsWCAG,
   recordPaymentSchema,
   refundSchema,
+  requestPasswordResetSchema,
   taxRuleSchema
 } from "../src/index.js";
 
@@ -18,12 +20,28 @@ const taxRule = {
 };
 
 describe("shared validation schemas", () => {
-  it("normalizes login email and rejects weak passwords", () => {
+  it("normalizes login email or username and rejects weak passwords", () => {
     expect(loginSchema.parse({ email: " Admin@POS.com ", password: "password123" })).toEqual({
       email: "admin@pos.com",
       password: "password123"
     });
+    expect(loginSchema.parse({ identifier: " Cashier ", password: "password123" })).toEqual({
+      identifier: "cashier",
+      password: "password123"
+    });
     expect(loginSchema.safeParse({ email: "bad", password: "x" }).success).toBe(false);
+    expect(loginSchema.safeParse({ password: "password123" }).success).toBe(false);
+  });
+
+  it("validates the email OTP reset payloads", () => {
+    expect(requestPasswordResetSchema.parse({ email: " Admin@POS.com " })).toEqual({
+      email: "admin@pos.com"
+    });
+    expect(requestPasswordResetSchema.safeParse({ email: "bad" }).success).toBe(false);
+    expect(
+      confirmPasswordResetSchema.parse({ email: "admin@pos.com", otp: " 123456 ", newPassword: "password123" })
+    ).toEqual({ email: "admin@pos.com", otp: "123456", newPassword: "password123" });
+    expect(confirmPasswordResetSchema.safeParse({ email: "admin@pos.com", otp: "12a456", newPassword: "password123" }).success).toBe(false);
   });
 
   it("requires a uuid idempotency key for orders and payments", () => {

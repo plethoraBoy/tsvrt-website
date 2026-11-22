@@ -82,8 +82,23 @@ yarn workspace @restaurant-pos/mobile exec expo prebuild --platform android --cl
 yarn build:apk
 ```
 
-The signed APK is copied to `apps/mobile/dist-apk/Restaurant-POS-<version>.apk`. Set
-`EXPO_PUBLIC_API_BASE_URL` before the Gradle step to point the app at a non-emulator backend.
+The signed APK is copied to `apps/mobile/dist-apk/Restaurant-POS-<version>.apk` and published for
+download by the POS web app at `apps/web/public/downloads/restaurant-pos.apk`. The Administration →
+Mobile App screen shows a QR code, direct link and share action for that file. That page calls
+`/api/mobile/config` to detect the active private LAN/Ethernet address and reachable backend every
+15 seconds and on refresh/focus/online events, so you can open it via `localhost:3000` or
+`http://<PC-IP>:3000/en/admin/mobile`; the QR and link use the phone-reachable address either way.
+
+The APK discovers the backend automatically on the phone's current network: it checks the last
+working address, then `EXPO_PUBLIC_API_BASE_URL` (when set), then scans the local subnet for a
+backend responding to `GET /health` with `{ "status": "ok" }`. When WiFi or Ethernet changes, the
+app repeats discovery and switches the shared API client, so web, desktop and mobile continue to use
+the same backend/database without rebuilding. HTTP cleartext traffic is enabled for local LAN
+discovery. Keep the backend running with Windows Firewall allowing inbound TCP 4000.
+
+If the APK is hosted elsewhere, set `NEXT_PUBLIC_MOBILE_APK_URL` for the web app to an absolute URL
+(e.g. `https://downloads.example.com/restaurant-pos.apk`) and the QR code, link and share action will
+use it instead.
 
 On Windows the build script detects long checkout paths and automatically re-runs Gradle from a
 temporary same-volume short-path tree made with hard links, with Node's symlink-preserving resolution

@@ -7,6 +7,7 @@ export * from "./data-display";
 export * from "./alert";
 export * from "./table";
 export * from "./pagination";
+export * from "./data-table";
 export * from "./breadcrumbs";
 export * from "./dialog";
 export * from "./dropdown";

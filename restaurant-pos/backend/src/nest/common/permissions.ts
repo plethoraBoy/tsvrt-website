@@ -8,20 +8,56 @@ export const PERMISSIONS = {
   tables: { view: "tables.view", manage: "tables.manage" },
   inventory: { view: "inventory.view", manage: "inventory.manage" },
   customers: { view: "customers.view", manage: "customers.manage" },
-  staff: { view: "staff.view", manage: "staff.manage" },
+  staff: {
+    view: "staff.view",
+    manage: "staff.manage",
+    create: "staff.create",
+    update: "staff.update",
+    delete: "staff.delete",
+  },
   reports: { view: "reports.view", export: "reports.export" },
-  payments: { view: "payments.view", refund: "payments.refund", cashAdjust: "payments.cashAdjust" },
+  payments: { view: "payments.view", create: "payments.create", refund: "payments.refund", cashAdjust: "payments.cashAdjust" },
   settings: { view: "settings.view", manage: "settings.manage" },
   branches: { view: "branches.view", manage: "branches.manage" },
+  roles: { view: "roles.view", create: "roles.create", update: "roles.update", delete: "roles.delete" },
+  permissions: { view: "permissions.view" },
 } as const;
 
-const ALL = Object.values(PERMISSIONS).flatMap((group) => Object.values(group));
+/** Permissions that only a superadmin may hold, regardless of other grants. */
+export const ADMIN_ONLY_PERMISSIONS: ReadonlySet<string> = new Set([
+  PERMISSIONS.roles.view,
+  PERMISSIONS.roles.create,
+  PERMISSIONS.roles.update,
+  PERMISSIONS.roles.delete,
+  PERMISSIONS.permissions.view,
+]);
+
+/** Legacy "manage" grants also satisfy the granular create/update/delete checks. */
+export const PERMISSION_ALIASES: Record<string, readonly string[]> = {
+  [PERMISSIONS.staff.manage]: [
+    PERMISSIONS.staff.create,
+    PERMISSIONS.staff.update,
+    PERMISSIONS.staff.delete,
+  ],
+};
+
+export const ALL_PERMISSION_KEYS: readonly string[] = Object.values(PERMISSIONS).flatMap((group) =>
+  Object.values(group),
+);
+
+export const OPERATIONAL_PERMISSION_KEYS: readonly string[] = ALL_PERMISSION_KEYS.filter(
+  (permission) => !ADMIN_ONLY_PERMISSIONS.has(permission),
+);
+
+const ALL = OPERATIONAL_PERMISSION_KEYS;
 
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
-  "SUPER_ADMIN": ["*"],
-  "RESTAURANT_OWNER": ["*"],
-  "BRANCH_MANAGER": ALL,
-  "CASHIER": [
+  SUPER_ADMIN: ["*"],
+  // Alias kept so an explicitly named "SUPERADMIN" role behaves identically.
+  SUPERADMIN: ["*"],
+  RESTAURANT_OWNER: ALL,
+  BRANCH_MANAGER: ALL.filter((permission) => permission !== "payments.cashAdjust"),
+  CASHIER: [
     PERMISSIONS.dashboard.view,
     PERMISSIONS.orders.view,
     PERMISSIONS.orders.create,
@@ -31,15 +67,23 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     PERMISSIONS.customers.view,
     PERMISSIONS.customers.manage,
     PERMISSIONS.payments.view,
+    PERMISSIONS.payments.create,
     PERMISSIONS.reports.view,
   ],
-  "WAITER": [PERMISSIONS.orders.view, PERMISSIONS.orders.create, PERMISSIONS.tables.view, PERMISSIONS.tables.manage, PERMISSIONS.menu.view, PERMISSIONS.kitchen.view],
-  "KITCHEN_STAFF": [PERMISSIONS.kitchen.view, PERMISSIONS.kitchen.update, PERMISSIONS.orders.view],
-  "INVENTORY_MANAGER": [PERMISSIONS.dashboard.view, PERMISSIONS.inventory.view, PERMISSIONS.inventory.manage, PERMISSIONS.menu.view, PERMISSIONS.reports.view, PERMISSIONS.reports.export],
-  "ACCOUNTANT": [PERMISSIONS.dashboard.view, PERMISSIONS.payments.view, PERMISSIONS.reports.view, PERMISSIONS.reports.export, PERMISSIONS.customers.view],
+  WAITER: [PERMISSIONS.orders.view, PERMISSIONS.orders.create, PERMISSIONS.tables.view, PERMISSIONS.tables.manage, PERMISSIONS.menu.view, PERMISSIONS.kitchen.view],
+  KITCHEN_STAFF: [PERMISSIONS.kitchen.view, PERMISSIONS.kitchen.update, PERMISSIONS.orders.view],
+  INVENTORY_MANAGER: [PERMISSIONS.dashboard.view, PERMISSIONS.inventory.view, PERMISSIONS.inventory.manage, PERMISSIONS.menu.view, PERMISSIONS.reports.view, PERMISSIONS.reports.export],
+  ACCOUNTANT: [PERMISSIONS.dashboard.view, PERMISSIONS.payments.view, PERMISSIONS.payments.create, PERMISSIONS.reports.view, PERMISSIONS.reports.export, PERMISSIONS.customers.view],
 };
 
-export const ADMIN_ROLES = new Set(["SUPER_ADMIN", "RESTAURANT_OWNER", "Super Admin", "Restaurant Owner"]);
+/** Kept for call sites that only need "can act across branches". */
+export const ADMIN_ROLES = new Set([
+  "SUPER_ADMIN",
+  "SUPERADMIN",
+  "RESTAURANT_OWNER",
+  "Super Admin",
+  "Restaurant Owner",
+]);
 
 /** Legacy permission keys created by prisma/seed.ts. */
 export const LEGACY_PERMISSION_MAP: Record<string, string> = {
@@ -52,6 +96,8 @@ export const LEGACY_PERMISSION_MAP: Record<string, string> = {
   view_reports: "reports.view",
   process_refunds: "payments.refund",
   manage_settings: "settings.manage",
+  manage_roles: "roles.update",
+  view_permissions: "permissions.view",
 };
 
 function matches(granted: string, required: string): boolean {
@@ -60,12 +106,29 @@ function matches(granted: string, required: string): boolean {
 }
 
 export function hasPermission(granted: readonly string[] | undefined, required: string): boolean {
-  return !!granted?.some((permission) => matches(permission, required));
+  return !!granted?.some(
+    (permission) =>
+      matches(permission, required) ||
+      (PERMISSION_ALIASES[permission] ?? []).some((alias) => matches(alias, required)),
+  );
+}
+
+/** Role names are stored as display strings ("Super Admin") but the permission
+ * vocabulary uses uppercase keys ("SUPER_ADMIN"). Normalize both spellings. */
+export function normalizeRoleName(roleName: string): string {
+  return roleName
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+export function isSuperAdminRole(roleName: string | null | undefined): boolean {
+  if (!roleName) return false;
+  const normalized = normalizeRoleName(roleName);
+  return normalized === "SUPER_ADMIN" || normalized === "SUPERADMIN";
 }
 
 export function permissionsForRole(roleName: string): string[] {
-  // Seed role names use spaces ("Kitchen Staff") while the vocabulary uses
-  // underscores ("KITCHEN_STAFF"), so normalize before looking up grants.
-  const normalized = roleName.toUpperCase().replace(/\s+/g, "_");
-  return [...(ROLE_PERMISSIONS[normalized] ?? [])];
+  return [...(ROLE_PERMISSIONS[normalizeRoleName(roleName)] ?? [])];
 }

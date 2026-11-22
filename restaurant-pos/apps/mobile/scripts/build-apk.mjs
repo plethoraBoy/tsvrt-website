@@ -122,6 +122,15 @@ function apkFileName() {
   return `Restaurant-POS-${manifest.version}.apk`;
 }
 
+/** Make the signed APK available to the POS web app at /downloads/restaurant-pos.apk. */
+function publishApkToWeb(source) {
+  const webDownloadsRoot = path.join(repoRoot, "apps", "web", "public", "downloads");
+  fs.mkdirSync(webDownloadsRoot, { recursive: true });
+  const destination = path.join(webDownloadsRoot, "restaurant-pos.apk");
+  fs.copyFileSync(source, destination);
+  console.log(`[mobile] APK published for web download: ${destination}`);
+}
+
 const shadowRoot = createShadowBuildRoot();
 if (shadowRoot) {
   console.log(`[mobile] Re-running from short build path: ${shadowRoot}`);
@@ -146,6 +155,7 @@ if (shadowRoot) {
       const destination = path.join(outputRoot, name);
       fs.copyFileSync(builtApk, destination);
       console.log(`[mobile] APK ready: ${destination}`);
+      publishApkToWeb(builtApk);
     }
   } finally {
     try {
@@ -208,5 +218,6 @@ const manifest = JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"
 fs.mkdirSync(outputRoot, { recursive: true });
 const destination = path.join(outputRoot, `Restaurant-POS-${manifest.version}.apk`);
 fs.copyFileSync(source, destination);
+publishApkToWeb(source);
 
 console.log(`[mobile] APK ready: ${destination}`);

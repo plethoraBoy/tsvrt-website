@@ -78,6 +78,7 @@ export class CustomersController {
   }
 
   @Post("feedback")
+  @Permissions(PERMISSIONS.customers.manage)
   async feedback(@Body() body: { customerId?: string; orderId?: string; rating: number; comment?: string }) {
     const rating = Number(body.rating);
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {

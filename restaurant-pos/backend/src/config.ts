@@ -1,10 +1,18 @@
 import dotenv from "dotenv";
-dotenv.config();
+import { isProductionEnvironment, resolveRuntimeConfig } from "./config/runtime.js";
+
+// Production is configured through injected environment variables. Skipping
+// .env there makes missing secrets fail fast instead of silently falling back
+// to a file that ships with the repository.
+if (!isProductionEnvironment()) dotenv.config();
+
+const runtime = resolveRuntimeConfig();
 
 export const config = {
-  port: Number(process.env.PORT || 4000),
-  jwtSecret: process.env.JWT_SECRET || "dev-secret",
-  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || "dev-refresh",
-  corsOrigin: process.env.CORS_ORIGIN || "http://localhost:3000",
-  databaseUrl: process.env.DATABASE_URL,
+  port: runtime.port,
+  jwtSecret: runtime.jwtSecret,
+  jwtRefreshSecret: runtime.jwtRefreshSecret,
+  corsOrigin: runtime.corsOrigin,
+  databaseUrl: runtime.databaseUrl,
+  mail: runtime.mail,
 };

@@ -38,7 +38,7 @@ export class PaymentsController {
 
   @Post()
   @ApiOperation({ summary: "Record a payment with Idempotency-Key replay protection" })
-  @Permissions(PERMISSIONS.payments.view)
+  @Permissions(PERMISSIONS.payments.create)
   record(@Body() body: RecordPaymentInput, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
     const key = request.headers["idempotency-key"];
     return this.payments.record(body, typeof key === "string" ? key : undefined, user, {

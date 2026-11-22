@@ -2,8 +2,12 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { DataTable, type DataTableColumn } from "@restaurant-pos/ui";
 import { useMoney } from "@/lib/format";
-import { summarizeSupplierPerformance } from "@/lib/inventory/supplierSummary";
+import {
+  summarizeSupplierPerformance,
+  type SupplierPerformanceSummary as SupplierSummaryRow,
+} from "@/lib/inventory/supplierSummary";
 import type { PurchaseOrderRecord, SupplierRecord } from "@/lib/inventory/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 
@@ -39,34 +43,66 @@ export default function SupplierPerformanceSummary({
         {summaries.length === 0 ? (
           <EmptyState label={t("common.states.empty")} />
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("inventory.supplierPerformance.supplier")}</th>
-                  <th>{t("inventory.supplierPerformance.orders")}</th>
-                  <th>{t("inventory.supplierPerformance.lines")}</th>
-                  <th>{t("inventory.supplierPerformance.totalValue")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summaries.map((summary) => (
-                  <tr key={summary.supplierId}>
-                    <td className="font-medium">
+          <DataTable<SupplierSummaryRow>
+            data={summaries}
+            columns={
+              [
+                {
+                  id: "supplier",
+                  header: t("inventory.supplierPerformance.supplier"),
+                  cell: (summary) => (
+                    <span className="font-medium">
                       {summary.supplierName ?? t("inventory.supplierPerformance.unknownSupplier")}
-                    </td>
-                    <td className="tabular-nums">{summary.orderCount}</td>
-                    <td className="tabular-nums">{summary.lineCount}</td>
-                    <td className="tabular-nums">
+                    </span>
+                  ),
+                  value: (summary) => summary.supplierName ?? "",
+                  sortable: true,
+                },
+                {
+                  id: "orders",
+                  header: t("inventory.supplierPerformance.orders"),
+                  cell: (summary) => <span className="tabular-nums">{summary.orderCount}</span>,
+                  value: (summary) => summary.orderCount,
+                  sortable: true,
+                  align: "right",
+                },
+                {
+                  id: "lines",
+                  header: t("inventory.supplierPerformance.lines"),
+                  cell: (summary) => <span className="tabular-nums">{summary.lineCount}</span>,
+                  value: (summary) => summary.lineCount,
+                  sortable: true,
+                  align: "right",
+                },
+                {
+                  id: "totalValue",
+                  header: t("inventory.supplierPerformance.totalValue"),
+                  cell: (summary) => (
+                    <span className="tabular-nums">
                       {summary.totalValue === undefined
                         ? t("inventory.supplierPerformance.valueUnavailable")
                         : money(summary.totalValue)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </span>
+                  ),
+                  value: (summary) => summary.totalValue ?? -1,
+                  sortable: true,
+                  align: "right",
+                },
+              ] satisfies DataTableColumn<SupplierSummaryRow>[]
+            }
+            getRowId={(summary) => summary.supplierId}
+            ariaLabel={t("inventory.supplierPerformance.title")}
+            emptyLabel={t("common.states.empty")}
+            labels={{
+              search: t("common.actions.search"),
+              searchPlaceholder: t("pos.searchPlaceholder"),
+              all: t("pos.all"),
+              rowsPerPage: t("reports.fields.pageSize"),
+              showing: (from, to, total) => `${from}–${to} ${t("reports.labels.of")} ${total}`,
+              previousPage: t("common.actions.back"),
+              nextPage: t("common.actions.next"),
+            }}
+          />
         )}
       </div>
     </section>

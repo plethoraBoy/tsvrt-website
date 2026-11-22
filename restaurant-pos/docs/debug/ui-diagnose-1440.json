@@ -1,0 +1,175 @@
+{
+  "width": 1440,
+  "steps": [
+    {
+      "name": "login-initial",
+      "url": "http://127.0.0.1:3000/en/login",
+      "title": "Skyview POS",
+      "docWidth": 1440,
+      "viewport": 1440,
+      "offenders": [],
+      "theme": "light",
+      "storedTheme": null,
+      "builder": null
+    },
+    {
+      "name": "dashboard",
+      "url": "http://127.0.0.1:3000/en",
+      "title": "Skyview POS",
+      "docWidth": 1440,
+      "viewport": 1440,
+      "offenders": [],
+      "theme": "light",
+      "storedTheme": null,
+      "builder": null
+    },
+    {
+      "name": "pos-click",
+      "url": "http://127.0.0.1:3000/en/pos",
+      "title": "Skyview POS",
+      "docWidth": 1440,
+      "viewport": 1440,
+      "offenders": [],
+      "theme": "light",
+      "storedTheme": null,
+      "builder": null
+    },
+    {
+      "name": "orders",
+      "url": "http://127.0.0.1:3000/en/orders",
+      "title": "Skyview POS",
+      "docWidth": 1440,
+      "viewport": 1440,
+      "offenders": [],
+      "theme": "light",
+      "storedTheme": null,
+      "builder": null
+    }
+  ],
+  "loginValidation": {
+    "beforeErrors": 0,
+    "alerts": [],
+    "identifier": null,
+    "password": null,
+    "focused": "BODY"
+  },
+  "loginGeometry": {
+    "card": {
+      "x": 875,
+      "y": 317,
+      "w": 430,
+      "h": 346
+    },
+    "identifier": {
+      "x": 938,
+      "y": 373,
+      "w": 334,
+      "h": 48
+    },
+    "password": {
+      "x": 938,
+      "y": 465,
+      "w": 293,
+      "h": 48
+    },
+    "submit": {
+      "x": 907,
+      "y": 583,
+      "w": 366,
+      "h": 48
+    },
+    "forgot": {
+      "x": 1147.625,
+      "y": 532.75,
+      "width": 125.65625,
+      "height": 30,
+      "top": 532.75,
+      "right": 1273.28125,
+      "bottom": 562.75,
+      "left": 1147.625
+    }
+  },
+  "themeButtons": [
+    {
+      "label": "Appearance: System",
+      "visible": true,
+      "display": "flex",
+      "x": 1146,
+      "y": 12,
+      "w": 90,
+      "h": 40,
+      "cls": "dropdown__trigger items-center justify-between gap-2 control-input hidden w-auto text-xs sm:flex"
+    }
+  ],
+  "themeMenu": [],
+  "posLinkCount": 1,
+  "posAfterClick": {
+    "body": "Skyview POS\nRESTAURANT OS\nBranch:\nMain branch\nOnline\nSERVICE\n5\nDashboard\nPOS Terminal\nOrders\nTable Management\nPending Orders\nKITCHEN\n3\nKitchen Display\nMenu Management\nPreparing Orders\nSUPPLY CHAIN\n5\nInventory\nSuppliers\nPurchase Orders\nStock",
+    "posFrame": "standard"
+  },
+  "ordersGeometry": {
+    "tabs": [
+      {
+        "x": 881,
+        "y": 119,
+        "w": 522,
+        "h": 39,
+        "scrollW": 522,
+        "clientW": 522
+      }
+    ],
+    "cards": [
+      {
+        "x": 868,
+        "y": 108,
+        "w": 548,
+        "h": 61,
+        "text": "AllPendingAcceptedPreparingReadyServedCompletedCan"
+      },
+      {
+        "x": 288,
+        "y": 206,
+        "w": 556,
+        "h": 255,
+        "text": "ORD-20261122-064900116-1WN43Dine-inTable: None·₹98"
+      },
+      {
+        "x": 860,
+        "y": 206,
+        "w": 556,
+        "h": 255,
+        "text": "ORD-20261122-062010389-WIM2IDine-inTable: None·₹33"
+      },
+      {
+        "x": 288,
+        "y": 477,
+        "w": 556,
+        "h": 180,
+        "text": "ORD-20261122-054409811-PARYFDine-inTable: None·₹33"
+      },
+      {
+        "x": 860,
+        "y": 477,
+        "w": 556,
+        "h": 180,
+        "text": "ORD-20261122-044635840-SVP4ADine-inTable: None·₹33"
+      }
+    ],
+    "pay": null,
+    "bodyText": "Skyview POS\nRESTAURANT OS\nBranch:\nMain branch\nOnline\nSERVICE\n5\nDashboard\nPOS Terminal\nOrders\nTable Management\nPending Orders\nKITCHEN\n3\nKitchen Display\nMenu Management\nPreparing Orders\nSUPPLY CHAIN\n5\nInventory\nSuppliers\nPurchase Orders\nStock Levels\nBatches\nPEOPLE & TEAM\n2\nCustomers\nStaff\nINSIGHTS\n2\nReports\nAll Summaries\nSYSTEM\n4\nRole Management\nMobile App\nBackend & APIs\nSettings\nAU\nAdmin User\nSUPER ADMIN\nSign out\nOrders\nSearch\nCtrl K\nMain branch\nEnglish\nSystem\nTheme builder\nA\nOrders\nAll\nPending\nAccepted\nPreparing\nReady\nServed\nCompleted\nCancelled\nORD-20261122-064900116-1WN43\nDine-in\nTable: None\n"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/_0ksaw3_fa_29p._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_0oj8vg_3hqimk._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/_18_8gq_ye8l6b._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_react-hook-form_dist_index_esm_mjs_0b0kr13k-yekm._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_axios_lib_203_4a8mgm0xl._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_zod_v4_classic_126iy8_j3q3p1._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_zod_v4_core_14qn2mg1f8pkp._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_zod_v4_locales_1-ided7izgr--._.js net::ERR_ABORTED",
+    "GET http://127.0.0.1:3000/_next/static/chunks/node_modules_0xzca8ooxtq8m._.js net::ERR_ABORTED"
+  ]
+}

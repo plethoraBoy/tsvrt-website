@@ -158,7 +158,6 @@ export default function PosMenuGrid({
                     "pos-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50",
                     largeControls && "p-0.5",
                   )}
-                  aria-label={`${name} — ${formatMinor(item.priceMinor, locale)}`}
                 >
                   <div
                     className={cn(

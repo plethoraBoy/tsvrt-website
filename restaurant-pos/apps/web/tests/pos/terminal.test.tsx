@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { EMPTY_CHARGES } from "@restaurant-pos/pos-core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -47,6 +48,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next-intl", () => ({
   useTranslations: () => mocks.translate,
   useLocale: () => "en",
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...props }: ComponentProps<"a">) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("@/lib/api", () => ({

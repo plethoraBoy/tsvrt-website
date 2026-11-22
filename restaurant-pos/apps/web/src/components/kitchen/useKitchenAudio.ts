@@ -46,6 +46,10 @@ function playTone(context: AudioContext, kind: KitchenAlertKind): void {
 export function useKitchenAudio(enabled: boolean) {
   const contextRef = useRef<AudioContext | null>(null);
   const enabledRef = useRef(enabled);
+  // Browsers block audio started without a user gesture. Creating an AudioContext
+  // on page load produces a console warning, so wait for the first interaction
+  // before constructing it; alerts before that point are silently skipped.
+  const hasGestureRef = useRef(false);
 
   useEffect(() => {
     enabledRef.current = enabled;
@@ -65,6 +69,7 @@ export function useKitchenAudio(enabled: boolean) {
 
   useEffect(() => {
     const resume = () => {
+      hasGestureRef.current = true;
       const context = contextRef.current ?? ensureContext();
       if (context?.state === "suspended") {
         void context.resume().catch(() => undefined);
@@ -91,7 +96,7 @@ export function useKitchenAudio(enabled: boolean) {
 
   const playAlert = useCallback(
     (kind: KitchenAlertKind) => {
-      if (!enabledRef.current) return;
+      if (!enabledRef.current || !hasGestureRef.current) return;
       const context = ensureContext();
       if (!context) return;
 

@@ -1,7 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { PrismaService } from "../../prisma/prisma.service";
-import { ADMIN_ROLES, hasPermission, LEGACY_PERMISSION_MAP, permissionsForRole } from "../permissions";
+import { ADMIN_ONLY_PERMISSIONS, hasPermission, isSuperAdminRole } from "../permissions";
+import { resolveEffectivePermissions } from "../effective-permissions";
 import { PERMISSIONS_KEY } from "../decorators/permissions.decorator";
 import type { AuthenticatedUser } from "../decorators/current-user.decorator";
 
@@ -24,19 +25,10 @@ export class PermissionsGuard implements CanActivate {
     if (!user) throw new UnauthorizedException("Unauthorized");
 
     const roleName = user.role?.name ?? "";
-    if (ADMIN_ROLES.has(roleName) || ADMIN_ROLES.has(roleName.toUpperCase())) return true;
+    const isAdminOnlyRoute = required.some((permission) => ADMIN_ONLY_PERMISSIONS.has(permission));
+    if (isAdminOnlyRoute && !isSuperAdminRole(roleName)) throw new ForbiddenException("Superadmin access required");
 
-    const grants = [...permissionsForRole(roleName)];
-    const dbPermissions = await this.prisma.rolePermission.findMany({
-      where: { roleId: user.roleId },
-      include: { permission: true },
-    });
-    for (const row of dbPermissions) {
-      grants.push(row.permission.key);
-      const mapped = LEGACY_PERMISSION_MAP[row.permission.key];
-      if (mapped) grants.push(mapped);
-    }
-
+    const grants = await resolveEffectivePermissions(this.prisma, user.roleId, roleName);
     const allowed = required.every((permission) => hasPermission(grants, permission));
     if (!allowed) throw new ForbiddenException("Forbidden");
     return true;

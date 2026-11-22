@@ -6,7 +6,7 @@ import { PERMISSIONS } from "../common/permissions";
 import { isReportFile, type ReportFile } from "./exports";
 import type { ReportQuery } from "./filters";
 import { ReportsService } from "./reports.service";
-import type { DashboardReport, SalesReport } from "./reports.types";
+import type { BusinessSummaryReport, DashboardReport, SalesReport } from "./reports.types";
 
 @ApiTags("reports")
 @ApiBearerAuth()
@@ -86,6 +86,24 @@ export class ReportsController {
   @Permissions(PERMISSIONS.staff.view)
   async staff(@Query() query: ReportQuery, @Res({ passthrough: true }) res: Response) {
     const result = await this.reports.staff(query);
+    if (isReportFile(result)) return this.prepareFile(res, result);
+    return result;
+  }
+
+  @Get("summary/export")
+  @ApiOperation({ summary: "Export the all-in-one business summary as CSV, XLSX or PDF (default CSV)" })
+  @Permissions(PERMISSIONS.reports.export)
+  async summaryExport(@Query() query: ReportQuery, @Res({ passthrough: true }) res: Response) {
+    return this.prepareFile(res, await this.reports.summaryExportFile(query));
+  }
+
+  @Get("summary")
+  @ApiOperation({
+    summary: "All-in-one business summary with sales, orders, cart, staff, procurement and prior-period comparison",
+  })
+  @Permissions(PERMISSIONS.reports.view)
+  async summary(@Query() query: ReportQuery, @Res({ passthrough: true }) res: Response) {
+    const result: BusinessSummaryReport | ReportFile = await this.reports.summary(query);
     if (isReportFile(result)) return this.prepareFile(res, result);
     return result;
   }

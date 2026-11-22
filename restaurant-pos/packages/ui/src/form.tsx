@@ -39,7 +39,7 @@ ErrorMessage.displayName = "ErrorMessage";
 
 export interface FieldProps extends React.HTMLAttributes<HTMLDivElement> {
   label?: string;
-  description?: string;
+  description?: React.ReactNode;
   error?: string;
   htmlFor?: string;
   required?: boolean;

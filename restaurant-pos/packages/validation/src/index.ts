@@ -6,10 +6,38 @@ const moneyMinor = z.number().int("validation.money.integer").min(0, "validation
 const rate = z.number().min(0, "validation.rate.negative").max(100, "validation.rate.tooHigh");
 const positiveQuantity = z.number().int("validation.quantity.integer").positive("validation.quantity.positive");
 
-export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("validation.email.invalid"),
-  password: z.string().min(8, "validation.password.min")
+export const loginSchema = z
+  .object({
+    identifier: z.string().trim().toLowerCase().min(1, "validation.identifier.required").optional(),
+    // Accepted for backwards compatibility with email-only clients.
+    email: z.string().trim().toLowerCase().email("validation.email.invalid").optional(),
+    password: z.string().min(8, "validation.password.min")
+  })
+  .superRefine((value, context) => {
+    if (!value.identifier && !value.email) {
+      context.addIssue({
+        code: "custom",
+        path: ["identifier"],
+        message: "validation.identifier.required"
+      });
+    }
+  });
+
+export const requestPasswordResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email("validation.email.invalid")
 });
+
+export const confirmPasswordResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email("validation.email.invalid"),
+  otp: z.string().trim().regex(/^\d{6}$/, "validation.otp.invalid"),
+  newPassword: z.string().min(8, "validation.password.min")
+});
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9._-]{3,30}$/, "validation.username.invalid");
 
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20, "validation.refreshToken.invalid")
@@ -109,6 +137,8 @@ export const preferencesSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+export type RequestPasswordResetInput = z.infer<typeof requestPasswordResetSchema>;
+export type ConfirmPasswordResetInput = z.infer<typeof confirmPasswordResetSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 export type MenuItemInput = z.infer<typeof menuItemSchema>;

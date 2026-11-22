@@ -18,10 +18,12 @@ Install from the `restaurant-pos` workspace root:
 yarn install
 ```
 
-## Configure the API URL
+## Configure the API URL (optional override)
 
-Native devices cannot use the web app's relative `/api` base URL. Copy `.env.example` to `.env`
-inside this directory and set an absolute URL reachable from the device:
+The app automatically finds the backend on the phone's current network and re-discovers it after a
+WiFi/network change. Native devices cannot use the web app's relative `/api` base URL, so set an
+absolute override only for a fixed or deployed backend. Copy `.env.example` to `.env` inside this
+directory when needed:
 
 ```dotenv
 EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:4000/api
