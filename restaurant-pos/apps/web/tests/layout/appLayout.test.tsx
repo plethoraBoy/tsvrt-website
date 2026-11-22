@@ -80,6 +80,7 @@ describe("AppLayout navigation chrome", () => {
       </AppLayout>
     );
 
+    const primaryNav = screen.getByRole("navigation", { name: "app.shell.primaryNavigation" });
     for (const label of [
       "app.groups.service",
       "app.groups.kitchen",
@@ -89,10 +90,9 @@ describe("AppLayout navigation chrome", () => {
       "app.groups.business",
       "app.groups.system",
     ]) {
-      expect(screen.getByText(label)).not.toBeNull();
+      expect(within(primaryNav).getByText(label)).not.toBeNull();
     }
 
-    const primaryNav = screen.getByRole("navigation", { name: "app.shell.primaryNavigation" });
     expect(within(primaryNav).getByRole("link", { name: "nav.orders" })).toHaveAttribute(
       "aria-current",
       "page"

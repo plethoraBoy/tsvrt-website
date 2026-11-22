@@ -156,6 +156,13 @@ describe("waste values", () => {
     expect(parseWasteQuery({ take: "9999" }).take).toBe(500);
     expect(() => parseWasteQuery({ from: "2026-02-01", to: "2026-01-01" })).toThrow();
   });
+
+  it("rejects out-of-range and impossible date filters before Prisma sees them", () => {
+    expect(() => parseWasteQuery({ from: "13213-02-23" })).toThrow();
+    expect(() => parseWasteQuery({ from: "275760-02-23" })).toThrow();
+    expect(() => parseWasteQuery({ from: "2026-02-30" })).toThrow();
+    expect(parseWasteQuery({ from: "2026-02-23" }).from?.getUTCFullYear()).toBe(2026);
+  });
 });
 
 describe("reorder helpers", () => {

@@ -58,14 +58,14 @@ export class MenuCsvController {
   @Permissions(PERMISSIONS.menu.manage)
   async import(@Body() body: CsvImportBody): Promise<{ dryRun: boolean; total: number; created: number; updated: number }> {
     if (typeof body?.csv !== "string") {
-      throw new BadRequestException("csv must be a string");
+      throw new BadRequestException("api.errors.csvRequired");
     }
 
     let rows: MenuCsvRow[];
     try {
       rows = parseMenuCsv(body.csv);
     } catch (error) {
-      if (error instanceof CsvParseError) throw new BadRequestException(error.message);
+      if (error instanceof CsvParseError) throw new BadRequestException("api.errors.csvInvalid");
       throw error;
     }
 
@@ -96,7 +96,7 @@ export class MenuCsvController {
       prepared.push({ row, categoryId: category.id, existingId: existing?.id });
     }
 
-    if (errors.length > 0) throw new BadRequestException({ message: "CSV import failed", errors });
+    if (errors.length > 0) throw new BadRequestException({ message: "api.errors.csvImportFailed", errors });
 
     let created = 0;
     let updated = 0;

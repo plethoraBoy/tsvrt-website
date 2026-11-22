@@ -4,9 +4,9 @@ import {
   type AppearanceMode,
   type Locale,
 } from "@restaurant-pos/configuration";
-import { STORAGE_KEYS } from "@restaurant-pos/shared";
+import { LOCALE_STORAGE_KEY, STORAGE_KEYS, resolveLocale } from "@restaurant-pos/shared";
 import { create } from "zustand";
-import { readJson, writeJson } from "@/lib/storage";
+import { readJson, readText, writeJson, writeText } from "@/lib/storage";
 
 interface PersistedPreferences {
   appearance: AppearanceMode;
@@ -30,9 +30,10 @@ const defaults: PersistedPreferences = {
 export const usePreferencesStore = create<PreferencesState>((set, get) => {
   const persist = () => {
     const { appearance, locale, branchId } = get();
-    void writeJson<PersistedPreferences>(STORAGE_KEYS.preferences, {
+    // Locale has one canonical home; the older preferences copy is only read for migration.
+    void writeText(LOCALE_STORAGE_KEY, locale);
+    void writeJson<Omit<PersistedPreferences, "locale">>(STORAGE_KEYS.preferences, {
       appearance,
-      locale,
       branchId,
     });
   };
@@ -41,8 +42,13 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => {
     ...defaults,
     hydrated: false,
     hydrate: async () => {
-      const saved = await readJson<PersistedPreferences>(STORAGE_KEYS.preferences, defaults);
-      set({ ...saved, hydrated: true });
+      const [saved, storedLocale] = await Promise.all([
+        readJson<PersistedPreferences>(STORAGE_KEYS.preferences, defaults),
+        readText(LOCALE_STORAGE_KEY),
+      ]);
+      const locale = resolveLocale(storedLocale ?? saved.locale, DEFAULT_LOCALE);
+      if (!storedLocale) void writeText(LOCALE_STORAGE_KEY, locale);
+      set({ appearance: saved.appearance ?? defaults.appearance, locale, branchId: saved.branchId, hydrated: true });
     },
     setAppearance: async (appearance) => {
       set({ appearance });

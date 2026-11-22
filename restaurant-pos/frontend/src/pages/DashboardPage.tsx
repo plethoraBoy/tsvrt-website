@@ -4,42 +4,42 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../store/authStore";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { DataState, PageHeader, Panel } from "../components/ui/PageStates";
+import { useFormatters } from "../lib/format";
+import { localizeEnum } from "../lib/localizeEnum";
 
 export default function DashboardPage() {
   const { t } = useTranslation();
+  const { currency, number, dateTime } = useFormatters();
   const branchId = useAuthStore((s) => s.user?.branchId);
   const {
     data,
     isPending,
-    isError,
+    error,
     refetch,
   } = useQuery({ queryKey: ["dashboard", branchId], queryFn: async () => (await api.get("/reports/dashboard", { params: { branchId } })).data });
 
   const cards = [
-    { label: t("dashboard.totalSales"), value: `₹${(data?.totalSales || 0).toFixed(2)}` },
-    { label: t("dashboard.totalOrders"), value: data?.totalOrders || 0 },
-    { label: t("dashboard.avgOrder"), value: `₹${(data?.avgOrderValue || 0).toFixed(2)}` },
-    { label: t("dashboard.pending"), value: data?.pending || 0 },
-    { label: t("dashboard.completed"), value: data?.completed || 0 },
-    { label: t("dashboard.cancelled"), value: data?.cancelled || 0 },
+    { label: t("reports.cards.grossSales"), value: currency(data?.totalSales || 0) },
+    { label: t("dashboard.cards.orders"), value: number(data?.totalOrders || 0) },
+    { label: t("dashboard.cards.averageOrder"), value: currency(data?.avgOrderValue || 0) },
+    { label: t("dashboard.cards.pending"), value: number(data?.pending || 0) },
+    { label: t("dashboard.cards.completed"), value: number(data?.completed || 0) },
+    { label: t("dashboard.cards.cancelled"), value: number(data?.cancelled || 0) },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("dashboard.title")} description={t("app.tagline", { defaultValue: "Fast, reliable counter service" })} />
+      <PageHeader title={t("dashboard.title")} description={t("app.tagline")} />
 
-      {(isPending || isError) && (
+      {(isPending || error) && (
         <DataState
           loading={isPending}
-          error={isError}
-          loadingLabel={t("common.states.loading", { defaultValue: "Loading…" })}
-          errorLabel={t("dashboard.loadError", { defaultValue: "Could not load the dashboard" })}
-          retryLabel={t("common.actions.confirm", { defaultValue: "Try again" })}
+          error={error}
           onRetry={() => void refetch()}
         />
       )}
 
-      {!isPending && !isError && (
+      {!isPending && !error && (
         <>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
             {cards.map((c) => (
@@ -51,7 +51,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel title={t("dashboard.bestSellers")} description={t("dashboard.recentTransactions", { defaultValue: "Sales performance" })}>
+            <Panel title={t("dashboard.sections.topProducts")} description={t("dashboard.sections.salesTrend")}>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data?.bestSellers?.map((b: any) => ({ name: b.name, qty: b.qty })) || []}>
@@ -62,34 +62,34 @@ export default function DashboardPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              {!data?.bestSellers?.length && <p className="mt-2 text-sm text-muted">{t("common.states.noResults", { defaultValue: "Nothing found" })}</p>}
+              {!data?.bestSellers?.length && <p className="mt-2 text-sm text-muted">{t("common.states.noResults")}</p>}
             </Panel>
 
-            <Panel title={t("dashboard.lowStock")} description={t("dashboard.lowStock", { defaultValue: "Ingredients to reorder" })}>
+            <Panel title={t("dashboard.sections.lowStock")} description={t("inventory.alerts.lowStock")}>
               <ul className="space-y-2 text-sm">
                 {(data?.lowStock || []).map((i: any) => (
                   <li key={i.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface/50 px-3 py-2">
                     <span className="text-foreground">{i.ingredient?.name}</span>
                     <span className="font-semibold text-danger tabular-nums">
-                      {i.quantity} {i.ingredient?.unit}
+                      {t("inventory.fields.stock", { quantity: number(i.quantity), unit: i.ingredient?.unit ?? "" })}
                     </span>
                   </li>
                 ))}
-                {!data?.lowStock?.length && <li className="text-sm text-muted">{t("common.states.noResults", { defaultValue: "Nothing found" })}</li>}
+                {!data?.lowStock?.length && <li className="text-sm text-muted">{t("common.states.noResults")}</li>}
               </ul>
             </Panel>
           </div>
 
-          <Panel title={t("dashboard.recentTransactions")} bodyClassName="p-0">
+          <Panel title={t("dashboard.sections.transactions")} bodyClassName="p-0">
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="px-5 py-3">Order #</th>
-                    <th className="px-5 py-3">Table</th>
-                    <th className="px-5 py-3">Total</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Time</th>
+                    <th className="px-5 py-3">{t("dashboard.table.orderNumber")}</th>
+                    <th className="px-5 py-3">{t("dashboard.table.table")}</th>
+                    <th className="px-5 py-3">{t("dashboard.table.total")}</th>
+                    <th className="px-5 py-3">{t("dashboard.table.status")}</th>
+                    <th className="px-5 py-3">{t("dashboard.table.time")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -97,17 +97,17 @@ export default function DashboardPage() {
                     <tr key={o.id} className="border-b border-line last:border-0 hover:bg-surface/50">
                       <td className="px-5 py-3 font-medium text-foreground tabular-nums">{o.orderNumber}</td>
                       <td className="px-5 py-3 text-muted">{o.table?.number || "-"}</td>
-                      <td className="px-5 py-3 font-semibold text-foreground tabular-nums">₹{o.total.toFixed(2)}</td>
+                      <td className="px-5 py-3 font-semibold text-foreground tabular-nums">{currency(o.total)}</td>
                       <td className="px-5 py-3">
-                        <span className="status-badge">{o.status}</span>
+                        <span className="status-badge">{localizeEnum(t, "orders.statuses", o.status)}</span>
                       </td>
-                      <td className="px-5 py-3 text-muted tabular-nums">{new Date(o.createdAt).toLocaleTimeString()}</td>
+                      <td className="px-5 py-3 text-muted tabular-nums">{dateTime(o.createdAt, { timeStyle: "short" })}</td>
                     </tr>
                   ))}
                   {!data?.recent?.length && (
                     <tr>
                       <td colSpan={5} className="px-5 py-8 text-center text-sm text-muted">
-                        {t("common.states.noResults", { defaultValue: "Nothing found" })}
+                        {t("common.states.noResults")}
                       </td>
                     </tr>
                   )}

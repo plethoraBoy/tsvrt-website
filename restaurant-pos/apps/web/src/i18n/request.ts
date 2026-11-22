@@ -1,10 +1,8 @@
-import { notFound } from "next/navigation";
+import { MESSAGES, POS_TIME_ZONE } from "@restaurant-pos/shared";
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
-import { en, ta } from "@restaurant-pos/shared";
+import { notFound } from "next/navigation";
 import { routing } from "./routing";
-
-const messages = { en, ta };
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const locale = await requestLocale;
@@ -15,6 +13,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   return {
     locale,
-    messages: messages[locale],
+    messages: MESSAGES[locale],
+    timeZone: POS_TIME_ZONE,
   };
 });

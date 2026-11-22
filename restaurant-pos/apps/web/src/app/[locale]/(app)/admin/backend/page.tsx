@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { translate, type Locale } from "@restaurant-pos/shared";
 import { Check, ChevronDown, Copy, Play, RefreshCw, Server, Square, Terminal } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
@@ -9,6 +10,7 @@ import {
   buildRequestUrl,
   endpointsFromSpec,
   FALLBACK_ENDPOINTS,
+  FALLBACK_SUMMARY_KEYS,
   type ApiEndpoint,
 } from "@/lib/apiCatalog";
 import {
@@ -18,6 +20,8 @@ import {
   sampleRequestHeaders,
   type ApiSamples,
 } from "@/lib/apiSamples";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
+import { backendMessage, serverResultMessage } from "./messages";
 
 interface BackendStatus {
   running: boolean;
@@ -57,8 +61,6 @@ type PendingWrite =
 
 const DEV_CONTROL_TOKEN_STORAGE_KEY = "devControlToken";
 const DEV_CONTROL_TOKEN_HEADER = "x-dev-control-token";
-const WRITES_DISABLED_NOTICE =
-  "API tester writes are disabled. Set NEXT_PUBLIC_ENABLE_API_TESTER_WRITES=true and restart the dev server to enable them.";
 
 const methodTone: Record<ApiEndpoint["method"], string> = {
   GET: "status-success",
@@ -77,6 +79,17 @@ function runPriority(endpoint: ApiEndpoint): number {
 
 export default function BackendPage() {
   const t = useTranslations("adminBackend");
+  const common = useTranslations("common");
+  const locale = useLocale() as Locale;
+  const apiError = useApiErrorMessage();
+  const summaryOf = useCallback(
+    (endpoint: ApiEndpoint) => {
+      const key = FALLBACK_SUMMARY_KEYS[endpoint.id];
+      return key ? translate(locale, key) : endpoint.summary;
+    },
+    [locale],
+  );
+  const writesDisabledNotice = backendMessage(locale, "apis.writesDisabled");
   const queryClient = useQueryClient();
   const [busyAction, setBusyAction] = useState<"start" | "stop" | "">("");
   const [group, setGroup] = useState("all");
@@ -105,7 +118,7 @@ export default function BackendPage() {
         headers: controlHeaders(),
       });
       const data = (await response.json()) as BackendStatus & { error?: string };
-      if (!response.ok) throw new Error(data.error ?? t("server.loadError"));
+      if (!response.ok) throw new Error(t("server.loadError"));
       return data;
     },
     refetchInterval: 5000,
@@ -120,7 +133,7 @@ export default function BackendPage() {
         headers: controlHeaders(),
       });
       const data = (await response.json()) as { paths?: Record<string, unknown>; error?: string };
-      if (!response.ok) throw new Error(data.error ?? t("apis.loadError"));
+      if (!response.ok) throw new Error(t("apis.loadError"));
       return endpointsFromSpec({ paths: data.paths ?? {} });
     },
     retry: false,
@@ -134,10 +147,10 @@ export default function BackendPage() {
   const samples = useMemo(() => samplesQuery.data ?? {}, [samplesQuery.data]);
 
   const status = statusQuery.data ?? null;
-  const statusError = statusQuery.error instanceof Error ? statusQuery.error.message : "";
+  const statusError = statusQuery.error ? t("server.loadError") : "";
   const endpoints = specQuery.data ?? FALLBACK_ENDPOINTS;
   const specLoading = specQuery.isPending;
-  const specError = specQuery.error instanceof Error ? t("apis.fallback", { error: specQuery.error.message }) : "";
+  const specError = specQuery.error ? t("apis.fallback", { error: t("apis.loadError") }) : "";
   const writesEnabled = status?.writesEnabled === true;
 
   useEffect(() => {
@@ -254,14 +267,14 @@ export default function BackendPage() {
           ok: false,
           status: 0,
           ms: Math.round(performance.now() - started),
-          preview: error instanceof Error ? error.message : t("apis.requestFailed"),
+          preview: apiError(error),
           at: new Date().toLocaleTimeString(),
         };
       }
       setResults((current) => ({ ...current, [endpoint.id]: result }));
       return result;
     },
-    [bodies, samples, skipCall, t, values],
+    [apiError, bodies, samples, skipCall, t, values],
   );
 
   const executeTargets = async (targets: ApiEndpoint[], skippedDeletes: ApiEndpoint[] = []) => {
@@ -305,7 +318,7 @@ export default function BackendPage() {
 
   const requestRunAllWrites = () => {
     if (!writesEnabled) {
-      setNotice(WRITES_DISABLED_NOTICE);
+      setNotice(writesDisabledNotice);
       return;
     }
     if (!statusQuery.data?.running) {
@@ -327,7 +340,7 @@ export default function BackendPage() {
       return;
     }
     if (!writesEnabled) {
-      setNotice(WRITES_DISABLED_NOTICE);
+      setNotice(writesDisabledNotice);
       return;
     }
     setPendingWrite({ kind: "single", endpoint });
@@ -364,14 +377,14 @@ export default function BackendPage() {
         headers: controlHeaders(),
       });
       const data = (await response.json()) as ControlResult;
-      setNotice(data.message);
+      setNotice(serverResultMessage(locale, data.message, (key) => t(key)));
       await queryClient.invalidateQueries({ queryKey: ["dev", "backend", "status"] });
       if (action === "start") {
         await queryClient.invalidateQueries({ queryKey: ["dev", "backend", "spec"] });
         await queryClient.invalidateQueries({ queryKey: ["dev", "backend", "samples"] });
       }
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("server.actionError"));
+    } catch {
+      setNotice(t("server.actionError"));
     } finally {
       setBusyAction("");
     }
@@ -385,10 +398,12 @@ export default function BackendPage() {
     const query = search.trim().toLowerCase();
     return endpoints.filter((endpoint) => {
       const inGroup = group === "all" || endpoint.group === group;
-      const inSearch = !query || `${endpoint.method} ${endpoint.path} ${endpoint.summary}`.toLowerCase().includes(query);
+      const inSearch =
+        !query ||
+        `${endpoint.method} ${endpoint.path} ${summaryOf(endpoint)}`.toLowerCase().includes(query);
       return inGroup && inSearch;
     });
-  }, [endpoints, group, search]);
+  }, [endpoints, group, search, summaryOf]);
 
   const setValue = (endpointId: string, name: string, value: string) => {
     setValues((current) => ({ ...current, [endpointId]: { ...(current[endpointId] ?? {}), [name]: value } }));
@@ -428,16 +443,18 @@ export default function BackendPage() {
         </div>
         <div className="panel-body space-y-3">
           <label className="block">
-            <span className="field-label">Dev control token</span>
+            <span className="field-label">{backendMessage(locale, "devControl.token")}</span>
             <input
               type="password"
               className="control-input w-full min-w-0"
               value={devToken}
-              placeholder="Required when DEV_CONTROL_TOKEN is set"
+              placeholder={backendMessage(locale, "devControl.tokenPlaceholder")}
               autoComplete="off"
               onChange={(event) => updateDevToken(event.target.value)}
             />
-            <span className="muted block text-caption">Stored for this browser tab only.</span>
+            <span className="muted block text-caption">
+              {backendMessage(locale, "devControl.tokenHint")}
+            </span>
           </label>
           {statusError ? <ErrorState label={statusError} /> : null}
           {!status && !statusError ? <LoadingState label={t("server.loading")} /> : null}
@@ -459,8 +476,15 @@ export default function BackendPage() {
                   <p className="text-sm font-medium tabular-nums">{status.managed?.pid ?? "—"}</p>
                 </div>
                 <div>
-                  <span className="field-label">{t("server.environment")}</span>
-                  <p className="text-sm font-medium">{status.controlEnabled ? "development" : "production"}</p>
+                  <span className="field-label">{t("server.environment.label")}</span>
+                  <p className="text-sm font-medium">
+                    {backendMessage(
+                      locale,
+                      status.controlEnabled
+                        ? "server.environment.development"
+                        : "server.environment.production",
+                    )}
+                  </p>
                 </div>
               </div>
 
@@ -527,12 +551,15 @@ export default function BackendPage() {
               aria-labelledby="api-write-confirmation-title"
             >
               <p id="api-write-confirmation-title" className="font-semibold">
-                Confirm write execution
+                {backendMessage(locale, "apis.confirmWriteTitle")}
               </p>
               <p className="muted text-sm">
                 {pendingWrite.kind === "run-all"
                   ? t("apis.confirm", { count: pendingWrite.targets.length })
-                  : `This will execute ${pendingWrite.endpoint.method} ${pendingWrite.endpoint.path} and change server data.`}
+                  : backendMessage(locale, "apis.confirmSingleWrite", {
+                      method: pendingWrite.endpoint.method,
+                      path: pendingWrite.endpoint.path,
+                    })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -541,10 +568,10 @@ export default function BackendPage() {
                   onClick={() => void confirmPendingWrite()}
                   disabled={progress !== null}
                 >
-                  Confirm and run
+                  {backendMessage(locale, "apis.confirmAndRun")}
                 </button>
                 <button type="button" className="btn-ghost" onClick={() => setPendingWrite(null)}>
-                  Cancel
+                  {common("actions.cancel")}
                 </button>
               </div>
             </div>
@@ -584,11 +611,11 @@ export default function BackendPage() {
               className="btn-danger"
               onClick={requestRunAllWrites}
               disabled={progress !== null || endpoints.length === 0 || !writesEnabled}
-              title={writesEnabled ? undefined : WRITES_DISABLED_NOTICE}
+              title={writesEnabled ? undefined : writesDisabledNotice}
             >
               <Play size={16} aria-hidden /> {t("apis.runAll")}
             </button>
-            {!writesEnabled ? <p className="muted w-full text-caption">{WRITES_DISABLED_NOTICE}</p> : null}
+            {!writesEnabled ? <p className="muted w-full text-caption">{writesDisabledNotice}</p> : null}
           </div>
 
           {progress ? (
@@ -626,6 +653,8 @@ export default function BackendPage() {
                         result={result}
                         copied={copiedId === endpoint.id}
                         writeEnabled={writesEnabled}
+                        writesDisabledNotice={writesDisabledNotice}
+                        summary={summaryOf(endpoint)}
                         labels={{
                           run: t("apis.run"),
                           skipped: t("apis.skipped"),
@@ -659,6 +688,8 @@ interface FragmentRowProps {
   result?: CallResult;
   copied: boolean;
   writeEnabled: boolean;
+  writesDisabledNotice: string;
+  summary: string;
   labels: { run: string; skipped: string; params: string; body: string; copy: string };
   onToggle: () => void;
   onParamChange: (name: string, value: string) => void;
@@ -675,6 +706,8 @@ function FragmentRow({
   result,
   copied,
   writeEnabled,
+  writesDisabledNotice,
+  summary,
   labels,
   onToggle,
   onParamChange,
@@ -691,7 +724,7 @@ function FragmentRow({
             <span className="font-medium">{endpoint.path}</span>
             {endpoint.hasBody ? <span className="muted text-caption">{labels.body}</span> : null}
           </div>
-          <span className="muted block text-caption">{endpoint.summary}</span>
+          <span className="muted block text-caption">{summary}</span>
         </td>
         <td>
           {result ? (
@@ -714,7 +747,7 @@ function FragmentRow({
               className="btn-primary px-2 py-1 text-xs"
               onClick={onRun}
               disabled={!endpoint.safe && !writeEnabled}
-              title={!endpoint.safe && !writeEnabled ? WRITES_DISABLED_NOTICE : undefined}
+              title={!endpoint.safe && !writeEnabled ? writesDisabledNotice : undefined}
             >
               <Play size={14} aria-hidden /> {labels.run}
             </button>

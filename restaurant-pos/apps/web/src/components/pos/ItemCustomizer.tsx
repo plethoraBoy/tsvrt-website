@@ -131,7 +131,10 @@ export default function ItemCustomizer({ item, locale, onClose, onAdd }: ItemCus
                 <span>{group.name}</span>
                 {group.required && <span className="text-danger"> *</span>}
                 {group.maxSelect > 0 && (
-                  <small className="text-caption font-medium text-muted"> · max {group.maxSelect}</small>
+                  <small className="text-caption font-medium text-muted">
+                    {" · "}
+                    {t("pos.customize.maxSelect", { count: group.maxSelect })}
+                  </small>
                 )}
               </legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

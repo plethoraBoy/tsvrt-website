@@ -174,3 +174,27 @@ export const FALLBACK_ENDPOINTS: ApiEndpoint[] = [
   { id: "GET /api/reservations", method: "GET", path: "/api/reservations", group: "tables", summary: "List reservations", parameters: [], hasBody: false, safe: true },
   { id: "GET /api/audit", method: "GET", path: "/api/audit", group: "audit", summary: "Audit log", parameters: [], hasBody: false, safe: true },
 ];
+
+/** Catalog keys for the fallback summaries, so the API tester reads in the active UI language. */
+export const FALLBACK_SUMMARY_KEYS: Record<string, string> = {
+  "GET /health": "apiCatalog.summaries.health",
+  "GET /api/auth/me": "apiCatalog.summaries.authMe",
+  "GET /api/users": "apiCatalog.summaries.users",
+  "GET /api/users/roles": "apiCatalog.summaries.userRoles",
+  "GET /api/roles": "apiCatalog.summaries.roles",
+  "GET /api/permissions": "apiCatalog.summaries.permissions",
+  "GET /api/branches": "apiCatalog.summaries.branches",
+  "GET /api/categories": "apiCatalog.summaries.categories",
+  "GET /api/menu-items": "apiCatalog.summaries.menuItems",
+  "GET /api/orders": "apiCatalog.summaries.orders",
+  "GET /api/kitchen/tickets": "apiCatalog.summaries.kitchenTickets",
+  "GET /api/payments/order/:orderId": "apiCatalog.summaries.orderPayments",
+  "GET /api/ingredients": "apiCatalog.summaries.ingredients",
+  "GET /api/ingredients/inventory": "apiCatalog.summaries.inventory",
+  "GET /api/customers": "apiCatalog.summaries.customers",
+  "GET /api/reports/dashboard": "apiCatalog.summaries.dashboard",
+  "GET /api/reports/sales": "apiCatalog.summaries.sales",
+  "GET /api/floors": "apiCatalog.summaries.floors",
+  "GET /api/reservations": "apiCatalog.summaries.reservations",
+  "GET /api/audit": "apiCatalog.summaries.audit",
+};

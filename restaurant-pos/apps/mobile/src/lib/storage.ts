@@ -13,9 +13,26 @@ function localStore(): Storage | null {
   }
 }
 
-export async function readJson<T>(key: string, fallback: T): Promise<T> {
+export async function readText(key: string): Promise<string | null> {
   try {
-    const raw = localStore()?.getItem(key) ?? memory.get(key) ?? null;
+    return localStore()?.getItem(key) ?? memory.get(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeText(key: string, value: string): Promise<void> {
+  memory.set(key, value);
+  try {
+    localStore()?.setItem(key, value);
+  } catch {
+    // Local memory remains available when browser storage is blocked.
+  }
+}
+
+export async function readJson<T>(key: string, fallback: T): Promise<T> {
+  const raw = await readText(key);
+  try {
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -23,13 +40,7 @@ export async function readJson<T>(key: string, fallback: T): Promise<T> {
 }
 
 export async function writeJson<T>(key: string, value: T): Promise<void> {
-  const serialized = JSON.stringify(value);
-  memory.set(key, serialized);
-  try {
-    localStore()?.setItem(key, serialized);
-  } catch {
-    // Local memory remains available when browser storage is blocked.
-  }
+  await writeText(key, JSON.stringify(value));
 }
 
 export async function removeKey(key: string): Promise<void> {

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Badge,
   Table,
@@ -40,12 +40,13 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 export default function AnalyticsPanels() {
   const t = useTranslations("business");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { can } = usePermissions();
   const canView = can("reports.view");
 
   const analyticsQuery = useQuery({
     queryKey: ["advanced", "reports", "analytics"],
-    queryFn: async () => normalizeAnalytics((await api.get("/reports/analytics")).data),
+    queryFn: async () => normalizeAnalytics((await api.get("/reports/analytics")).data, locale),
     enabled: canView,
   });
   const alertsQuery = useQuery({
@@ -60,10 +61,10 @@ export default function AnalyticsPanels() {
   const data = analyticsQuery.data;
   const alerts = Array.isArray(alertsQuery.data)
     ? alertsQuery.data
-        .map(normalizeReorderAlert)
+        .map((row) => normalizeReorderAlert(row, locale))
         .filter((row): row is ReorderAlertRecord => row !== null)
     : [];
-  const alertRows = reorderAlertsToRows(alerts);
+  const alertRows = reorderAlertsToRows(alerts, locale);
   const loading = analyticsQuery.isLoading || alertsQuery.isLoading;
   const error = analyticsQuery.isError || alertsQuery.isError;
 
@@ -87,7 +88,7 @@ export default function AnalyticsPanels() {
         </div>
         <div className="stat-card">
           <div className="eyebrow">
-            {tCommon("wastageImpact", { defaultValue: "Wastage impact" })}
+            {tCommon("wastageImpact")}
           </div>
           <div className="metric-value tabular-nums">
             {toNumber(data?.wastage.totalCost).toFixed(2)}
@@ -140,7 +141,7 @@ export default function AnalyticsPanels() {
                 <TableRow>
                   <TableColumn>{t("common.date")}</TableColumn>
                   <TableColumn className="text-right">
-                    {tCommon("rate", { defaultValue: "Rate" })}
+                    {tCommon("rate")}
                   </TableColumn>
                   <TableColumn className="text-right">{t("common.customer")}</TableColumn>
                 </TableRow>
@@ -175,10 +176,10 @@ export default function AnalyticsPanels() {
                   <TableColumn className="text-right">{t("common.quantity")}</TableColumn>
                   <TableColumn className="text-right">{t("common.reorderPoint")}</TableColumn>
                   <TableColumn className="text-right">
-                    {tCommon("suggested", { defaultValue: "Suggested" })}
+                    {tCommon("suggested")}
                   </TableColumn>
                   <TableColumn className="text-right">
-                    {tCommon("daysToStockout", { defaultValue: "Days to stockout" })}
+                    {tCommon("daysToStockout")}
                   </TableColumn>
                 </TableRow>
               </TableHeader>
@@ -210,7 +211,7 @@ export default function AnalyticsPanels() {
         )}
       </Panel>
 
-      <Panel title={tCommon("reorderAlerts", { defaultValue: "Reorder alerts" })}>
+      <Panel title={tCommon("reorderAlerts")}>
         {!alertRows.length ? (
           <EmptyState label={tCommon("states.empty")} />
         ) : (
@@ -222,7 +223,7 @@ export default function AnalyticsPanels() {
                   <TableColumn className="text-right">{t("common.quantity")}</TableColumn>
                   <TableColumn className="text-right">{t("common.reorderPoint")}</TableColumn>
                   <TableColumn className="text-right">
-                    {tCommon("suggested", { defaultValue: "Suggested" })}
+                    {tCommon("suggested")}
                   </TableColumn>
                 </TableRow>
               </TableHeader>

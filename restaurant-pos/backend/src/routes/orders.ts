@@ -1,4 +1,5 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
+import { codeForStatus, resolveRequestLocale, translate, type LocaleRequest } from "../nest/common/i18n.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { socket } from "../lib/socket.js";
@@ -8,6 +9,11 @@ import { DEFAULT_KITCHEN_STATION, isOrderItemStatus } from "../lib/order-item-st
 
 const router = Router();
 router.use(requireAuth);
+
+function routeError(req: Request, res: Response, status: number, key: string) {
+  const locale = resolveRequestLocale(req as unknown as LocaleRequest);
+  return res.status(status).json({ code: codeForStatus(status), error: translate(locale, key) });
+}
 
 router.get("/", async (req, res) => {
   const branchId = req.query.branchId as string;
@@ -146,7 +152,7 @@ router.patch("/:id/status", async (req: any, res) => {
     where: { id: req.params.id },
     include: { items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } } },
   });
-  if (!existing) return res.status(404).json({ error: "Order not found" });
+  if (!existing) return routeError(req, res, 404, "api.errors.orderNotFound");
 
   const order = await prisma.$transaction(async (tx) => {
     const updated = await tx.order.update({ where: { id: existing.id }, data: { status } });
@@ -168,12 +174,12 @@ router.patch("/:id/status", async (req: any, res) => {
 
 router.patch("/:id/items/:itemId/status", async (req, res) => {
   const { status } = req.body;
-  if (!isOrderItemStatus(status)) return res.status(400).json({ error: "Invalid order item status" });
+  if (!isOrderItemStatus(status)) return routeError(req, res, 400, "api.errors.invalidOrderItemStatus");
   const item = await prisma.orderItem.findUnique({
     where: { id: req.params.itemId },
     include: { order: true },
   });
-  if (!item || item.orderId !== req.params.id) return res.status(404).json({ error: "Order item not found in order" });
+  if (!item || item.orderId !== req.params.id) return routeError(req, res, 404, "api.errors.orderItemNotFound");
   const updated = await prisma.orderItem.update({ where: { id: item.id }, data: { status } });
   if (item.order.branchId) {
     const payload = { id: item.orderId, status: item.order.status, itemId: updated.id, itemStatus: updated.status };
@@ -188,7 +194,7 @@ router.post("/:id/cancel", async (req: any, res) => {
     where: { id: req.params.id },
     include: { items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } } },
   });
-  if (!existing) return res.status(404).json({ error: "Order not found" });
+  if (!existing) return routeError(req, res, 404, "api.errors.orderNotFound");
 
   const order = await prisma.$transaction(async (tx) => {
     const updated = await tx.order.update({ where: { id: existing.id }, data: { status: "CANCELLED" } });

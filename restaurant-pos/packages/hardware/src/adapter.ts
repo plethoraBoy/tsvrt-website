@@ -7,6 +7,7 @@ import {
   type ReceiptBuildOptions,
 } from "./escpos";
 import { TypedEventEmitter } from "./events";
+import { translate } from "./locale";
 import { HARDWARE_ERROR_CODES, fail, failure, ok, toFailure, type HardwareErrorCode, type HardwareResult } from "./result";
 import type {
   DeviceTransport,
@@ -164,7 +165,7 @@ export class TransportBackedAdapter implements HardwareAdapter {
   }
 
   private ensureActive(): HardwareResult<void> {
-    return this.disposed ? fail(failure("DISPOSED", "Hardware adapter has been disposed")) : ok(undefined);
+    return this.disposed ? fail(failure("DISPOSED", translate("en", "hardware.errors.adapterDisposed"))) : ok(undefined);
   }
 
   private async guard<T>(operation: () => Promise<HardwareResult<T>>): Promise<HardwareResult<T>> {
@@ -306,10 +307,14 @@ export class TransportBackedAdapter implements HardwareAdapter {
     const active = this.ensureActive();
     if (!active.ok) return fail(active.error);
     const device = this.devices.get(deviceId);
-    if (!device) return fail(failure("NOT_FOUND", `Unknown hardware device: ${deviceId}`, { deviceId }));
+    if (!device) return fail(failure("NOT_FOUND", translate("en", "hardware.errors.unknownDevice", { deviceId }), { deviceId }));
     if (kind !== undefined && device.kind !== kind) {
       return fail(
-        failure("INVALID_ARGUMENT", `Device ${deviceId} is a ${device.kind}, expected ${kind}`, {
+        failure("INVALID_ARGUMENT", translate("en", "hardware.errors.wrongDeviceKind", {
+          deviceId,
+          kind: device.kind,
+          expectedKind: kind,
+        }), {
           deviceId,
           kind,
         }),
@@ -325,7 +330,7 @@ export class TransportBackedAdapter implements HardwareAdapter {
     const found = this.requireDevice(deviceId, kind);
     if (!found.ok) return fail(found.error);
     if (this.connectionState.get(deviceId) !== "ready") {
-      return fail(failure("NOT_CONNECTED", `Device ${deviceId} is not connected`, { deviceId, kind }));
+      return fail(failure("NOT_CONNECTED", translate("en", "hardware.errors.deviceNotConnected", { deviceId }), { deviceId, kind }));
     }
     return ok(found.value as Extract<DeviceDescriptor, { kind: K }>);
   }
@@ -431,7 +436,7 @@ export class TransportBackedAdapter implements HardwareAdapter {
       if (!found.ok) return fail(found.error);
       if (!found.value.capabilities.paperWidths.includes(request.width)) {
         return fail(
-          failure("INVALID_ARGUMENT", `Paper width ${request.width} is not supported by ${deviceId}`, { deviceId }),
+          failure("INVALID_ARGUMENT", translate("en", "hardware.errors.unsupportedWidth", { width: request.width, deviceId }), { deviceId }),
         );
       }
       const document = buildReceiptCommand(request, this.tamilOptions(request));
@@ -459,7 +464,7 @@ export class TransportBackedAdapter implements HardwareAdapter {
       if (!found.ok) return fail(found.error);
       if (!found.value.capabilities.paperWidths.includes(request.width)) {
         return fail(
-          failure("INVALID_ARGUMENT", `Paper width ${request.width} is not supported by ${deviceId}`, { deviceId }),
+          failure("INVALID_ARGUMENT", translate("en", "hardware.errors.unsupportedWidth", { width: request.width, deviceId }), { deviceId }),
         );
       }
       const document = buildKitchenTicketCommand(request, this.tamilOptions(request));

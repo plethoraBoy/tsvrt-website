@@ -1449,26 +1449,11 @@
     margin-inline: auto;
   }
 
+  /* Auto-fit keeps dashboard cards readable at every width. The old fixed
+     2/3/4/6 column rules used !important and overwrote page-level responsive
+     classes, which made narrow viewports scroll sideways. */
   [data-dashboard-grid] {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-
-  @media (min-width: 768px) {
-    [data-dashboard-grid] {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    [data-dashboard-grid] {
-      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    [data-dashboard-grid] {
-      grid-template-columns: repeat(var(--theme-dashboard-columns, 6), minmax(0, 1fr)) !important;
-    }
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   }
 
   .app-shell main .grid {
@@ -1479,10 +1464,6 @@
   .app-shell main .space-y-3 > :not(:last-child),
   .app-shell main .space-y-4 > :not(:last-child) {
     margin-block-start: var(--theme-component-gap, 0.75rem) !important;
-  }
-
-  .app-shell main > div > :not(:last-child) {
-    margin-block-end: var(--theme-vertical-rhythm, 1rem) !important;
   }
 
   html[data-background-texture="soft"] body {
@@ -1527,12 +1508,11 @@
     animation: themeDrawerIn var(--theme-transition-speed, 150ms) ease-out;
   }
 
-  html[data-density="compact"] {
-    zoom: calc(var(--theme-density-scale, 1) * 1);
-  }
-
+  /* Scale typography rather than zooming the viewport. CSS zoom changed the
+     layout viewport and caused scrollbars/clipping in the app shell. */
+  html[data-density="compact"],
   html[data-density="spacious"] {
-    zoom: calc(var(--theme-density-scale, 1) * 1);
+    font-size: calc(100% * var(--theme-density-scale, 1));
   }
 
   /* Keep every real control tappable on phones and small tablets. This is
@@ -1546,14 +1526,14 @@
     textarea,
     [role="button"],
     [role="tab"] {
-      min-height: 2.75rem !important;
+      min-height: max(2.75rem, 44px) !important;
     }
 
     button,
     a[href],
     [role="button"],
     [role="tab"] {
-      min-width: 2.75rem !important;
+      min-width: max(2.75rem, 44px) !important;
     }
   }
 

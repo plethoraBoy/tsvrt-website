@@ -1,4 +1,5 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
+import { codeForStatus, resolveRequestLocale, translate, type LocaleRequest } from "../nest/common/i18n.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { socket } from "../lib/socket.js";
@@ -10,6 +11,11 @@ import {
 
 const router = Router();
 router.use(requireAuth);
+
+function routeError(req: Request, res: Response, status: number, key: string) {
+  const locale = resolveRequestLocale(req as unknown as LocaleRequest);
+  return res.status(status).json({ code: codeForStatus(status), error: translate(locale, key) });
+}
 
 router.get("/tickets", async (req, res) => {
   const branchId = req.query.branchId as string;
@@ -28,13 +34,13 @@ router.get("/tickets", async (req, res) => {
 
 router.patch("/tickets/:id", async (req, res) => {
   const { status } = req.body;
-  if (!isKitchenTicketStatus(status)) return res.status(400).json({ error: "Invalid kitchen ticket status" });
+  if (!isKitchenTicketStatus(status)) return routeError(req, res, 400, "api.errors.invalidKitchenStatus");
 
   const existing = await prisma.kitchenTicket.findUnique({
     where: { id: req.params.id },
     include: { order: { include: { items: { include: { menuItem: true } } } } },
   });
-  if (!existing) return res.status(404).json({ error: "Kitchen ticket not found" });
+  if (!existing) return routeError(req, res, 404, "api.errors.kitchenTicketNotFound");
 
   const itemStatus = itemStatusForTicketStatus(status);
   const stationItems = existing.order.items.filter(

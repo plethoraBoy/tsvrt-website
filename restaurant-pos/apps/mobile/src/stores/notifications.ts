@@ -6,9 +6,28 @@ const STORAGE_KEY = "pos.notifications.v1";
 
 export type NotificationKind = "order" | "payment" | "sync" | "stock" | "info";
 
+export type NotificationParam =
+  | string
+  | number
+  | { key: string; params?: Record<string, NotificationParam> };
+
+export type NotificationTextPart =
+  | { key: string; params?: Record<string, NotificationParam> }
+  | { text: string };
+
+/**
+ * Notifications persist translation keys and params, never a locale-locked text
+ * snapshot. `title`/`body` remain optional only for notifications persisted by
+ * earlier app versions.
+ */
 export interface AppNotification {
   id: string;
-  title: string;
+  titleKey?: string;
+  titleParams?: Record<string, NotificationParam>;
+  bodyKey?: string;
+  bodyParams?: Record<string, NotificationParam>;
+  bodySegments?: NotificationTextPart[];
+  title?: string;
   body?: string;
   kind: NotificationKind;
   createdAt: string;

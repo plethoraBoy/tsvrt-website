@@ -18,6 +18,7 @@ import { getApiBaseUrl } from "@/lib/api";
 import { LOCALE_DISPLAY_NAMES } from "@/lib/i18n";
 import { useBranches } from "@/hooks/useApiQueries";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { offlineOperationLabel, syncStatusLabel } from "@/lib/offlineMessages";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -132,10 +133,10 @@ export default function SettingsScreen() {
             {operations.slice(0, 5).map((operation) => (
               <TableRow
                 key={operation.id}
-                title={operation.type}
+                title={offlineOperationLabel(locale, operation.type)}
                 trailing={
                   <Chip
-                    label={operation.status}
+                    label={syncStatusLabel(locale, operation.status)}
                     tone={operation.status === "FAILED" ? "danger" : operation.status === "SYNCED" ? "success" : "warning"}
                   />
                 }

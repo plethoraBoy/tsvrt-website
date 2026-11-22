@@ -1,3 +1,4 @@
+import type { Locale } from "@restaurant-pos/shared";
 import type {
   AppInfo,
   AuthTokensInput,
@@ -28,6 +29,10 @@ export interface DesktopApi {
     get(): Promise<PreferencesInput>;
     set(value: PreferencesInput): Promise<PreferencesInput>;
     onChange(listener: (value: PreferencesInput) => void): Unsubscribe;
+  };
+  locale: {
+    /** Mirrors the renderer's `pos.locale` choice into every native service. */
+    set(locale: Locale): Promise<Locale>;
   };
   cache: {
     get(key: "menu" | "floors" | "orders" | "settings"): Promise<unknown>;

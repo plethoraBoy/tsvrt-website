@@ -27,6 +27,6 @@ describe("hardware adapters", () => {
     const result = await drawer.open({ pulseMs: 100 });
     expect(result.ok).toBe(false);
     expect(result.status.overall).toBe("error");
-    expect(result.detail).toBe("drawer offline");
+    expect(result.detail).toBe("Cash drawer failed");
   });
 });

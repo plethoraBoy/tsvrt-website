@@ -4,14 +4,15 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, DataTable, Field, Input, type DataTableColumn } from "@restaurant-pos/ui";
+import { Button, Field, Input, type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { BusinessDialog } from "@/components/business/BusinessDialog";
 import { BusinessPageHeader } from "@/components/business/BusinessPageHeader";
 import { StatusBadge } from "@/components/business/StatusBadge";
-import { apiErrorMessage } from "@/components/business/apiError";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { buildBranchPayload, type BranchFormValues, type BranchPayload } from "@/components/business/forms";
 import type { BranchRecord } from "@/components/business/types";
 
@@ -27,6 +28,7 @@ export default function BranchesPage() {
   const t = useTranslations("business");
   const nav = useTranslations("nav");
   const common = useTranslations("common");
+  const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
   const canView = can("branches.view");
@@ -64,7 +66,7 @@ export default function BranchesPage() {
       setError("");
       setForm(emptyForm);
     },
-    onError: (mutationError) => setError(apiErrorMessage(mutationError, common("states.error"))),
+    onError: (mutationError) => setError(apiError(mutationError)),
   });
 
   const remove = useMutation({
@@ -75,7 +77,7 @@ export default function BranchesPage() {
       await queryClient.invalidateQueries({ queryKey: ["branches"] });
       setError("");
     },
-    onError: (mutationError) => setError(apiErrorMessage(mutationError, common("states.error"))),
+    onError: (mutationError) => setError(apiError(mutationError)),
   });
 
   const updateField = (field: keyof BranchFormValues, value: string) =>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   BadgeIndianRupee,
@@ -16,14 +16,8 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import {
-  Alert,
-  Badge,
-  Button,
-  DataTable,
-  Spinner,
-  type DataTableColumn,
-} from "@restaurant-pos/ui";
+import { Alert, Badge, Button, Spinner, type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import CustomSections from "@/components/dashboard/CustomSections";
 import api from "@/lib/api";
@@ -50,10 +44,13 @@ import { useAuthStore } from "@/store/authStore";
 
 export default function DashboardPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const money = useMoney();
   const formatTime = useTime();
   const user = useAuthStore((state) => state.user);
   const userBranchId = user?.branchId;
+  const localizedName = (value: { name?: string | null; nameTa?: string | null } | null | undefined) =>
+    locale.startsWith("ta") && value?.nameTa ? value.nameTa : (value?.name ?? "");
   const [filters, setFilters] = useState<ReportFilterState>(() => ({
     ...defaultReportRange(1),
     branchId: userBranchId ?? "",
@@ -143,7 +140,7 @@ export default function DashboardPage() {
       <div className="page-header">
         <div>
           <Badge tone="success" variant="dot">
-            Live operations
+            {t("dashboard.liveStatus")}
           </Badge>
           <h1 className="page-title mt-3">{t("dashboard.title")}</h1>
           <p className="page-subtitle">{t("dashboard.subtitle")}</p>
@@ -156,7 +153,7 @@ export default function DashboardPage() {
           <span className="field-label">{t("reports.fields.from")}</span>
           <input
             type="date"
-            className="control-input w-full min-w-0 w-full min-w-0"
+            className="control-input w-full min-w-0"
             value={filters.from}
             onChange={(event) => setFilters({ ...filters, from: event.target.value })}
           />
@@ -165,7 +162,7 @@ export default function DashboardPage() {
           <span className="field-label">{t("reports.fields.to")}</span>
           <input
             type="date"
-            className="control-input w-full min-w-0 w-full min-w-0"
+            className="control-input w-full min-w-0"
             value={filters.to}
             onChange={(event) => setFilters({ ...filters, to: event.target.value })}
           />
@@ -173,7 +170,7 @@ export default function DashboardPage() {
         <label className="flex min-w-48 flex-1 flex-col sm:max-w-64">
           <span className="field-label">{t("reports.fields.branch")}</span>
           <select
-            className="control-input w-full min-w-0 w-full min-w-0"
+            className="control-input w-full min-w-0"
             value={filters.branchId}
             onChange={(event) => setFilters({ ...filters, branchId: event.target.value })}
           >
@@ -188,14 +185,14 @@ export default function DashboardPage() {
         <label className="flex min-w-48 flex-1 flex-col sm:max-w-64">
           <span className="field-label">{t("reports.fields.category")}</span>
           <select
-            className="control-input w-full min-w-0 w-full min-w-0"
+            className="control-input w-full min-w-0"
             value={filters.categoryId}
             onChange={(event) => setFilters({ ...filters, categoryId: event.target.value })}
           >
             <option value="">{t("reports.fields.allCategories")}</option>
             {(categories.data ?? []).map((category) => (
               <option key={category.id} value={category.id}>
-                {category.nameTa || category.name}
+                {localizedName(category)}
               </option>
             ))}
           </select>
@@ -250,7 +247,7 @@ export default function DashboardPage() {
         <div className="panel">
           <div className="panel-header">
             <h2 className="section-title">{t("reports.comparison.title")}</h2>
-            <Badge>vs. previous period</Badge>
+            <Badge>{t("dashboard.comparison")}</Badge>
           </div>
           <div className="panel-body">
             <div className="grid gap-3 md:grid-cols-3">
@@ -303,7 +300,7 @@ export default function DashboardPage() {
               {(dashboard.data?.lowStock ?? []).map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-surface px-3 py-2">
                   <span className="truncate font-medium">
-                    {item.ingredient?.nameTa || item.ingredient?.name || ""}
+                    {localizedName(item.ingredient)}
                   </span>
                   <Badge tone="danger" className="shrink-0 tabular-nums">
                     {String(item.quantity)} {item.ingredient?.unit ?? ""}
@@ -328,7 +325,7 @@ export default function DashboardPage() {
             </span>
             <div className="min-w-0">
               <p className="eyebrow">
-                KOT · {t("kitchen.filters.summary", { count: activeTickets.length })}
+                {t("dashboard.kot")} · {t("kitchen.filters.summary", { count: activeTickets.length })}
               </p>
               <h2 className="section-title">{t("kitchen.title")}</h2>
             </div>
@@ -371,7 +368,7 @@ export default function DashboardPage() {
                     {(ticket.order?.items ?? []).slice(0, 3).map((item) => (
                       <p key={item.id} className="truncate">
                         <span className="font-semibold tabular-nums text-foreground">{item.quantity}×</span>{" "}
-                        {item.menuItem?.name ?? t("common.labels.items")}
+                        {item.menuItem ? localizedName(item.menuItem) : t("common.labels.items")}
                       </p>
                     ))}
                     {(ticket.order?.items?.length ?? 0) > 3 ? (
@@ -466,8 +463,7 @@ export default function DashboardPage() {
             searchPlaceholder: t("pos.searchPlaceholder"),
             all: t("pos.all"),
             rowsPerPage: t("reports.fields.pageSize"),
-            showing: (from, to, total) =>
-              `${from}–${to} ${t("reports.labels.of")} ${total}`,
+            showing: (from, to, total) => t("dashboard.range", { from, to, total }),
             previousPage: t("common.actions.back"),
             nextPage: t("common.actions.next"),
           }}

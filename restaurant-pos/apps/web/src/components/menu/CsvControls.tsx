@@ -4,6 +4,7 @@ import { useState, type ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Download, Upload } from "lucide-react";
 import api from "@/lib/api";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { parseMenuCsv } from "@/lib/menu/csv";
 
 interface ImportResult {
@@ -15,6 +16,7 @@ interface ImportResult {
 
 export function CsvControls({ onImported }: { onImported: () => void }) {
   const t = useTranslations();
+  const apiError = useApiErrorMessage();
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,8 +51,7 @@ export function CsvControls({ onImported }: { onImported: () => void }) {
       setFile(null);
       onImported();
     } catch (error) {
-      const detail = error instanceof Error ? error.message : t("common.states.error");
-      setMessage(t("menu.csv.invalid", { detail }));
+      setMessage(t("menu.csv.invalid", { detail: apiError(error) }));
     } finally {
       setBusy(false);
     }

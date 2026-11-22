@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Router } from "express";
+import { codeForStatus, resolveRequestLocale, translate, type LocaleRequest } from "../nest/common/i18n.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { socket } from "../lib/socket.js";
@@ -9,8 +10,11 @@ import { D } from "../nest/common/money.js";
 const REFUND_SCOPE = "payments.refund";
 
 class IdempotencyError extends Error {
-  constructor(public readonly status: number, message: string) {
-    super(message);
+  constructor(
+    public readonly status: number,
+    public readonly key: string
+  ) {
+    super(key);
   }
 }
 
@@ -51,10 +55,10 @@ async function withRefundIdempotency<T>(
   const existing = await prisma.idempotencyKey.findUnique({ where });
   if (existing) {
     if (existing.requestHash !== hash) {
-      throw new IdempotencyError(400, "Idempotency-Key was reused with a different payload");
+      throw new IdempotencyError(400, "api.errors.idempotencyPayloadMismatch");
     }
     if (existing.status !== "COMPLETED" || !existing.response) {
-      throw new IdempotencyError(409, "Idempotency-Key request is still in progress");
+      throw new IdempotencyError(409, "api.errors.idempotencyInProgress");
     }
     return { value: JSON.parse(existing.response) as T, replayed: true };
   }
@@ -65,7 +69,7 @@ async function withRefundIdempotency<T>(
     });
   } catch (error) {
     const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
-    if (code === "P2002") throw new IdempotencyError(409, "Idempotency-Key request is still in progress");
+    if (code === "P2002") throw new IdempotencyError(409, "api.errors.idempotencyInProgress");
     throw error;
   }
 
@@ -135,7 +139,7 @@ router.post("/refund", async (req: any, res) => {
             items: { include: { menuItem: { include: { recipes: { include: { items: true } } } } } },
           },
         });
-        if (!order) throw new IdempotencyError(404, "Order not found");
+        if (!order) throw new IdempotencyError(404, "api.errors.orderNotFound");
 
         const paid = order.payments.reduce((sum, payment) => sum.plus(payment.amount), D(0));
         const refundTotal = await prisma.refund.aggregate({
@@ -144,7 +148,7 @@ router.post("/refund", async (req: any, res) => {
         });
         const alreadyRefunded = D(refundTotal._sum.amount ?? 0);
         if (D(amount).gt(paid.minus(alreadyRefunded))) {
-          throw new IdempotencyError(400, "Refund exceeds the outstanding paid amount");
+          throw new IdempotencyError(400, "api.errors.refundExceedsPaid");
         }
 
         return prisma.$transaction(async (tx) => {
@@ -162,7 +166,12 @@ router.post("/refund", async (req: any, res) => {
     if (result.replayed) res.setHeader("Idempotent-Replayed", "true");
     return res.status(201).json(result.value);
   } catch (error) {
-    if (error instanceof IdempotencyError) return res.status(error.status).json({ error: error.message });
+    if (error instanceof IdempotencyError) {
+      const locale = resolveRequestLocale(req as unknown as LocaleRequest);
+      return res
+        .status(error.status)
+        .json({ code: codeForStatus(error.status), error: translate(locale, error.key) });
+    }
     throw error;
   }
 });

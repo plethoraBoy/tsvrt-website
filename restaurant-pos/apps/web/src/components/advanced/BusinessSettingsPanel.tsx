@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button, Field, Input, TextArea, useToast } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   findSetting,
+  jsonErrorLabel,
   normalizeSettingsResponse,
   parseJsonValue,
   serializeSettingValue,
@@ -29,6 +30,7 @@ function toDraftMap(settings: SettingRecord[]): Record<string, string> {
 export default function BusinessSettingsPanel() {
   const t = useTranslations("business");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -105,7 +107,7 @@ export default function BusinessSettingsPanel() {
               <Field
                 label={t("settings.value")}
                 htmlFor={`setting-${key}`}
-                error={result.ok ? undefined : result.error}
+                error={result.ok ? undefined : jsonErrorLabel(result.error, locale)}
               >
                 <TextArea
                   id={`setting-${key}`}
@@ -142,7 +144,7 @@ export default function BusinessSettingsPanel() {
             <Field
               label={t("settings.value")}
               htmlFor="new-setting-value"
-              error={newResult.ok ? undefined : newResult.error}
+              error={newResult.ok ? undefined : jsonErrorLabel(newResult.error, locale)}
             >
               <TextArea
                 id="new-setting-value"

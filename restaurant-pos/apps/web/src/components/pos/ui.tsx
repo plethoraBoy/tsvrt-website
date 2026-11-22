@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Info, Minus, Plus, TriangleAlert, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
 export type ToastTone = "success" | "error" | "info";
@@ -24,6 +25,7 @@ export function Toast({
   message: ToastMessage | null;
   onDismiss: () => void;
 }) {
+  const t = useTranslations("a11y");
   if (!message) return null;
   const Icon =
     message.tone === "success" ? CheckCircle2 : message.tone === "error" ? TriangleAlert : Info;
@@ -42,7 +44,7 @@ export function Toast({
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss"
+        aria-label={t("dismiss", { defaultValue: "Dismiss" })}
         className="btn-ghost size-8 shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
       >
         <X size={16} aria-hidden />
@@ -62,6 +64,7 @@ export function Stepper({
   min?: number;
   compact?: boolean;
 }) {
+  const t = useTranslations("a11y");
   const buttonClass = cn(
     "grid shrink-0 place-items-center rounded-[var(--radius-sm)] text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
     compact ? "size-7" : "size-9",
@@ -74,7 +77,7 @@ export function Stepper({
         className={buttonClass}
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
-        aria-label="Decrease quantity"
+        aria-label={t("decreaseQuantity", { defaultValue: "Decrease quantity" })}
       >
         <Minus size={compact ? 14 : 16} aria-hidden />
       </button>
@@ -90,7 +93,7 @@ export function Stepper({
         type="button"
         className={buttonClass}
         onClick={() => onChange(value + 1)}
-        aria-label="Increase quantity"
+        aria-label={t("increaseQuantity", { defaultValue: "Increase quantity" })}
       >
         <Plus size={compact ? 14 : 16} aria-hidden />
       </button>

@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Alert, Badge, Button, DataTable, type DataTableColumn } from "@restaurant-pos/ui";
+import { Alert, Badge, Button, type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import {
   addReceiptMarker,
@@ -44,6 +46,7 @@ export default function PurchaseOrderReceivePanel({
   error = false,
 }: PurchaseOrderReceivePanelProps) {
   const t = useTranslations();
+  const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -83,7 +86,7 @@ export default function PurchaseOrderReceivePanel({
       setOutcome({
         kind: "failure",
         reason: "api-error",
-        detail: receiveError.message || t("common.states.error"),
+        detail: apiError(receiveError),
       });
     },
   });

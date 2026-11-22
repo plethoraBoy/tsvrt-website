@@ -448,7 +448,7 @@ export default function LoginPage() {
                           id="identifier"
                           type="text"
                           required
-                          placeholder="admin@pos.com or admin"
+                          placeholder={t("auth.identifier")}
                           autoComplete="username"
                           autoCapitalize="none"
                           spellCheck={false}

@@ -9,12 +9,15 @@ interface Broadcast {
   payload: unknown;
 }
 
-function createHarness() {
+function createHarness(serviceOverrides: Partial<DesktopServices> = {}) {
   const listeners = new Map<string, (...args: unknown[]) => void>();
+  const handlers = new Map<string, (event: unknown, raw: unknown) => Promise<unknown>>();
   const broadcasts: Broadcast[] = [];
 
   const ipcMain = {
-    handle: () => undefined,
+    handle: (channel: string, listener: (event: unknown, raw: unknown) => Promise<unknown>) => {
+      handlers.set(channel, listener);
+    },
     removeHandler: () => undefined,
     on: (channel: string, listener: (...args: unknown[]) => void) => {
       listeners.set(channel, listener);
@@ -26,16 +29,19 @@ function createHarness() {
 
   const electron = { ipcMain } as unknown as ElectronApi;
   const services = {
+    getLocale: () => "en",
+    setLocale: (locale: "en" | "ta") => locale,
     hardware: {
       reportScan: (report: unknown) => report
     },
     broadcast: (channel: string, payload: unknown) => {
       broadcasts.push({ channel, payload });
-    }
+    },
+    ...serviceOverrides
   } as unknown as DesktopServices;
 
   registerIpcHandlers(electron, services);
-  return { listeners, broadcasts };
+  return { listeners, broadcasts, handlers };
 }
 
 describe("main IPC", () => {
@@ -53,5 +59,25 @@ describe("main IPC", () => {
 
     listener?.({}, { code: "" });
     expect(broadcasts).toHaveLength(1);
+  });
+
+  it("applies renderer locale changes through the allowlisted IPC channel", async () => {
+    const applied: string[] = [];
+    const { handlers } = createHarness({
+      setLocale: ((locale: "en" | "ta") => {
+        applied.push(locale);
+        return locale;
+      }) as DesktopServices["setLocale"]
+    });
+    const handler = handlers.get(CHANNELS.localeSet);
+    expect(handler).toBeTruthy();
+
+    const result = (await handler?.({}, { locale: "ta" })) as {
+      ok: boolean;
+      data?: { locale: string };
+    };
+    expect(result.ok).toBe(true);
+    expect(result.data?.locale).toBe("ta");
+    expect(applied).toEqual(["ta"]);
   });
 });

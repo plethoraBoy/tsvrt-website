@@ -1,4 +1,5 @@
 import type { DraftSummary, PosDraftRecord } from "./types";
+import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import { asArray, isRecord, toNumber, toText } from "./utils";
 
 export function getDraftKey(draft: PosDraftRecord): string {
@@ -16,17 +17,17 @@ export function draftTime(draft: PosDraftRecord): number {
   return Number.isNaN(time) ? 0 : time;
 }
 
-function lineName(line: unknown): string {
+function lineName(line: unknown, locale: string): string {
   if (!isRecord(line)) return "";
   const menuItem = isRecord(line.menuItem) ? line.menuItem : null;
   return (
-    toText(menuItem?.nameTa ?? menuItem?.name) ||
+    localizedBusinessName(menuItem?.nameTa, menuItem?.name, locale) ||
     toText(line.menuItemName ?? line.name ?? line.itemName)
   ).trim();
 }
 
 /** Summarises either a POS snapshot (`lines`) or a generic cart (`items`). */
-export function summarizeDraftPayload(payload: unknown): DraftSummary {
+export function summarizeDraftPayload(payload: unknown, locale = "en"): DraftSummary {
   if (!isRecord(payload)) return { itemCount: 0, quantity: 0, notes: "", orderType: "", preview: "" };
 
   const rawLines = Array.isArray(payload.lines)
@@ -35,7 +36,7 @@ export function summarizeDraftPayload(payload: unknown): DraftSummary {
       ? payload.items
       : [];
   const lines = rawLines.filter(isRecord);
-  const names = lines.map(lineName).filter(Boolean);
+  const names = lines.map((line) => lineName(line, locale)).filter(Boolean);
   const quantity = lines.reduce((sum, line) => sum + toNumber(line.quantity), 0);
 
   return {

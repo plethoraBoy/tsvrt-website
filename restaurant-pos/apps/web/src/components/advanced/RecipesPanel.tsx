@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge, Button, Field, Input, useToast } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import type { IngredientRecord } from "@/lib/inventory/types";
 import type { ApiMenuItem } from "@/lib/menu/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
@@ -27,9 +28,9 @@ import AccessDenied from "./AccessDenied";
 const RECIPES_KEY = ["advanced", "recipes"] as const;
 const MENU_KEY = ["advanced", "menuItems"] as const;
 
-function menuItemName(item: ApiMenuItem | undefined): string {
+function menuItemName(item: ApiMenuItem | undefined, locale: string): string {
   if (!item) return "";
-  return item.nameTa || item.name;
+  return localizedBusinessName(item.nameTa, item.name, locale);
 }
 
 interface RecipeFormState {
@@ -42,6 +43,7 @@ interface RecipeFormState {
 export default function RecipesPanel() {
   const t = useTranslations("business");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
@@ -199,7 +201,7 @@ export default function RecipesPanel() {
                 <option value="">{tCommon("actions.select")}</option>
                 {menuItems.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {menuItemName(item)}
+                    {menuItemName(item, locale)}
                   </option>
                 ))}
               </select>
@@ -218,7 +220,7 @@ export default function RecipesPanel() {
                     }`}
                   >
                     <span className="truncate">
-                      {menuItemName(menuItems.find((item) => item.id === recipe.menuItemId)) ||
+                      {menuItemName(menuItems.find((item) => item.id === recipe.menuItemId), locale) ||
                         toText(recipe.menuItem?.name) ||
                         toText(recipe.name) ||
                         recipe.menuItemId}

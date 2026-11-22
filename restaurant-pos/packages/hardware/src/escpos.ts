@@ -7,6 +7,7 @@ import {
   type ReceiptRequest,
   type TamilFallback,
 } from "./types";
+import { resolveLocale, translate } from "./locale";
 
 export const ESC = 0x1b;
 export const GS = 0x1d;
@@ -118,10 +119,11 @@ export class ReceiptTextFormatter {
   }
 
   formatReceipt(request: ReceiptRequest): string {
+    const locale = resolveLocale(request.locale);
     const rows: string[] = [
-      this.center("RESTAURANT POS"),
+      this.center(translate(locale, "hardware.receipt.header")),
       this.divider(),
-      this.line(`Order #${request.orderNumber}`),
+      this.line(translate(locale, "hardware.receipt.order", { number: request.orderNumber })),
       this.divider(),
     ];
     for (const line of request.lines) {
@@ -130,19 +132,20 @@ export class ReceiptTextFormatter {
     }
     rows.push(
       this.divider(),
-      this.line("Subtotal", formatMoneyMinor(request.subtotalMinor)),
-      this.line("Tax", formatMoneyMinor(request.taxMinor)),
-      this.line("Total", formatMoneyMinor(request.totalMinor)),
+      this.line(translate(locale, "hardware.receipt.subtotal"), formatMoneyMinor(request.subtotalMinor)),
+      this.line(translate(locale, "hardware.receipt.tax"), formatMoneyMinor(request.taxMinor)),
+      this.line(translate(locale, "hardware.receipt.total"), formatMoneyMinor(request.totalMinor)),
     );
     if (request.footer) rows.push(this.center(request.footer));
     return `${rows.join("\n")}\n`;
   }
 
   formatKitchenTicket(request: KitchenTicketRequest): string {
+    const locale = resolveLocale(request.locale);
     const rows: string[] = [
-      this.center("KITCHEN TICKET"),
-      this.line(`Order #${request.orderNumber}`),
-      this.line(`Station: ${request.station}`),
+      this.center(translate(locale, "hardware.kitchen.title")),
+      this.line(translate(locale, "hardware.receipt.order", { number: request.orderNumber })),
+      this.line(translate(locale, "hardware.kitchen.station", { station: request.station })),
       this.divider(),
     ];
     for (const item of request.items) {
@@ -186,8 +189,7 @@ function toFallback(scan: TamilScan, options: TamilBuildOptions | undefined): Ta
       requiresExternalFont: false,
       containsTamil: scan.containsTamil,
       appliedTo: [...scan.appliedTo],
-      note:
-        "Tamil was converted by the caller-provided transliterator. Verify legibility on the target printer; no font is embedded.",
+      note: translate("en", "hardware.tamil.transliteratedNote"),
     };
   }
   const strategy =

@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { AlertCircle, Inbox } from "lucide-react";
+import { resolveApiMessage } from "@restaurant-pos/shared";
+import { useTranslation } from "react-i18next";
+import { useLocaleStore } from "../../store/localeStore";
 
 interface PageHeaderProps {
   title: string;
@@ -60,17 +63,24 @@ export function DataState({
   loading,
   error,
   empty,
-  loadingLabel = "Loading…",
-  errorLabel = "Could not load data",
-  emptyLabel = "Nothing found",
-  retryLabel = "Try again",
+  loadingLabel,
+  errorLabel,
+  emptyLabel,
+  retryLabel,
   onRetry,
 }: DataStateProps) {
+  const { t } = useTranslation();
+  const locale = useLocaleStore((state) => state.locale);
+  const label = loadingLabel ?? t("common.states.loading");
+  const errorMessage = errorLabel ?? (error ? resolveApiMessage(locale, error) : t("common.states.error"));
+  const noResults = emptyLabel ?? t("common.states.empty");
+  const retry = retryLabel ?? t("common.actions.retry");
+
   if (loading) {
     return (
       <div role="status" className="flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-primary" aria-hidden="true" />
-        <p className="text-sm text-muted">{loadingLabel}</p>
+        <p className="text-sm text-muted">{label}</p>
       </div>
     );
   }
@@ -79,14 +89,14 @@ export function DataState({
     return (
       <div role="alert" className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-danger/30 bg-danger/5 px-4 py-10 text-center">
         <AlertCircle size={20} className="text-danger" aria-hidden="true" />
-        <p className="text-sm font-medium text-danger">{errorLabel}</p>
+        <p className="text-sm font-medium text-danger">{errorMessage}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
             className="mt-1 inline-flex items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
           >
-            {retryLabel}
+            {retry}
           </button>
         )}
       </div>
@@ -97,7 +107,7 @@ export function DataState({
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
         <Inbox size={20} className="text-muted" aria-hidden="true" />
-        <p className="text-sm text-muted">{emptyLabel}</p>
+        <p className="text-sm text-muted">{noResults}</p>
       </div>
     );
   }

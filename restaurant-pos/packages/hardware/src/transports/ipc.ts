@@ -1,3 +1,4 @@
+import { translate } from "../locale";
 import { HARDWARE_ERROR_CODES, fail, failure, ok, toFailure, type HardwareFailure, type HardwareResult } from "../result";
 import type {
   DeviceTransport,
@@ -30,7 +31,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readFailure(value: unknown): HardwareFailure {
   if (isRecord(value)) {
-    const message = typeof value.message === "string" ? value.message : "IPC hardware operation failed";
+    const message =
+      typeof value.message === "string" ? value.message : translate("en", "hardware.errors.ipcOperationFailed");
     const code = value.code;
     if (typeof code === "string" && HARDWARE_ERROR_CODES.some((candidate) => candidate === code)) {
       return { code: code as HardwareFailure["code"], message };
@@ -85,7 +87,7 @@ export class ElectronIpcTransport implements DeviceTransport {
   constructor(private readonly bridge?: ElectronIpcBridge) {}
 
   private async invoke<T>(channel: string, payload?: unknown): Promise<HardwareResult<T>> {
-    if (!this.bridge) return fail(failure("UNSUPPORTED", "Electron IPC bridge is unavailable"));
+    if (!this.bridge) return fail(failure("UNSUPPORTED", translate("en", "hardware.errors.ipcBridgeUnavailable")));
     try {
       return normalizeIpcResult<T>(await this.bridge.invoke(channel, payload));
     } catch (error) {

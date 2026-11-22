@@ -1,40 +1,23 @@
-import type { Locale } from "@restaurant-pos/configuration";
-import { en, ta } from "@restaurant-pos/shared";
+import {
+  localeDisplayName,
+  translate as translateShared,
+  type Locale,
+  type TranslationKey,
+} from "@restaurant-pos/shared";
 
-type Dictionary = Record<string, unknown>;
+export type { Locale, TranslationKey };
 
-const dictionaries: Record<Locale, Dictionary> = {
-  en: en as unknown as Dictionary,
-  ta: ta as unknown as Dictionary,
-};
-
-function lookup(dictionary: Dictionary, path: string): unknown {
-  return path.split(".").reduce<unknown>((value, segment) => {
-    if (typeof value === "object" && value !== null && segment in value) {
-      return (value as Dictionary)[segment];
-    }
-    return undefined;
-  }, dictionary);
-}
-
-/** Translate a shared locale key with an English fallback and simple `{token}` interpolation. */
+/** Mobile translation delegates to the single shared catalog implementation. */
 export function translate(
   locale: Locale,
-  path: string,
+  key: TranslationKey | (string & {}),
   params?: Record<string, string | number>,
 ): string {
-  const value = lookup(dictionaries[locale], path) ?? lookup(dictionaries.en, path);
-  let text = typeof value === "string" ? value : path;
-  if (params) {
-    for (const [key, replacement] of Object.entries(params)) {
-      text = text.split(`{${key}}`).join(String(replacement));
-    }
-  }
-  return text;
+  return translateShared(locale, key, params);
 }
 
-/** Canonical language names shown in the settings picker. */
+/** Endonyms come from `languages.en` / `languages.ta`, not a second hardcoded map. */
 export const LOCALE_DISPLAY_NAMES: Record<Locale, string> = {
-  en: "English",
-  ta: "Tamil",
+  en: localeDisplayName("en"),
+  ta: localeDisplayName("ta"),
 };

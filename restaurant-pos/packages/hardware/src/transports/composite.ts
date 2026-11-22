@@ -1,3 +1,4 @@
+import { translate } from "../locale";
 import { fail, ok, toFailure, type HardwareResult } from "../result";
 import type {
   DeviceTransport,
@@ -52,7 +53,11 @@ export class CompositeTransport implements DeviceTransport {
       const afterDiscovery = this.owners.get(deviceId);
       if (afterDiscovery) return ok(afterDiscovery);
     }
-    return fail({ code: "NOT_FOUND", message: `Unknown hardware device: ${deviceId}`, deviceId });
+    return fail({
+      code: "NOT_FOUND",
+      message: translate("en", "hardware.errors.unknownDevice", { deviceId }),
+      deviceId
+    });
   }
 
   private async route<T>(

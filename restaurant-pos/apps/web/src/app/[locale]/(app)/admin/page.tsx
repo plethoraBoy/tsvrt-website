@@ -5,13 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import {
-  DataTable,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   type DataTableColumn,
 } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { DialogActions } from "@/components/common/DialogActions";

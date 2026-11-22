@@ -97,7 +97,7 @@ describe("POS item customizer", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Extra chutney/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+    fireEvent.click(screen.getByRole("button", { name: "increaseQuantity" }));
     fireEvent.click(screen.getByRole("button", { name: /pos.item.add/ }));
 
     expect(onAdd).toHaveBeenCalledTimes(1);

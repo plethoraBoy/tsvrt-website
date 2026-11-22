@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -16,6 +17,8 @@ export interface WebAppLoaderOptions {
   config: StartupConfig;
   resourcesPath: string;
   env: NodeJS.ProcessEnv;
+  /** Live locale from the renderer, used for startup errors after a language switch. */
+  locale?: () => Locale;
 }
 
 function originOf(value: string): string | undefined {
@@ -61,7 +64,7 @@ function findStandaloneServer(root: string, maxDepth = 8): string | undefined {
   return undefined;
 }
 
-async function waitForHttp(url: string, timeoutMs = 15_000): Promise<void> {
+async function waitForHttp(url: string, timeoutMs = 15_000, locale: Locale = "en"): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -72,7 +75,7 @@ async function waitForHttp(url: string, timeoutMs = 15_000): Promise<void> {
     }
     await delay(250);
   }
-  throw new Error(`Timed out waiting for the bundled web application at ${url}`);
+  throw new Error(translate(locale, "desktop.web.startupTimeout", { url }));
 }
 
 /** Resolves the dev URL or a bundled Next.js standalone/static export. */
@@ -80,10 +83,11 @@ export class WebAppLoader {
   constructor(private readonly options: WebAppLoaderOptions) {}
 
   async resolve(): Promise<WebAppResolution> {
+    const locale = resolveLocale(this.options.locale?.() ?? this.options.config.locale);
     if (this.options.config.webUrl) {
       const webUrl = this.options.config.webUrl;
-      if (!isLoopback(webUrl)) throw new Error("Only loopback web URLs are allowed in the desktop shell");
-      await waitForHttp(webUrl, 10_000);
+      if (!isLoopback(webUrl)) throw new Error(translate(locale, "desktop.web.loopbackOnly"));
+      await waitForHttp(webUrl, 10_000, locale);
       const origin = originOf(webUrl);
       return {
         url: webUrl,
@@ -102,7 +106,7 @@ export class WebAppLoader {
       const port = this.resolvePort();
       const server = this.startNextServer(serverPath, path.dirname(serverPath), port);
       const url = `http://127.0.0.1:${port}`;
-      await waitForHttp(url);
+      await waitForHttp(url, 15_000, locale);
       return {
         url,
         allowedOrigins: [`http://127.0.0.1:${port}`],
@@ -123,9 +127,7 @@ export class WebAppLoader {
       };
     }
 
-    throw new Error(
-      "No bundled web application found. Copy the Next.js standalone export into resources/web before packaging, or set POS_WEB_URL to a loopback dev server."
-    );
+    throw new Error(translate(locale, "desktop.web.notFound"));
   }
 
   private resolvePort(): number {

@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import api from "@/lib/api";
 import { enqueue, syncQueue } from "@/lib/offlineQueue";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { usePosData } from "@/hooks/usePosData";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
@@ -32,6 +33,7 @@ type OrderDraft = Extract<ReturnType<typeof buildOrderDraft>, { ok: true }>;
 export default function PosTerminal() {
   const t = useTranslations();
   const locale = useLocale();
+  const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
   const cart = useCartStore();
@@ -111,8 +113,8 @@ export default function PosTerminal() {
         notify(t("pos.messages.offlineQueued"), "info");
         return;
       }
-      const message = error.message;
-      notify(message.startsWith("validation.") ? t(message) : message, "error");
+      const message = error.message ?? "";
+      notify(message.startsWith("validation.") ? t(message) : apiError(error), "error");
     },
   });
 
@@ -147,7 +149,7 @@ export default function PosTerminal() {
             <div className="flex items-center gap-2">
               <h1 className="truncate text-lg font-semibold tracking-tight">{t("pos.title")}</h1>
               <span className="status-badge status-success gap-1.5 px-2 py-0.5 text-micro font-semibold uppercase tracking-wide">
-                <CircleDot size={12} aria-hidden /> Live
+                <CircleDot size={12} aria-hidden /> {t("kitchen.connection.live")}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-sidebar-muted">{t("app.tagline")}</p>

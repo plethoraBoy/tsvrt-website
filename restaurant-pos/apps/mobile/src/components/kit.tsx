@@ -28,7 +28,10 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import { formatMinor } from "@restaurant-pos/pos-core";
+import type { Locale } from "@restaurant-pos/configuration";
+import { formatNumber } from "@restaurant-pos/shared";
+import { formatMoney, formatQuantity } from "@/lib/money";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { Dropdown, type DropdownItem } from "./Dropdown";
 
@@ -75,6 +78,7 @@ export function CloseButton({
   testID,
 }: CloseButtonProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   const [focused, setFocused] = useState(false);
   const dimension = size === "sm" ? 32 : 40;
 
@@ -89,7 +93,7 @@ export function CloseButton({
       hitSlop={8}
       accessible
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? "Close"}
+      accessibilityLabel={accessibilityLabel ?? t("a11y.close")}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         closeStyles.base,
@@ -349,10 +353,12 @@ export function InputOTP({
   invalid = false,
   autoFocus = false,
   onComplete,
-  accessibilityLabel = "Verification code",
+  accessibilityLabel,
   style,
 }: InputOTPProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
+  const resolvedLabel = accessibilityLabel ?? t("a11y.verificationCode");
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const cells = Array.from({ length }, (_, index) => value[index] ?? "");
@@ -370,7 +376,7 @@ export function InputOTP({
       style={[otpStyles.row, style]}
       accessible
       accessibilityRole="group"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={resolvedLabel}
     >
       <TextInput
         ref={inputRef}
@@ -383,7 +389,7 @@ export function InputOTP({
         maxLength={length}
         keyboardType={numeric ? "numeric" : "default"}
         caretHidden
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={resolvedLabel}
         style={otpStyles.hiddenInput}
       />
       {cells.map((character, index) => {
@@ -397,7 +403,7 @@ export function InputOTP({
             disabled={disabled}
             focusable={!disabled}
             accessibilityRole="textbox"
-            accessibilityLabel={`${accessibilityLabel} digit ${index + 1}`}
+            accessibilityLabel={t("a11y.digit", { index: index + 1, total: length })}
             accessibilityState={{ disabled, selected: active }}
             style={({ pressed }) => [
               otpStyles.cell,
@@ -591,7 +597,7 @@ export function Select<T extends string = string>({
   value,
   onValueChange,
   label,
-  placeholder = "Select",
+  placeholder,
   description,
   error,
   disabled = false,
@@ -600,6 +606,8 @@ export function Select<T extends string = string>({
   triggerStyle,
   menuStyle,
 }: SelectProps<T>) {
+  const t = useT();
+  const resolvedPlaceholder = placeholder ?? t("a11y.select");
   const selected = options.find((option) => option.value === value);
   const items: DropdownItem[] = options.map((option) => ({
     key: option.value,
@@ -615,10 +623,10 @@ export function Select<T extends string = string>({
     <View style={style}>
       <Dropdown
         label={label ?? ""}
-        valueLabel={selected?.label ?? placeholder}
+        valueLabel={selected?.label ?? resolvedPlaceholder}
         items={items}
         disabled={disabled}
-        accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
+        accessibilityLabel={accessibilityLabel ?? label ?? resolvedPlaceholder}
         menuStyle={menuStyle}
         triggerStyle={triggerStyle}
       />
@@ -655,10 +663,11 @@ export function Accordion({
   items,
   multiple = false,
   defaultOpenValues = [],
-  accessibilityLabel = "Accordion",
+  accessibilityLabel,
   style,
 }: AccordionProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   const [openValues, setOpenValues] = useState<string[]>(defaultOpenValues);
   const [focusedValue, setFocusedValue] = useState<string | null>(null);
 
@@ -671,7 +680,12 @@ export function Accordion({
   }
 
   return (
-    <View style={style} accessible accessibilityRole="list" accessibilityLabel={accessibilityLabel}>
+    <View
+      style={style}
+      accessible
+      accessibilityRole="list"
+      accessibilityLabel={accessibilityLabel ?? t("a11y.accordion")}
+    >
       {items.map((item) => {
         const open = openValues.includes(item.value);
         const focused = focusedValue === item.value;
@@ -909,15 +923,20 @@ export function Stepper({
   disabled = false,
   size = "md",
   accessibilityLabel,
-  decreaseLabel = "Decrease quantity",
-  increaseLabel = "Increase quantity",
+  decreaseLabel,
+  increaseLabel,
   style,
 }: StepperProps) {
   const { colors, radii } = useAppTheme();
+  const { locale } = useLocale();
+  const t = useT();
+  const resolvedDecreaseLabel = decreaseLabel ?? t("a11y.decreaseQuantity");
+  const resolvedIncreaseLabel = increaseLabel ?? t("a11y.increaseQuantity");
   const [focusedButton, setFocusedButton] = useState<"decrease" | "increase" | null>(null);
   const buttonSize = size === "sm" ? 36 : 40;
   const canDecrease = !disabled && value - step >= min;
   const canIncrease = !disabled && value + step <= max;
+  const formattedValue = formatQuantity(value, locale);
 
   function change(delta: number) {
     if (disabled) return;
@@ -971,16 +990,16 @@ export function Stepper({
       accessibilityRole="group"
       accessibilityLabel={accessibilityLabel ?? label}
     >
-      {renderButton("decrease", "−", canDecrease, -step, decreaseLabel)}
+      {renderButton("decrease", "−", canDecrease, -step, resolvedDecreaseLabel)}
       <Text
         accessible
         accessibilityRole="text"
-        accessibilityLabel={`${label ?? "Value"}: ${value}`}
+        accessibilityLabel={`${label ?? t("a11y.value")}: ${formattedValue}`}
         style={[stepperStyles.value, { color: colors.foreground, minWidth: buttonSize, fontSize: size === "sm" ? 14 : 16 }]}
       >
-        {value}
+        {formattedValue}
       </Text>
-      {renderButton("increase", "+", canIncrease, step, increaseLabel)}
+      {renderButton("increase", "+", canIncrease, step, resolvedIncreaseLabel)}
     </View>
   );
 }
@@ -1015,6 +1034,7 @@ export function BottomSheet({
   contentStyle,
 }: BottomSheetProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   return (
     <Modal
       visible={visible}
@@ -1028,13 +1048,13 @@ export function BottomSheet({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close sheet"
+          accessibilityLabel={t("a11y.closeSheet")}
         />
         <View
           accessible
           accessibilityViewIsModal
           accessibilityRole="dialog"
-          accessibilityLabel={accessibilityLabel ?? (typeof title === "string" ? title : "Sheet")}
+          accessibilityLabel={accessibilityLabel ?? (typeof title === "string" ? title : undefined)}
           style={[
             overlayStyles.sheet,
             {
@@ -1093,6 +1113,7 @@ export function Dialog({
   style,
 }: DialogProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   return (
     <Modal
       visible={visible}
@@ -1106,13 +1127,13 @@ export function Dialog({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close dialog"
+          accessibilityLabel={t("a11y.closeDialog")}
         />
         <View
           accessible
           accessibilityViewIsModal
           accessibilityRole="dialog"
-          accessibilityLabel={accessibilityLabel ?? (typeof title === "string" ? title : "Dialog")}
+          accessibilityLabel={accessibilityLabel ?? (typeof title === "string" ? title : undefined)}
           style={[
             overlayStyles.dialog,
             {
@@ -1176,6 +1197,7 @@ export function Popover({
   panelStyle,
 }: PopoverProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -1245,7 +1267,7 @@ export function Popover({
             style={StyleSheet.absoluteFill}
             onPress={close}
             accessibilityRole="button"
-            accessibilityLabel="Close popover"
+            accessibilityLabel={t("a11y.close")}
           />
           <View
             style={[
@@ -1443,6 +1465,7 @@ export function Slider({
   style,
 }: SliderProps) {
   const { colors, radii } = useAppTheme();
+  const t = useT();
   const [focused, setFocused] = useState(false);
   const [trackWidth, setTrackWidth] = useState(0);
   const ratio = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
@@ -1477,12 +1500,12 @@ export function Slider({
         hitSlop={{ top: 18, bottom: 18 }}
         accessible
         accessibilityRole="slider"
-        accessibilityLabel={accessibilityLabel ?? label ?? "Slider"}
+        accessibilityLabel={accessibilityLabel ?? label ?? t("a11y.slider")}
         accessibilityState={{ disabled }}
         accessibilityValue={{ now: value, min, max }}
         accessibilityActions={[
-          { name: "increment", label: "Increase" },
-          { name: "decrement", label: "Decrease" },
+          { name: "increment", label: t("a11y.increaseQuantity") },
+          { name: "decrement", label: t("a11y.decreaseQuantity") },
         ]}
         onAccessibilityAction={(event) => {
           if (disabled) return;
@@ -1554,7 +1577,7 @@ const sliderStyles = StyleSheet.create({
 export interface NumberValueProps {
   value?: string;
   minor?: number;
-  locale?: string;
+  locale?: Locale;
   label?: string;
   tone?: "default" | "primary" | "success" | "warning" | "danger";
   size?: "sm" | "md" | "lg";
@@ -1574,7 +1597,7 @@ export function NumberValue({
   accessibilityLabel,
 }: NumberValueProps) {
   const { colors } = useAppTheme();
-  const text = value ?? (minor === undefined ? "" : formatMinor(minor, locale));
+  const text = value ?? (minor === undefined ? "" : formatMoney(minor, locale));
   const color =
     tone === "primary"
       ? colors.primary
@@ -1633,6 +1656,8 @@ export function ProgressCircle({
   style,
 }: ProgressCircleProps) {
   const { colors } = useAppTheme();
+  const { locale } = useLocale();
+  const t = useT();
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const accent =
     tone === "success"
@@ -1649,7 +1674,7 @@ export function ProgressCircle({
       style={[progressCircleStyles.wrapper, style]}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={label ?? "Progress"}
+      accessibilityLabel={label ?? t("a11y.progress")}
       accessibilityValue={{ now: value, min: 0, max }}
     >
       <View
@@ -1678,7 +1703,9 @@ export function ProgressCircle({
           ]}
         >
           <Text style={{ color: colors.foreground, fontSize: size <= 48 ? 11 : 13, fontWeight: "700" }}>
-            {showValue ? `${Math.round(ratio * 100)}%` : Math.round(value)}
+            {showValue
+              ? `${formatQuantity(Math.round(ratio * 100), locale)}%`
+              : formatQuantity(value, locale)}
           </Text>
         </View>
       </View>
@@ -1707,9 +1734,12 @@ export function TrendChip({
   style,
 }: TrendChipProps) {
   const { colors, radii } = useAppTheme();
+  const { locale } = useLocale();
+  const t = useT();
   const positive = value >= 0;
   const good = positive === positiveIsGood;
   const accent = good ? colors.success : colors.destructive;
+  const formattedValue = formatNumber(Math.abs(value), locale);
   return (
     <View
       style={[
@@ -1723,10 +1753,10 @@ export function TrendChip({
       ]}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={`${label ?? "Trend"} ${positive ? "up" : "down"} ${Math.abs(value)}${suffix}`}
+      accessibilityLabel={`${label ?? t("a11y.trend")} ${t(positive ? "a11y.up" : "a11y.down")} ${formattedValue}${suffix}`}
     >
       <Text style={{ color: accent, fontSize: 12, fontWeight: "700" }}>
-        {positive ? "▲" : "▼"} {Math.abs(value)}
+        {positive ? "▲" : "▼"} {formattedValue}
         {suffix}
       </Text>
       {label ? <Text style={{ color: accent, fontSize: 12 }}>{label}</Text> : null}
@@ -1767,11 +1797,18 @@ export interface AvatarGroupProps {
 
 export function AvatarGroup({ avatars, max = 4, size = 36, style }: AvatarGroupProps) {
   const { colors, radii } = useAppTheme();
+  const { locale } = useLocale();
+  const t = useT();
   const shown = avatars.slice(0, max);
   const overflow = Math.max(0, avatars.length - shown.length);
 
   return (
-    <View style={[avatarGroupStyles.row, style]} accessible accessibilityRole="group" accessibilityLabel="People">
+    <View
+      style={[avatarGroupStyles.row, style]}
+      accessible
+      accessibilityRole="group"
+      accessibilityLabel={t("a11y.people")}
+    >
       {shown.map((avatar, index) => {
         const accent =
           avatar.tone === "success"
@@ -1832,10 +1869,10 @@ export function AvatarGroup({ avatars, max = 4, size = 36, style }: AvatarGroupP
           ]}
           accessible
           accessibilityRole="text"
-          accessibilityLabel={`${overflow} more`}
+          accessibilityLabel={`${formatNumber(overflow, locale)} ${t("a11y.people")}`}
         >
           <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: "700" }}>
-            +{overflow}
+            +{formatNumber(overflow, locale)}
           </Text>
         </View>
       ) : null}

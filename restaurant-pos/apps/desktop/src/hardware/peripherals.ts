@@ -1,17 +1,29 @@
+import { resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import type { CustomerDisplayInput, DrawerInput } from "../shared/contract";
 import { makeStatus, type HardwareOperationResult } from "./types";
 import { aggregateStatus } from "./types";
 
 /** Cash drawer adapter. A pulse writer can be injected for real hardware. */
 export class CashDrawerAdapter {
-  constructor(private readonly pulse?: (pulseMs: number) => Promise<void>) {}
+  private locale: Locale;
+
+  constructor(
+    private readonly pulse?: (pulseMs: number) => Promise<void>,
+    locale: Locale = "en"
+  ) {
+    this.locale = resolveLocale(locale);
+  }
+
+  setLocale(locale: Locale): void {
+    this.locale = resolveLocale(locale);
+  }
 
   status() {
     return makeStatus(
       "cash-drawer",
       "cash-drawer",
       this.pulse ? "ready" : "simulated",
-      this.pulse ? undefined : "Cash drawer adapter is a deterministic stub"
+      this.pulse ? undefined : translate(this.locale, "hardware.status.drawerStub")
     );
   }
 
@@ -21,13 +33,16 @@ export class CashDrawerAdapter {
       return {
         ok: true,
         status: aggregateStatus([this.status()]),
-        detail: this.pulse ? `Drawer pulse ${input.pulseMs}ms` : `Simulated drawer pulse ${input.pulseMs}ms`
+        detail: this.pulse
+          ? translate(this.locale, "hardware.status.drawerPulse", { duration: input.pulseMs })
+          : translate(this.locale, "hardware.status.drawerSimulated", { duration: input.pulseMs })
       };
     } catch (error) {
+      const message = translate(this.locale, "hardware.status.drawerFailed");
       return {
         ok: false,
-        status: aggregateStatus([makeStatus("cash-drawer", "cash-drawer", "error", "Cash drawer failed")]),
-        detail: error instanceof Error ? error.message : "Cash drawer failed"
+        status: aggregateStatus([makeStatus("cash-drawer", "cash-drawer", "error", message)]),
+        detail: message
       };
     }
   }
@@ -36,15 +51,25 @@ export class CashDrawerAdapter {
 /** Customer-facing display adapter with a deterministic in-memory fallback. */
 export class CustomerDisplayAdapter {
   private lastMessage: string[] = [];
+  private locale: Locale;
 
-  constructor(private readonly writer?: (lines: string[]) => Promise<void>) {}
+  constructor(
+    private readonly writer?: (lines: string[]) => Promise<void>,
+    locale: Locale = "en"
+  ) {
+    this.locale = resolveLocale(locale);
+  }
+
+  setLocale(locale: Locale): void {
+    this.locale = resolveLocale(locale);
+  }
 
   status() {
     return makeStatus(
       "customer-display",
       "customer-display",
       this.writer ? "ready" : "simulated",
-      this.writer ? undefined : "Customer display adapter is a deterministic stub"
+      this.writer ? undefined : translate(this.locale, "hardware.status.customerDisplayStub")
     );
   }
 
@@ -56,13 +81,16 @@ export class CustomerDisplayAdapter {
       return {
         ok: true,
         status: aggregateStatus([this.status()]),
-        detail: this.writer ? undefined : `Displayed: ${this.lastMessage.join(" | ")}`
+        detail: this.writer
+          ? undefined
+          : translate(this.locale, "hardware.status.customerDisplayed", { message: this.lastMessage.join(" | ") })
       };
     } catch (error) {
+      const message = translate(this.locale, "hardware.status.customerDisplayFailed");
       return {
         ok: false,
-        status: aggregateStatus([makeStatus("customer-display", "customer-display", "error", "Customer display failed")]),
-        detail: error instanceof Error ? error.message : "Customer display failed"
+        status: aggregateStatus([makeStatus("customer-display", "customer-display", "error", message)]),
+        detail: message
       };
     }
   }

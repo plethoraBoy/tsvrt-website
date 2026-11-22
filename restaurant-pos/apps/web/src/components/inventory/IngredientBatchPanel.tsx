@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { Alert, Badge, Button, type BadgeTone } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import { useMoney } from "@/lib/format";
 import {
@@ -63,10 +64,6 @@ const OUTCOME_TONE: Record<Outcome["kind"], "success" | "danger" | "warning"> = 
   invalid: "warning",
 };
 
-function errorDetail(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 export default function IngredientBatchPanel({
   branchId,
   ingredients,
@@ -78,6 +75,7 @@ export default function IngredientBatchPanel({
   const t = useTranslations();
   const formatter = useFormatter();
   const money = useMoney();
+  const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<BatchFormState>(emptyBatchForm);
   const [days, setDays] = useState<number>(7);
@@ -116,7 +114,7 @@ export default function IngredientBatchPanel({
       setOutcome({ kind: "created" });
     },
     onError: (mutationError: unknown) => {
-      setOutcome({ kind: "failure", detail: errorDetail(mutationError, t("common.states.error")) });
+      setOutcome({ kind: "failure", detail: apiError(mutationError) });
     },
   });
 
@@ -129,7 +127,7 @@ export default function IngredientBatchPanel({
       setOutcome({ kind: "usage" });
     },
     onError: (mutationError: unknown) => {
-      setOutcome({ kind: "failure", detail: errorDetail(mutationError, t("common.states.error")) });
+      setOutcome({ kind: "failure", detail: apiError(mutationError) });
     },
   });
 

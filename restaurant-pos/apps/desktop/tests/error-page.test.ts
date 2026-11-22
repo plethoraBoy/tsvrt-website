@@ -14,7 +14,7 @@ describe("localized desktop error page", () => {
   it("renders English and Tamil text from the shared catalogs", () => {
     expect(buildErrorHtml("en", "http://localhost:3000")).toContain("Unable to load the POS");
     const tamil = buildErrorHtml("ta", "http://localhost:3000");
-    expect(tamil).toContain("POS ஐ ஏற்ற முடியவில்லை");
+    expect(tamil).toContain("POS-ஐ ஏற்ற முடியவில்லை");
     expect(tamil).toContain('lang="ta"');
   });
 
@@ -28,6 +28,6 @@ describe("localized desktop error page", () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pos-error-page-test-"));
     const file = writeErrorPage(directory, "ta", "http://localhost:3000");
     expect(path.basename(file)).toBe("error-ta.html");
-    expect(fs.readFileSync(file, "utf8")).toContain("POS ஐ ஏற்ற முடியவில்லை");
+    expect(fs.readFileSync(file, "utf8")).toContain("POS-ஐ ஏற்ற முடியவில்லை");
   });
 });

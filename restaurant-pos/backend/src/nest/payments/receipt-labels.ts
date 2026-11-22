@@ -1,6 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { resolveRequestLocale, translate, type LocaleRequest } from "../common/i18n";
 import type { ReceiptLabels } from "./receipt-export.types";
 
 const LABEL_KEYS: readonly (keyof ReceiptLabels)[] = [
@@ -40,98 +39,49 @@ const LABEL_KEYS: readonly (keyof ReceiptLabels)[] = [
   "whatsappMessage",
 ];
 
-/** Fallback only: localized labels come from the workspace locale files/query overrides. */
-const DEFAULT_LABELS: ReceiptLabels = {
-  title: "TAX INVOICE",
-  invoiceNumber: "Invoice",
-  issuedAt: "Date",
-  seller: "Seller",
-  buyer: "Buyer",
-  gstin: "GSTIN",
-  placeOfSupply: "Place of supply",
-  hsnSac: "HSN/SAC",
-  item: "Item",
-  quantity: "Qty",
-  rate: "Rate",
-  amount: "Amount",
-  subtotal: "Subtotal",
-  taxableValue: "Taxable value",
-  discount: "Discount",
-  cgst: "CGST",
-  sgst: "SGST",
-  igst: "IGST",
-  taxTotal: "Tax",
-  serviceCharge: "Service charge",
-  deliveryCharge: "Delivery charge",
-  grandTotal: "Grand total",
-  paid: "Paid",
-  balance: "Balance",
-  paymentMethod: "Payment",
-  table: "Table",
-  cashier: "Cashier",
-  customer: "Customer",
-  thankYou: "Thank you",
-  currencySymbol: "INR ",
-  tamilScriptLabel: "தமிழ்",
-  tamilUnicodeNote:
-    "Tamil (தமிழ்) is Unicode; use a Unicode-capable thermal printer or the embedded-font PDF receipt.",
-  pdfTamilFallbackNote: "Tamil text is not embedded in this PDF; use the Unicode receipt.",
-  whatsappMessage: "Invoice {invoiceNumber} from {sellerName} for {total} on {issuedAt}",
+const LABEL_KEY_MAP: Readonly<Record<keyof ReceiptLabels, string>> = {
+  title: "receipt.labels.title",
+  invoiceNumber: "receipt.labels.invoiceNumber",
+  issuedAt: "receipt.labels.issuedAt",
+  seller: "receipt.labels.seller",
+  buyer: "receipt.labels.buyer",
+  gstin: "receipt.labels.gstin",
+  placeOfSupply: "receipt.labels.placeOfSupply",
+  hsnSac: "receipt.labels.hsnSac",
+  item: "receipt.labels.item",
+  quantity: "receipt.labels.quantity",
+  rate: "receipt.labels.rate",
+  amount: "receipt.labels.amount",
+  subtotal: "receipt.labels.subtotal",
+  taxableValue: "receipt.labels.taxableValue",
+  discount: "receipt.labels.discount",
+  cgst: "receipt.labels.cgst",
+  sgst: "receipt.labels.sgst",
+  igst: "receipt.labels.igst",
+  taxTotal: "receipt.labels.taxTotal",
+  serviceCharge: "receipt.labels.serviceCharge",
+  deliveryCharge: "receipt.labels.deliveryCharge",
+  grandTotal: "receipt.labels.grandTotal",
+  paid: "receipt.labels.paid",
+  balance: "receipt.labels.balance",
+  paymentMethod: "receipt.labels.paymentMethod",
+  table: "receipt.labels.table",
+  cashier: "receipt.labels.cashier",
+  customer: "receipt.labels.customer",
+  thankYou: "receipt.labels.thankYou",
+  currencySymbol: "receipt.labels.currencySymbol",
+  tamilScriptLabel: "receipt.labels.tamilScriptLabel",
+  tamilUnicodeNote: "receipt.labels.tamilUnicodeNote",
+  pdfTamilFallbackNote: "receipt.labels.pdfTamilFallbackNote",
+  whatsappMessage: "receipt.labels.whatsappMessage",
 };
 
-function compact(partial: Partial<ReceiptLabels>): Partial<ReceiptLabels> {
-  const result: Partial<ReceiptLabels> = {};
+function labelsFromCatalog(locale: Parameters<typeof translate>[0]): ReceiptLabels {
+  const labels = {} as ReceiptLabels;
   for (const key of LABEL_KEYS) {
-    const value = partial[key];
-    if (typeof value === "string") result[key] = value;
+    labels[key] = translate(locale, LABEL_KEY_MAP[key]);
   }
-  return result;
-}
-
-function textAt(value: unknown, path: readonly string[]): string | undefined {
-  let current: unknown = value;
-  for (const segment of path) {
-    if (!current || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[segment];
-  }
-  return typeof current === "string" ? current : undefined;
-}
-
-function labelsFromLocale(locale: unknown): Partial<ReceiptLabels> {
-  const legacy = compact({
-    title: textAt(locale, ["billing", "receipt", "title"]),
-    invoiceNumber: textAt(locale, ["receipt", "invoice"]),
-    gstin: textAt(locale, ["receipt", "gstin"]),
-    subtotal: textAt(locale, ["pos", "cart", "subtotal"]),
-    discount: textAt(locale, ["pos", "cart", "discount"]),
-    cgst: textAt(locale, ["billing", "tax", "cgst"]),
-    sgst: textAt(locale, ["billing", "tax", "sgst"]),
-    igst: textAt(locale, ["billing", "tax", "igst"]),
-    taxTotal: textAt(locale, ["pos", "cart", "tax"]),
-    serviceCharge: textAt(locale, ["pos", "cart", "serviceCharge"]),
-    deliveryCharge: textAt(locale, ["pos", "cart", "deliveryCharge"]),
-    grandTotal: textAt(locale, ["pos", "cart", "grandTotal"]),
-    table: textAt(locale, ["receipt", "table"]),
-    cashier: textAt(locale, ["receipt", "cashier"]),
-    thankYou: textAt(locale, ["receipt", "thankYou"]),
-  });
-
-  const structured: Partial<ReceiptLabels> = {};
-  for (const key of LABEL_KEYS) {
-    const value = textAt(locale, ["receipt", "labels", key]);
-    if (value !== undefined) structured[key] = value;
-  }
-  return { ...legacy, ...structured };
-}
-
-function readLocale(acceptLanguage: string | undefined): unknown {
-  const language = acceptLanguage?.toLowerCase().startsWith("ta") ? "ta" : "en";
-  const path = join(__dirname, "..", "..", "..", "..", "packages", "shared", "src", "locales", `${language}.json`);
-  try {
-    return JSON.parse(readFileSync(path, "utf8")) as unknown;
-  } catch {
-    return undefined;
-  }
+  return labels;
 }
 
 function parseOverrides(raw: string | undefined): Partial<ReceiptLabels> {
@@ -140,10 +90,10 @@ function parseOverrides(raw: string | undefined): Partial<ReceiptLabels> {
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch {
-    throw new BadRequestException("labels must be a JSON object");
+    throw new BadRequestException("api.errors.invalidReceiptLabels");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new BadRequestException("labels must be a JSON object");
+    throw new BadRequestException("api.errors.invalidReceiptLabels");
   }
 
   const source = parsed as Record<string, unknown>;
@@ -155,7 +105,21 @@ function parseOverrides(raw: string | undefined): Partial<ReceiptLabels> {
   return result;
 }
 
-/** Resolves locale-derived labels with explicit per-request overrides. */
-export function resolveReceiptLabels(raw: string | undefined, acceptLanguage: string | undefined): ReceiptLabels {
-  return { ...DEFAULT_LABELS, ...labelsFromLocale(readLocale(acceptLanguage)), ...parseOverrides(raw) };
+/**
+ * Resolves receipt labels from the shared catalog using the query locale,
+ * locale cookie, then Accept-Language. Explicit per-request overrides win.
+ */
+export function resolveReceiptLabels(
+  raw: string | undefined,
+  acceptLanguage: string | undefined,
+  locale?: string | string[],
+  request?: LocaleRequest
+): ReceiptLabels {
+  const query: Record<string, unknown> = { ...(request?.query ?? {}) };
+  if (locale !== undefined) query.locale = locale;
+  const headers: Record<string, unknown> = { ...(request?.headers ?? {}) };
+  if (acceptLanguage !== undefined) headers["accept-language"] = acceptLanguage;
+
+  const resolved = resolveRequestLocale({ headers, cookies: request?.cookies, query }, query);
+  return { ...labelsFromCatalog(resolved), ...parseOverrides(raw) };
 }

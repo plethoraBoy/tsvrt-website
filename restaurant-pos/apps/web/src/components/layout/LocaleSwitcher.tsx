@@ -1,22 +1,20 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
 import {
   Dropdown,
   DropdownContent,
   DropdownItem,
   DropdownTrigger,
 } from "@restaurant-pos/ui";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { ChevronDown } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
+import { applyWebLocale } from "@/lib/locale";
 
 export default function LocaleSwitcher({ className = "control-input w-full min-w-0 sm:w-44" }: { className?: string }) {
   const locale = useLocale();
   const t = useTranslations("languages");
-  const pathname = usePathname();
-  const router = useRouter();
 
   return (
     <Dropdown
@@ -24,8 +22,8 @@ export default function LocaleSwitcher({ className = "control-input w-full min-w
       selectionMode="single"
       selectedKeys={new Set([locale])}
       onSelectionChange={(keys) => {
-        const next = Array.from(keys)[0];
-        if (next) router.replace(pathname, { locale: next as (typeof routing.locales)[number] });
+        const selected = Array.from(keys)[0];
+        if (selected && String(selected) !== locale) applyWebLocale(String(selected));
       }}
     >
       <DropdownTrigger

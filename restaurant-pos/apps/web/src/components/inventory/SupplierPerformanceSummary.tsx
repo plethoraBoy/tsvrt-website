@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { DataTable, type DataTableColumn } from "@restaurant-pos/ui";
+import { type DataTableColumn } from "@restaurant-pos/ui";
+import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { useMoney } from "@/lib/format";
 import {
   summarizeSupplierPerformance,

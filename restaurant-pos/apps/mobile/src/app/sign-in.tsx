@@ -4,8 +4,9 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ApiError, getApiBaseUrl } from "@/lib/api";
+import { resolveLocalizedError } from "@/lib/messages";
 import { useAuth } from "@/providers/AuthProvider";
-import { useT } from "@/providers/LocaleProvider";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { Alert, Button, Card, Input, Screen } from "@/components/ui";
 
@@ -13,6 +14,7 @@ export default function SignInScreen() {
   const { signIn, signInOffline, authenticated } = useAuth();
   const router = useRouter();
   const t = useT();
+  const { locale } = useLocale();
   const { colors, radii } = useAppTheme();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -39,22 +41,11 @@ export default function SignInScreen() {
   }, [authenticated, router]);
 
   function describeError(reason: unknown): string {
-    if (reason instanceof ApiError) {
-      if (reason.status === 0) {
-        return reason.code === "TIMEOUT" ? t("auth.serverError") : t("auth.backendUnreachable");
-      }
-      if (reason.status === 401) return t("auth.invalid");
-      if (reason.status === 400 || reason.status === 422) {
-        if (reason.message.startsWith("validation.")) return t(reason.message);
-        return reason.message;
-      }
-      return t("auth.serverError");
+    if (reason instanceof ApiError && reason.status === 0) {
+      return reason.code === "TIMEOUT" ? t("auth.serverError") : t("auth.backendUnreachable");
     }
-    if (reason instanceof Error) {
-      if (reason.message === "auth.storageUnavailable") return t("auth.storageUnavailable");
-      if (reason.message.startsWith("validation.")) return t(reason.message);
-    }
-    return t("auth.serverError");
+    if (reason instanceof ApiError && reason.status === 401) return t("auth.invalid");
+    return resolveLocalizedError(locale, reason, "auth.serverError");
   }
 
   async function submit() {

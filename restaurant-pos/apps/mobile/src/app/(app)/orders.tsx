@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { formatDateTime } from "@restaurant-pos/shared";
 import { ORDER_STATUSES, type OrderStatus } from "@restaurant-pos/types";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -120,7 +121,7 @@ export default function OrdersScreen() {
                 </Text>
                 <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4, flexShrink: 1 }}>
                   {order.tableNumber ? `${t("common.labels.table")} ${order.tableNumber} · ` : ""}
-                  {new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")}
+                  {formatDateTime(order.createdAt, locale)}
                 </Text>
               </View>
               <View style={{ alignItems: "flex-end", flexShrink: 1, minWidth: 0, gap: 6 }}>

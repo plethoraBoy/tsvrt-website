@@ -128,12 +128,14 @@ export class InvoicesController {
     @Query("labels") labels?: string,
     @Query("placeOfSupply") placeOfSupply?: string,
     @Query("hsnSac") hsnSac?: string,
-    @Headers("accept-language") acceptLanguage?: string
+    @Query("locale") locale?: string,
+    @Headers("accept-language") acceptLanguage?: string,
+    @Req() request?: Request
   ): Promise<Buffer> {
     return this.receipts.renderPdf(
       id,
       parsePdfFormat(format),
-      resolveReceiptLabels(labels, acceptLanguage),
+      resolveReceiptLabels(labels, acceptLanguage, locale, request),
       toOptions(placeOfSupply, hsnSac)
     );
   }
@@ -149,12 +151,14 @@ export class InvoicesController {
     @Query("labels") labels?: string,
     @Query("placeOfSupply") placeOfSupply?: string,
     @Query("hsnSac") hsnSac?: string,
-    @Headers("accept-language") acceptLanguage?: string
+    @Query("locale") locale?: string,
+    @Headers("accept-language") acceptLanguage?: string,
+    @Req() request?: Request
   ): Promise<string> {
     return this.receipts.renderReceipt(
       id,
       parseThermalFormat(format),
-      resolveReceiptLabels(labels, acceptLanguage),
+      resolveReceiptLabels(labels, acceptLanguage, locale, request),
       toOptions(placeOfSupply, hsnSac)
     );
   }
@@ -168,11 +172,13 @@ export class InvoicesController {
     @Query("phone") phone?: string,
     @Query("placeOfSupply") placeOfSupply?: string,
     @Query("hsnSac") hsnSac?: string,
-    @Headers("accept-language") acceptLanguage?: string
+    @Query("locale") locale?: string,
+    @Headers("accept-language") acceptLanguage?: string,
+    @Req() request?: Request
   ): Promise<{ url: string }> {
     const url = await this.receipts.buildShareUrl(
       id,
-      resolveReceiptLabels(labels, acceptLanguage),
+      resolveReceiptLabels(labels, acceptLanguage, locale, request),
       toOptions(placeOfSupply, hsnSac, phone)
     );
     return { url };

@@ -1,3 +1,4 @@
+import { resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import type { UpdateStatusView } from "../shared/contract";
 
 interface UpdaterHandle {
@@ -14,6 +15,7 @@ export interface AppUpdaterOptions {
   enabled: boolean;
   isPackaged: boolean;
   feedUrl?: string;
+  locale?: Locale;
   onStatus: (status: UpdateStatusView) => void;
 }
 
@@ -21,18 +23,36 @@ export interface AppUpdaterOptions {
 export class AppUpdater {
   private updater: UpdaterHandle | null = null;
   private status: UpdateStatusView = { status: "disabled" };
+  private locale: Locale;
+  private messageKey?: string;
 
-  constructor(private readonly options: AppUpdaterOptions) {}
+  constructor(private readonly options: AppUpdaterOptions) {
+    this.locale = resolveLocale(options.locale);
+  }
 
-  private publish(next: UpdateStatusView): UpdateStatusView {
+  private publish(next: UpdateStatusView, messageKey?: string): UpdateStatusView {
     this.status = next;
+    this.messageKey = messageKey ?? (next.message ? this.messageKey : undefined);
     this.options.onStatus(next);
     return next;
   }
 
+  setLocale(locale: Locale): void {
+    this.locale = resolveLocale(locale);
+    if (this.messageKey) {
+      this.publish(
+        { ...this.status, message: translate(this.locale, this.messageKey) },
+        this.messageKey,
+      );
+    }
+  }
+
   initialize(): void {
     if (!this.options.enabled || !this.options.isPackaged) {
-      this.publish({ status: "disabled", message: "Updates run only in packaged builds" });
+      this.publish(
+        { status: "disabled", message: translate(this.locale, "desktop.updater.disabled") },
+        "desktop.updater.disabled",
+      );
       return;
     }
     try {
@@ -59,20 +79,20 @@ export class AppUpdater {
             : undefined;
         this.publish({ status: "downloaded", ...(version ? { version } : {}) });
       });
-      updater.on("error", (payload) => {
-        this.publish({
-          status: "error",
-          message: payload instanceof Error ? payload.message.slice(0, 500) : "Updater error"
-        });
+      updater.on("error", () => {
+        this.publish(
+          { status: "error", message: translate(this.locale, "desktop.updater.error") },
+          "desktop.updater.error",
+        );
       });
 
       this.updater = updater;
       void this.check();
-    } catch (error) {
-      this.publish({
-        status: "error",
-        message: error instanceof Error ? error.message.slice(0, 500) : "Updater unavailable"
-      });
+    } catch {
+      this.publish(
+        { status: "error", message: translate(this.locale, "desktop.updater.unavailable") },
+        "desktop.updater.unavailable",
+      );
     }
   }
 
@@ -85,11 +105,11 @@ export class AppUpdater {
     try {
       await this.updater.checkForUpdates();
       return this.status;
-    } catch (error) {
-      return this.publish({
-        status: "error",
-        message: error instanceof Error ? error.message.slice(0, 500) : "Update check failed"
-      });
+    } catch {
+      return this.publish(
+        { status: "error", message: translate(this.locale, "desktop.updater.checkFailed") },
+        "desktop.updater.checkFailed",
+      );
     }
   }
 
@@ -99,11 +119,11 @@ export class AppUpdater {
       this.publish({ status: "downloading" });
       await this.updater.downloadUpdate();
       return this.status;
-    } catch (error) {
-      return this.publish({
-        status: "error",
-        message: error instanceof Error ? error.message.slice(0, 500) : "Update download failed"
-      });
+    } catch {
+      return this.publish(
+        { status: "error", message: translate(this.locale, "desktop.updater.downloadFailed") },
+        "desktop.updater.downloadFailed",
+      );
     }
   }
 

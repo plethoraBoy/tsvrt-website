@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { THEME_SCRIPT_FALLBACKS } from "@restaurant-pos/configuration";
-import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import type { Locale } from "@restaurant-pos/shared";
+import { hasLocale } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import Script from "next/script";
 import { notFound } from "next/navigation";
-import Providers from "@/components/providers/Providers";
+import LocaleProvider from "@/components/providers/LocaleProvider";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -91,17 +93,15 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
 
-  const messages = await getMessages();
-
   return (
     <html lang={locale} data-theme="light" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript + themeBuilderScript }} />
+        <Script id="pos-theme-init" strategy="beforeInteractive">
+          {themeScript + themeBuilderScript}
+        </Script>
       </head>
       <body className="app-shell">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <Providers>{children}</Providers>
-        </NextIntlClientProvider>
+        <LocaleProvider initialLocale={locale as Locale}>{children}</LocaleProvider>
       </body>
     </html>
   );

@@ -8,13 +8,15 @@ import { Alert, Button, Card, EmptyState, ErrorState, Input, KeyValue, LoadingSt
 import { Can } from "@/components/designSystem";
 import { ACTION_PERMISSIONS } from "@/lib/access";
 import { api } from "@/lib/api";
+import { resolveLocalizedError, translateKnownMessage } from "@/lib/messages";
 import { useCustomers } from "@/hooks/useApiQueries";
 import { useAccess } from "@/providers/AccessProvider";
-import { useT } from "@/providers/LocaleProvider";
+import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 export default function CustomersScreen() {
   const t = useT();
+  const { locale } = useLocale();
   const { colors } = useAppTheme();
   const { can } = useAccess();
   const canManage = can(ACTION_PERMISSIONS.manageCustomers);
@@ -41,13 +43,15 @@ export default function CustomersScreen() {
     setError(null);
     const parsed = customerSchema.safeParse({ name, phone: phone || undefined });
     if (!parsed.success) {
-      setError(t(parsed.error.issues[0]?.message ?? "validation.name.required"));
+      setError(
+        translateKnownMessage(locale, parsed.error.issues[0]?.message, "validation.name.required"),
+      );
       return;
     }
     try {
       await createCustomer.mutateAsync(parsed.data);
-    } catch {
-      setError(t("common.states.error"));
+    } catch (reason) {
+      setError(resolveLocalizedError(locale, reason, "common.states.error"));
     }
   }
 
