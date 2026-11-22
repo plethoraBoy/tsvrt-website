@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
 import {
   Alert,
@@ -24,9 +24,7 @@ export default function DashboardScreen() {
   const t = useT();
   const { locale } = useLocale();
   const { colors } = useAppTheme();
-  const { width } = useWindowDimensions();
   const { data, isLoading, isError, refetch, isFetching } = useDashboard();
-  const columns = width >= 760 ? 4 : 2;
 
   return (
     <Screen onRefresh={() => void refetch()} refreshing={isFetching}>

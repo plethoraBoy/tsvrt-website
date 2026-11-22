@@ -126,7 +126,7 @@ export function FloorEditor({
                     selected
                       ? "border-primary ring-2 ring-primary/15"
                       : "border-line hover:border-primary/30 hover:shadow-md"
-                  } ${guest ? "opacity-75" : ""}`}
+                  } ${guest ? "border-dashed" : ""}`}
                   onClick={(event) => onToggleSelect(table.id, event.shiftKey || event.ctrlKey || event.metaKey)}
                   onKeyDown={(event) => {
                     if (event.target instanceof HTMLElement && event.target.closest("select, button, input, textarea")) return;

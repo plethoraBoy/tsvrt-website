@@ -21,7 +21,9 @@ Scope: active Next.js web app + backend gateway. Evidence: `docs/baseline/BASELI
 - FIXED / VERIFIED: light-theme muted/success/warning/danger/info defaults failed AA on tinted badge backgrounds. Defaults were darkened in `tokens.css` and `themeBuilderStore.ts`; the dark theme was left unchanged.
 - FIXED / VERIFIED: outline neutral badges used the theme builder's neutral *text* token as an opaque *background*, producing dark-on-dark text and nested-badge failures. `tokens.css` now applies that token as foreground only and keeps soft/outline backgrounds semantic.
 - VERIFIED: `tests/ui-audit.mjs` now composites translucent background layers before computing contrast. The final 39-entry audit (`docs/audit/UI_AUDIT.json`) reports **0 contrast findings and 0 unlabeled controls** on every route at 390/768/1440.
-- INFORMATIONAL: the 44×44 CSS target heuristic flags sidebar/nav rows and small icon buttons. WCAG 2.5.8 AA requires 24×24; all flagged controls are at least 30px, so they pass AA. No dead controls were found by the static audit.
+- FIXED / VERIFIED: merged guest-table cards no longer use whole-card `opacity-75`, which reduced text contrast below AA. A dashed border preserves the visual distinction while keeping foreground tokens at full strength; `docs/audit/AXE_RESULTS.json` now reports **0 violations across all 39 states**.
+- FIXED / VERIFIED: the fixed mobile bottom navigation no longer intercepts POS cart actions. The cart footer shrinks and scrolls inside the panel, bottom-anchored toasts clear the nav with safe-area padding, and dialogs/drawers remain stacked above it. Final responsive scan: 0 overflow, 0 clipped controls, and no sub-44px targets at 390/768.
+- INFORMATIONAL: the 44×44 CSS target heuristic flags sidebar/nav rows and small icon buttons at 1440. WCAG 2.5.8 AA requires 24×24; the desktop controls are 40px and pass AA. No dead controls were found by the static audit.
 - Screenshots exist for every route at 390/768/1440 for visual review. This model cannot view images, so visual sign-off remains delegated to DOM/axe checks and user review.
 
 ## QUALITY / MAINTENANCE
@@ -34,5 +36,5 @@ Scope: active Next.js web app + backend gateway. Evidence: `docs/baseline/BASELI
 ## SCOPE NOTES
 
 - No real payment gateway integration exists in the default runtime. Do not claim live card/UPI acquisition.
-- VERIFIED: full monorepo suite passed after the fixes (73 test files / 344 tests), and `corepack yarn build` completed successfully for all workspaces. The only build warning is a pre-existing large frontend chunk (>500 kB).
+- VERIFIED: full monorepo suite passed after the fixes (35 test files / 189 tests), and `corepack yarn build` completed successfully for all workspaces. The only build warning is a pre-existing large frontend chunk (>500 kB).
 - No dependencies were added for these fixes.
