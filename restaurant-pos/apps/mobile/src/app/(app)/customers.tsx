@@ -5,14 +5,19 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Text, View } from "react-native";
 import { Alert, Button, Card, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField } from "@/components/ui";
+import { Can } from "@/components/designSystem";
+import { ACTION_PERMISSIONS } from "@/lib/access";
 import { api } from "@/lib/api";
 import { useCustomers } from "@/hooks/useApiQueries";
+import { useAccess } from "@/providers/AccessProvider";
 import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 export default function CustomersScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { can } = useAccess();
+  const canManage = can(ACTION_PERMISSIONS.manageCustomers);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -32,6 +37,7 @@ export default function CustomersScreen() {
   });
 
   async function submit() {
+    if (!canManage) return;
     setError(null);
     const parsed = customerSchema.safeParse({ name, phone: phone || undefined });
     if (!parsed.success) {
@@ -52,7 +58,11 @@ export default function CustomersScreen() {
         subtitle={t("app.tagline")}
         eyebrow={t("app.name")}
         icon={<MaterialCommunityIcons name="account-group-outline" size={22} color={colors.primary} />}
-        action={<Button label={t("customers.addCustomer")} onPress={() => setShowForm(true)} />}
+        action={
+          <Can allowed={canManage}>
+            <Button label={t("customers.addCustomer")} onPress={() => setShowForm(true)} />
+          </Can>
+        }
       />
       <SearchField value={search} onChangeText={setSearch} placeholder={t("common.actions.search")} />
 

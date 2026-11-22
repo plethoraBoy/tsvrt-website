@@ -33,7 +33,9 @@ export default function SignInScreen() {
   // The index redirect only runs once. If auth is granted while this screen is
   // mounted, move forward immediately instead of waiting for an app restart.
   useEffect(() => {
-    if (authenticated) router.replace("/dashboard");
+    // The index route resolves the first module authorized by the backend, so
+    // sign-in never hardcodes a destination or bypasses role checks.
+    if (authenticated) router.replace("/");
   }, [authenticated, router]);
 
   function describeError(reason: unknown): string {
@@ -92,6 +94,7 @@ export default function SignInScreen() {
           <View style={[styles.heroMark, { backgroundColor: colors.primary, borderRadius: radii.lg }]}>
             <MaterialCommunityIcons name="chef-hat" size={28} color={colors.primaryForeground} />
           </View>
+          <Text style={[styles.brand, { color: colors.primary }]}>{t("app.name")}</Text>
           <Text style={[styles.title, { color: colors.foreground }]}>{t("auth.title")}</Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
             {t("auth.subtitle")}
@@ -225,6 +228,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
+  brand: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "800",
+    letterSpacing: 1.4,
+    textTransform: "uppercase",
+    marginBottom: 6,
+  },
   title: {
     fontSize: 24,
     lineHeight: 30,
@@ -251,7 +262,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   eyeButton: {
-    width: 28,
+    width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",

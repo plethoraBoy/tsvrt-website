@@ -6,9 +6,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Text, View } from "react-native";
 import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
+import { Can } from "@/components/designSystem";
+import { ACTION_PERMISSIONS } from "@/lib/access";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
 import { useCategories, useMenuItems } from "@/hooks/useApiQueries";
+import { useAccess } from "@/providers/AccessProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
@@ -17,6 +20,8 @@ export default function MenuScreen() {
   const { locale } = useLocale();
   const isTamil = locale.startsWith("ta");
   const { colors } = useAppTheme();
+  const { can } = useAccess();
+  const canManage = can(ACTION_PERMISSIONS.manageMenu);
   const queryClient = useQueryClient();
   const menu = useMenuItems();
   const categories = useCategories();
@@ -51,6 +56,7 @@ export default function MenuScreen() {
   });
 
   async function submit() {
+    if (!canManage) return;
     setFormError(null);
     const parsed = menuItemSchema.safeParse({
       categoryId: categoryId === "all" ? categories.data?.[0]?.id ?? "" : categoryId,
@@ -84,7 +90,11 @@ export default function MenuScreen() {
         subtitle={t("app.tagline")}
         eyebrow={t("app.name")}
         icon={<MaterialCommunityIcons name="silverware-fork-knife" size={22} color={colors.primary} />}
-        action={<Button label={t("menu.addItem")} onPress={() => setShowForm(true)} />}
+        action={
+          <Can allowed={canManage}>
+            <Button label={t("menu.addItem")} onPress={() => setShowForm(true)} />
+          </Can>
+        }
       />
       <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
       <Segmented

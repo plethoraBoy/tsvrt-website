@@ -7,9 +7,12 @@ import { useState } from "react";
 import { Modal, Text, View } from "react-native";
 import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, type AlertTone } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
+import { Can } from "@/components/designSystem";
+import { ACTION_PERMISSIONS } from "@/lib/access";
 import { ApiError, api } from "@/lib/api";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useBranches, useInventory } from "@/hooks/useApiQueries";
+import { useAccess } from "@/providers/AccessProvider";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
 import { usePreferencesStore } from "@/stores/preferences";
@@ -19,6 +22,8 @@ import { useAppTheme } from "@/providers/ThemeProvider";
 export default function InventoryScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { can } = useAccess();
+  const canManage = can(ACTION_PERMISSIONS.manageInventory);
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
   const inventory = useInventory();
@@ -43,6 +48,7 @@ export default function InventoryScreen() {
   });
 
   async function submit() {
+    if (!canManage) return;
     setNotice(null);
     const parsed = stockAdjustmentSchema.safeParse({
       branchId: branchId ?? branches.data?.[0]?.id ?? "default",
@@ -113,7 +119,11 @@ export default function InventoryScreen() {
         subtitle={t("app.tagline")}
         eyebrow={t("app.name")}
         icon={<MaterialCommunityIcons name="package-variant-closed" size={22} color={colors.primary} />}
-        action={<Button label={t("inventory.actions.adjust")} onPress={() => setShowForm(true)} />}
+        action={
+          <Can allowed={canManage}>
+            <Button label={t("inventory.actions.adjust")} onPress={() => setShowForm(true)} />
+          </Can>
+        }
       />
       <SyncBanner />
       {notice ? <Alert tone={noticeTone} title={notice} /> : null}

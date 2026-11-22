@@ -43,6 +43,7 @@ import {
   TextArea,
 } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
+import { Can } from "@/components/designSystem";
 import {
   useBranches,
   useCategories,
@@ -53,7 +54,9 @@ import {
   type OrderRecord,
 } from "@/hooks/useApiQueries";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { ACTION_PERMISSIONS } from "@/lib/access";
 import { api } from "@/lib/api";
+import { useAccess } from "@/providers/AccessProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useCartStore } from "@/stores/cart";
@@ -135,6 +138,8 @@ export default function PosScreen() {
   const t = useT();
   const { locale } = useLocale();
   const { colors, radii } = useAppTheme();
+  const { can } = useAccess();
+  const canCreateOrder = can(ACTION_PERMISSIONS.createOrder);
   const { width } = useWindowDimensions();
   const stacked = width < 720;
   const online = useOnlineStatus();
@@ -236,7 +241,7 @@ export default function PosScreen() {
   }
 
   async function placeOrder() {
-    if (placingRef.current || !totals) return;
+    if (!canCreateOrder || placingRef.current || !totals) return;
     placingRef.current = true;
     setPlacing(true);
     try {
@@ -649,12 +654,14 @@ export default function PosScreen() {
           </ScrollView>
 
           <View style={{ marginTop: 8, gap: 8 }}>
-            <Button
-              label={t("pos.cart.placeOrder")}
-              onPress={() => void placeOrder()}
-              disabled={!totals || placing}
-              loading={placing}
-            />
+            <Can allowed={canCreateOrder}>
+              <Button
+                label={t("pos.cart.placeOrder")}
+                onPress={() => void placeOrder()}
+                disabled={!totals || placing}
+                loading={placing}
+              />
+            </Can>
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Button
                 label={t("pos.cart.hold")}

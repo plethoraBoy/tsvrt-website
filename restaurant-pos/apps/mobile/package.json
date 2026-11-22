@@ -29,6 +29,7 @@
     "@restaurant-pos/validation": "workspace:*",
     "@tanstack/react-query": "^5.108.2",
     "expo": "~58.0.26",
+    "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.21",
     "expo-font": "~58.0.12",

@@ -23,9 +23,12 @@ import {
   type AlertTone,
 } from "@/components/ui";
 import { SyncBanner } from "@/components/SyncBanner";
+import { Can } from "@/components/designSystem";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useOrderPayments, useOrders, useRecordPayment, useUpdateOrderStatus } from "@/hooks/useApiQueries";
+import { ACTION_PERMISSIONS } from "@/lib/access";
 import { formatMoney } from "@/lib/money";
+import { useAccess } from "@/providers/AccessProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useLocalOrdersStore } from "@/stores/localOrders";
@@ -46,6 +49,9 @@ export default function OrderDetailScreen() {
   const t = useT();
   const { locale } = useLocale();
   const { colors } = useAppTheme();
+  const { can } = useAccess();
+  const canRecordPayment = can(ACTION_PERMISSIONS.recordPayment);
+  const canUpdateOrder = can(ACTION_PERMISSIONS.updateOrder);
   const online = useOnlineStatus();
 
   const orders = useOrders();
@@ -83,6 +89,7 @@ export default function OrderDetailScreen() {
   }
 
   async function pay() {
+    if (!canRecordPayment) return;
     const parsed = recordPaymentSchema.safeParse({
       orderId: id,
       method,
@@ -133,6 +140,7 @@ export default function OrderDetailScreen() {
   }
 
   async function changeStatus(status: "ACCEPTED" | "SERVED" | "COMPLETED") {
+    if (!canUpdateOrder) return;
     try {
       await updateStatus.mutateAsync({ orderId: id, status });
       showNotice(t(`orders.statuses.${status}`));
@@ -177,26 +185,29 @@ export default function OrderDetailScreen() {
             <KeyValue label={t("common.labels.items")} value={String(order.items?.length ?? 0)} />
           </Card>
 
-          <SectionTitle title={t("orders.details")} />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-            <Button
-              label={t("orders.statuses.ACCEPTED")}
-              variant="secondary"
-              onPress={() => void changeStatus("ACCEPTED")}
-            />
-            <Button
-              label={t("orders.statuses.SERVED")}
-              variant="secondary"
-              onPress={() => void changeStatus("SERVED")}
-            />
-            <Button
-              label={t("orders.statuses.COMPLETED")}
-              variant="secondary"
-              onPress={() => void changeStatus("COMPLETED")}
-            />
-          </View>
+          <Can allowed={canUpdateOrder}>
+            <SectionTitle title={t("orders.details")} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+              <Button
+                label={t("orders.statuses.ACCEPTED")}
+                variant="secondary"
+                onPress={() => void changeStatus("ACCEPTED")}
+              />
+              <Button
+                label={t("orders.statuses.SERVED")}
+                variant="secondary"
+                onPress={() => void changeStatus("SERVED")}
+              />
+              <Button
+                label={t("orders.statuses.COMPLETED")}
+                variant="secondary"
+                onPress={() => void changeStatus("COMPLETED")}
+              />
+            </View>
+          </Can>
 
-          <SectionTitle title={t("orders.recordPayment")} />
+          <Can allowed={canRecordPayment}>
+            <SectionTitle title={t("orders.recordPayment")} />
           <Card>
             <Input
               label={t("common.labels.amount")}
@@ -220,6 +231,7 @@ export default function OrderDetailScreen() {
               loading={recordPayment.isPending}
             />
           </Card>
+          </Can>
 
           <SectionTitle title={t("reports.types.payments")} />
           <Card>

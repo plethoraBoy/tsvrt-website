@@ -3,15 +3,18 @@ import { useRouter } from "expo-router";
 import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Avatar, Badge, Card, Chip, Screen, ScreenTitle, SectionTitle } from "@/components/ui";
+import { MOBILE_MODULES } from "@/lib/access";
+import { useAccess } from "@/providers/AccessProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useNotificationStore } from "@/stores/notifications";
 
 interface ModuleLink {
-  route: "/menu" | "/tables" | "/customers" | "/inventory" | "/staff" | "/notifications" | "/settings";
+  route: string;
   label: string;
   icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  permission?: string;
 }
 
 interface LinkGroup {
@@ -25,30 +28,41 @@ export default function MoreScreen() {
   const { colors, radii } = useAppTheme();
   const router = useRouter();
   const { user, offlineAccess, signOut } = useAuth();
+  const { can } = useAccess();
   const unread = useNotificationStore((state) => state.items.filter((item) => !item.read).length);
+
+  const moduleLink = (route: string): ModuleLink | undefined => {
+    const module = MOBILE_MODULES.find((entry) => entry.route === route);
+    if (!module) return undefined;
+    return {
+      route: module.route,
+      label: t(module.labelKey),
+      icon: module.icon as ComponentProps<typeof MaterialCommunityIcons>["name"],
+      permission: module.permission,
+    };
+  };
 
   const groups: LinkGroup[] = [
     {
       title: t("app.shell.quickActions"),
-      links: [
-        { route: "/menu", label: t("nav.menu"), icon: "food" },
-        { route: "/tables", label: t("nav.tables"), icon: "table-furniture" },
-        { route: "/customers", label: t("nav.customers"), icon: "account-group" },
-        { route: "/inventory", label: t("nav.inventory"), icon: "package-variant" },
-      ],
+      links: ["/menu", "/tables", "/customers", "/inventory"]
+        .map(moduleLink)
+        .filter((link): link is ModuleLink => Boolean(link)),
     },
     {
       title: t("settings.sections.profile"),
       links: [
-        { route: "/staff", label: t("nav.staff"), icon: "account-tie" },
-        { route: "/notifications", label: t("app.shell.notifications"), icon: "bell" },
-        { route: "/settings", label: t("nav.settings"), icon: "cog-outline" },
-      ],
+        ...["/staff", "/settings"].map(moduleLink),
+        { route: "/notifications", label: t("app.shell.notifications"), icon: "bell" as const },
+      ].filter((link): link is ModuleLink => Boolean(link)),
     },
-  ];
+  ].map((group) => ({
+    ...group,
+    links: group.links.filter((link) => !link.permission || can(link.permission)),
+  }));
 
   return (
-    <Screen>
+    <Screen contentStyle={{ paddingBottom: 24 }}>
       <ScreenTitle
         title={t("app.shell.more")}
         subtitle={
@@ -72,33 +86,37 @@ export default function MoreScreen() {
         />
       ) : null}
 
-      {groups.map((group) => (
-        <View key={group.title} style={styles.group}>
-          <SectionTitle title={group.title} />
-          {group.links.map((link) => (
-            <Card
-              key={link.route}
-              onPress={() => router.push(link.route)}
-              accessibilityLabel={link.label}
-              style={styles.linkCard}
-            >
-              <View
-                style={[
-                  styles.iconWrap,
-                  { backgroundColor: colors.secondary, borderRadius: radii.md },
-                ]}
+      {groups.map((group) =>
+        group.links.length ? (
+          <View key={group.title} style={styles.group}>
+            <SectionTitle title={group.title} />
+            {group.links.map((link) => (
+              <Card
+                key={link.route}
+                onPress={() => router.push(link.route as never)}
+                accessibilityLabel={link.label}
+                style={styles.linkCard}
               >
-                <MaterialCommunityIcons name={link.icon} size={20} color={colors.primary} />
-              </View>
-              <Text style={[styles.linkLabel, { color: colors.foreground }]}>{link.label}</Text>
-              {link.route === "/notifications" && unread > 0 ? (
-                <Chip label={String(unread)} tone="danger" variant="solid" />
-              ) : null}
-              <MaterialCommunityIcons name="chevron-right" size={20} color={colors.mutedForeground} />
-            </Card>
-          ))}
-        </View>
-      ))}
+                <View
+                  style={[
+                    styles.iconWrap,
+                    { backgroundColor: colors.secondary, borderRadius: radii.md },
+                  ]}
+                >
+                  <MaterialCommunityIcons name={link.icon} size={20} color={colors.primary} />
+                </View>
+                <Text style={[styles.linkLabel, { color: colors.foreground }]} numberOfLines={2}>
+                  {link.label}
+                </Text>
+                {link.route === "/notifications" && unread > 0 ? (
+                  <Chip label={String(unread)} tone="danger" variant="solid" />
+                ) : null}
+                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.mutedForeground} />
+              </Card>
+            ))}
+          </View>
+        ) : null,
+      )}
 
       <Card
         onPress={() => void signOut()}
@@ -134,6 +152,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   iconWrap: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
-  linkLabel: { flex: 1, fontSize: 15, fontWeight: "600" },
+  linkLabel: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: "600" },
   footer: { fontSize: 12, textAlign: "center", marginTop: 20, marginBottom: 8 },
 });

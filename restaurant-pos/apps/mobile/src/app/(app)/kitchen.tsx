@@ -5,9 +5,12 @@ import { KITCHEN_STATION_LABEL_KEYS } from "@restaurant-pos/shared";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
+import { Can } from "@/components/designSystem";
 import { Button, Card, Chip, EmptyState, ErrorState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useKitchenTickets, useUpdateKitchenStatus, type KitchenTicket } from "@/hooks/useApiQueries";
+import { ACTION_PERMISSIONS } from "@/lib/access";
+import { useAccess } from "@/providers/AccessProvider";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
 import { useT } from "@/providers/LocaleProvider";
@@ -43,6 +46,8 @@ function stationLabelKey(station?: string): string {
 export default function KitchenScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { can } = useAccess();
+  const canAdvance = can(ACTION_PERMISSIONS.advanceKitchen);
   const online = useOnlineStatus();
   const [station, setStation] = useState<KitchenStation | "ALL">("ALL");
   const [now, setNow] = useState(() => Date.now());
@@ -55,6 +60,7 @@ export default function KitchenScreen() {
   }, []);
 
   async function advance(ticket: KitchenTicket) {
+    if (!canAdvance) return;
     const next = NEXT_STATUS[normalizedStatus(ticket.status)];
     if (!next) return;
     if (online) {
@@ -158,13 +164,15 @@ export default function KitchenScreen() {
             </View>
 
             {next ? (
-              <View style={{ marginTop: 12 }}>
-                <Button
-                  label={t(ACTION_LABEL_KEYS[next])}
-                  onPress={() => void advance(ticket)}
-                  disabled={update.isPending}
-                />
-              </View>
+              <Can allowed={canAdvance}>
+                <View style={{ marginTop: 12 }}>
+                  <Button
+                    label={t(ACTION_LABEL_KEYS[next])}
+                    onPress={() => void advance(ticket)}
+                    disabled={update.isPending}
+                  />
+                </View>
+              </Can>
             ) : null}
           </Card>
         );

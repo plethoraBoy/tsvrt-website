@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import * as Network from "expo-network";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppState, ActivityIndicator, Text, View } from "react-native";
+import { ToastProvider } from "@/components/designSystem";
 import { api } from "@/lib/api";
 import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
 import { queryClient } from "@/lib/queryClient";
@@ -15,6 +16,7 @@ import { useLocalOrdersStore } from "@/stores/localOrders";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
 import { usePreferencesStore } from "@/stores/preferences";
+import { AccessProvider } from "./AccessProvider";
 import { AuthProvider } from "./AuthProvider";
 import { LocaleProvider } from "./LocaleProvider";
 import { SyncProvider } from "./SyncProvider";
@@ -55,7 +57,12 @@ function BootGate({
 
     const applyBackend = async () => {
       const run = ++discoveryRun;
-      const backendUrl = await discoverBackendUrl();
+      let backendUrl: string;
+      try {
+        backendUrl = await discoverBackendUrl();
+      } catch {
+        return; // Keep the last known-good URL; discovery is best-effort.
+      }
       if (!active || run !== discoveryRun) return;
       if (api.getBaseUrl() === backendUrl) return;
       api.setBaseUrl(backendUrl);
@@ -64,36 +71,44 @@ function BootGate({
     };
 
     void (async () => {
-      const bootResults = await Promise.all([
-        readOfflineSession(),
-        hydrateTokens(),
-        usePreferencesStore.getState().hydrate(),
-        useCartStore.getState().hydrate(),
-        useOfflineStore.getState().hydrate(),
-        useNotificationStore.getState().hydrate(),
-        useLocalOrdersStore.getState().hydrate(),
-        // Local-only: never probe the network before rendering the login screen.
-        resolveInitialBackendUrl(),
-      ]);
-      if (!active) return;
+      try {
+        const bootResults = await Promise.all([
+          readOfflineSession(),
+          hydrateTokens(),
+          usePreferencesStore.getState().hydrate(),
+          useCartStore.getState().hydrate(),
+          useOfflineStore.getState().hydrate(),
+          useNotificationStore.getState().hydrate(),
+          useLocalOrdersStore.getState().hydrate(),
+          // Local-only: never probe the network before rendering the login screen.
+          resolveInitialBackendUrl(),
+        ]);
+        if (!active) return;
 
-      const savedOfflineAccess = bootResults[0] as boolean;
-      const initialBackendUrl = bootResults[7] as string;
-      api.setBaseUrl(initialBackendUrl);
-      setOfflineAccess(savedOfflineAccess);
-      setReady(true);
-      void registerForPushNotifications();
+        const savedOfflineAccess = bootResults[0] as boolean;
+        const initialBackendUrl = bootResults[7] as string;
+        api.setBaseUrl(initialBackendUrl);
+        setOfflineAccess(savedOfflineAccess);
+      } catch {
+        // Every individual hydrator is defensive; this is the final guard so a
+        // storage/native-module failure can never leave the user on a blank splash.
+        if (active) setOfflineAccess(false);
+      } finally {
+        if (active) setReady(true);
+      }
+
+      void registerForPushNotifications().catch(() => undefined);
 
       // Discovery runs after the UI is interactive and is time-boxed internally.
-      void applyBackend();
+      void applyBackend().catch(() => undefined);
 
       networkSubscription = Network.addNetworkStateListener(() => {
-        void applyBackend();
+        void applyBackend().catch(() => undefined);
       });
       appStateSubscription = AppState.addEventListener("change", (state) => {
         if (state !== "active") return;
         resetTokenHydration();
-        void applyBackend();
+        void applyBackend().catch(() => undefined);
       });
     })();
 
@@ -116,7 +131,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
           <LocaleProvider>
             <ThemeProvider>
               <AuthProvider initialOfflineAccess={offlineAccess}>
-                <SyncProvider>{children}</SyncProvider>
+                <AccessProvider>
+                  <ToastProvider>
+                    <SyncProvider>{children}</SyncProvider>
+                  </ToastProvider>
+                </AccessProvider>
               </AuthProvider>
             </ThemeProvider>
           </LocaleProvider>

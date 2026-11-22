@@ -4,6 +4,7 @@ import { TABLE_STATUSES, type TableStatus } from "@restaurant-pos/types";
 import { useEffect, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
+import { Can } from "@/components/designSystem";
 import {
   Alert,
   Button,
@@ -20,6 +21,8 @@ import {
 } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useFloors, useUpdateTableStatus } from "@/hooks/useApiQueries";
+import { ACTION_PERMISSIONS } from "@/lib/access";
+import { useAccess } from "@/providers/AccessProvider";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
 import { useT } from "@/providers/LocaleProvider";
@@ -43,6 +46,8 @@ function errorMessage(error: unknown): string | undefined {
 export default function TablesScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { can } = useAccess();
+  const canManageTables = can(ACTION_PERMISSIONS.manageTables);
   const { width } = useWindowDimensions();
   const online = useOnlineStatus();
   const floors = useFloors();
@@ -93,6 +98,7 @@ export default function TablesScreen() {
   }
 
   async function changeStatus(tableId: string, status: TableStatus) {
+    if (!canManageTables) return;
     // Show the requested status immediately; the card keeps this override while
     // the change is queued or in flight.
     setPendingStatuses((current) => ({ ...current, [tableId]: status }));
@@ -229,16 +235,18 @@ export default function TablesScreen() {
                             </Text>
                           </View>
                         ) : null}
-                        <ButtonGroup variant="secondary" size="sm" fullWidth style={{ marginTop: 12 }}>
-                          {TABLE_STATUSES.filter((status) => status !== effectiveStatus).map((status) => (
-                            <Button
-                              key={status}
-                              label={t(`tables.status.${status}`)}
-                              onPress={() => void changeStatus(table.id, status)}
-                              style={{ flex: 1 }}
-                            />
-                          ))}
-                        </ButtonGroup>
+                        <Can allowed={canManageTables}>
+                          <ButtonGroup variant="secondary" size="sm" fullWidth style={{ marginTop: 12 }}>
+                            {TABLE_STATUSES.filter((status) => status !== effectiveStatus).map((status) => (
+                              <Button
+                                key={status}
+                                label={t(`tables.status.${status}`)}
+                                onPress={() => void changeStatus(table.id, status)}
+                                style={{ flex: 1 }}
+                              />
+                            ))}
+                          </ButtonGroup>
+                        </Can>
                       </Card>
                     );
                   })}

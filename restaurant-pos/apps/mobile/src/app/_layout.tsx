@@ -2,6 +2,7 @@ import "../../global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
@@ -17,8 +18,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AppProviders>
-      <RootNavigator />
-    </AppProviders>
+    <AppErrorBoundary>
+      <AppProviders>
+        <RootNavigator />
+      </AppProviders>
+    </AppErrorBoundary>
   );
 }

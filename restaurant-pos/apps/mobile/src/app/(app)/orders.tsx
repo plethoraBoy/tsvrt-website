@@ -2,9 +2,10 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ORDER_STATUSES, type OrderStatus } from "@restaurant-pos/types";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { FlatList, RefreshControl, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { SyncBanner } from "@/components/SyncBanner";
-import { Card, Chip, EmptyState, ErrorState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
+import { Card, Chip, EmptyState, ErrorState, LoadingState, ScreenTitle, Segmented } from "@/components/ui";
 import { useOrders } from "@/hooks/useApiQueries";
 import { formatMoney } from "@/lib/money";
 import { useLocale, useT } from "@/providers/LocaleProvider";
@@ -62,66 +63,77 @@ export default function OrdersScreen() {
   }, [query.data, cached]);
 
   return (
-    <Screen
-      onRefresh={() => void query.refetch()}
-      refreshing={query.isFetching}
-    >
-      <ScreenTitle
-        title={t("orders.title")}
-        subtitle={t("app.tagline")}
-        eyebrow={t("app.name")}
-        icon={<MaterialCommunityIcons name="receipt-outline" size={22} color={colors.primary} />}
-      />
-      <SyncBanner />
-      <Segmented
-        options={[
-          { label: t("orders.all"), value: "ALL" as const },
-          ...ORDER_STATUSES.map((value) => ({ label: t(`orders.statuses.${value}`), value })),
-        ]}
-        value={status}
-        onChange={setStatus}
-        variant="primary"
-      />
-
-      {query.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
-      {query.isError ? (
-        <ErrorState
-          message={t("common.states.error")}
-          description={t("common.states.offline")}
-          retryLabel={t("common.actions.retry")}
-          onRetry={() => void query.refetch()}
-        />
-      ) : null}
-      {!query.isLoading && !query.isError && rows.length === 0 ? (
-        <EmptyState message={t("orders.noOrders")} />
-      ) : null}
-
-      {rows.map((order) => (
-        <Card
-          key={order.id}
-          onPress={() => router.push({ pathname: "/order-detail", params: { id: order.id } })}
-          accessibilityLabel={`${order.orderNumber} · ${t(`orders.statuses.${order.status}`)}`}
-        >
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-            <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
-              <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700", flexShrink: 1 }}>
-                {order.orderNumber}
-              </Text>
-              <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4, flexShrink: 1 }}>
-                {order.tableNumber ? `${t("common.labels.table")} ${order.tableNumber} · ` : ""}
-                {new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")}
-              </Text>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
+      <FlatList
+        data={rows}
+        keyExtractor={(order) => order.id}
+        initialNumToRender={12}
+        windowSize={7}
+        contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl refreshing={query.isFetching} onRefresh={() => void query.refetch()} />
+        }
+        ListHeaderComponent={
+          <>
+            <ScreenTitle
+              title={t("orders.title")}
+              subtitle={t("app.tagline")}
+              eyebrow={t("app.name")}
+              icon={<MaterialCommunityIcons name="receipt-outline" size={22} color={colors.primary} />}
+            />
+            <SyncBanner />
+            <Segmented
+              options={[
+                { label: t("orders.all"), value: "ALL" as const },
+                ...ORDER_STATUSES.map((value) => ({ label: t(`orders.statuses.${value}`), value })),
+              ]}
+              value={status}
+              onChange={setStatus}
+              variant="primary"
+            />
+            {query.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
+            {query.isError ? (
+              <ErrorState
+                message={t("common.states.error")}
+                description={t("common.states.offline")}
+                retryLabel={t("common.actions.retry")}
+                onRetry={() => void query.refetch()}
+              />
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={
+          !query.isLoading && !query.isError && rows.length === 0 ? (
+            <EmptyState message={t("orders.noOrders")} />
+          ) : undefined
+        }
+        renderItem={({ item: order }) => (
+          <Card
+            onPress={() => router.push({ pathname: "/order-detail", params: { id: order.id } })}
+            accessibilityLabel={`${order.orderNumber} · ${t(`orders.statuses.${order.status}`)}`}
+          >
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+              <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
+                <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700", flexShrink: 1 }}>
+                  {order.orderNumber}
+                </Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4, flexShrink: 1 }}>
+                  {order.tableNumber ? `${t("common.labels.table")} ${order.tableNumber} · ` : ""}
+                  {new Date(order.createdAt).toLocaleString(locale === "ta" ? "ta-IN" : "en-IN")}
+                </Text>
+              </View>
+              <View style={{ alignItems: "flex-end", flexShrink: 1, minWidth: 0, gap: 6 }}>
+                <Text style={{ color: colors.foreground, fontWeight: "700", flexShrink: 1 }}>
+                  {formatMoney(order.totalMinor, locale)}
+                </Text>
+                <Chip label={t(`orders.statuses.${order.status}`)} tone={statusTone(order.status)} dot />
+                {!order.synced ? <Chip label={t("common.states.offline")} tone="warning" variant="solid" /> : null}
+              </View>
             </View>
-            <View style={{ alignItems: "flex-end", flexShrink: 1, minWidth: 0, gap: 6 }}>
-              <Text style={{ color: colors.foreground, fontWeight: "700", flexShrink: 1 }}>
-                {formatMoney(order.totalMinor, locale)}
-              </Text>
-              <Chip label={t(`orders.statuses.${order.status}`)} tone={statusTone(order.status)} dot />
-              {!order.synced ? <Chip label={t("common.states.offline")} tone="warning" variant="solid" /> : null}
-            </View>
-          </View>
-        </Card>
-      ))}
-    </Screen>
+          </Card>
+        )}
+      />
+    </SafeAreaView>
   );
 }
