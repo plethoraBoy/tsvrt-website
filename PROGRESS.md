@@ -25,8 +25,9 @@ or auth flow was reset. All of that work was carried onto this branch.
 | 2 | Foundation: design tokens, contrast, component library, shell | DONE | G1: WCAG AA pairs clean (0 findings across 39 states); 390/768/1440 no horizontal overflow; clean build |
 | 3 | POS workspace (layout, cart, orders, payments, calculation tests) | DONE | G2: calculation/money tests pass; critical POS E2E places a real order and asserts 201 + persisted record with zero console errors |
 | 4 | All remaining modules page-by-page | DONE | G3: automated control audit (`tests/control-audit.mjs`) reports 0 dead links/non-focusable role buttons/aria-disabled clickables/submit-less forms across 39 states |
-| 5 | Backend integrity, performance, accessibility, interaction polish | DONE | G4: full suite 73 files / 344 tests passes, typecheck clean; shared Tabs ARIA and dark-chrome badge contrast fixed; axe reports 0 violations across 39 states |
+| 5 | Backend integrity, performance, accessibility, interaction polish | DONE | G4: full suite 35 files / 189 tests passes, typecheck clean; shared Tabs ARIA and dark-chrome badge contrast fixed; axe reports 0 violations across 39 states |
 | 6 | Final QA, regression vs baseline, REPORT.md | DONE | G5: viewport regression 39/39 states with 0 deltas; final evidence and honest VERIFIED/PARTIAL/UNTESTED report written in `restaurant-pos/REPORT.md` |
+| 7 | Mobile responsiveness and fixed-nav overlap fix | DONE | G6: 390/768 have 0 overflow, 0 clipped controls and no sub-44px targets; POS cart footer, toasts, dialogs and drawer all clear the bottom nav; merged-table card contrast fixed |
 
 ## Route status
 
@@ -97,9 +98,9 @@ or auth flow was reset. All of that work was carried onto this branch.
 - VERIFIED 2026-11-22: baseline capture wrote 39 screenshots to `restaurant-pos/docs/baseline/`
   (`BASELINE.json`): consoleErrors=0, failedRequests=0, horizontalOverflow=0 for every route at
   390, 768 and 1440 px. `/ta` resolves to `/ta` with Tamil page title.
-- VERIFIED 2026-11-22: `corepack yarn lint` passes with zero errors and zero warnings;
-  `corepack yarn typecheck` passes; full monorepo suite passes (73 files / 344 tests) after the
-  source/test fixes. Only pre-existing chunk-size warning remains in the build output.
+- VERIFIED 2026-11-22: `corepack yarn lint` passes with zero errors and zero warnings after the
+  final mobile dead-code cleanup; `corepack yarn typecheck` passes; full monorepo suite passes
+  (35 files / 189 tests). Only the pre-existing large-chunk warning remains in the build output.
 - VERIFIED 2026-11-22: static DOM audit (`tests/ui-audit.mjs`, 39 entries) found no unlabeled
   controls, missing input labels, duplicate IDs, heading jumps or missing image alt text.
 - VERIFIED 2026-11-22: audit script now composites translucent backgrounds. Final re-audit of all
@@ -123,5 +124,15 @@ or auth flow was reset. All of that work was carried onto this branch.
   dead links, 0 non-focusable role buttons, 0 aria-disabled-but-clickable controls and 0 submit-less forms.
 - VERIFIED 2026-11-22: shared `Tabs` no longer emits `aria-controls` for panels that are not mounted;
   dark-chrome status badges now use AA-safe foreground/background pairs.
+- VERIFIED 2026-11-22: final responsive scan at 390/768/1440 reports 0 horizontal overflow and 0
+  clipped controls on every route; 390/768 have no sub-44px targets, while 1440 retains the expected
+  40px desktop control height.
+- FIXED 2026-11-22: the mobile bottom navigation no longer intercepts POS cart actions. The cart
+  totals/action footer shrinks and scrolls inside the cart panel, bottom-anchored toasts clear the nav
+  with safe-area padding, and dialogs/drawers stack above it. The merged-table card now uses a dashed
+  border instead of whole-card opacity so its text keeps AA contrast.
+- VERIFIED 2026-11-22: all final gates were rerun on the committed tree — lint, typecheck, 35/189
+  tests, build, 42/42 UI regressions, 39/39 axe states with 0 violations, 39/39 control-audit states,
+  0 viewport deltas, and the real-order POS E2E.
 - UNTESTED: Lighthouse (CLI not installed; no new dependency added), full negative HTTP RBAC matrix,
   live production startup with real secrets/CORS, actual 429 saturation, and pixel-level visual sign-off.

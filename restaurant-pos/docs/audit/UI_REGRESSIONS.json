@@ -16,8 +16,8 @@
     "name": "login.noLayoutShift",
     "ok": true,
     "detail": {
-      "before": 618.75,
-      "after": 618.75
+      "before": 589.75,
+      "after": 589.75
     }
   },
   {
@@ -92,8 +92,8 @@
       "overflow": 0,
       "tabs": {
         "x": 29,
-        "right": 333,
-        "width": 304
+        "right": 317,
+        "width": 288
       },
       "tabsCard": {
         "x": 16,
@@ -111,8 +111,8 @@
       "overflow": 0,
       "tabs": {
         "x": 29,
-        "right": 333,
-        "width": 304
+        "right": 317,
+        "width": 288
       },
       "tabsCard": {
         "x": 16,
@@ -130,8 +130,8 @@
       "overflow": 0,
       "tabs": {
         "x": 29,
-        "right": 333,
-        "width": 304
+        "right": 317,
+        "width": 288
       },
       "tabsCard": {
         "x": 16,
@@ -169,8 +169,8 @@
     "name": "login.noLayoutShift",
     "ok": true,
     "detail": {
-      "before": 646.75,
-      "after": 646.75
+      "before": 653.75,
+      "after": 653.75
     }
   },
   {
@@ -245,8 +245,8 @@
       "overflow": 0,
       "tabs": {
         "x": 293,
-        "right": 711,
-        "width": 418
+        "right": 695,
+        "width": 402
       },
       "tabsCard": {
         "x": 280,
@@ -264,8 +264,8 @@
       "overflow": 0,
       "tabs": {
         "x": 293,
-        "right": 711,
-        "width": 418
+        "right": 695,
+        "width": 402
       },
       "tabsCard": {
         "x": 280,
@@ -283,8 +283,8 @@
       "overflow": 0,
       "tabs": {
         "x": 293,
-        "right": 711,
-        "width": 418
+        "right": 695,
+        "width": 402
       },
       "tabsCard": {
         "x": 280,
@@ -322,8 +322,8 @@
     "name": "login.noLayoutShift",
     "ok": true,
     "detail": {
-      "before": 606.75,
-      "after": 606.75
+      "before": 613.75,
+      "after": 613.75
     }
   },
   {

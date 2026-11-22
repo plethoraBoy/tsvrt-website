@@ -47,4 +47,44 @@ describe("ApiClient", () => {
     expect(orderCalls).toBe(2);
     expect(storage.getTokens()?.accessToken).toBe("fresh");
   });
+
+  it("keeps the session when refresh fails because the network is down", async () => {
+    const storage = new MemoryTokenStorage();
+    storage.setTokens({ accessToken: "stale", refreshToken: "refresh" });
+    const onUnauthorized = vi.fn();
+    const fetchImpl = vi.fn(async (url: string) => {
+      if (url.includes("/auth/refresh")) throw new TypeError("network down");
+      return jsonResponse({ message: "expired" }, 401);
+    });
+    const client = new ApiClient({
+      baseUrl: "/api",
+      storage,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      onUnauthorized,
+    });
+
+    await expect(client.get("/orders/order-1")).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    expect(storage.getTokens()?.accessToken).toBe("stale");
+  });
+
+  it("ends the session when refresh is definitively rejected", async () => {
+    const storage = new MemoryTokenStorage();
+    storage.setTokens({ accessToken: "stale", refreshToken: "refresh" });
+    const onUnauthorized = vi.fn();
+    const fetchImpl = vi.fn(async (url: string) => {
+      if (url.includes("/auth/refresh")) return jsonResponse({ message: "invalid refresh token" }, 401);
+      return jsonResponse({ message: "expired" }, 401);
+    });
+    const client = new ApiClient({
+      baseUrl: "/api",
+      storage,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      onUnauthorized,
+    });
+
+    await expect(client.get("/orders/order-1")).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(storage.getTokens()).toBeNull();
+  });
 });

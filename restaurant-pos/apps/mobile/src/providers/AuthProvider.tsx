@@ -4,13 +4,20 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useQueryClient } from "@tanstack/react-query";
 import { api, setUnauthorizedHandler } from "@/lib/api";
 import { writeOfflineSession } from "@/lib/offlineSession";
-import { hasTokens, secureTokenStorage } from "@/lib/secureTokenStorage";
+import {
+  clearTokensAsync,
+  hasTokens,
+  persistTokensAsync,
+  secureTokenStorage,
+} from "@/lib/secureTokenStorage";
 
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  username?: string | null;
   role: string;
+  permissions?: string[];
   branchId?: string | null;
   branchName?: string | null;
 }
@@ -26,7 +33,7 @@ interface AuthContextValue {
   authenticated: boolean;
   offlineAccess: boolean;
   user: AuthUser | null;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (identifier: string, password: string) => Promise<void>;
   signInOffline: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -47,8 +54,12 @@ export function AuthProvider({
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      // 401 after a failed refresh is definitive: remove stored tokens too, so
+      // a restart cannot bounce straight back into a dead session.
+      void clearTokensAsync().catch(() => undefined);
       setAuthenticated(false);
       setUser(null);
+      void writeOfflineSession(false);
       queryClient.clear();
     });
     return () => {
@@ -56,27 +67,52 @@ export function AuthProvider({
     };
   }, [queryClient]);
 
+  // Restore the profile for an existing session without blocking navigation.
+  // ApiClient handles access-token refresh on this request.
+  useEffect(() => {
+    if (!hasTokens() || initialOfflineAccess) return;
+    let active = true;
+    void api
+      .get<{ user: AuthUser }>(API_ROUTES.auth.me)
+      .then((result) => {
+        if (active && result?.user) setUser(result.user);
+      })
+      .catch(() => {
+        // A transient outage must not invalidate an otherwise valid session.
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialOfflineAccess]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       authenticated,
       offlineAccess,
       user,
-      signIn: async (email, password) => {
-        const parsed = loginSchema.safeParse({ email, password });
+      signIn: async (identifier, password) => {
+        const normalizedIdentifier = identifier.trim().toLowerCase();
+        const body = normalizedIdentifier.includes("@")
+          ? { email: normalizedIdentifier, password }
+          : { identifier: normalizedIdentifier, password };
+        const parsed = loginSchema.safeParse(body);
         if (!parsed.success) {
           throw new Error(parsed.error.issues[0]?.message ?? "auth.invalid");
         }
-        const result = await api.post<LoginResponse>(
-          API_ROUTES.auth.login,
-          parsed.data,
-          { skipAuth: true },
-        );
-        secureTokenStorage.setTokens({
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
-          expiresAt: result.expiresAt,
+        const result = await api.post<LoginResponse>(API_ROUTES.auth.login, parsed.data, {
+          skipAuth: true,
         });
-        setUser(result.user);
+        try {
+          await persistTokensAsync({
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+            expiresAt: result.expiresAt,
+          });
+        } catch {
+          // Never report success when the restored session would be lost.
+          throw new Error("auth.storageUnavailable");
+        }
+        setUser(result.user ?? null);
         setOfflineAccess(false);
         void writeOfflineSession(false);
         setAuthenticated(true);
@@ -87,7 +123,19 @@ export function AuthProvider({
         await writeOfflineSession(true);
       },
       signOut: async () => {
-        secureTokenStorage.clear();
+        const refreshToken = secureTokenStorage.getTokens()?.refreshToken;
+        if (refreshToken) {
+          try {
+            await api.post(
+              API_ROUTES.auth.logout,
+              { refreshToken },
+              { retryOnUnauthorized: false, timeoutMs: 5000 },
+            );
+          } catch {
+            // Clear the local session even when the server is unreachable.
+          }
+        }
+        await clearTokensAsync();
         setUser(null);
         setAuthenticated(false);
         setOfflineAccess(false);

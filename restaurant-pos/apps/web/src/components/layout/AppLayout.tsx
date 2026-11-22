@@ -3,21 +3,27 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Archive,
   BarChart3,
   Bell,
+  BookOpen,
   Boxes,
+  CalendarClock,
   ChefHat,
   ChevronDown,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  ClipboardCheck,
   ClipboardList,
   Clock,
   Cog,
   Command,
   CookingPot,
+  CloudUpload,
   FileBarChart,
   Flame,
+  Gift,
   House,
   Layers,
   LayoutDashboard,
@@ -27,13 +33,20 @@ import {
   Menu,
   Package,
   Percent,
+  RadioTower,
+  Receipt,
+  RotateCcw,
   Search,
   Server,
   Settings,
   ShieldCheck,
   ShoppingCart,
+  SlidersHorizontal,
   Smartphone,
+  Store,
   Table2,
+  Trash,
+  TrendingUp,
   Truck,
   Utensils,
   Users,
@@ -118,6 +131,8 @@ const defaultNavGroups: DefaultNavGroup[] = [
         icon: Clock,
         permission: PERMISSIONS.orders.view,
       },
+      { to: "/reservations", key: "reservations", icon: CalendarClock, permission: "reservations.view" },
+      { to: "/drafts", key: "drafts", icon: CloudUpload, permission: "drafts.sync" },
       { to: "/tables", key: "tables", icon: Table2, permission: PERMISSIONS.tables.view },
     ],
   },
@@ -133,6 +148,8 @@ const defaultNavGroups: DefaultNavGroup[] = [
         permission: PERMISSIONS.orders.view,
       },
       { to: "/menu", key: "menu", icon: Utensils, permission: PERMISSIONS.menu.view },
+      { to: "/recipes", key: "recipes", icon: BookOpen, permission: "recipes.view" },
+      { to: "/stations", key: "stations", icon: RadioTower, permission: "stations.view" },
     ],
   },
   {
@@ -164,6 +181,13 @@ const defaultNavGroups: DefaultNavGroup[] = [
         icon: Layers,
         permission: PERMISSIONS.inventory.view,
       },
+      {
+        to: "/purchase-orders",
+        key: "purchaseOrderManagement",
+        icon: ClipboardCheck,
+        permission: PERMISSIONS.inventory.manage,
+      },
+      { to: "/waste", key: "waste", icon: Trash, permission: "waste.view" },
     ],
   },
   {
@@ -172,6 +196,8 @@ const defaultNavGroups: DefaultNavGroup[] = [
     items: [
       { to: "/customers", key: "customers", icon: Users, permission: PERMISSIONS.customers.view },
       { to: "/staff", key: "staff", icon: UsersRound, permission: PERMISSIONS.staff.view },
+      { to: "/shifts", key: "shifts", icon: CalendarClock, permission: PERMISSIONS.staff.view },
+      { to: "/loyalty", key: "loyalty", icon: Gift, permission: "loyalty.view" },
     ],
   },
   {
@@ -185,14 +211,32 @@ const defaultNavGroups: DefaultNavGroup[] = [
         icon: FileBarChart,
         permission: PERMISSIONS.reports.view,
       },
+      { to: "/analytics", key: "analytics", icon: TrendingUp, permission: PERMISSIONS.reports.view },
+    ],
+  },
+  {
+    id: "business",
+    labelKey: "app.groups.business",
+    items: [
+      { to: "/branches", key: "branches", icon: Store, permission: PERMISSIONS.branches.view },
+      { to: "/discounts", key: "discounts", icon: Percent, permission: PERMISSIONS.payments.view },
+      { to: "/refunds", key: "refunds", icon: RotateCcw, permission: PERMISSIONS.payments.refund },
+      { to: "/invoices", key: "invoices", icon: Receipt, permission: PERMISSIONS.payments.view },
+      { to: "/taxes", key: "taxes", icon: Percent, permission: PERMISSIONS.settings.view },
     ],
   },
   {
     id: "system",
     labelKey: "app.groups.system",
     items: [
-      { to: "/taxes", key: "taxes", icon: Percent, permission: PERMISSIONS.settings.view },
       { to: "/settings", key: "settings", icon: Settings, permission: PERMISSIONS.settings.view },
+      {
+        to: "/business-settings",
+        key: "businessSettings",
+        icon: SlidersHorizontal,
+        permission: PERMISSIONS.settings.view,
+      },
+      { to: "/audit", key: "audit", icon: Archive, permission: "audit.view" },
       { to: "/admin", key: "admin", icon: ShieldCheck, permission: PERMISSIONS.roles.view },
       { to: "/admin/mobile", key: "mobile", icon: Smartphone, permission: PERMISSIONS.roles.view },
       { to: "/admin/backend", key: "backend", icon: Server, permission: PERMISSIONS.roles.view },
@@ -206,6 +250,7 @@ const groupIcons: Record<string, typeof LayoutDashboard> = {
   supply: Truck,
   people: UsersRound,
   insights: Lightbulb,
+  business: Store,
   system: Cog,
   custom: LayoutDashboard,
 };
@@ -275,6 +320,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     supply: true,
     people: true,
     insights: true,
+    business: true,
     system: true,
   });
   const [searchOpen, setSearchOpen] = useState(false);
@@ -593,7 +639,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="topbar flex h-[var(--theme-header-height)] shrink-0 items-center gap-[var(--theme-header-action-gap)] px-4 lg:px-6">
           <button
             type="button"
-            className="btn-ghost w-9 px-0 md:hidden"
+            className="btn-ghost h-11 w-11 px-0 md:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label={t("app.shell.openNavigation")}
           >
@@ -601,7 +647,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </button>
           <button
             type="button"
-            className="btn-ghost hidden w-9 px-0 md:inline-flex"
+            className="btn-ghost hidden h-11 w-11 px-0 md:inline-flex"
             onClick={() => setCollapsed((value) => !value)}
             aria-label={t(collapsed ? "app.shell.expandSidebar" : "app.shell.collapseSidebar")}
           >
@@ -655,7 +701,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="btn-ghost w-9 px-0 lg:hidden"
+            className="btn-ghost h-11 w-11 px-0 lg:hidden"
             aria-label={t("common.actions.search")}
           >
             <Search size={18} />
@@ -664,7 +710,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setQuickOpen(true)}
-            className="btn-ghost hidden w-9 px-0 sm:inline-flex"
+            className="btn-ghost hidden h-11 w-11 px-0 sm:inline-flex"
             aria-label={t("app.shell.quickActions")}
           >
             <Zap size={18} />
@@ -673,7 +719,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setNotificationsOpen(true)}
-            className="btn-ghost w-9 px-0"
+            className="btn-ghost h-11 w-11 px-0"
             aria-label={t("app.shell.notifications")}
           >
             <Bell size={18} />
@@ -825,9 +871,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 const target = navTarget(item.to);
                 return (
                   !target.hash &&
-                  ["/pos", "/orders", "/kitchen", "/inventory", "/reports", "/staff"].includes(
-                    target.path,
-                  )
+                  [
+                    "/pos",
+                    "/orders",
+                    "/kitchen",
+                    "/inventory",
+                    "/reports",
+                    "/staff",
+                    "/reservations",
+                    "/purchase-orders",
+                    "/analytics",
+                    "/waste",
+                    "/branches",
+                    "/business-settings",
+                  ].includes(target.path)
                 );
               })
               .map((item, index) => {

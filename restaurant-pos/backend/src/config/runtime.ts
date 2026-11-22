@@ -115,25 +115,44 @@ export function resolveJwtSecrets(env: NodeJS.ProcessEnv = process.env): JwtSecr
   return { jwtSecret, jwtRefreshSecret };
 }
 
-export function resolveCorsOrigin(env: NodeJS.ProcessEnv = process.env): string {
+const DEV_CORS_ORIGINS = [
+  DEV_CORS_ORIGIN,
+  "http://127.0.0.1:3000",
+  "http://localhost:8081",
+  "http://127.0.0.1:8081",
+  "http://localhost:19006",
+  "http://127.0.0.1:19006",
+];
+
+/** Comma-separated origins are supported for web and mobile-web clients. */
+export function resolveCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
   const corsOrigin = env.CORS_ORIGIN ?? "";
   if (!isMissing(corsOrigin)) {
     // Prisma/ConfigModule may have loaded a committed .env before this runs;
     // never accept its localhost fallback as the production CORS policy.
-    const normalized = corsOrigin.trim().replace(/\/+$/, "").toLowerCase();
-    if (isProductionEnvironment(env) && LOCALHOST_FALLBACK_ORIGINS.has(normalized)) {
+    const origins = corsOrigin
+      .split(",")
+      .map((origin) => origin.trim().replace(/\/+$/, ""))
+      .filter(Boolean);
+    if (!origins.length) throw new Error("CORS_ORIGIN must contain at least one origin.");
+    if (isProductionEnvironment(env) && origins.some((origin) => LOCALHOST_FALLBACK_ORIGINS.has(origin.toLowerCase()))) {
       throw new Error(
         "CORS_ORIGIN is required in production and must not use the localhost fallback. Set it to the explicit frontend origin.",
       );
     }
-    return corsOrigin;
+    return isProductionEnvironment(env) ? origins : [...new Set([...origins, ...DEV_CORS_ORIGINS])];
   }
   if (isProductionEnvironment(env)) {
     throw new Error(
       "CORS_ORIGIN is required in production. Set it to the explicit frontend origin instead of relying on the localhost fallback.",
     );
   }
-  return DEV_CORS_ORIGIN;
+  return DEV_CORS_ORIGINS;
+}
+
+/** Primary origin, for consumers that accept a single value (for example sockets). */
+export function resolveCorsOrigin(env: NodeJS.ProcessEnv = process.env): string {
+  return resolveCorsOrigins(env)[0];
 }
 
 export function resolveSwaggerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {

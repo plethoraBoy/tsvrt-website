@@ -1,10 +1,11 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { API_ROUTES } from "@restaurant-pos/configuration";
 import { KITCHEN_STATIONS, type KitchenStation } from "@restaurant-pos/types";
 import { menuItemSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Text, View } from "react-native";
-import { Alert, Button, Card, Chip, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
+import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
 import { useCategories, useMenuItems } from "@/hooks/useApiQueries";
@@ -14,6 +15,7 @@ import { useAppTheme } from "@/providers/ThemeProvider";
 export default function MenuScreen() {
   const t = useT();
   const { locale } = useLocale();
+  const isTamil = locale.startsWith("ta");
   const { colors } = useAppTheme();
   const queryClient = useQueryClient();
   const menu = useMenuItems();
@@ -42,7 +44,10 @@ export default function MenuScreen() {
   const rows = (menu.data ?? []).filter((item) => {
     const matchesCategory = categoryId === "all" || item.categoryId === categoryId;
     const query = search.trim().toLowerCase();
-    return matchesCategory && (!query || item.name.toLowerCase().includes(query));
+    return (
+      matchesCategory &&
+      (!query || `${item.name} ${item.nameTa ?? ""}`.toLowerCase().includes(query))
+    );
   });
 
   async function submit() {
@@ -61,17 +66,24 @@ export default function MenuScreen() {
       setFormError(t(parsed.error.issues[0]?.message ?? "validation.name.required"));
       return;
     }
-    await createItem.mutateAsync({
-      ...parsed.data,
-      price: Number(price),
-      cost: Number(cost),
-    });
+    try {
+      await createItem.mutateAsync({
+        ...parsed.data,
+        price: Number(price),
+        cost: Number(cost),
+      });
+    } catch {
+      setFormError(t("common.states.error"));
+    }
   }
 
   return (
     <Screen>
       <ScreenTitle
         title={t("menu.title")}
+        subtitle={t("app.tagline")}
+        eyebrow={t("app.name")}
+        icon={<MaterialCommunityIcons name="silverware-fork-knife" size={22} color={colors.primary} />}
         action={<Button label={t("menu.addItem")} onPress={() => setShowForm(true)} />}
       />
       <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
@@ -79,7 +91,7 @@ export default function MenuScreen() {
         options={[
           { label: t("pos.all"), value: "all" },
           ...(categories.data ?? []).map((category) => ({
-            label: locale === "ta" && category.nameTa ? category.nameTa : category.name,
+            label: isTamil && category.nameTa ? category.nameTa : category.name,
             value: category.id,
           })),
         ]}
@@ -88,18 +100,38 @@ export default function MenuScreen() {
         variant="primary"
       />
 
-      {menu.isLoading ? <LoadingState /> : null}
-      {!menu.isLoading && rows.length === 0 ? <EmptyState message={t("common.states.noResults")} /> : null}
+      {menu.isLoading || categories.isLoading ? (
+        <LoadingState label={t("common.states.loading")} />
+      ) : null}
+      {menu.isError ? (
+        <ErrorState
+          message={t("common.states.error")}
+          description={t("common.states.offline")}
+          retryLabel={t("common.actions.retry")}
+          onRetry={() => void menu.refetch()}
+        />
+      ) : null}
+      {categories.isError ? (
+        <ErrorState
+          message={t("common.states.error")}
+          description={t("common.states.offline")}
+          retryLabel={t("common.actions.retry")}
+          onRetry={() => void categories.refetch()}
+        />
+      ) : null}
+      {!menu.isLoading && !menu.isError && rows.length === 0 ? (
+        <EmptyState message={t("common.states.noResults")} />
+      ) : null}
 
       {rows.map((item) => (
         <Card key={item.id}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.foreground, fontWeight: "700" }}>
-                {locale === "ta" && item.nameTa ? item.nameTa : item.name}
+                {isTamil && item.nameTa ? item.nameTa : item.name}
               </Text>
               <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 3 }}>
-                {item.category?.name ?? ""} · {item.station ?? t("menu.stations.MAIN")}
+                {isTamil && item.category?.nameTa ? item.category.nameTa : (item.category?.name ?? "")} · {item.station ?? t("menu.stations.MAIN")}
               </Text>
             </View>
             <View style={{ alignItems: "flex-end", gap: 6 }}>
@@ -119,7 +151,7 @@ export default function MenuScreen() {
       ))}
 
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowForm(false)}>
-        <Screen>
+        <Screen keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
           <ScreenTitle title={t("menu.addItem")} subtitle={t("menu.description")} />
           <Input label={t("common.labels.name")} value={name} onChangeText={setName} placeholder={t("common.labels.name")} invalid={Boolean(formError)} />
           <Input label={t("menu.fields.price")} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={t("menu.fields.price")} />

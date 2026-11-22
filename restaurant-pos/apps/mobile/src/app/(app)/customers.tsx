@@ -1,9 +1,10 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { API_ROUTES } from "@restaurant-pos/configuration";
 import { customerSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Text, View } from "react-native";
-import { Alert, Button, Card, EmptyState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCustomers } from "@/hooks/useApiQueries";
 import { useT } from "@/providers/LocaleProvider";
@@ -37,19 +38,34 @@ export default function CustomersScreen() {
       setError(t(parsed.error.issues[0]?.message ?? "validation.name.required"));
       return;
     }
-    await createCustomer.mutateAsync(parsed.data);
+    try {
+      await createCustomer.mutateAsync(parsed.data);
+    } catch {
+      setError(t("common.states.error"));
+    }
   }
 
   return (
     <Screen>
       <ScreenTitle
         title={t("customers.title")}
+        subtitle={t("app.tagline")}
+        eyebrow={t("app.name")}
+        icon={<MaterialCommunityIcons name="account-group-outline" size={22} color={colors.primary} />}
         action={<Button label={t("customers.addCustomer")} onPress={() => setShowForm(true)} />}
       />
       <SearchField value={search} onChangeText={setSearch} placeholder={t("common.actions.search")} />
 
-      {customers.isLoading ? <LoadingState /> : null}
-      {!customers.isLoading && (customers.data ?? []).length === 0 ? (
+      {customers.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
+      {customers.isError ? (
+        <ErrorState
+          message={t("common.states.error")}
+          description={t("common.states.offline")}
+          retryLabel={t("common.actions.retry")}
+          onRetry={() => void customers.refetch()}
+        />
+      ) : null}
+      {!customers.isLoading && !customers.isError && (customers.data ?? []).length === 0 ? (
         <EmptyState message={t("common.states.noResults")} />
       ) : null}
 
@@ -66,7 +82,7 @@ export default function CustomersScreen() {
       ))}
 
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowForm(false)}>
-        <Screen>
+        <Screen keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
           <ScreenTitle title={t("customers.addCustomer")} />
           <Input label={t("common.labels.name")} value={name} onChangeText={setName} placeholder={t("common.labels.name")} invalid={Boolean(error)} />
           <Input label={t("common.labels.phone")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t("common.labels.phone")} />

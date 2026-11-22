@@ -2,6 +2,8 @@ import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { D, str, type Numeric } from "../common/money";
+import { buildReorderAlerts } from "../inventory/reorder-alerts";
+import { customerLifetimeValue, retentionByMonth, wastageAnalytics } from "./analytics-values";
 import { buildCsvWithBom, type CsvCell } from "./csv";
 import { renderReportFile, type ReportFile } from "./exports";
 import {
@@ -13,6 +15,7 @@ import {
   type ReportQuery,
 } from "./filters";
 import type {
+  AnalyticsReport,
   BusinessSummaryReport,
   BusinessSummarySales,
   DashboardReport,
@@ -865,5 +868,45 @@ export class ReportsService {
       ]);
     }
     return rows;
+  }
+
+  async analytics(query: ReportQuery): Promise<AnalyticsReport> {
+    const filters = this.filters(query, "none");
+    const orders = await this.prisma.order.findMany({
+      where: this.orderWhere(filters),
+      include: { customer: true, payments: true },
+      orderBy: { createdAt: "asc" },
+    });
+    const inventory = await this.prisma.inventory.findMany({
+      where: filters.branchId ? { branchId: filters.branchId } : {},
+      include: { ingredient: true },
+    });
+    const date = this.dateWhere(filters);
+    const wasteRecords = await this.prisma.wasteRecord.findMany({
+      where: {
+        ...(filters.branchId ? { branchId: filters.branchId } : {}),
+        ...(date ? { createdAt: date } : {}),
+      },
+      include: { ingredient: true },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return {
+      customerLifetimeValue: customerLifetimeValue(orders),
+      retention: retentionByMonth(orders),
+      reorder: buildReorderAlerts(
+        inventory.map((row) => ({
+          branchId: row.branchId,
+          ingredientId: row.ingredientId,
+          name: row.ingredient.name,
+          unit: row.ingredient.unit,
+          current: row.quantity,
+          reorderPoint: row.ingredient.reorderPoint,
+          minStock: row.ingredient.minStock,
+          leadTimeDays: row.ingredient.leadTimeDays,
+        }))
+      ),
+      wastage: wastageAnalytics(wasteRecords),
+    };
   }
 }

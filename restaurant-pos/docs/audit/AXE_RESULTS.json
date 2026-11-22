@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-22T01:22:06.638Z",
+  "generatedAt": "2026-11-22T02:56:13.259Z",
   "tags": [
     "wcag2a",
     "wcag2aa",
     "wcag21a",
     "wcag21aa"
   ],
-  "totalViolations": 26,
+  "totalViolations": 0,
   "results": [
     {
       "width": 390,
@@ -82,22 +82,7 @@
       "width": 390,
       "name": "reports",
       "route": "/en/reports",
-      "violations": [
-        {
-          "id": "scrollable-region-focusable",
-          "impact": "serious",
-          "help": "Scrollable region must have keyboard access",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".overflow-x-auto"
-              ],
-              "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
@@ -125,278 +110,84 @@
       "width": 768,
       "name": "dashboard",
       "route": "/en",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "pos",
       "route": "/en/pos",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "orders",
       "route": "/en/orders",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "kitchen",
       "route": "/en/kitchen",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "menu",
       "route": "/en/menu",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "tables",
       "route": "/en/tables",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "inventory",
       "route": "/en/inventory",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "customers",
       "route": "/en/customers",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "staff",
       "route": "/en/staff",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "reports",
       "route": "/en/reports",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        },
-        {
-          "id": "scrollable-region-focusable",
-          "impact": "serious",
-          "help": "Scrollable region must have keyboard access",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".overflow-x-auto"
-              ],
-              "summary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "settings",
       "route": "/en/settings",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 768,
       "name": "tamil",
       "route": "/ta",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
@@ -410,264 +201,84 @@
       "width": 1440,
       "name": "dashboard",
       "route": "/en",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "pos",
       "route": "/en/pos",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "orders",
       "route": "/en/orders",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "kitchen",
       "route": "/en/kitchen",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "menu",
       "route": "/en/menu",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "tables",
       "route": "/en/tables",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "inventory",
       "route": "/en/inventory",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "customers",
       "route": "/en/customers",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "staff",
       "route": "/en/staff",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "reports",
       "route": "/en/reports",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "settings",
       "route": "/en/settings",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     },
     {
       "width": 1440,
       "name": "tamil",
       "route": "/ta",
-      "violations": [
-        {
-          "id": "label-content-name-mismatch",
-          "impact": "serious",
-          "help": "Elements must have their visible text as part of their accessible name",
-          "nodes": 1,
-          "targets": [
-            {
-              "target": [
-                ".user-card__main"
-              ],
-              "summary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "error": null
     }
   ]

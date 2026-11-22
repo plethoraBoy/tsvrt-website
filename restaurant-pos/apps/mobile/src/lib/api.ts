@@ -25,4 +25,5 @@ export function setUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler;
 }
 
-export type { ApiError } from "@restaurant-pos/api-client";
+export { ApiError } from "@restaurant-pos/api-client";
+export type { ApiErrorCode } from "@restaurant-pos/api-client";

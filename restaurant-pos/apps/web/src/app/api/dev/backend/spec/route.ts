@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { backendUrl, isControlEnabled } from "@/lib/server-control";
+import { backendUrl } from "@/lib/server-control";
+import { checkDevControlAccess } from "../_lib/dev-control-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Proxy the backend Swagger document so the API explorer can list every endpoint. */
-export async function GET() {
-  if (!isControlEnabled()) {
-    return NextResponse.json({ error: "Server control is disabled in production." }, { status: 403 });
+export async function GET(request: Request) {
+  const access = checkDevControlAccess(request.headers);
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
   }
   try {
     const response = await fetch(`${backendUrl}/docs-json`, {

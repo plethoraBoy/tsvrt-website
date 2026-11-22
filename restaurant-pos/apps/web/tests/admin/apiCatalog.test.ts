@@ -172,6 +172,7 @@ describe("admin API catalog", () => {
         "/api/customers/{id}": { put: {} },
         "/api/floors/tables": { post: {} },
         "/api/floors/tables/{id}": { put: {} },
+        "/api/floors/tables/merge": { post: {} },
         "/api/roles": { post: {} },
         "/api/roles/{id}": { put: {} },
         "/api/ingredients/batches": { post: {} },
@@ -186,8 +187,11 @@ describe("admin API catalog", () => {
       branchId: "branch-1",
       floorId: "floor-1",
       tableId: "table-1",
+      tablePosition: { posX: 0, posY: 0 },
+      mergeTableIds: ["table-1", "table-2"],
       ingredientId: "ingredient-1",
       categoryName: "Biryani",
+      csvCategoryName: "Desserts",
     };
     const bodyFor = (method: string, path: string) =>
       JSON.parse(sampleRequestBody(find(method, path), samples)!) as Record<string, unknown>;
@@ -196,10 +200,14 @@ describe("admin API catalog", () => {
     expect(bodyFor("POST", "/api/floors/tables").number).not.toBe(
       bodyFor("PUT", "/api/floors/tables/{id}").number,
     );
+    expect(bodyFor("POST", "/api/floors/tables")).toMatchObject({ posX: 0, posY: 0 });
+    expect(sampleRequestBody(find("POST", "/api/floors/tables"), { floorId: "floor-1" })).toBeUndefined();
     expect(bodyFor("POST", "/api/roles").name).not.toBe(bodyFor("PUT", "/api/roles/{id}").name);
     expect(bodyFor("POST", "/api/ingredients/batches").expiryDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(bodyFor("POST", "/api/reservations")).not.toHaveProperty("branchId");
-    expect(String(bodyFor("POST", "/api/menu-csv/import").csv)).toContain(",Biryani,");
+    expect(bodyFor("POST", "/api/floors/tables/merge").tableIds).toEqual(["table-1", "table-2"]);
+    expect(String(bodyFor("POST", "/api/menu-csv/import").csv)).toContain(",Desserts,");
+    expect(sampleRequestBody(find("POST", "/api/floors/tables/merge"), { tableId: "table-1" })).toBeUndefined();
   });
 
   it("builds request URLs from path and query parameters", () => {

@@ -1,10 +1,11 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { createOfflineOperation } from "@restaurant-pos/business-logic";
 import { KITCHEN_STATIONS, type KitchenStation } from "@restaurant-pos/types";
 import { KITCHEN_STATION_LABEL_KEYS } from "@restaurant-pos/shared";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
-import { Button, Card, Chip, EmptyState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
+import { Button, Card, Chip, EmptyState, ErrorState, LoadingState, Screen, ScreenTitle, Segmented } from "@/components/ui";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useKitchenTickets, useUpdateKitchenStatus, type KitchenTicket } from "@/hooks/useApiQueries";
 import { useNotificationStore } from "@/stores/notifications";
@@ -18,6 +19,26 @@ const NEXT_STATUS: Record<string, string | undefined> = {
   PREPARING: "READY",
   READY: "COMPLETED",
 };
+
+const ACTION_LABEL_KEYS: Record<string, string> = {
+  ACCEPTED: "kitchen.actions.accept",
+  PREPARING: "kitchen.actions.start",
+  READY: "kitchen.actions.markReady",
+  COMPLETED: "kitchen.actions.complete",
+};
+
+function normalizedStatus(status?: string): string {
+  return String(status ?? "").toUpperCase();
+}
+
+function statusLabelKey(status?: string): string {
+  return `kitchen.status.${normalizedStatus(status).toLowerCase()}`;
+}
+
+function stationLabelKey(station?: string): string {
+  const key = normalizedStatus(station) as KitchenStation;
+  return KITCHEN_STATION_LABEL_KEYS[key] ?? "kitchen.stations.main";
+}
 
 export default function KitchenScreen() {
   const t = useT();
@@ -34,7 +55,7 @@ export default function KitchenScreen() {
   }, []);
 
   async function advance(ticket: KitchenTicket) {
-    const next = NEXT_STATUS[ticket.status];
+    const next = NEXT_STATUS[normalizedStatus(ticket.status)];
     if (!next) return;
     if (online) {
       try {
@@ -44,17 +65,28 @@ export default function KitchenScreen() {
         // Queue below.
       }
     }
-    await useOfflineStore.getState().enqueue(
-      createOfflineOperation({
-        type: "UPDATE_KITCHEN_STATUS",
-        payload: { ticketId: ticket.id, status: next },
-      }),
-    );
-    await useNotificationStore.getState().add({
-      title: t("kitchen.status.accepted"),
-      body: ticket.order?.orderNumber,
-      kind: "order",
-    });
+    try {
+      await useOfflineStore.getState().enqueue(
+        createOfflineOperation({
+          type: "UPDATE_KITCHEN_STATUS",
+          payload: { ticketId: ticket.id, status: next },
+        }),
+      );
+      await useNotificationStore.getState().add({
+        title: t("kitchen.announcements.statusChanged", {
+          order: ticket.order?.orderNumber ?? ticket.orderId,
+          status: t(statusLabelKey(next)),
+        }),
+        ...(ticket.order?.orderNumber ? { body: ticket.order.orderNumber } : {}),
+        kind: "order",
+      });
+    } catch {
+      await useNotificationStore.getState().add({
+        title: t("notifications.syncFailed"),
+        body: "UPDATE_KITCHEN_STATUS",
+        kind: "sync",
+      });
+    }
   }
 
   function elapsed(createdAt: string): string {
@@ -64,7 +96,12 @@ export default function KitchenScreen() {
 
   return (
     <Screen onRefresh={() => void tickets.refetch()} refreshing={tickets.isFetching}>
-      <ScreenTitle title={t("kitchen.title")} subtitle={t("kitchen.subtitle")} />
+      <ScreenTitle
+        title={t("kitchen.title")}
+        subtitle={t("kitchen.subtitle")}
+        eyebrow={t("app.name")}
+        icon={<MaterialCommunityIcons name="chef-hat" size={22} color={colors.primary} />}
+      />
       <SyncBanner />
       <Segmented
         options={[
@@ -76,28 +113,36 @@ export default function KitchenScreen() {
         variant="primary"
       />
 
-      {tickets.isLoading ? <LoadingState /> : null}
-      {!tickets.isLoading && (tickets.data ?? []).length === 0 ? (
+      {tickets.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
+      {tickets.isError ? (
+        <ErrorState
+          message={t("kitchen.errors.loadFailed")}
+          description={t("common.states.offline")}
+          retryLabel={t("common.actions.retry")}
+          onRetry={() => void tickets.refetch()}
+        />
+      ) : null}
+      {!tickets.isLoading && !tickets.isError && (tickets.data ?? []).length === 0 ? (
         <EmptyState message={t("kitchen.empty")} />
       ) : null}
 
       {(tickets.data ?? []).map((ticket) => {
-        const next = NEXT_STATUS[ticket.status];
+        const next = NEXT_STATUS[normalizedStatus(ticket.status)];
         return (
           <Card key={ticket.id}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-              <View>
-                <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: "700" }}>
+              <View style={{ flex: 1, flexShrink: 1, minWidth: 0 }}>
+                <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: "700", flexShrink: 1 }}>
                   {ticket.order?.orderNumber ?? ticket.orderId}
                 </Text>
-                <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4 }}>
+                <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 4, flexShrink: 1 }}>
                   {ticket.order?.table?.number ? `${t("common.labels.table")} ${ticket.order.table.number} · ` : ""}
-                  {t(KITCHEN_STATION_LABEL_KEYS[ticket.station as KitchenStation] ?? "kitchen.stations.main")}
+                  {t(stationLabelKey(ticket.station))}
                 </Text>
               </View>
-              <View style={{ alignItems: "flex-end", gap: 6 }}>
-                <Chip label={t(`kitchen.status.${ticket.status.toLowerCase()}`)} tone="info" dot />
-                <Text style={{ color: colors.warning, fontSize: 12 }}>{elapsed(ticket.createdAt)}</Text>
+              <View style={{ alignItems: "flex-end", flexShrink: 1, minWidth: 0, gap: 6 }}>
+                <Chip label={t(statusLabelKey(ticket.status))} tone="info" dot />
+                <Text style={{ color: colors.warning, fontSize: 12, flexShrink: 1 }}>{elapsed(ticket.createdAt)}</Text>
               </View>
             </View>
 
@@ -115,7 +160,7 @@ export default function KitchenScreen() {
             {next ? (
               <View style={{ marginTop: 12 }}>
                 <Button
-                  label={t(`kitchen.actions.${next === "ACCEPTED" ? "accept" : next === "PREPARING" ? "start" : next === "READY" ? "markReady" : "complete"}`)}
+                  label={t(ACTION_LABEL_KEYS[next])}
                   onPress={() => void advance(ticket)}
                   disabled={update.isPending}
                 />

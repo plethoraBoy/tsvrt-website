@@ -1,7 +1,9 @@
 import "reflect-metadata";
 import express from "express";
+import cors from "cors";
 import { createServer } from "http";
 import { config } from "./config.js";
+import { resolveCorsOrigins } from "./config/runtime.js";
 import { initSocket } from "./lib/socket.js";
 import { createNestApp } from "./nest/main.js";
 
@@ -18,6 +20,7 @@ export async function createGateway() {
   const gateway = express();
 
   gateway.disable("x-powered-by");
+  gateway.use(cors({ origin: resolveCorsOrigins(), credentials: true }));
   gateway.get("/health", (_req, res) => res.json({ status: "ok" }));
   gateway.use(nestApp.getHttpAdapter().getInstance());
 

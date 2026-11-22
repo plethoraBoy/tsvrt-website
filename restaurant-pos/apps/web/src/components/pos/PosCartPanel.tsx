@@ -340,7 +340,7 @@ export default function PosCartPanel({
         )}
       </div>
 
-      <div className="max-h-[62%] shrink-0 space-y-3 overflow-y-auto border-t border-line bg-card p-3">
+      <div className="min-h-0 max-h-[62%] shrink space-y-3 overflow-y-auto border-t border-line bg-card p-3">
         <label className="block">
           <span className={labelClass}>{t("pos.cart.notes")}</span>
           <textarea

@@ -7,6 +7,7 @@
     "start": "expo start",
     "build": "expo export --platform android --output-dir dist --clear",
     "build:apk": "node scripts/build-apk.mjs",
+    "build:aab": "node scripts/build-apk.mjs --aab",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
