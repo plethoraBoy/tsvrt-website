@@ -168,6 +168,8 @@ describe("admin API catalog", () => {
   it("uses distinct sample names and valid write payloads", () => {
     const endpoints = endpointsFromSpec({
       paths: {
+        "/api/customers": { post: {} },
+        "/api/customers/{id}": { put: {} },
         "/api/floors/tables": { post: {} },
         "/api/floors/tables/{id}": { put: {} },
         "/api/roles": { post: {} },
@@ -190,6 +192,7 @@ describe("admin API catalog", () => {
     const bodyFor = (method: string, path: string) =>
       JSON.parse(sampleRequestBody(find(method, path), samples)!) as Record<string, unknown>;
 
+    expect(bodyFor("POST", "/api/customers").phone).not.toBe(bodyFor("PUT", "/api/customers/{id}").phone);
     expect(bodyFor("POST", "/api/floors/tables").number).not.toBe(
       bodyFor("PUT", "/api/floors/tables/{id}").number,
     );

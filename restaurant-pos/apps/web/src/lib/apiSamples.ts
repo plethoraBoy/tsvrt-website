@@ -339,7 +339,9 @@ export function sampleRequestBody(endpoint: ApiEndpoint, samples: ApiSamples): s
   const key = `${endpoint.method} ${endpoint.path}`;
   const endpointTag = endpoint.id.replace(/[^a-zA-Z0-9]+/g, "").slice(-10);
   const suffix = `${samples.runToken ?? "sample"}-${endpointTag}`;
-  const phone = samples.phoneSeed ?? "9000000000";
+  const endpointNumber =
+    Array.from(endpoint.id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 10000;
+  const phone = `${(samples.phoneSeed ?? "9000000000").slice(0, 6)}${String(endpointNumber).padStart(4, "0")}`;
   const email = samples.email ?? "admin@pos.com";
   const password = samples.password ?? "password123";
 
