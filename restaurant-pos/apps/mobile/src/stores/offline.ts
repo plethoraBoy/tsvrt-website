@@ -42,12 +42,13 @@ export const useOfflineStore = create<OfflineState>((set, get) => {
       });
       persist();
     },
-    // Explicit, user-triggered retry. Attempts are bounded again by
-    // SYNC_CONFIG.maxAttempts on the next sync, so this cannot loop forever.
+    // Explicit, user-triggered reset. Terminal 4xx conflicts are never retried
+    // automatically, but an operator can reset them to PENDING after fixing the
+    // underlying data. Attempts are bounded again on the next sync.
     retryFailed: async () => {
       set({
         operations: get().operations.map((operation) =>
-          operation.status === "FAILED"
+          operation.status === "FAILED" || operation.status === "CONFLICT"
             ? { ...operation, attempts: 0, status: "PENDING" as const, lastError: undefined }
             : operation,
         ),

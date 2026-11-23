@@ -21,9 +21,11 @@ interface SocketHandshake {
   query?: Record<string, unknown>;
 }
 
-/** Accept the same access token the HTTP guards use, from auth, header or query. */
+/** Accept the same access token the HTTP guards use, from auth or header only. */
 export function tokenFromHandshake(handshake: SocketHandshake): string | undefined {
-  const candidates = [handshake.auth?.token, handshake.headers?.authorization, handshake.query?.token];
+  // Query-string tokens leak through logs, proxies and browser history; ignore
+  // `handshake.query.token` even when an older client still sends it.
+  const candidates = [handshake.auth?.token, handshake.headers?.authorization];
   for (const candidate of candidates) {
     if (typeof candidate !== "string") continue;
     const token = candidate.startsWith("Bearer ") ? candidate.slice(7) : candidate;

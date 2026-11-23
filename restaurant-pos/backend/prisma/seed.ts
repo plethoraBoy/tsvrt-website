@@ -24,6 +24,9 @@ async function main() {
     { key: "roles.update", label: "Edit Roles" },
     { key: "roles.delete", label: "Delete Roles" },
     { key: "permissions.view", label: "View Permissions" },
+    // Automation approval decisions are enforced by the backend. This key is
+    // deliberately not part of the shared UI permission vocabulary yet.
+    { key: "approvals.manage", label: "Decide Approval Requests" },
   ];
   // Reconcile labels so existing databases receive new permissions on reseed.
   for (const p of permKeys) {
@@ -53,6 +56,21 @@ async function main() {
       update: {},
       create: { roleId: roles[rname].id, permissionId: permission.id },
     });
+  }
+  // Approval decisions are registered in the backend permission matrix and
+  // granted explicitly to owner/manager roles. Superadmin also resolves them
+  // through its wildcard; cashiers and other operational roles do not.
+  const approvalPermission = allPerms.find((p) => p.key === "approvals.manage");
+  if (approvalPermission) {
+    for (const roleName of ["Restaurant Owner", "Branch Manager"]) {
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: { roleId: roles[roleName].id, permissionId: approvalPermission.id },
+        },
+        update: {},
+        create: { roleId: roles[roleName].id, permissionId: approvalPermission.id },
+      });
+    }
   }
 
   // restaurant

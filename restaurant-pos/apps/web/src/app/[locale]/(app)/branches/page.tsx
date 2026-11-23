@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Field, Input, type DataTableColumn } from "@restaurant-pos/ui";
+import { Button, Field, Input, type DataTableColumn, useToast } from "@restaurant-pos/ui";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -31,10 +32,12 @@ export default function BranchesPage() {
   const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
+  const { toast } = useToast();
   const canView = can("branches.view");
   const canManage = can("branches.manage");
 
   const [show, setShow] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<BranchRecord | null>(null);
   const [editing, setEditing] = useState<BranchRecord | null>(null);
   const [form, setForm] = useState<BranchFormValues>(emptyForm);
   const [error, setError] = useState("");
@@ -61,12 +64,17 @@ export default function BranchesPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["branches"] });
+      toast({ title: common("states.success"), tone: "success" });
       setShow(false);
       setEditing(null);
       setError("");
       setForm(emptyForm);
     },
-    onError: (mutationError) => setError(apiError(mutationError)),
+    onError: (mutationError) => {
+      const message = apiError(mutationError);
+      setError(message);
+      toast({ title: message, tone: "error" });
+    },
   });
 
   const remove = useMutation({
@@ -75,9 +83,15 @@ export default function BranchesPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["branches"] });
+      toast({ title: common("states.success"), tone: "success" });
       setError("");
+      setPendingDelete(null);
     },
-    onError: (mutationError) => setError(apiError(mutationError)),
+    onError: (mutationError) => {
+      const message = apiError(mutationError);
+      setError(message);
+      toast({ title: message, tone: "error" });
+    },
   });
 
   const updateField = (field: keyof BranchFormValues, value: string) =>
@@ -185,9 +199,7 @@ export default function BranchesPage() {
                   type="button"
                   size="sm"
                   variant="danger-soft"
-                  onClick={() => {
-                    if (window.confirm(common("actions.delete"))) remove.mutate(branch.id);
-                  }}
+                  onClick={() => setPendingDelete(branch)}
                   aria-label={`${common("actions.delete")} ${branch.name}`}
                 >
                   <Trash2 size={14} aria-hidden /> {common("actions.delete")}
@@ -282,6 +294,22 @@ export default function BranchesPage() {
         </Field>
         {error ? <p role="alert" className="field-help text-danger">{error}</p> : null}
       </BusinessDialog>
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete.id) : undefined)}
+        title={`${common("actions.delete")} ${pendingDelete?.name ?? ""}?`}
+        recordName={pendingDelete?.name ?? "—"}
+        recordId={pendingDelete?.id ?? "—"}
+        module={nav("branches")}
+        level="critical"
+        impactWarning={`${t("branches.subtitle")} ${common("states.error")}`}
+        confirmLabel={common("actions.delete")}
+        cancelLabel={common("actions.cancel")}
+        closeLabel={common("actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

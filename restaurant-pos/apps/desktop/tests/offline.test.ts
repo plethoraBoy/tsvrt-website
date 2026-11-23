@@ -42,4 +42,16 @@ describe("offline queue", () => {
     expect(queue.getSyncStatus(false).status).toBe("PENDING");
     expect(queue.list()[0]?.attempts).toBe(0);
   });
+
+  it("recovers operations left SYNCING by a previous process", () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "pos-desktop-test-"));
+    const file = path.join(directory, "store.json");
+    const first = new OfflineQueue(new LocalStore(file));
+    const operation = first.enqueue(payment(keyOne));
+    first.markSyncing(operation.id);
+
+    const restarted = new OfflineQueue(new LocalStore(file));
+    expect(restarted.list()[0]?.status).toBe("PENDING");
+    expect(restarted.getSyncStatus(false).status).toBe("PENDING");
+  });
 });

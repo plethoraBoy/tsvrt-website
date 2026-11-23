@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Edit, Plus, Settings, Trash2 } from "lucide-react";
-import { Badge, Button, Checkbox, Field, Input, TextArea } from "@restaurant-pos/ui";
+import { Badge, Button, Checkbox, Field, Input, TextArea, useToast } from "@restaurant-pos/ui";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import api from "@/lib/api";
 import { useMoney } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
@@ -14,6 +15,7 @@ import { ImageMetadataFields } from "@/components/menu/ImageMetadataFields";
 import { ScheduleEditor } from "@/components/menu/ScheduleEditor";
 import { VariantAddonEditor } from "@/components/menu/VariantAddonEditor";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import type { ApiCategory, ApiMenuItem, ImageMetadata, MenuItemForm } from "@/lib/menu/types";
 
 const stations = ["MAIN", "GRILL", "BEVERAGES", "DESSERTS", "BAKERY"] as const;
@@ -40,7 +42,10 @@ export default function MenuPage() {
   const t = useTranslations();
   const money = useMoney();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const apiError = useApiErrorMessage();
   const branchId = useAuthStore((state) => state.user?.branchId);
+  const [pendingDelete, setPendingDelete] = useState<ApiMenuItem | null>(null);
   const [editing, setEditing] = useState<EditingState | null>(null);
   const [form, setForm] = useState<MenuItemForm>(emptyItem);
   const [categoryName, setCategoryName] = useState("");
@@ -67,9 +72,11 @@ export default function MenuPage() {
     },
     onSuccess: (item) => {
       refreshMenu();
+      toast({ title: t("common.states.success"), tone: "success" });
       setEditing(null);
       if (item?.id) setSelectedItemId(item.id);
     },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const remove = useMutation({
@@ -79,8 +86,11 @@ export default function MenuPage() {
     },
     onSuccess: (id) => {
       refreshMenu();
+      toast({ title: t("common.states.success"), tone: "success" });
       setSelectedItemId((current) => (current === id ? null : current));
+      setPendingDelete(null);
     },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const saveCategory = useMutation({
@@ -88,7 +98,9 @@ export default function MenuPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       setCategoryName("");
+      toast({ title: t("common.states.success"), tone: "success" });
     },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const openNew = () => {
@@ -210,7 +222,7 @@ export default function MenuPage() {
                   type="button"
                   variant="danger-soft"
                   size="icon-sm"
-                  onClick={() => remove.mutate(item.id)}
+                  onClick={() => setPendingDelete(item)}
                   aria-label={t("common.actions.delete")}
                 >
                   <Trash2 size={14} aria-hidden="true" />
@@ -350,13 +362,28 @@ export default function MenuPage() {
               <Button type="button" variant="outline" onClick={() => setEditing(null)} className="flex-1">
                 {t("common.actions.cancel")}
               </Button>
-              <Button type="button" onClick={() => save.mutate()} disabled={!form.name} className="flex-1">
+              <Button type="button" onClick={() => save.mutate()} disabled={!form.name} isPending={save.isPending} className="flex-1">
                 {t("common.actions.save")}
               </Button>
             </div>
           </div>
         </div>
       ) : null}
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete.id) : undefined)}
+        title={`${t("common.actions.delete")} ${pendingDelete?.name ?? ""}?`}
+        recordName={pendingDelete?.name ?? "—"}
+        recordId={pendingDelete?.id ?? "—"}
+        module={t("menu.title")}
+        level="warning"
+        confirmLabel={t("common.actions.delete")}
+        cancelLabel={t("common.actions.cancel")}
+        closeLabel={t("common.actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

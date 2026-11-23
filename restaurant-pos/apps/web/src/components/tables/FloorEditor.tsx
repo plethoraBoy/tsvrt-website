@@ -1,17 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { EmptyState } from "@/components/common/PageStates";
 import { groupForTable, isMergedGuest, ordersForTable } from "@/lib/tables/merge";
 import {
   TABLE_STATUSES,
+  type DiningTable,
   type Floor,
   type MergeGroup,
   type OrderSummary,
   type TableStatus,
 } from "@/lib/tables/types";
-import type { GridPoint } from "@/lib/tables/layout";
+import { movePosition, type GridPoint } from "@/lib/tables/layout";
 
 function isTableStatus(value: string): value is TableStatus {
   return (TABLE_STATUSES as readonly string[]).includes(value);
@@ -52,10 +54,12 @@ export function FloorEditor({
   selectedIds,
   busy,
   onToggleSelect,
+  onMove,
   onStatusChange,
   onDelete,
 }: FloorEditorProps) {
   const t = useTranslations();
+  const [pendingDelete, setPendingDelete] = useState<DiningTable | null>(null);
   const tables = useMemo(() => floor?.tables ?? [], [floor]);
   const sortedTables = useMemo(
     () =>
@@ -77,7 +81,7 @@ export function FloorEditor({
         <div className="min-w-0">
           <h2 className="section-title truncate">{floor.name}</h2>
           <p className="mt-1 text-sm text-muted">
-            {t("tables.selection.count", { count: selectedIds.length })} · {tables.length} {t("tables.title").toLowerCase().includes("floor") ? "" : ""}
+            {t("tables.selection.count", { count: selectedIds.length })} · {tables.length} · {t("tables.editor.gridLabel")}
           </p>
         </div>
       </div>
@@ -122,14 +126,27 @@ export function FloorEditor({
                     role="gridcell"
                     tabIndex={0}
                     aria-selected={selected}
-                  className={`group relative flex min-w-0 flex-col rounded-[var(--radius-lg)] border bg-card p-4 text-left shadow-sm transition ${
+                    className={`group relative flex min-w-0 flex-col rounded-[var(--radius-lg)] border bg-card p-4 text-left shadow-sm transition ${
                     selected
                       ? "border-primary ring-2 ring-primary/15"
                       : "border-line hover:border-primary/30 hover:shadow-md"
                   } ${guest ? "border-dashed" : ""}`}
                   onClick={(event) => onToggleSelect(table.id, event.shiftKey || event.ctrlKey || event.metaKey)}
+                  aria-label={`${t("tables.table", { number: table.number })} — ${t("tables.editor.gridLabel")}`}
+                  title={t("tables.editor.gridLabel")}
                   onKeyDown={(event) => {
                     if (event.target instanceof HTMLElement && event.target.closest("select, button, input, textarea")) return;
+                    const direction = {
+                      ArrowUp: "up",
+                      ArrowDown: "down",
+                      ArrowLeft: "left",
+                      ArrowRight: "right",
+                    }[event.key] as "up" | "down" | "left" | "right" | undefined;
+                    if (direction) {
+                      event.preventDefault();
+                      if (!busy && !guest) onMove(table.id, movePosition(table, direction));
+                      return;
+                    }
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       onToggleSelect(table.id, event.shiftKey || event.ctrlKey || event.metaKey);
@@ -161,9 +178,7 @@ export function FloorEditor({
                         disabled={busy}
                         onClick={(event) => {
                           event.stopPropagation();
-                          if (window.confirm(`${t("common.actions.delete")} ${t("tables.table", { number: table.number })}?`)) {
-                            onDelete(table.id);
-                          }
+                          setPendingDelete(table);
                         }}
                       >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -187,7 +202,7 @@ export function FloorEditor({
                     )}
                   </div>
 
-                  <div className="mt-4" onClick={(event) => event.stopPropagation()}>
+                  <div className="mt-4 flex min-w-0 flex-col gap-2" onClick={(event) => event.stopPropagation()}>
                     <label className="sr-only" htmlFor={`table-status-${table.id}`}>
                       {t("common.labels.status")}
                     </label>
@@ -208,14 +223,49 @@ export function FloorEditor({
                         </option>
                       ))}
                     </select>
+                    {guest ? null : (
+                      <div className="grid grid-cols-4 gap-1" aria-label={t("tables.editor.gridLabel")}>
+                        {(["up", "left", "right", "down"] as const).map((direction) => (
+                          <button
+                            key={direction}
+                            type="button"
+                            className="flex h-8 items-center justify-center rounded-[var(--radius-sm)] border border-line bg-surface text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                            disabled={busy}
+                            aria-label={`${t("tables.table", { number: table.number })} — ${direction}`}
+                            data-testid={`table-move-${direction}-${table.id}`}
+                            onClick={() => onMove(table.id, movePosition(table, direction))}
+                          >
+                            {{ up: "↑", left: "←", right: "→", down: "↓" }[direction]}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  </div>
+                </div>
                 </div>
               );
             })}
           </div>
         )}
       </div>
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => {
+          if (pendingDelete) onDelete(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+        title={`${t("common.actions.delete")} ${t("tables.table", { number: pendingDelete?.number ?? "" })}?`}
+        recordName={t("tables.table", { number: pendingDelete?.number ?? "" })}
+        recordId={pendingDelete?.id ?? "—"}
+        module={t("tables.title")}
+        level="warning"
+        confirmLabel={t("common.actions.delete")}
+        cancelLabel={t("common.actions.cancel")}
+        closeLabel={t("common.actions.close")}
+        loading={busy}
+      />
     </div>
   );
 }

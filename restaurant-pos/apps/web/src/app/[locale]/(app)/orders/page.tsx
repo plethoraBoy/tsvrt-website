@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { createUuid } from "@restaurant-pos/business-logic";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ChevronDown, CircleX, Printer } from "lucide-react";
 import {
   Badge,
   Button,
-  ConfirmationDialog,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -28,9 +28,11 @@ import {
 import api from "@/lib/api";
 import { useDateTime, useMoney } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/PageStates";
 import { DialogActions } from "@/components/common/DialogActions";
 import { setHash, useHash } from "@/hooks/useHash";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 
 const statuses = ["PENDING", "ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"] as const;
 const methods = ["CASH", "UPI", "CARD", "QR", "ONLINE"] as const;
@@ -80,6 +82,7 @@ function badgeToneFor(status: string): BadgeTone {
 export default function OrdersPage() {
   const t = useTranslations();
   const { toast } = useToast();
+  const apiError = useApiErrorMessage();
   const money = useMoney();
   const formatDateTime = useDateTime();
   const queryClient = useQueryClient();
@@ -91,6 +94,9 @@ export default function OrdersPage() {
   const setStatus = (value: string) => setHash(value);
 
   const [payOrder, setPayOrder] = useState<OrderRecord | null>(null);
+  // Created once when a payment dialog opens. Retries of the same submission
+  // reuse it so the backend can replay instead of recording a second payment.
+  const [paymentKey, setPaymentKey] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   const [amount, setAmount] = useState(0);
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
@@ -105,21 +111,37 @@ export default function OrdersPage() {
   const updateStatus = useMutation({
     mutationFn: async ({ id, status: nextStatus }: { id: string; status: string }) =>
       (await api.patch(`/orders/${id}/status`, { status: nextStatus })).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      toast({ title: t("common.states.success"), tone: "success" });
+      setCancelOrder(null);
+    },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
+
+  const closePaymentDialog = () => {
+    setPayOrder(null);
+    setPaymentKey(null);
+  };
 
   const pay = useMutation({
     mutationFn: async () => {
-      if (!payOrder) throw new Error("Missing order for payment");
-      return (await api.post("/payments", { orderId: payOrder.id, method, amount })).data;
+      if (!payOrder || !paymentKey) throw new Error("Missing payment attempt");
+      return (
+        await api.post("/payments", { orderId: payOrder.id, method, amount }, {
+          headers: { "Idempotency-Key": paymentKey },
+        })
+      ).data;
     },
     onSuccess: async () => {
       if (!payOrder) return;
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
       const response = await api.get<{ invoice?: InvoiceRecord | null }>(`/orders/${payOrder.id}`);
       setInvoice(response.data.invoice ?? null);
       toast({ title: t("orders.paymentRecorded"), tone: "success" });
+      closePaymentDialog();
     },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const requestStatusChange = (order: OrderRecord, nextStatus: string) => {
@@ -213,6 +235,7 @@ export default function OrdersPage() {
                       size="sm"
                       onClick={() => {
                         setPayOrder(order);
+                        setPaymentKey(createUuid());
                         setAmount(Number(order.total || 0));
                         setInvoice(null);
                       }}
@@ -259,7 +282,7 @@ export default function OrdersPage() {
       <Dialog
         open={payOrder !== null}
         onOpenChange={(open) => {
-          if (!open) setPayOrder(null);
+          if (!open) closePaymentDialog();
         }}
       >
         <DialogContent closeLabel={t("common.actions.close")}>
@@ -304,7 +327,7 @@ export default function OrdersPage() {
           <DialogActions
             cancelLabel={t("common.actions.cancel")}
             confirmLabel={t("orders.recordPayment")}
-            onCancel={() => setPayOrder(null)}
+            onCancel={closePaymentDialog}
             onConfirm={() => pay.mutate()}
             disabled={pay.isPending}
           />
@@ -335,14 +358,20 @@ export default function OrdersPage() {
         }}
         title={t("orders.cancelTitle")}
         description={t("orders.cancelDescription")}
+        recordName={cancelOrder?.orderNumber ?? "—"}
+        recordId={cancelOrder?.id ?? "—"}
+        module={t("nav.orders")}
+        level="critical"
+        impactWarning={t("orders.cancelDescription")}
         confirmLabel={t("common.actions.confirm")}
         cancelLabel={t("common.actions.cancel")}
         closeLabel={t("common.actions.close")}
-        onConfirm={() => {
-          if (cancelOrder) {
-            updateStatus.mutate({ id: cancelOrder.id, status: "CANCELLED" });
-          }
-        }}
+        loading={updateStatus.isPending}
+        onConfirm={() =>
+          cancelOrder
+            ? updateStatus.mutateAsync({ id: cancelOrder.id, status: "CANCELLED" })
+            : undefined
+        }
       />
     </div>
   );

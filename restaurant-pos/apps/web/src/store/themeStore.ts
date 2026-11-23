@@ -1,10 +1,14 @@
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
 export type Theme = "light" | "dark" | "system";
 
+type ResolvedMode = "light" | "dark";
+
 export const THEME_MODES: readonly Theme[] = ["light", "dark", "system"];
 
 const STORAGE_KEY = "theme";
+const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 function isTheme(value: string | null | undefined): value is Theme {
   return value === "light" || value === "dark" || value === "system";
@@ -20,10 +24,39 @@ export function readThemePreference(): Theme {
   }
 }
 
-export function resolveTheme(theme: Theme): "light" | "dark" {
+/**
+ * Client snapshot for the OS colour scheme. Always safe to call during SSR;
+ * it falls back to light when `window.matchMedia` is unavailable.
+ */
+function getColorSchemeSnapshot(): ResolvedMode {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "light";
+  return window.matchMedia(COLOR_SCHEME_QUERY).matches ? "dark" : "light";
+}
+
+/** Hydration-safe snapshot: SSR and the first client render agree on light. */
+function getColorSchemeServerSnapshot(): ResolvedMode {
+  return "light";
+}
+
+/** Stable subscription used by `useSyncExternalStore` to follow OS changes. */
+function subscribeToColorScheme(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => undefined;
+  }
+
+  const query = window.matchMedia(COLOR_SCHEME_QUERY);
+  if (typeof query.addEventListener === "function") {
+    query.addEventListener("change", onStoreChange);
+    return () => query.removeEventListener("change", onStoreChange);
+  }
+
+  query.addListener(onStoreChange);
+  return () => query.removeListener(onStoreChange);
+}
+
+export function resolveTheme(theme: Theme): ResolvedMode {
   if (theme !== "system") return theme;
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return getColorSchemeSnapshot();
 }
 
 export function applyTheme(theme: Theme): void {
@@ -42,7 +75,11 @@ interface ThemeState {
 
 export const useThemeStore = create<ThemeState>((set) => ({
   theme: "system",
-  hydrate: () => set({ theme: readThemePreference() }),
+  hydrate: () => {
+    const theme = readThemePreference();
+    applyTheme(theme);
+    set({ theme });
+  },
   setTheme: (theme) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);
@@ -53,3 +90,24 @@ export const useThemeStore = create<ThemeState>((set) => ({
     set({ theme });
   },
 }));
+
+/**
+ * Single authority for light/dark/system mode. Shell controls and the theme
+ * studio must both consume this hook instead of reading
+ * `themeBuilder.config.appearance` or writing `data-theme` directly.
+ *
+ * `resolvedMode` follows OS preference changes through a stable
+ * `matchMedia` subscription while remaining hydration-safe on the server.
+ */
+export function useThemeModeAuthority() {
+  const preference = useThemeStore((state) => state.theme);
+  const setPreference = useThemeStore((state) => state.setTheme);
+  const systemMode = useSyncExternalStore(
+    subscribeToColorScheme,
+    getColorSchemeSnapshot,
+    getColorSchemeServerSnapshot
+  );
+  const resolvedMode = preference === "system" ? systemMode : preference;
+
+  return { preference, resolvedMode, setPreference, applyPreference: applyTheme };
+}

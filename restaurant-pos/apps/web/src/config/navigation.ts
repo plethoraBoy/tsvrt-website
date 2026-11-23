@@ -56,7 +56,6 @@ export type NavKey =
   | "backend"
   | "notifications"
   | "themeDesigner"
-  | "themeBuilder"
   | `custom-section-${string}`;
 export type NavSectionId =
   | "overview"
@@ -69,6 +68,8 @@ export type NavSectionId =
   | "finance"
   | "reports"
   | "business"
+  | "automation"
+  | "integrations"
   | "system"
   | "custom";
 
@@ -503,6 +504,172 @@ export const navigationSections: NavSection[] = [
     ],
   },
   {
+    id: "automation",
+    labelKey: "app.groups.automation",
+    icon: Cog,
+    items: [
+      {
+        id: "workflowDashboard",
+        labelKey: "nav.workflowDashboard",
+        icon: LayoutDashboard,
+        to: "/automation",
+        permission: "automation.view",
+        keywords: ["workflows", "automation", "automation.view"],
+      },
+      {
+        id: "workflowBuilder",
+        labelKey: "nav.workflowBuilder",
+        icon: SlidersHorizontal,
+        to: "/automation#builder",
+        permission: "automation.view",
+        keywords: ["builder", "designer", "workflow"],
+      },
+      {
+        id: "approvalCenter",
+        labelKey: "nav.approvalCenter",
+        icon: ClipboardCheck,
+        to: "/automation#approvals",
+        permission: "approvals.manage",
+        keywords: ["approvals", "review", "approvals.manage"],
+      },
+      {
+        id: "scheduledTasks",
+        labelKey: "nav.scheduledTasks",
+        icon: CalendarClock,
+        to: "/automation#scheduled-tasks",
+        permission: "automation.view",
+        keywords: ["schedule", "cron", "jobs"],
+      },
+      {
+        id: "automationRules",
+        labelKey: "nav.automationRules",
+        icon: FileText,
+        to: "/automation#rules",
+        permission: "automation.view",
+        keywords: ["rules", "conditions", "workflow"],
+      },
+      {
+        id: "eventTriggers",
+        labelKey: "nav.eventTriggers",
+        icon: RadioTower,
+        to: "/automation#triggers",
+        permission: "automation.view",
+        keywords: ["events", "triggers", "workflow"],
+      },
+      {
+        id: "executionHistory",
+        labelKey: "nav.executionHistory",
+        icon: Archive,
+        to: "/automation#execution-history",
+        permission: "automation.view",
+        keywords: ["runs", "history", "executions"],
+      },
+      {
+        id: "failedJobs",
+        labelKey: "nav.failedJobs",
+        icon: RotateCcw,
+        to: "/automation#failed-jobs",
+        permission: "automation.view",
+        keywords: ["errors", "retry", "jobs"],
+      },
+    ],
+  },
+  {
+    id: "integrations",
+    labelKey: "app.groups.integrations",
+    icon: CloudUpload,
+    items: [
+      {
+        id: "integrationDashboard",
+        labelKey: "nav.integrationDashboard",
+        icon: LayoutDashboard,
+        to: "/integrations",
+        permission: "integrations.view",
+        keywords: ["connections", "integrations", "integrations.view"],
+      },
+      {
+        id: "paymentGateways",
+        labelKey: "nav.paymentGateways",
+        icon: Wallet,
+        to: "/integrations#payment-gateways",
+        permission: "integrations.view",
+        keywords: ["payments", "gateway", "stripe"],
+      },
+      {
+        id: "onlineOrdering",
+        labelKey: "nav.onlineOrdering",
+        icon: ShoppingCart,
+        to: "/integrations#online-ordering",
+        permission: "integrations.view",
+        keywords: ["online", "orders", "channels"],
+      },
+      {
+        id: "deliveryPlatforms",
+        labelKey: "nav.deliveryPlatforms",
+        icon: Truck,
+        to: "/integrations#delivery-platforms",
+        permission: "integrations.view",
+        keywords: ["delivery", "swiggy", "zomato"],
+      },
+      {
+        id: "accountingIntegrations",
+        labelKey: "nav.accountingIntegrations",
+        icon: Receipt,
+        to: "/integrations#accounting",
+        permission: "integrations.view",
+        keywords: ["accounting", "ledger", "sync"],
+      },
+      {
+        id: "taxIntegrations",
+        labelKey: "nav.taxIntegrations",
+        icon: Landmark,
+        to: "/integrations#tax",
+        permission: "integrations.view",
+        keywords: ["tax", "gst", "filing"],
+      },
+      {
+        id: "emailSms",
+        labelKey: "nav.emailSms",
+        icon: Bell,
+        to: "/integrations#messaging",
+        permission: "integrations.view",
+        keywords: ["email", "sms", "notifications"],
+      },
+      {
+        id: "apiManagement",
+        labelKey: "nav.apiManagement",
+        icon: Server,
+        to: "/integrations#api-management",
+        permission: "integrations.view",
+        keywords: ["api", "keys", "tokens"],
+      },
+      {
+        id: "webhooks",
+        labelKey: "nav.webhooks",
+        icon: RadioTower,
+        to: "/integrations#webhooks",
+        permission: "integrations.view",
+        keywords: ["webhook", "events", "callbacks"],
+      },
+      {
+        id: "externalSync",
+        labelKey: "nav.externalSync",
+        icon: CloudUpload,
+        to: "/integrations#external-sync",
+        permission: "integrations.view",
+        keywords: ["sync", "external", "integration"],
+      },
+      {
+        id: "integrationLogs",
+        labelKey: "nav.integrationLogs",
+        icon: FileBarChart,
+        to: "/integrations#logs",
+        permission: "integrations.view",
+        keywords: ["logs", "history", "delivery"],
+      },
+    ],
+  },
+  {
     id: "system",
     labelKey: "app.groups.system",
     icon: Cog,
@@ -522,14 +689,6 @@ export const navigationSections: NavSection[] = [
         to: "/theme-designer",
         permission: PERMISSIONS.settings.manage,
         keywords: ["design", "colors", "components", "preview", "தீம்", "வடிவமைப்பு"],
-      },
-      {
-        id: "themeBuilder",
-        labelKey: "nav.themeBuilder",
-        icon: Layers,
-        to: "/theme-builder",
-        permission: PERMISSIONS.settings.manage,
-        keywords: ["layout", "density", "navigation", "செலுத்தல்", "தீம்"],
       },
       {
         id: "audit",

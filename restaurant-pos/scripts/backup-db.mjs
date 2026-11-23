@@ -14,8 +14,13 @@ for (const envPath of envPaths) {
     process.env[match[1]] = match[2].replace(/^["']|["']$/g, "");
   }
 }
-const databaseUrl = process.env.DATABASE_URL || "";
 const provider = (process.env.DATABASE_PROVIDER || "sqlite").toLowerCase();
+const isPostgres = provider === "postgresql" || provider === "postgres";
+// Backend runtime prefers POSTGRES_URL when the provider is PostgreSQL; back up
+// the same database rather than falling back to a stale local DATABASE_URL.
+const databaseUrl = isPostgres
+  ? process.env.POSTGRES_URL || process.env.DATABASE_URL || ""
+  : process.env.DATABASE_URL || "";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const backupDir = join(root, "backups");
 mkdirSync(backupDir, { recursive: true });
@@ -29,14 +34,48 @@ if (provider === "sqlite") {
     : resolve(root, "backend", "prisma", configured.replace(/^\.\//, ""));
   if (!existsSync(candidate)) throw new Error(`SQLite database not found at ${candidate}`);
   const output = join(backupDir, `sqlite-${stamp}.db`);
-  copyFileSync(candidate, output);
-  console.log(`SQLite backup written to ${output}`);
-} else if (provider === "postgresql" || provider === "postgres") {
-  if (!databaseUrl) throw new Error("DATABASE_URL is required for PostgreSQL backups.");
-  const output = join(backupDir, `postgres-${stamp}.sql`);
-  const result = spawnSync("pg_dump", [databaseUrl, "--no-owner", "--no-privileges", "--file", output], {
+  // Prefer SQLite's online backup API when the CLI is available; a raw file copy can
+  // capture a database that is mid-write (and is only kept as a last resort).
+  const escapedOutput = output.replace(/'/g, "''");
+  const backup = spawnSync("sqlite3", [candidate, `VACUUM INTO '${escapedOutput}';`], {
     stdio: "inherit",
   });
+  if (backup.error?.code === "ENOENT") {
+    console.warn("sqlite3 CLI not found; falling back to a file copy. Run with the database idle.");
+    copyFileSync(candidate, output);
+  } else if (backup.error) {
+    throw backup.error;
+  } else if (backup.status !== 0) {
+    process.exit(backup.status ?? 1);
+  }
+  console.log(`SQLite backup written to ${output}`);
+} else if (provider === "postgresql" || provider === "postgres") {
+  if (!databaseUrl) throw new Error("POSTGRES_URL (or DATABASE_URL) is required for PostgreSQL backups.");
+  let parsed;
+  try {
+    parsed = new URL(databaseUrl);
+  } catch {
+    throw new Error("DATABASE_URL must be a valid PostgreSQL connection URL.");
+  }
+  // Never put credentials in argv: every local process can inspect the command line.
+  const password = parsed.password ? decodeURIComponent(parsed.password) : "";
+  const username = parsed.username ? decodeURIComponent(parsed.username) : "";
+  // Keep the role in the URL so pg_dump connects as the intended user, but move
+  // the password to the environment so it never appears in the process argv.
+  parsed.password = "";
+  const output = join(backupDir, `postgres-${stamp}.sql`);
+  const result = spawnSync(
+    "pg_dump",
+    [parsed.toString(), "--no-owner", "--no-privileges", "--file", output],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        ...(username ? { PGUSER: username } : {}),
+        ...(password ? { PGPASSWORD: password } : {}),
+      },
+    },
+  );
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
   console.log(`PostgreSQL backup written to ${output}`);

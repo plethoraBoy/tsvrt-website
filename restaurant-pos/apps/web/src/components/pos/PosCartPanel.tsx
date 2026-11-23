@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { cn } from "@/lib/cn";
 import type { FloorRecord } from "@/hooks/usePosData";
 import { useCartStore, type ChargeAmountKey, type PosCustomer } from "@/store/cartStore";
@@ -77,6 +78,7 @@ export default function PosCartPanel({
   const cart = useCartStore();
   const [customerSearch, setCustomerSearch] = useState("");
   const [showCustomers, setShowCustomers] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const tables = useMemo(() => floors.flatMap((floor) => floor.tables ?? []), [floors]);
   const filteredCustomers = useMemo(() => {
@@ -116,8 +118,9 @@ export default function PosCartPanel({
   ];
 
   return (
-    <aside
-      aria-label={t("pos.cart.title")}
+    <>
+      <aside
+        aria-label={t("pos.cart.title")}
       className={cn("card flex min-h-0 flex-col", className)}
     >
       <header className="panel-header shrink-0 px-4 py-3">
@@ -443,13 +446,32 @@ export default function PosCartPanel({
                 largeControls ? "h-12 text-sm" : "h-9 text-xs",
               )}
               disabled={(cart.lines.length === 0 && !cart.notes) || placing}
-              onClick={onClear}
+              onClick={() => setConfirmClear(true)}
             >
               <RotateCcw size={largeControls ? 18 : 14} aria-hidden /> {t("pos.cart.clear")}
             </button>
           </div>
         </div>
       </div>
-    </aside>
+      </aside>
+
+      <ConfirmationDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        onConfirm={() => {
+          onClear();
+          setConfirmClear(false);
+        }}
+        title={`${t("pos.cart.clear")}?`}
+        description={t("pos.cart.title")}
+        recordName={activeDraftLabel ?? t("pos.cart.title")}
+        recordId={activeDraftLabel ? "active-draft" : "current-cart"}
+        module={t("pos.cart.title")}
+        level="warning"
+        confirmLabel={t("pos.cart.clear")}
+        cancelLabel={t("common.actions.cancel")}
+        closeLabel={t("common.actions.close")}
+      />
+    </>
   );
 }

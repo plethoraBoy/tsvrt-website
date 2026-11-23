@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { normalizeRoleName } from "@restaurant-pos/shared";
 import {
   ArrowUpRight,
   BadgeIndianRupee,
@@ -30,6 +31,8 @@ import {
   sortTicketsForKitchen,
 } from "@/lib/kitchen/tickets";
 import { Link } from "@/i18n/navigation";
+import { navigationSections, type NavKey } from "@/config/navigation";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useMoney, useTime } from "@/lib/format";
 import { buildReportQuery, defaultReportRange, previousReportRange } from "@/lib/reports/filters";
 import { compareSalesReports, formatComparisonDelta } from "@/lib/reports/summary";
@@ -48,7 +51,11 @@ export default function DashboardPage() {
   const money = useMoney();
   const formatTime = useTime();
   const user = useAuthStore((state) => state.user);
+  const { can, isSuperAdmin } = usePermissions();
   const userBranchId = user?.branchId;
+  const normalizedRole = normalizeRoleName(user?.role ?? "");
+  const branchLocked =
+    Boolean(userBranchId) && !isSuperAdmin && normalizedRole !== "RESTAURANT_OWNER";
   const localizedName = (value: { name?: string | null; nameTa?: string | null } | null | undefined) =>
     locale.startsWith("ta") && value?.nameTa ? value.nameTa : (value?.name ?? "");
   const [filters, setFilters] = useState<ReportFilterState>(() => ({
@@ -57,10 +64,19 @@ export default function DashboardPage() {
     categoryId: "",
   }));
 
-  const filterParams = useMemo(() => buildReportQuery(filters), [filters]);
+  // Branch-bound accounts cannot override their server-enforced scope. Derive
+  // the effective filter in render rather than mirroring it into state in an
+  // effect, so late auth hydration and role changes stay consistent.
+  const effectiveBranchId = branchLocked ? userBranchId ?? "" : filters.branchId;
+  const effectiveFilters = useMemo<ReportFilterState>(
+    () => ({ ...filters, branchId: effectiveBranchId }),
+    [filters, effectiveBranchId],
+  );
+
+  const filterParams = useMemo(() => buildReportQuery(effectiveFilters), [effectiveFilters]);
   const previousFilters = useMemo<ReportFilterState>(
-    () => ({ ...filters, ...previousReportRange(filters.from, filters.to) }),
-    [filters]
+    () => ({ ...effectiveFilters, ...previousReportRange(effectiveFilters.from, effectiveFilters.to) }),
+    [effectiveFilters]
   );
   const previousParams = useMemo(() => buildReportQuery(previousFilters), [previousFilters]);
 
@@ -93,12 +109,12 @@ export default function DashboardPage() {
 
   // Kitchen Order Tickets (KOT) are created per station when an order is placed.
   const kitchenTickets = useQuery({
-    queryKey: ["kitchen", "dashboard", filters.branchId],
+    queryKey: ["kitchen", "dashboard", effectiveBranchId],
     queryFn: async () =>
       parseKitchenTickets(
         (
           await api.get("/kitchen/tickets", {
-            params: { branchId: filters.branchId || undefined },
+            params: { branchId: effectiveBranchId || undefined },
           })
         ).data,
       ),
@@ -134,6 +150,37 @@ export default function DashboardPage() {
     { label: t("reports.comparison.orders"), metric: comparison.orders, asMoney: false },
     { label: t("reports.comparison.averageOrder"), metric: comparison.averageOrder, asMoney: true },
   ];
+
+  const moduleCards = useMemo(() => {
+    const byId = new Map(navigationSections.flatMap((section) => section.items).map((entry) => [entry.id, entry]));
+    const definitions: Array<{ id: NavKey; count?: string | number; note?: string }> = [
+      { id: "pos", count: dashboard.data?.totalOrders ?? "—" },
+      { id: "orders", count: dashboard.data?.totalOrders ?? "—", note: t("dashboard.cards.orders") },
+      { id: "kitchen", count: activeTickets.length, note: t("dashboard.cards.pending") },
+      { id: "tables" },
+      { id: "menu" },
+      { id: "inventory" },
+      { id: "customers" },
+      { id: "reports", count: money(dashboard.data?.totalSales ?? 0), note: t("dashboard.cards.grossSales") },
+      { id: "branches", count: branches.data?.length ?? "—" },
+      { id: "settings" },
+    ];
+
+    return definitions
+      .map((definition) => {
+        const entry = byId.get(definition.id);
+        if (!entry?.to || !can(entry.permission)) return null;
+        return {
+          id: entry.id,
+          href: entry.to,
+          label: t(entry.labelKey),
+          icon: entry.icon,
+          count: definition.count,
+          note: definition.note,
+        };
+      })
+      .filter((card): card is NonNullable<typeof card> => card !== null);
+  }, [activeTickets.length, branches.data?.length, can, dashboard.data, money, t]);
 
   return (
     <div className="space-y-5">
@@ -171,8 +218,12 @@ export default function DashboardPage() {
           <span className="field-label">{t("reports.fields.branch")}</span>
           <select
             className="control-input w-full min-w-0"
-            value={filters.branchId}
-            onChange={(event) => setFilters({ ...filters, branchId: event.target.value })}
+            value={effectiveBranchId}
+            disabled={branchLocked}
+            onChange={(event) => {
+              if (branchLocked) return;
+              setFilters({ ...filters, branchId: event.target.value });
+            }}
           >
             <option value="">{t("common.labels.allBranches")}</option>
             {branchOptions.map((branch) => (
@@ -198,6 +249,39 @@ export default function DashboardPage() {
           </select>
         </label>
       </div>
+
+      <section aria-label={t("app.shell.quickActions")} className="space-y-2">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {moduleCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.id}
+                href={card.href}
+                data-testid={`module-card-${card.id}`}
+                className="card group flex min-w-0 items-center gap-3 p-3 transition hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] bg-primary/10 text-primary">
+                  <Icon size={17} aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{card.label}</span>
+                  {card.count !== undefined ? (
+                    <span className="block truncate text-xs text-muted tabular-nums">
+                      {card.note ? `${card.note}: ` : ""}{card.count}
+                    </span>
+                  ) : null}
+                </span>
+                <ArrowUpRight
+                  size={14}
+                  className="shrink-0 text-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       <CustomSections />
 

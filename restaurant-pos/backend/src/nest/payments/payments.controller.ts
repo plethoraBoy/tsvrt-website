@@ -1,4 +1,19 @@
-import { BadRequestException, Body, Controller, Get, Header, Headers, Inject, Param, Post, Put, Query, Req } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Header,
+  Headers,
+  Inject,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { PaymentsService, type RecordPaymentInput } from "./payments.service";
@@ -7,8 +22,11 @@ import type { InvoiceFormat, PaperWidth } from "./receipt-export.types";
 import { resolveReceiptLabels } from "./receipt-labels";
 import { PrismaService } from "../prisma/prisma.service";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
+import { assertBranchAccess } from "../common/branch-scope";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
+import { parseBody, parseIdempotencyKey } from "../common/input-validation";
+import { recordPaymentSchema, refundRequestSchema, taxConfigCreateSchema, taxConfigUpdateSchema, discountCreateSchema } from "../common/write-schemas";
 
 function parsePdfFormat(value: string | undefined): InvoiceFormat {
   if (value === undefined || value === "" || value === "a4") return "a4";
@@ -39,10 +57,11 @@ export class PaymentsController {
   @Post()
   @ApiOperation({ summary: "Record a payment with Idempotency-Key replay protection" })
   @Permissions(PERMISSIONS.payments.create)
-  async record(@Body() body: RecordPaymentInput, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
-    await this.payments.assertOrderAccess(body.orderId, user);
-    const key = request.headers["idempotency-key"];
-    return this.payments.record(body, typeof key === "string" ? key : undefined, user, {
+  async record(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
+    const key = parseIdempotencyKey(request.headers["idempotency-key"]);
+    const input: RecordPaymentInput = parseBody(recordPaymentSchema, body);
+    await this.payments.assertOrderAccess(input.orderId, user);
+    return this.payments.record(input, key, user, {
       ip: request.ip,
       userAgent: request.headers["user-agent"],
     });
@@ -50,14 +69,14 @@ export class PaymentsController {
 
   @Get("order/:orderId")
   @Permissions(PERMISSIONS.payments.view)
-  async list(@Param("orderId") orderId: string, @CurrentUser() user: AuthenticatedUser) {
+  async list(@Param("orderId") orderId: string, @CurrentUser() user?: AuthenticatedUser) {
     await this.payments.assertOrderAccess(orderId, user);
     return this.payments.list(orderId);
   }
 
   @Get("refunds")
   @Permissions(PERMISSIONS.payments.view)
-  async listRefunds(@Query("orderId") orderId: string | undefined, @CurrentUser() user: AuthenticatedUser) {
+  async listRefunds(@Query("orderId") orderId: string | undefined, @CurrentUser() user?: AuthenticatedUser) {
     if (orderId) await this.payments.assertOrderAccess(orderId, user);
     return this.payments.listRefunds(orderId, user);
   }
@@ -66,12 +85,14 @@ export class PaymentsController {
   @ApiOperation({ summary: "Refund a payment with Idempotency-Key replay protection" })
   @Permissions(PERMISSIONS.payments.refund)
   async refund(
-    @Body() body: { orderId: string; amount: string | number; reason: string },
-    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+    @CurrentUser() user?: AuthenticatedUser,
     @Headers("idempotency-key") idempotencyKey?: string
   ) {
-    await this.payments.assertOrderAccess(body.orderId, user);
-    return this.payments.refund(body, user, idempotencyKey);
+    const key = parseIdempotencyKey(idempotencyKey);
+    const input = parseBody(refundRequestSchema, body);
+    await this.payments.assertOrderAccess(input.orderId, user);
+    return this.payments.refund(input, user, key);
   }
 
   @Get("tax-configs")
@@ -82,14 +103,14 @@ export class PaymentsController {
 
   @Post("tax-configs")
   @Permissions(PERMISSIONS.settings.manage)
-  createTaxConfig(@Body() body: Record<string, unknown>) {
-    return this.payments.createTaxConfig(body);
+  createTaxConfig(@Body() body: unknown) {
+    return this.payments.createTaxConfig(parseBody(taxConfigCreateSchema, body) as Record<string, unknown>);
   }
 
   @Put("tax-configs/:id")
   @Permissions(PERMISSIONS.settings.manage)
-  updateTaxConfig(@Param("id") id: string, @Body() body: Record<string, unknown>) {
-    return this.payments.updateTaxConfig(id, body);
+  updateTaxConfig(@Param("id") id: string, @Body() body: unknown) {
+    return this.payments.updateTaxConfig(id, parseBody(taxConfigUpdateSchema, body) as Record<string, unknown>);
   }
 
   @Get("discounts")
@@ -100,8 +121,8 @@ export class PaymentsController {
 
   @Post("discounts")
   @Permissions(PERMISSIONS.settings.manage)
-  createDiscount(@Body() body: Record<string, unknown>) {
-    return this.payments.createDiscount(body);
+  createDiscount(@Body() body: unknown) {
+    return this.payments.createDiscount(parseBody(discountCreateSchema, body) as Record<string, unknown>);
   }
 }
 
@@ -114,15 +135,40 @@ export class InvoicesController {
     @Inject(ReceiptExportService) private readonly receipts: ReceiptExportService
   ) {}
 
+  /**
+   * Resolve invoice → order → branch before returning or rendering anything.
+   * Cross-branch access is reported as a missing invoice so it cannot be used
+   * to enumerate other branches' documents.
+   */
+  private async assertInvoiceAccess(
+    where: { id: string } | { orderId: string },
+    user: AuthenticatedUser | undefined
+  ): Promise<void> {
+    if (!user) throw new NotFoundException("Invoice not found");
+    const invoice = await this.prisma.invoice.findUnique({
+      where,
+      select: { order: { select: { branchId: true } } },
+    });
+    if (!invoice) throw new NotFoundException("Invoice not found");
+    try {
+      assertBranchAccess(user, invoice.order?.branchId);
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw new NotFoundException("Invoice not found");
+      throw error;
+    }
+  }
+
   @Get(":id")
   @Permissions(PERMISSIONS.payments.view)
-  get(@Param("id") id: string) {
+  async get(@Param("id") id: string, @CurrentUser() user?: AuthenticatedUser) {
+    await this.assertInvoiceAccess({ id }, user);
     return this.prisma.invoice.findUnique({ where: { id }, include: { order: true } });
   }
 
   @Get("order/:orderId")
   @Permissions(PERMISSIONS.payments.view)
-  byOrder(@Param("orderId") orderId: string) {
+  async byOrder(@Param("orderId") orderId: string, @CurrentUser() user?: AuthenticatedUser) {
+    await this.assertInvoiceAccess({ orderId }, user);
     return this.prisma.invoice.findUnique({ where: { orderId }, include: { order: true } });
   }
 
@@ -140,8 +186,10 @@ export class InvoicesController {
     @Query("hsnSac") hsnSac?: string,
     @Query("locale") locale?: string,
     @Headers("accept-language") acceptLanguage?: string,
-    @Req() request?: Request
+    @Req() request?: Request,
+    @CurrentUser() user?: AuthenticatedUser
   ): Promise<Buffer> {
+    await this.assertInvoiceAccess({ id }, user);
     return this.receipts.renderPdf(
       id,
       parsePdfFormat(format),
@@ -163,8 +211,10 @@ export class InvoicesController {
     @Query("hsnSac") hsnSac?: string,
     @Query("locale") locale?: string,
     @Headers("accept-language") acceptLanguage?: string,
-    @Req() request?: Request
+    @Req() request?: Request,
+    @CurrentUser() user?: AuthenticatedUser
   ): Promise<string> {
+    await this.assertInvoiceAccess({ id }, user);
     return this.receipts.renderReceipt(
       id,
       parseThermalFormat(format),
@@ -184,8 +234,10 @@ export class InvoicesController {
     @Query("hsnSac") hsnSac?: string,
     @Query("locale") locale?: string,
     @Headers("accept-language") acceptLanguage?: string,
-    @Req() request?: Request
+    @Req() request?: Request,
+    @CurrentUser() user?: AuthenticatedUser
   ): Promise<{ url: string }> {
+    await this.assertInvoiceAccess({ id }, user);
     const url = await this.receipts.buildShareUrl(
       id,
       resolveReceiptLabels(labels, acceptLanguage, locale, request),

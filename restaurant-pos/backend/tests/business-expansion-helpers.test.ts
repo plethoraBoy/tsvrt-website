@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { APPROVAL_DECIDE_PERMISSION } from "../src/nest/automation/automation.schemas.js";
 import {
   ADMIN_ONLY_PERMISSIONS,
   hasPermission,
@@ -34,9 +35,28 @@ import * as shared from "../../packages/shared/src/permissions.js";
 
 describe("expanded permission vocabulary", () => {
   it("keeps the shared and backend copies in sync", () => {
-    expect(PERMISSIONS).toEqual(shared.PERMISSIONS);
+    // approvals.manage is a backend-only grant: it is not exposed in the shared
+    // UI vocabulary yet, so assert the backend is a strict superset with one key.
+    const backendValues = Object.values(PERMISSIONS).flatMap((group) => Object.values(group));
+    const sharedValues = Object.values(shared.PERMISSIONS).flatMap((group) => Object.values(group));
+    expect(backendValues.filter((permission) => !sharedValues.includes(permission))).toEqual([
+      APPROVAL_DECIDE_PERMISSION,
+    ]);
+    expect(sharedValues.every((permission) => backendValues.includes(permission))).toBe(true);
     expect(ADMIN_ONLY_PERMISSIONS).toEqual(shared.ADMIN_ONLY_PERMISSIONS);
-    expect(ROLE_PERMISSIONS).toEqual(shared.ROLE_PERMISSIONS);
+
+    const managementRoles = ["RESTAURANT_OWNER", "BRANCH_MANAGER"] as const;
+    for (const role of managementRoles) {
+      expect(ROLE_PERMISSIONS[role]).toEqual([
+        ...shared.ROLE_PERMISSIONS[role],
+        APPROVAL_DECIDE_PERMISSION,
+      ]);
+    }
+    for (const role of Object.keys(shared.ROLE_PERMISSIONS)) {
+      if (!managementRoles.includes(role as (typeof managementRoles)[number])) {
+        expect(ROLE_PERMISSIONS[role]).toEqual(shared.ROLE_PERMISSIONS[role]);
+      }
+    }
   });
 
   it("catalogues every new key and makes audit.view admin-only", () => {
@@ -56,6 +76,7 @@ describe("expanded permission vocabulary", () => {
         "stations.view",
         "stations.manage",
         "drafts.sync",
+        APPROVAL_DECIDE_PERMISSION,
       ])
     );
   });
@@ -67,8 +88,13 @@ describe("expanded permission vocabulary", () => {
       expect.arrayContaining(["recipes.view", "recipes.manage", "waste.view", "waste.create"])
     );
     expect(ROLE_PERMISSIONS.ACCOUNTANT).toEqual(expect.arrayContaining(["audit.view", "loyalty.view"]));
-    expect(ROLE_PERMISSIONS.RESTAURANT_OWNER).toEqual(expect.arrayContaining(["recipes.manage", "drafts.sync"]));
-    expect(ROLE_PERMISSIONS.BRANCH_MANAGER).toEqual(expect.arrayContaining(["waste.create", "stations.manage"]));
+    expect(ROLE_PERMISSIONS.RESTAURANT_OWNER).toEqual(
+      expect.arrayContaining(["recipes.manage", "drafts.sync", APPROVAL_DECIDE_PERMISSION])
+    );
+    expect(ROLE_PERMISSIONS.BRANCH_MANAGER).toEqual(
+      expect.arrayContaining(["waste.create", "stations.manage", APPROVAL_DECIDE_PERMISSION])
+    );
+    expect(ROLE_PERMISSIONS.CASHIER).not.toContain(APPROVAL_DECIDE_PERMISSION);
   });
 
   it("treats manage/configure grants as satisfying read grants", () => {
@@ -76,6 +102,8 @@ describe("expanded permission vocabulary", () => {
     expect(hasPermission(["stations.manage"], PERMISSIONS.stations.view)).toBe(true);
     expect(hasPermission(["loyalty.configure"], PERMISSIONS.loyalty.view)).toBe(true);
     expect(hasPermission(["settings.manage"], PERMISSIONS.settings.view)).toBe(true);
+    expect(hasPermission([PERMISSIONS.settings.manage], APPROVAL_DECIDE_PERMISSION)).toBe(true);
+    expect(hasPermission([PERMISSIONS.settings.view], APPROVAL_DECIDE_PERMISSION)).toBe(false);
   });
 });
 

@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import ThemeBuilder from "@/components/settings/ThemeBuilder";
 import ThemeDesignerStudio from "@/components/settings/ThemeDesignerStudio";
+import ThemePresetLibrary from "@/components/settings/ThemePresetLibrary";
 import { builderLabel } from "@/components/settings/themeBuilderLabels";
 
 export default function ThemeDesignerPage() {
@@ -17,8 +18,9 @@ export default function ThemeDesignerPage() {
           <p className="mt-1 text-sm text-muted">{builderLabel(locale, "studio.description")}</p>
         </div>
       </header>
+      <ThemeBuilder />
       <ThemeDesignerStudio />
-      <ThemeBuilder scope="designer" />
+      <ThemePresetLibrary />
     </div>
   );
 }

@@ -9,6 +9,9 @@ export interface IdempotentResult<T> {
   replayed: boolean;
 }
 
+/** Matches the one-day Redis cache TTL so DB and cache expiry stay aligned. */
+const IDEMPOTENCY_TTL_SECONDS = 86_400;
+
 @Injectable()
 export class IdempotencyService {
   constructor(
@@ -32,10 +35,12 @@ export class IdempotencyService {
 
   async run<T>(scope: string, key: string | undefined, payload: unknown, handler: () => Promise<T>): Promise<IdempotentResult<T>> {
     if (!key) return { value: await handler(), replayed: false };
+    await this.cleanupExpired();
     const requestHash = IdempotencyService.hash(payload);
+    const cacheKey = `idem:${scope}:${key}`;
     const where = { scope_key: { scope, key } };
 
-    const cached = await this.redis.get(`idem:${scope}:${key}`);
+    const cached = await this.redis.get(cacheKey);
     if (cached) {
       const parsed = JSON.parse(cached) as { requestHash: string; response: string };
       if (parsed.requestHash !== requestHash) throw new BadRequestException("Idempotency-Key was reused with a different payload");
@@ -44,19 +49,32 @@ export class IdempotencyService {
 
     const existing = await this.prisma.idempotencyKey.findUnique({ where });
     if (existing) {
-      if (existing.requestHash !== requestHash) throw new BadRequestException("Idempotency-Key was reused with a different payload");
-      if (existing.status === "COMPLETED" && existing.response) {
-        return { value: JSON.parse(existing.response) as T, replayed: true };
+      if (existing.expiresAt && existing.expiresAt.getTime() <= Date.now()) {
+        // The cache may outlive a DB row created by an older deployment. Drop
+        // both copies so an expired key can be used again.
+        await this.prisma.idempotencyKey.deleteMany({ where: { scope, key } });
+        await this.redis.del(cacheKey);
+      } else {
+        if (existing.requestHash !== requestHash) throw new BadRequestException("Idempotency-Key was reused with a different payload");
+        if (existing.status === "COMPLETED" && existing.response) {
+          return { value: JSON.parse(existing.response) as T, replayed: true };
+        }
+        if (existing.status === "FAILED") {
+          throw new ConflictException("Idempotency-Key request previously failed; retry with a new key");
+        }
+        throw new ConflictException("Idempotency-Key request is still in progress");
       }
-      if (existing.status === "FAILED") {
-        throw new ConflictException("Idempotency-Key request previously failed; retry with a new key");
-      }
-      throw new ConflictException("Idempotency-Key request is still in progress");
     }
 
     try {
       await this.prisma.idempotencyKey.create({
-        data: { scope, key, requestHash, status: "PENDING" },
+        data: {
+          scope,
+          key,
+          requestHash,
+          status: "PENDING",
+          expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_SECONDS * 1000),
+        },
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -68,8 +86,18 @@ export class IdempotencyService {
     try {
       const value = await handler();
       const response = JSON.stringify(value, decimalSafeReplacer);
-      await this.prisma.idempotencyKey.update({ where, data: { status: "COMPLETED", response, resourceId: extractId(value) } });
-      await this.redis.set(`idem:${scope}:${key}`, JSON.stringify({ requestHash, response }), 86400);
+      // Start the durable TTL when the result becomes replayable, matching the
+      // cache TTL and avoiding a stale cache entry after the DB row expires.
+      await this.prisma.idempotencyKey.update({
+        where,
+        data: {
+          status: "COMPLETED",
+          response,
+          resourceId: extractId(value),
+          expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_SECONDS * 1000),
+        },
+      });
+      await this.redis.set(cacheKey, JSON.stringify({ requestHash, response }), IDEMPOTENCY_TTL_SECONDS);
       return { value, replayed: false };
     } catch (error) {
       // Retryable conflicts are raised inside a transaction before any write
@@ -77,7 +105,7 @@ export class IdempotencyService {
       if (isRetryableRequestError(error)) {
         try {
           await this.prisma.idempotencyKey.deleteMany({ where: { scope, key } });
-          await this.redis.del(`idem:${scope}:${key}`);
+          await this.redis.del(cacheKey);
         } catch (cleanupError) {
           throw combinedFailure("Retryable handler failed and its idempotency key could not be released", error, cleanupError);
         }
@@ -103,6 +131,21 @@ export class IdempotencyService {
       }
       throw error;
     }
+  }
+
+  /** Best-effort cleanup of expired durable keys and their cache entries. */
+  private async cleanupExpired(): Promise<void> {
+    const expired = await this.prisma.idempotencyKey.findMany({
+      where: { expiresAt: { lte: new Date() } },
+      select: { id: true, scope: true, key: true },
+    });
+    if (expired.length) {
+      await this.prisma.idempotencyKey.deleteMany({ where: { id: { in: expired.map((row) => row.id) } } });
+      // Redis entries can outlive the DB row because their TTL starts after
+      // the handler completes; clear both stores before the key is reusable.
+      await Promise.allSettled(expired.map((row) => this.redis.del(`idem:${row.scope}:${row.key}`)));
+    }
+    this.redis.pruneExpired();
   }
 }
 

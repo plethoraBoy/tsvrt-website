@@ -3,6 +3,8 @@
 import { localizedItemName } from "@restaurant-pos/pos-core";
 import { ClipboardList, Play, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { cn } from "@/lib/cn";
 import type { HeldOrderDraft } from "@/lib/pos/heldDrafts";
 
@@ -24,6 +26,7 @@ export default function HeldDraftsPanel({
   className,
 }: HeldDraftsPanelProps) {
   const t = useTranslations();
+  const [pendingDraft, setPendingDraft] = useState<HeldOrderDraft | null>(null);
 
   const labelFor = (draft: HeldOrderDraft): string => {
     const firstLine = draft.snapshot.lines[0];
@@ -31,8 +34,9 @@ export default function HeldDraftsPanel({
   };
 
   return (
-    <section
-      aria-label={t("pos.held.title", { defaultValue: "Held orders" })}
+    <>
+      <section
+        aria-label={t("pos.held.title", { defaultValue: "Held orders" })}
       className={cn("card flex min-h-0 flex-col", className)}
     >
       <header className="panel-header shrink-0 px-4 py-3">
@@ -93,7 +97,7 @@ export default function HeldDraftsPanel({
                         "btn-ghost shrink-0 p-0 text-danger hover:bg-danger-bg hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                         largeControls ? "size-12" : "size-9",
                       )}
-                      onClick={() => onRemove(draft)}
+                      onClick={() => setPendingDraft(draft)}
                       aria-label={t("pos.held.removeDraft", {
                         label,
                         defaultValue: "Remove {label}",
@@ -112,6 +116,30 @@ export default function HeldDraftsPanel({
           </ul>
         )}
       </div>
-    </section>
+      </section>
+
+      <ConfirmationDialog
+        open={pendingDraft !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDraft(null);
+        }}
+        onConfirm={() => {
+          if (pendingDraft) onRemove(pendingDraft);
+          setPendingDraft(null);
+        }}
+        title={t("pos.held.removeDraft", {
+          label: pendingDraft ? labelFor(pendingDraft) : "",
+          defaultValue: "Remove {label}",
+        })}
+        description={t("pos.held.title", { defaultValue: "Held orders" })}
+        recordName={pendingDraft ? labelFor(pendingDraft) : "—"}
+        recordId={pendingDraft?.id ?? "—"}
+        module={t("pos.held.title", { defaultValue: "Held orders" })}
+        level="warning"
+        confirmLabel={t("common.actions.delete")}
+        cancelLabel={t("common.actions.cancel")}
+        closeLabel={t("common.actions.close")}
+      />
+    </>
   );
 }

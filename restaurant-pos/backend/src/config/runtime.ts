@@ -155,6 +155,20 @@ export function resolveCorsOrigin(env: NodeJS.ProcessEnv = process.env): string 
   return resolveCorsOrigins(env)[0];
 }
 
+/**
+ * The checked-in schema is SQLite, but production deployments can generate a
+ * PostgreSQL client from `database/schema.postgres.prisma`. When they declare
+ * `DATABASE_PROVIDER=postgresql`, honour the documented `POSTGRES_URL` instead
+ * of ignoring it. Nothing is written back to `process.env`, so the SQLite test
+ * flow and Prisma CLI (which still reads DATABASE_URL) are unchanged.
+ */
+export function resolveDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const provider = (env.DATABASE_PROVIDER ?? "").trim().toLowerCase();
+  const postgresUrl = env.POSTGRES_URL?.trim();
+  if ((provider === "postgresql" || provider === "postgres") && postgresUrl) return postgresUrl;
+  return env.DATABASE_URL;
+}
+
 export function resolveSwaggerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const value = env.SWAGGER_ENABLED ?? "";
   if (isProductionEnvironment(env)) {
@@ -188,7 +202,7 @@ export function resolveRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runt
     port: Number(env.PORT || DEFAULT_PORT),
     ...secrets,
     corsOrigin: resolveCorsOrigin(env),
-    databaseUrl: env.DATABASE_URL,
+    databaseUrl: resolveDatabaseUrl(env),
     redisUrl: env.REDIS_URL,
     swaggerEnabled: resolveSwaggerEnabled(env),
     rateLimitMax: resolveRateLimitMax(env),

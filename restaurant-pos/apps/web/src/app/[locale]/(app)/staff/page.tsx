@@ -11,7 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
   type DataTableColumn,
+  useToast,
 } from "@restaurant-pos/ui";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { useMoney } from "@/lib/format";
@@ -23,6 +25,7 @@ import { findOpenAttendance } from "@/lib/staff/attendance";
 import type { AttendanceRecord, BranchRecord, RoleRecord, StaffUserRecord } from "@/lib/staff/types";
 import { useAuthStore } from "@/store/authStore";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 
 function parseMonthlySalary(value: string): number | null {
   const trimmed = value.trim();
@@ -37,7 +40,10 @@ export default function StaffPage() {
   const queryClient = useQueryClient();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { can, isSuperAdmin } = usePermissions();
+  const { toast } = useToast();
+  const apiError = useApiErrorMessage();
   const [show, setShow] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<StaffUserRecord | null>(null);
   const [editing, setEditing] = useState<StaffUserRecord | null>(null);
   const [passwordError, setPasswordError] = useState("");
   const [salaryError, setSalaryError] = useState("");
@@ -84,8 +90,9 @@ export default function StaffPage() {
         ? (await api.put<StaffUserRecord>(`/users/${editing.id}`, payload)).data
         : (await api.post<StaffUserRecord>("/users", payload)).data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
+      toast({ title: t("common.states.success"), tone: "success" });
       setPasswordError("");
       setSalaryError("");
       setSaveError("");
@@ -96,7 +103,12 @@ export default function StaffPage() {
       const message = axios.isAxiosError(error)
         ? (error.response?.data as { message?: unknown } | undefined)?.message
         : undefined;
-      setSaveError(typeof message === "string" && message.startsWith("validation.") ? t(message) : t("staff.saveError"));
+      const text =
+        typeof message === "string" && message.startsWith("validation.")
+          ? t(message)
+          : apiError(error);
+      setSaveError(text);
+      toast({ title: text, tone: "error" });
     },
   });
 
@@ -104,7 +116,12 @@ export default function StaffPage() {
     mutationFn: async (user: StaffUserRecord) => {
       await api.delete(`/users/${user.id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
+      toast({ title: t("common.states.success"), tone: "success" });
+      setPendingDelete(null);
+    },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const openCreate = () => {
@@ -262,11 +279,7 @@ export default function StaffPage() {
                                 <button
                                   type="button"
                                   className="btn-danger px-2 py-1 text-xs"
-                                  onClick={() => {
-                                    if (window.confirm(t("staff.confirm.delete", { name: user.name }))) {
-                                      remove.mutate(user);
-                                    }
-                                  }}
+                                  onClick={() => setPendingDelete(user)}
                                   aria-label={`${t("common.actions.delete")} ${user.name}`}
                                 >
                                   <Trash2 size={14} aria-hidden /> {t("common.actions.delete")}
@@ -478,6 +491,21 @@ export default function StaffPage() {
           />
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete) : undefined)}
+        title={t("staff.confirm.delete", { name: pendingDelete?.name ?? "" })}
+        recordName={pendingDelete?.name ?? "—"}
+        recordId={pendingDelete?.id ?? "—"}
+        module={t("nav.staff")}
+        level="critical"
+        confirmLabel={t("common.actions.delete")}
+        cancelLabel={t("common.actions.cancel")}
+        closeLabel={t("common.actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

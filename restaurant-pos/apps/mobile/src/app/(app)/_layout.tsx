@@ -2,18 +2,16 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, Tabs, usePathname } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MOBILE_MODULES, PRIMARY_TAB_ORDER, permissionForRoute } from "@/lib/access";
+import {
+  MAX_VISIBLE_TABS,
+  overflowTabsForGrants,
+  permissionForRoute,
+  visibleTabsForGrants,
+} from "@/lib/access";
 import { useAccess } from "@/providers/AccessProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
-
-const MAX_VISIBLE_TABS = 5;
-
-function positionInPrimaryTabs(route: string): number {
-  const index = (PRIMARY_TAB_ORDER as readonly string[]).indexOf(route);
-  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
-}
 
 export default function AppTabLayout() {
   const { authenticated } = useAuth();
@@ -42,11 +40,8 @@ export default function AppTabLayout() {
   const required = permissionForRoute(pathname);
   if (required && !can(required)) return <Redirect href="/access-denied" />;
 
-  const authorized = MOBILE_MODULES.filter((module) => can(module.permission)).sort(
-    (a, b) => positionInPrimaryTabs(a.route) - positionInPrimaryTabs(b.route),
-  );
-  const visibleTabs = authorized.slice(0, MAX_VISIBLE_TABS);
-  const visibleRoutes = new Set(visibleTabs.map((module) => module.route));
+  const visibleTabs = visibleTabsForGrants(permissions, MAX_VISIBLE_TABS);
+  const overflow = overflowTabsForGrants(permissions);
 
   const screenOptions = {
     headerShown: false,
@@ -100,7 +95,7 @@ export default function AppTabLayout() {
         }}
       />
       {/* Authorized-but-overflow modules stay routable from the More screen. */}
-      {MOBILE_MODULES.filter((module) => !visibleRoutes.has(module.route)).map((module) => (
+      {overflow.map((module) => (
         <Tabs.Screen
           key={`hidden-${module.route}`}
           name={module.route.slice(1)}

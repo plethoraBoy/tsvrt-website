@@ -55,9 +55,12 @@ import {
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { ACTION_PERMISSIONS } from "@/lib/access";
 import { api } from "@/lib/api";
+import { resolveRequestBranchId } from "@/lib/branchScope";
 import { translateKnownMessage } from "@/lib/messages";
 import { formatMoney } from "@/lib/money";
+import { classifySyncFailure } from "@/lib/syncErrors";
 import { useAccess } from "@/providers/AccessProvider";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useCartStore } from "@/stores/cart";
@@ -140,6 +143,7 @@ export default function PosScreen() {
   const { locale } = useLocale();
   const { colors, radii } = useAppTheme();
   const { can } = useAccess();
+  const { user } = useAuth();
   const canCreateOrder = can(ACTION_PERMISSIONS.createOrder);
   const { width } = useWindowDimensions();
   const stacked = width < 720;
@@ -246,8 +250,11 @@ export default function PosScreen() {
     placingRef.current = true;
     setPlacing(true);
     try {
+      const idempotencyKey = cart.ensureIdempotencyKey();
       const result = buildOrderDraft({
-        branchId: branchId ?? branches.data?.[0]?.id ?? "default",
+        branchId:
+          resolveRequestBranchId(user?.branchId, branchId, branches.data?.[0]?.id) ?? "default",
+        idempotencyKey,
         orderType: cart.orderType,
         lines: cart.lines,
         tableId: cart.tableId,
@@ -321,8 +328,15 @@ export default function PosScreen() {
         await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
         await cart.clear();
         showNotice(t("pos.messages.orderPlaced"));
-      } catch {
-        await finishOffline();
+      } catch (error) {
+        // 4xx means the request was rejected (bad item, validation, conflict).
+        // Queueing it would replay the same terminal error forever and lose the
+        // cart; only transport/server failures are safe to replay.
+        if (classifySyncFailure(error) === "retryable") {
+          await finishOffline();
+        } else {
+          showNotice(t("pos.messages.orderFailed"), true);
+        }
       }
     } catch {
       showNotice(t("pos.messages.orderFailed"), true);

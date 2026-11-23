@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import shadowRootPolicy from "./shadowRootPolicy.cjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const mobileRoot = path.dirname(scriptDir);
@@ -11,8 +13,14 @@ const androidRoot = path.join(mobileRoot, "android");
 const outputRoot = path.join(mobileRoot, "dist-apk");
 const isWindows = process.platform === "win32";
 const shadowMarker = "RESTAURANT_POS_APK_SHADOW";
+// Windows CMake/Ninja encode absolute source paths into object directories. Keep
+// the default temp root, but allow a shorter one (for example C:\s) when the
+// default path pushes generated .cxx directories past MAX_PATH.
+const shadowTempRoot = process.env.MOBILE_APK_TEMP_ROOT || os.tmpdir();
+const buildDebug = process.argv.includes("--debug");
 const buildAab = process.argv.includes("--aab");
-const gradleTask = buildAab ? "bundleRelease" : "assembleRelease";
+if (buildDebug && buildAab) fail("--debug and --aab cannot be combined.");
+const gradleTask = buildDebug ? "assembleDebug" : buildAab ? "bundleRelease" : "assembleRelease";
 const outputExtension = buildAab ? "aab" : "apk";
 const requestedAbis = (process.env.MOBILE_APK_ARCHS ?? "armeabi-v7a,arm64-v8a,x86,x86_64")
   .split(",")
@@ -75,7 +83,6 @@ function linkTree(source, destination, insideDependencies = false) {
   }
 }
 
-const SHADOW_SENTINEL = ".restaurant-pos-apk-shadow";
 let activeShadowRoot = null;
 
 /**
@@ -85,23 +92,19 @@ let activeShadowRoot = null;
  */
 function createShadowBuildRoot() {
   if (!isWindows || process.env[shadowMarker]) return null;
-  const shadowRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skyview-apk-"));
-  fs.writeFileSync(path.join(shadowRoot, SHADOW_SENTINEL), repoRoot);
+  fs.mkdirSync(shadowTempRoot, { recursive: true });
+  const shadowRoot = shadowRootPolicy.createOwnedShadowRoot({
+    tmpRoot: shadowTempRoot,
+    repoRoot,
+    name: process.env.MOBILE_APK_SHADOW_NAME,
+  });
   linkTree(repoRoot, shadowRoot);
   activeShadowRoot = shadowRoot;
   return shadowRoot;
 }
 
 function removeShadowBuildRoot(shadowRoot) {
-  if (!shadowRoot || shadowRoot !== activeShadowRoot) return;
-  const sentinel = path.join(shadowRoot, SHADOW_SENTINEL);
-  let owned = false;
-  try {
-    owned = fs.existsSync(sentinel) && fs.readFileSync(sentinel, "utf8") === repoRoot;
-  } catch {
-    owned = false;
-  }
-  if (!owned) {
+  if (!shadowRootPolicy.isOwnedShadowRoot(shadowRoot, { tmpRoot: shadowTempRoot, repoRoot, activeRoot: activeShadowRoot })) {
     console.warn(`[mobile] Refusing to remove unowned shadow path: ${shadowRoot}`);
     return;
   }
@@ -146,11 +149,16 @@ function configureShortCMakeStaging() {
 
 function artifactFileName() {
   const manifest = JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8"));
-  return `Restaurant-POS-${manifest.version}.${outputExtension}`;
+  const suffix = buildDebug ? "-debug" : "";
+  return `Restaurant-POS-${manifest.version}${suffix}.${outputExtension}`;
 }
 
-/** Apply size/safety settings to the generated, git-ignored Gradle project on every build. */
-function configureReleaseBuildProperties() {
+function gradlePropertyValue(value) {
+  return String(value).replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/=/g, "\\=");
+}
+
+/** Apply size/safety and injected signing settings to the generated Gradle project. */
+function configureGradleProperties(extraSettings = new Map()) {
   const propertiesPath = path.join(androidRoot, "gradle.properties");
   if (!fs.existsSync(propertiesPath)) fail(`Missing generated file: ${propertiesPath}`);
   const source = fs.readFileSync(propertiesPath, "utf8");
@@ -164,12 +172,13 @@ function configureReleaseBuildProperties() {
     ["android.enableBundleCompression", "false"],
     ["expo.useLegacyPackaging", "false"],
     ["expo.webp.animated", "false"],
+    ...extraSettings,
   ]);
 
   for (const [name, value] of settings) {
     const pattern = new RegExp(`^\\s*(?:#\\s*)?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*=`);
     const index = lines.findIndex((line) => pattern.test(line));
-    const replacement = `${name}=${value}`;
+    const replacement = `${name}=${gradlePropertyValue(value)}`;
     if (index === -1) lines.push(replacement);
     else lines[index] = replacement;
   }
@@ -177,8 +186,123 @@ function configureReleaseBuildProperties() {
   fs.writeFileSync(propertiesPath, `${lines.join("\n").replace(/\n+$/, "")}\n`);
 }
 
+const SIGNING_BEGIN = "    // SKYVIEW_RELEASE_SIGNING_BEGIN";
+const SIGNING_END = "    // SKYVIEW_RELEASE_SIGNING_END";
+
+/** Wire the generated (git-ignored) release build type to Gradle properties. */
+function configureReleaseSigningGradle() {
+  const buildGradle = path.join(androidRoot, "app", "build.gradle");
+  if (!fs.existsSync(buildGradle)) fail(`Missing generated file: ${buildGradle}`);
+  let source = fs.readFileSync(buildGradle, "utf8");
+
+  const start = source.indexOf(SIGNING_BEGIN);
+  if (start >= 0) {
+    const end = source.indexOf(SIGNING_END, start);
+    if (end < 0) fail("Malformed release signing marker in android/app/build.gradle.");
+    source = `${source.slice(0, start)}${source.slice(end + SIGNING_END.length)}`.replace(/^\r?\n/m, "");
+  }
+
+  const block = [
+    SIGNING_BEGIN,
+    "    signingConfigs {",
+    "        release {",
+    '            def storeFileValue = project.findProperty("skyviewReleaseStoreFile") ?: ""',
+    "            storeFile file(storeFileValue)",
+    '            storePassword project.findProperty("skyviewReleaseStorePassword") ?: ""',
+    '            keyAlias project.findProperty("skyviewReleaseKeyAlias") ?: ""',
+    '            keyPassword project.findProperty("skyviewReleaseKeyPassword") ?: ""',
+    "        }",
+    "    }",
+    SIGNING_END,
+    "",
+  ].join("\n");
+
+  const androidBlock = /^android\s*\{/m.exec(source);
+  if (!androidBlock) fail("Could not find the android block in android/app/build.gradle.");
+  const insertAt = androidBlock.index + androidBlock[0].length;
+  source = `${source.slice(0, insertAt)}\n${block}${source.slice(insertAt)}`;
+
+  source = source.replace(/signingConfig\s+signingConfigs\.debug/, "signingConfig signingConfigs.release");
+  if (!/signingConfig\s+signingConfigs\.release/.test(source)) {
+    const releaseBlock = /(buildTypes\s*\{[\s\S]*?release\s*\{)/.exec(source);
+    if (!releaseBlock) fail("Could not find a release build type in android/app/build.gradle.");
+    source = source.replace(
+      releaseBlock[0],
+      `${releaseBlock[0]}\n            signingConfig signingConfigs.release`,
+    );
+  }
+
+  fs.writeFileSync(buildGradle, source);
+}
+
+/** Generate a throwaway signer for local release-build validation only. */
+function createEphemeralSigner(javaHome) {
+  const password = randomBytes(24).toString("hex");
+  const storeFile = path.join(
+    os.tmpdir(),
+    `skyview-release-${process.pid}-${randomBytes(6).toString("hex")}.jks`,
+  );
+  const keytool = path.join(javaHome, "bin", isWindows ? "keytool.exe" : "keytool");
+  const result = spawnSync(
+    keytool,
+    [
+      "-genkeypair",
+      "-v",
+      "-keystore",
+      storeFile,
+      "-alias",
+      "skyview-local-validation",
+      "-keyalg",
+      "RSA",
+      "-keysize",
+      "2048",
+      "-validity",
+      "3650",
+      "-storepass",
+      password,
+      "-keypass",
+      password,
+      "-dname",
+      "CN=Skyview POS Local Validation, OU=Engineering, O=Skyview, L=Chennai, ST=Tamil Nadu, C=IN",
+    ],
+    { stdio: "ignore" },
+  );
+  if (result.error || result.status !== 0) fail(`Could not generate a temporary release keystore: ${result.error ?? result.status}`);
+  console.log("[mobile] EPHEMERAL release signer generated in temp for validation only; NOT for distribution.");
+  return {
+    storeFile,
+    storePassword: password,
+    keyAlias: "skyview-local-validation",
+    keyPassword: password,
+  };
+}
+
+function resolveReleaseSigner(javaHome) {
+  const names = [
+    "SKYVIEW_UPLOAD_STORE_FILE",
+    "SKYVIEW_UPLOAD_STORE_PASSWORD",
+    "SKYVIEW_UPLOAD_KEY_ALIAS",
+    "SKYVIEW_UPLOAD_KEY_PASSWORD",
+  ];
+  const supplied = names.filter((name) => process.env[name]);
+  if (supplied.length > 0 && supplied.length !== names.length) {
+    fail(`Release signing requires all of: ${names.join(", ")}.`);
+  }
+  if (supplied.length === names.length) {
+    const storeFile = path.resolve(process.env.SKYVIEW_UPLOAD_STORE_FILE ?? "");
+    if (!fs.existsSync(storeFile)) fail(`Release keystore not found: ${storeFile}`);
+    return {
+      storeFile,
+      storePassword: process.env.SKYVIEW_UPLOAD_STORE_PASSWORD ?? "",
+      keyAlias: process.env.SKYVIEW_UPLOAD_KEY_ALIAS ?? "",
+      keyPassword: process.env.SKYVIEW_UPLOAD_KEY_PASSWORD ?? "",
+    };
+  }
+  return createEphemeralSigner(javaHome);
+}
+
 function copyR8Mapping() {
-  if (buildAab) return;
+  if (buildAab || buildDebug) return;
   const source = path.join(androidRoot, "app", "build", "outputs", "mapping", "release", "mapping.txt");
   if (!fs.existsSync(source)) {
     console.log("[mobile] R8 mapping.txt was not produced; skipping mapping copy.");
@@ -191,7 +315,7 @@ function copyR8Mapping() {
   console.log(`[mobile] R8 mapping saved: ${destination}`);
 }
 
-/** Make the signed APK available to the POS web app at /downloads/restaurant-pos.apk. */
+/** Make the release APK available to the POS web app at /downloads/restaurant-pos.apk. */
 function publishApkToWeb(source) {
   const webDownloadsRoot = path.join(repoRoot, "apps", "web", "public", "downloads");
   fs.mkdirSync(webDownloadsRoot, { recursive: true });
@@ -205,15 +329,19 @@ if (shadowRoot) {
   console.log(`[mobile] Re-running from short build path: ${shadowRoot}`);
   let status = 1;
   try {
-    const child = spawnSync(process.execPath, [path.join(shadowRoot, "apps", "mobile", "scripts", "build-apk.mjs")], {
-      cwd: path.join(shadowRoot, "apps", "mobile"),
-      env: {
-        ...process.env,
-        [shadowMarker]: shadowRoot,
-        NODE_OPTIONS: nodeOptionsWithSymlinks(),
+    const child = spawnSync(
+      process.execPath,
+      [path.join(shadowRoot, "apps", "mobile", "scripts", "build-apk.mjs"), ...process.argv.slice(2)],
+      {
+        cwd: path.join(shadowRoot, "apps", "mobile"),
+        env: {
+          ...process.env,
+          [shadowMarker]: shadowRoot,
+          NODE_OPTIONS: nodeOptionsWithSymlinks(),
+        },
+        stdio: "inherit",
       },
-      stdio: "inherit",
-    });
+    );
     if (child.error) throw child.error;
     status = child.status ?? 1;
     if (status === 0) {
@@ -224,18 +352,18 @@ if (shadowRoot) {
       const destination = path.join(outputRoot, name);
       fs.copyFileSync(builtArtifact, destination);
       console.log(`[mobile] ${outputExtension.toUpperCase()} ready: ${destination}`);
-      if (!buildAab) publishApkToWeb(builtArtifact);
+      if (!buildAab && !buildDebug) publishApkToWeb(builtArtifact);
       const mappingName = `Restaurant-POS-${JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8")).version}-mapping.txt`;
       const shadowMapping = path.join(shadowRoot, "apps", "mobile", "dist-apk", mappingName);
-      if (!buildAab && fs.existsSync(shadowMapping)) {
+      if (!buildAab && !buildDebug && fs.existsSync(shadowMapping)) {
         fs.copyFileSync(shadowMapping, path.join(outputRoot, mappingName));
       }
     }
   } finally {
     try {
       removeShadowBuildRoot(shadowRoot);
-    } catch {
-      // Best effort only: a leftover shadow tree does not affect the produced APK.
+    } catch (error) {
+      console.warn(`[mobile] Best-effort shadow cleanup failed: ${error}`);
     }
   }
   process.exit(status);
@@ -260,6 +388,25 @@ if (!javaHome && fs.existsSync(androidHome)) {
 }
 if (!javaHome) fail("No JDK found under ANDROID_HOME and JAVA_HOME is not set.");
 
+const signer = buildDebug ? null : resolveReleaseSigner(javaHome);
+const signingProperties = signer
+  ? new Map([
+      ["skyviewReleaseStoreFile", signer.storeFile.replace(/\\/g, "/")],
+      ["skyviewReleaseStorePassword", signer.storePassword],
+      ["skyviewReleaseKeyAlias", signer.keyAlias],
+      ["skyviewReleaseKeyPassword", signer.keyPassword],
+    ])
+  : new Map();
+
+configureShortCMakeStaging();
+configureGradleProperties(signingProperties);
+if (signer) {
+  configureReleaseSigningGradle();
+  console.log(`[mobile] Release signer: alias=${signer.keyAlias} store=${signer.storeFile}`);
+}
+console.log(`[mobile] Release ABIs: ${requestedAbis.join(", ")}`);
+console.log(`[mobile] Gradle task: ${gradleTask}`);
+
 const env = {
   ...process.env,
   ANDROID_HOME: androidHome,
@@ -273,11 +420,6 @@ const env = {
   ].join(path.delimiter),
 };
 
-configureShortCMakeStaging();
-configureReleaseBuildProperties();
-console.log(`[mobile] Release ABIs: ${requestedAbis.join(", ")}`);
-console.log(`[mobile] Gradle task: ${gradleTask}`);
-
 const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
 const build = spawnSync(gradlew, [gradleTask, "--no-daemon"], {
   cwd: androidRoot,
@@ -288,15 +430,17 @@ const build = spawnSync(gradlew, [gradleTask, "--no-daemon"], {
 if (build.error) throw build.error;
 if (build.status !== 0) fail(`Gradle ${gradleTask} failed with exit code ${build.status}.`);
 
-const source = buildAab
-  ? path.join(androidRoot, "app", "build", "outputs", "bundle", "release", "app-release.aab")
-  : path.join(androidRoot, "app", "build", "outputs", "apk", "release", "app-release.apk");
+const source = buildDebug
+  ? path.join(androidRoot, "app", "build", "outputs", "apk", "debug", "app-debug.apk")
+  : buildAab
+    ? path.join(androidRoot, "app", "build", "outputs", "bundle", "release", "app-release.aab")
+    : path.join(androidRoot, "app", "build", "outputs", "apk", "release", "app-release.apk");
 if (!fs.existsSync(source)) fail(`Expected ${outputExtension} was not produced at ${source}.`);
 
 fs.mkdirSync(outputRoot, { recursive: true });
 const destination = path.join(outputRoot, artifactFileName());
 fs.copyFileSync(source, destination);
 copyR8Mapping();
-if (!buildAab) publishApkToWeb(source);
+if (!buildAab && !buildDebug) publishApkToWeb(source);
 
 console.log(`[mobile] ${outputExtension.toUpperCase()} ready: ${destination}`);

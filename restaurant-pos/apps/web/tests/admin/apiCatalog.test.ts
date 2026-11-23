@@ -162,7 +162,18 @@ describe("admin API catalog", () => {
     );
     expect(sampleRequestBody(branch, {})).toBeUndefined();
     expect(sampleRequestBody(cancel, {})).toBe("");
-    expect(sampleRequestHeaders(payment, { runToken: "abc" })["Idempotency-Key"]).toContain("abc");
+    const [refund] = endpointsFromSpec({ paths: { "/api/payments/refund": { post: {} } } });
+    const paymentKey = sampleRequestHeaders(payment, { runToken: "abc" })["Idempotency-Key"];
+    const refundKey = sampleRequestHeaders(refund, { runToken: "abc" })["Idempotency-Key"];
+    expect(paymentKey).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(refundKey).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(refundKey).not.toBe(paymentKey);
+    expect(sampleRequestHeaders(payment, { runToken: "abc" })["Idempotency-Key"]).toBe(paymentKey);
+    expect(sampleRequestHeaders(payment, { runToken: "def" })["Idempotency-Key"]).not.toBe(paymentKey);
   });
 
   it("uses distinct sample names and valid write payloads", () => {

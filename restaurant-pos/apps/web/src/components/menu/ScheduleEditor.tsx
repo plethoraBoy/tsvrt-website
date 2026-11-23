@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
+import { ConfirmDeleteButton } from "@/components/common/ConfirmDeleteButton";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import {
   createSchedule,
@@ -140,14 +141,17 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
                 <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveRow(row)}>
                   {t("common.actions.save")}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => remove.mutate(row.id)}
+                <ConfirmDeleteButton
+                  onConfirm={() => remove.mutateAsync(row.id)}
+                  recordName={`${t(`menu.days.${DAY_KEYS[row.dayOfWeek] ?? "SUN"}`)} · ${minuteToTime(row.startMinute)}`}
+                  recordId={row.id}
+                  module={t("menu.sections.schedules")}
                   aria-label={t("common.actions.delete")}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-danger transition-colors hover:border-danger"
+                  loading={remove.isPending}
                 >
                   <Trash2 size={14} aria-hidden="true" />
-                </button>
+                </ConfirmDeleteButton>
               </div>
             </div>
           ))}

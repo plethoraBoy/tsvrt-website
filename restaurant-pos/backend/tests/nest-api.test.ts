@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
+import { randomUUID } from "crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createNestApp } from "../src/nest/main.js";
@@ -102,19 +103,21 @@ describe("Nest API", () => {
     const payment = await request(app.getHttpServer())
       .post("/api/payments")
       .set("Authorization", `Bearer ${token}`)
+      .set("Idempotency-Key", randomUUID())
       .send({ orderId: order.body.id, method: "CASH", amount: String(order.body.total) });
     expect(payment.status).toBe(201);
 
+    const refundKey = randomUUID();
     const payload = { orderId: order.body.id, amount: String(order.body.total), reason: "HTTP idempotent refund" };
     const first = await request(app.getHttpServer())
       .post("/api/payments/refund")
       .set("Authorization", `Bearer ${token}`)
-      .set("Idempotency-Key", "nest-http-refund-key-1")
+      .set("Idempotency-Key", refundKey)
       .send(payload);
     const replay = await request(app.getHttpServer())
       .post("/api/payments/refund")
       .set("Authorization", `Bearer ${token}`)
-      .set("Idempotency-Key", "nest-http-refund-key-1")
+      .set("Idempotency-Key", refundKey)
       .send(payload);
 
     expect(first.status).toBe(201);

@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui";
 import { getApiBaseUrl } from "@/lib/api";
+import { resolveRequestBranchId, visibleBranches } from "@/lib/branchScope";
 import { LOCALE_DISPLAY_NAMES } from "@/lib/i18n";
 import { useBranches } from "@/hooks/useApiQueries";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -39,6 +40,12 @@ export default function SettingsScreen() {
   const { appearance, locale, branchId, setAppearance, setLocale, setBranchId } = usePreferencesStore();
 
   const cardWidth = { flexBasis: twoColumns ? "48%" : "100%", flexGrow: 1, minWidth: 0 } as const;
+  const selectableBranches = visibleBranches(branches.data, user?.branchId);
+  const effectiveBranchId = resolveRequestBranchId(
+    user?.branchId,
+    branchId,
+    selectableBranches[0]?.id,
+  );
 
   return (
     <Screen>
@@ -83,7 +90,7 @@ export default function SettingsScreen() {
           <Card>
             {branches.isLoading ? (
               <EmptyState message={t("common.states.loading")} />
-            ) : branches.isError || !branches.data?.length ? (
+            ) : branches.isError || !selectableBranches.length ? (
               <EmptyState
                 message={t("common.states.offline")}
                 icon={<MaterialCommunityIcons name="storefront-outline" size={26} color={colors.primary} />}
@@ -92,14 +99,15 @@ export default function SettingsScreen() {
               <Dropdown
                 label={t("settings.sections.branches")}
                 valueLabel={
-                  branches.data.find((branch) => branch.id === branchId)?.name ?? t("common.states.offline")
+                  selectableBranches.find((branch) => branch.id === effectiveBranchId)?.name ??
+                  t("common.states.offline")
                 }
-                items={branches.data.map((branch) => ({
+                items={selectableBranches.map((branch) => ({
                   key: branch.id,
                   label: branch.name,
                   description: branch.code,
                   icon: <MaterialCommunityIcons name="storefront" size={18} color={colors.primary} />,
-                  selected: branchId === branch.id,
+                  selected: effectiveBranchId === branch.id,
                   onPress: () => void setBranchId(branch.id),
                 }))}
               />

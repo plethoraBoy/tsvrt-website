@@ -3,8 +3,10 @@ import { loginSchema } from "@restaurant-pos/validation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PERMISSION_CACHE_KEY } from "@/lib/access";
-import { api, setUnauthorizedHandler } from "@/lib/api";
-import { writeJson } from "@/lib/storage";
+import { api, onBackendChange, setUnauthorizedHandler } from "@/lib/api";
+import { isSameBackendOrigin } from "@/lib/backendPolicy";
+import { reportBootFailure } from "@/lib/bootSafety";
+import { removeKey, writeJson } from "@/lib/storage";
 import { writeOfflineSession } from "@/lib/offlineSession";
 import {
   clearTokensAsync,
@@ -55,6 +57,10 @@ async function cachePermissions(user: AuthUser | null | undefined): Promise<void
   if (isGrantList(user?.permissions)) await writeJson(PERMISSION_CACHE_KEY, user?.permissions);
 }
 
+async function clearPermissionCache(): Promise<void> {
+  await removeKey(PERMISSION_CACHE_KEY);
+}
+
 export function AuthProvider({
   children,
   initialOfflineAccess = false,
@@ -72,7 +78,8 @@ export function AuthProvider({
     setUnauthorizedHandler(() => {
       // 401 after a failed refresh is definitive: remove stored tokens too, so
       // a restart cannot bounce straight back into a dead session.
-      void clearTokensAsync().catch(() => undefined);
+      void clearTokensAsync().catch((error) => reportBootFailure("clear tokens after 401", error));
+      void clearPermissionCache().catch((error) => reportBootFailure("clear grants after 401", error));
       setAuthenticated(false);
       setUser(null);
       setSessionReady(true);
@@ -83,6 +90,31 @@ export function AuthProvider({
       setUnauthorizedHandler(() => undefined);
     };
   }, [queryClient]);
+
+  // Tokens and grants belong to the backend that issued them. Switching origins
+  // invalidates both, so the next screen is always a fresh login.
+  useEffect(
+    () =>
+      onBackendChange((nextUrl, previousUrl) => {
+        if (isSameBackendOrigin(previousUrl, nextUrl)) return;
+        void (async () => {
+          try {
+            await clearTokensAsync();
+            await clearPermissionCache();
+            await writeOfflineSession(false);
+          } catch (error) {
+            reportBootFailure("clear session after backend change", error);
+          } finally {
+            setAuthenticated(false);
+            setUser(null);
+            setOfflineAccess(false);
+            setSessionReady(true);
+            queryClient.clear();
+          }
+        })();
+      }),
+    [queryClient],
+  );
 
   /** `/auth/me` is authoritative for the current role/permission snapshot. */
   const refreshSession = useCallback(async (): Promise<AuthUser | null> => {
@@ -185,6 +217,7 @@ export function AuthProvider({
           }
         }
         await clearTokensAsync();
+        await clearPermissionCache();
         setUser(null);
         setAuthenticated(false);
         setOfflineAccess(false);

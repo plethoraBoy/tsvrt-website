@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Field, Input, TextArea, type DataTableColumn } from "@restaurant-pos/ui";
+import { Button, Field, Input, TextArea, type DataTableColumn, useToast } from "@restaurant-pos/ui";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { useDateTime } from "@/lib/format";
@@ -41,6 +42,7 @@ export default function ReservationsPage() {
   const dateTime = useDateTime();
   const queryClient = useQueryClient();
   const { can } = usePermissions();
+  const { toast } = useToast();
   const branchId = useAuthStore((state) => state.user?.branchId);
   const canView = can("reservations.view");
   const canCreate = can("reservations.create");
@@ -48,6 +50,7 @@ export default function ReservationsPage() {
   const canDelete = can("reservations.delete");
 
   const [show, setShow] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<ReservationRecord | null>(null);
   const [editing, setEditing] = useState<ReservationRecord | null>(null);
   const [form, setForm] = useState<ReservationFormValues>(emptyForm);
   const [error, setError] = useState("");
@@ -83,12 +86,17 @@ export default function ReservationsPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      toast({ title: common("states.success"), tone: "success" });
       setShow(false);
       setEditing(null);
       setForm(emptyForm);
       setError("");
     },
-    onError: (mutationError) => setError(apiError(mutationError)),
+    onError: (mutationError) => {
+      const message = apiError(mutationError);
+      setError(message);
+      toast({ title: message, tone: "error" });
+    },
   });
 
   const changeStatus = useMutation({
@@ -96,9 +104,14 @@ export default function ReservationsPage() {
       (await api.put<ReservationRecord>(`/reservations/${id}`, { status })).data,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      toast({ title: common("states.success"), tone: "success" });
       setError("");
     },
-    onError: (mutationError) => setError(apiError(mutationError)),
+    onError: (mutationError) => {
+      const message = apiError(mutationError);
+      setError(message);
+      toast({ title: message, tone: "error" });
+    },
   });
 
   const remove = useMutation({
@@ -107,9 +120,15 @@ export default function ReservationsPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      toast({ title: common("states.success"), tone: "success" });
       setError("");
+      setPendingDelete(null);
     },
-    onError: (mutationError) => setError(apiError(mutationError)),
+    onError: (mutationError) => {
+      const message = apiError(mutationError);
+      setError(message);
+      toast({ title: message, tone: "error" });
+    },
   });
 
   const openCreate = () => {
@@ -239,9 +258,7 @@ export default function ReservationsPage() {
                     size="sm"
                     variant="danger-soft"
                     aria-label={`${common("actions.delete")} ${reservation.customerName}`}
-                    onClick={() => {
-                      if (window.confirm(common("actions.delete"))) remove.mutate(reservation.id);
-                    }}
+                    onClick={() => setPendingDelete(reservation)}
                   >
                     <Trash2 size={14} aria-hidden /> {common("actions.delete")}
                   </Button>
@@ -375,6 +392,21 @@ export default function ReservationsPage() {
         </Field>
         {error ? <p role="alert" className="field-help text-danger">{error}</p> : null}
       </BusinessDialog>
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete.id) : undefined)}
+        title={`${common("actions.delete")} ${pendingDelete?.customerName ?? ""}?`}
+        recordName={pendingDelete?.customerName ?? "—"}
+        recordId={pendingDelete?.id ?? "—"}
+        module={nav("reservations")}
+        level="warning"
+        confirmLabel={common("actions.delete")}
+        cancelLabel={common("actions.cancel")}
+        closeLabel={common("actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

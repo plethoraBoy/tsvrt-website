@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
 import { type DataTableColumn } from "@restaurant-pos/ui";
+import { ConfirmDeleteButton } from "@/components/common/ConfirmDeleteButton";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import { deleteBranchPrice, fetchBranches, fetchBranchPrices, saveBranchPrice } from "@/lib/menu/api";
@@ -114,14 +115,17 @@ export function BranchPriceEditor({ itemId }: { itemId: string }) {
                       >
                         {t("common.actions.save")}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => remove.mutate(row.branchId)}
+                      <ConfirmDeleteButton
+                        onConfirm={() => remove.mutateAsync(row.branchId)}
+                        recordName={row.branch?.name ?? row.branchId}
+                        recordId={row.branchId}
+                        module={t("menu.sections.branchPrices")}
                         aria-label={t("common.actions.delete")}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-danger transition-colors hover:border-danger"
+                        loading={remove.isPending}
                       >
                         <Trash2 size={14} aria-hidden="true" />
-                      </button>
+                      </ConfirmDeleteButton>
                     </div>
                   ),
                   align: "right",

@@ -3,9 +3,10 @@ import { ForbiddenException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { APPROVAL_DECIDE_PERMISSION } from "../src/nest/automation/automation.schemas.js";
 import { PERMISSIONS_KEY } from "../src/nest/common/decorators/permissions.decorator.js";
 import { PermissionsGuard } from "../src/nest/common/guards/permissions.guard.js";
-import { hasPermission, isSuperAdminRole, PERMISSIONS } from "../src/nest/common/permissions.js";
+import { hasPermission, isSuperAdminRole, PERMISSIONS, ROLE_PERMISSIONS } from "../src/nest/common/permissions.js";
 import { PrismaModule } from "../src/nest/prisma/prisma.module.js";
 import { PrismaService } from "../src/nest/prisma/prisma.service.js";
 
@@ -86,6 +87,16 @@ describe("RBAC permissions guard", () => {
     expect(hasPermission(["staff.manage"], PERMISSIONS.staff.create)).toBe(true);
     expect(hasPermission(["staff.manage"], PERMISSIONS.staff.delete)).toBe(true);
     expect(hasPermission(["staff.view"], PERMISSIONS.staff.delete)).toBe(false);
+  });
+
+  it("registers approval decisions for admin roles without granting them to cashiers", () => {
+    expect(PERMISSIONS.approvals.manage).toBe(APPROVAL_DECIDE_PERMISSION);
+    expect(hasPermission(ROLE_PERMISSIONS.SUPER_ADMIN, APPROVAL_DECIDE_PERMISSION)).toBe(true);
+    expect(hasPermission(ROLE_PERMISSIONS.RESTAURANT_OWNER, APPROVAL_DECIDE_PERMISSION)).toBe(true);
+    expect(hasPermission(ROLE_PERMISSIONS.BRANCH_MANAGER, APPROVAL_DECIDE_PERMISSION)).toBe(true);
+    expect(hasPermission(ROLE_PERMISSIONS.CASHIER, APPROVAL_DECIDE_PERMISSION)).toBe(false);
+    expect(hasPermission([PERMISSIONS.settings.manage], APPROVAL_DECIDE_PERMISSION)).toBe(true);
+    expect(hasPermission([PERMISSIONS.settings.view], APPROVAL_DECIDE_PERMISSION)).toBe(false);
   });
 
   it("normalizes superadmin role spellings", () => {

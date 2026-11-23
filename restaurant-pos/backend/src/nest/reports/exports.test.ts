@@ -108,7 +108,7 @@ describe("report export formats", () => {
     const service = { salesExportFile: async () => file } as unknown as ReportsService;
     const controller = new ReportsController(service);
 
-    const body = await controller.salesExport({}, res);
+    const body = await controller.salesExport({}, res, undefined, undefined);
 
     expect(headers["Content-Type"]).toBe(REPORT_EXPORT_CONTENT_TYPES.xlsx);
     expect(headers["Content-Disposition"]).toBe('attachment; filename="sales-report.xlsx"');

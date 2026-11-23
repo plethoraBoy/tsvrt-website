@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { EMPTY_CHARGES } from "@restaurant-pos/pos-core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PosTerminalEnhanced from "@/components/pos/PosTerminalEnhanced";
 import { listHeldDrafts, resetHeldDraftStoreForTests } from "@/lib/pos/heldDrafts";
@@ -179,6 +179,18 @@ describe("enhanced POS terminal submission", () => {
     await screen.findByRole("button", { name: /Resume Masala Dosa/ });
     const removeButton = screen.getByRole("button", { name: /Remove Masala Dosa/ });
     fireEvent.click(removeButton);
+
+    // Cancel keeps the held draft intact.
+    const cancelDialog = await screen.findByRole("dialog");
+    fireEvent.click(within(cancelDialog).getByRole("button", { name: "common.actions.cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await listHeldDrafts()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /Resume Masala Dosa/ })).toBeInTheDocument();
+
+    // Confirm actually removes it.
+    fireEvent.click(screen.getByRole("button", { name: /Remove Masala Dosa/ }));
+    const confirmDialog = await screen.findByRole("dialog");
+    fireEvent.click(within(confirmDialog).getByRole("button", { name: "common.actions.delete" }));
 
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /Resume Masala Dosa/ })).not.toBeInTheDocument(),

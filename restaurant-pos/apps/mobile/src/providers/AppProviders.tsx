@@ -3,8 +3,9 @@ import * as Network from "expo-network";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppState, ActivityIndicator, Text, View } from "react-native";
 import { ToastProvider } from "@/components/designSystem";
-import { api } from "@/lib/api";
+import { getApiBaseUrl, setApiBaseUrl } from "@/lib/api";
 import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
+import { installUnhandledRejectionReporter, reportBootFailure } from "@/lib/bootSafety";
 import { queryClient } from "@/lib/queryClient";
 import { paletteFor } from "@/lib/theme";
 import { translate } from "@/lib/i18n";
@@ -55,24 +56,29 @@ function BootGate({
     let appStateSubscription: { remove: () => void } | null = null;
     let discoveryRun = 0;
 
+    const removeUnhandledRejectionReporter = installUnhandledRejectionReporter();
+
     const applyBackend = async () => {
       const run = ++discoveryRun;
       let backendUrl: string;
       try {
         backendUrl = await discoverBackendUrl();
-      } catch {
+      } catch (error) {
+        reportBootFailure("discover backend", error);
         return; // Keep the last known-good URL; discovery is best-effort.
       }
       if (!active || run !== discoveryRun) return;
-      if (api.getBaseUrl() === backendUrl) return;
-      api.setBaseUrl(backendUrl);
-      // Tokens belong to the backend that issued them.
-      queryClient.clear();
+      try {
+        setApiBaseUrl(backendUrl);
+      } catch (error) {
+        reportBootFailure("apply backend URL", error);
+      }
     };
 
     void (async () => {
       try {
-        const bootResults = await Promise.all([
+        // One broken hydrator must not discard the rest of the persisted state.
+        const bootResults = await Promise.allSettled([
           readOfflineSession(),
           hydrateTokens(),
           usePreferencesStore.getState().hydrate(),
@@ -85,37 +91,54 @@ function BootGate({
         ]);
         if (!active) return;
 
-        const savedOfflineAccess = bootResults[0] as boolean;
-        const initialBackendUrl = bootResults[7] as string;
-        api.setBaseUrl(initialBackendUrl);
-        setOfflineAccess(savedOfflineAccess);
-      } catch {
-        // Every individual hydrator is defensive; this is the final guard so a
-        // storage/native-module failure can never leave the user on a blank splash.
+        bootResults.forEach((result, index) => {
+          if (result.status === "rejected") reportBootFailure(`boot step ${index}`, result.reason);
+        });
+
+        const offlineSession = bootResults[0];
+        const initialBackend = bootResults[7];
+        if (offlineSession?.status === "fulfilled") setOfflineAccess(offlineSession.value);
+        const backendUrl =
+          initialBackend?.status === "fulfilled" ? initialBackend.value : getApiBaseUrl();
+        try {
+          setApiBaseUrl(backendUrl);
+        } catch (error) {
+          reportBootFailure("set initial backend URL", error);
+        }
+      } catch (error) {
+        // Final guard: a storage/native-module failure can never leave a blank splash.
+        reportBootFailure("boot gate", error);
         if (active) setOfflineAccess(false);
       } finally {
         if (active) setReady(true);
       }
 
-      void registerForPushNotifications().catch(() => undefined);
+      void registerForPushNotifications().catch((error) =>
+        reportBootFailure("push notification registration", error),
+      );
 
       // Discovery runs after the UI is interactive and is time-boxed internally.
-      void applyBackend().catch(() => undefined);
+      void applyBackend().catch((error) => reportBootFailure("background discovery", error));
 
-      networkSubscription = Network.addNetworkStateListener(() => {
-        void applyBackend().catch(() => undefined);
-      });
-      appStateSubscription = AppState.addEventListener("change", (state) => {
-        if (state !== "active") return;
-        resetTokenHydration();
-        void applyBackend().catch(() => undefined);
-      });
+      try {
+        networkSubscription = Network.addNetworkStateListener(() => {
+          void applyBackend().catch((error) => reportBootFailure("network change", error));
+        });
+        appStateSubscription = AppState.addEventListener("change", (state) => {
+          if (state !== "active") return;
+          resetTokenHydration();
+          void applyBackend().catch((error) => reportBootFailure("foreground discovery", error));
+        });
+      } catch (error) {
+        reportBootFailure("subscribe to connectivity events", error);
+      }
     })();
 
     return () => {
       active = false;
       networkSubscription?.remove();
       appStateSubscription?.remove();
+      removeUnhandledRejectionReporter();
     };
   }, []);
 

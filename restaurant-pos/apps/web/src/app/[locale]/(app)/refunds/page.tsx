@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createUuid } from "@restaurant-pos/business-logic";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
@@ -12,6 +13,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { BusinessDialog } from "@/components/business/BusinessDialog";
 import { BusinessPageHeader } from "@/components/business/BusinessPageHeader";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { StatusBadge } from "@/components/business/StatusBadge";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import {
@@ -31,11 +33,10 @@ function paidTotal(order: OrderWithInvoiceRecord): number {
   );
 }
 
-function newIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `refund-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+interface PendingRefund {
+  payload: RefundPayload;
+  /** Generated once per submission so confirmation retries replay safely. */
+  idempotencyKey: string;
 }
 
 export default function RefundsPage() {
@@ -52,6 +53,7 @@ export default function RefundsPage() {
   const [show, setShow] = useState(false);
   const [form, setForm] = useState<RefundFormValues>(emptyForm);
   const [error, setError] = useState("");
+  const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(null);
   const [localHistory, setLocalHistory] = useState<RefundRecord[]>([]);
 
   const ordersQuery = useQuery({
@@ -85,10 +87,10 @@ export default function RefundsPage() {
   }, [historyQuery.data, localHistory]);
 
   const refund = useMutation({
-    mutationFn: async (payload: RefundPayload) =>
+    mutationFn: async ({ payload, idempotencyKey }: PendingRefund) =>
       (
         await api.post<RefundRecord>("/payments/refund", payload, {
-          headers: { "Idempotency-Key": newIdempotencyKey() },
+          headers: { "Idempotency-Key": idempotencyKey },
         })
       ).data,
     onSuccess: async (created) => {
@@ -101,8 +103,12 @@ export default function RefundsPage() {
       setShow(false);
       setForm(emptyForm);
       setError("");
+      setPendingRefund(null);
     },
-    onError: (mutationError) => setError(apiError(mutationError)),
+    onError: (mutationError) => {
+      // Keep the pending attempt so a retry reuses its idempotency key.
+      setError(apiError(mutationError));
+    },
   });
 
   const selectedOrder = orders.find((order) => order.id === form.orderId);
@@ -117,7 +123,7 @@ export default function RefundsPage() {
       setError(common("states.error"));
       return;
     }
-    refund.mutate(result.payload);
+    setPendingRefund({ payload: result.payload, idempotencyKey: createUuid() });
   };
 
   if (!canRefund) {
@@ -307,6 +313,23 @@ export default function RefundsPage() {
         </Field>
         {error ? <p role="alert" className="field-help text-danger">{error}</p> : null}
       </BusinessDialog>
+
+      <ConfirmationDialog
+        open={pendingRefund !== null}
+        onOpenChange={(open) => { if (!open && !refund.isPending) setPendingRefund(null); }}
+        onConfirm={() => (pendingRefund ? refund.mutateAsync(pendingRefund) : undefined)}
+        title={`${common("actions.confirm")} ${t("refunds.issue")}?`}
+        description={`${t("refunds.subtitle")} · ${money(pendingRefund?.payload.amount ?? 0)}`}
+        recordName={`#${selectedOrder?.orderNumber ?? form.orderId}`}
+        recordId={pendingRefund?.payload.orderId ?? "—"}
+        module={nav("refunds")}
+        level="critical"
+        impactWarning={t("refunds.subtitle")}
+        confirmLabel={t("refunds.issue")}
+        cancelLabel={common("actions.cancel")}
+        closeLabel={common("actions.close")}
+        loading={refund.isPending}
+      />
     </div>
   );
 }

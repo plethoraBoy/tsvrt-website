@@ -9,14 +9,7 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ]
+      "./plugins/withCleartextTraffic.js"
     ],
     "experiments": {
       "tsconfigPaths": true

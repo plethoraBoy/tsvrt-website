@@ -296,7 +296,8 @@ export class IngredientBatchesService {
           quantity,
           usageType: input.usageType,
           reason: input.reason?.trim() || null,
-          userId: userId ?? input.userId ?? null,
+          // Usage actors always come from the authenticated request, never the body.
+          userId: userId ?? null,
         },
       });
       const updated = await tx.ingredientBatch.findUniqueOrThrow({

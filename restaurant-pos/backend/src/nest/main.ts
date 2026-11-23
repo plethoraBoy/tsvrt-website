@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
@@ -23,6 +24,11 @@ const BODY_OPTIONAL_WRITE_ROUTES = [
   /^\/api\/users\/attendance\/clock-in$/,
   /^\/api\/users\/attendance\/[^/]+\/clock-out$/,
   /^\/api\/menu-items\/[^/]+\/addon-groups\/[^/]+$/,
+  // Automation/integration action routes are driven by the URL and JWT, not a body.
+  /^\/api\/automation\/rules\/[^/]+\/run$/,
+  /^\/api\/automation\/runs\/[^/]+\/retry$/,
+  /^\/api\/automation\/scheduled-tasks\/[^/]+\/run$/,
+  /^\/api\/integrations\/connections\/[^/]+\/sync$/,
 ];
 
 export async function createNestApp(options: CreateNestAppOptions = {}) {
@@ -61,6 +67,10 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
   );
 
   app.setGlobalPrefix("api");
+
+  // Strip undeclared DTO properties globally. `forbidNonWhitelisted` stays off
+  // because legacy clients send harmless extra fields on older DTO routes.
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
   // Nest installs its body parser during app.init(). Parse here first so the
   // empty-body guard below sees the same req.body the controllers will receive.

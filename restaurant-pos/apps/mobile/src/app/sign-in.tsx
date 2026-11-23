@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type ElementRef } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput as RNTextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput as RNTextInput, useWindowDimensions, View } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { ApiError, getApiBaseUrl } from "@/lib/api";
-import { resolveLocalizedError } from "@/lib/messages";
+import {
+  AUTH_ERROR_MESSAGE_KEYS,
+  authErrorKind,
+  validateCredentials,
+  type CredentialFieldErrors,
+} from "@/lib/authForm";
+import { getApiBaseUrl } from "@/lib/api";
 import { useAuth } from "@/providers/AuthProvider";
-import { useLocale, useT } from "@/providers/LocaleProvider";
+import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { Alert, Button, Card, Input, Screen } from "@/components/ui";
 
@@ -14,7 +19,6 @@ export default function SignInScreen() {
   const { signIn, signInOffline, authenticated } = useAuth();
   const router = useRouter();
   const t = useT();
-  const { locale } = useLocale();
   const { colors, radii } = useAppTheme();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -22,6 +26,9 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<CredentialFieldErrors>({});
+  const { width, height } = useWindowDimensions();
+  const wideLandscape = width >= 720 && height < 560;
   const mounted = useRef(true);
   const passwordRef = useRef<ElementRef<typeof RNTextInput> | null>(null);
 
@@ -41,15 +48,17 @@ export default function SignInScreen() {
   }, [authenticated, router]);
 
   function describeError(reason: unknown): string {
-    if (reason instanceof ApiError && reason.status === 0) {
-      return reason.code === "TIMEOUT" ? t("auth.serverError") : t("auth.backendUnreachable");
-    }
-    if (reason instanceof ApiError && reason.status === 401) return t("auth.invalid");
-    return resolveLocalizedError(locale, reason, "auth.serverError");
+    return t(AUTH_ERROR_MESSAGE_KEYS[authErrorKind(reason)]);
   }
 
   async function submit() {
     if (busy || offlineBusy) return;
+    const validation = validateCredentials({ identifier, password });
+    setFieldErrors(validation);
+    if (Object.keys(validation).length > 0) {
+      setError(null);
+      return;
+    }
     Keyboard.dismiss();
     setBusy(true);
     setError(null);
@@ -79,9 +88,14 @@ export default function SignInScreen() {
   const endpoint = getApiBaseUrl().replace(/^https?:\/\//, "");
 
   return (
-    <Screen contentStyle={styles.content} keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
-      <View style={styles.layout}>
-        <View style={styles.hero}>
+    <Screen
+      contentStyle={[styles.content, wideLandscape ? styles.contentWide : null]}
+      keyboardAvoiding
+      safeAreaEdges={["top", "bottom"]}
+    >
+      <View style={styles.outer}>
+        <View style={[styles.layout, wideLandscape ? styles.layoutWide : null]}>
+          <View style={[styles.hero, wideLandscape ? styles.heroWide : null]}>
           <View style={[styles.heroMark, { backgroundColor: colors.primary, borderRadius: radii.lg }]}>
             <MaterialCommunityIcons name="chef-hat" size={28} color={colors.primaryForeground} />
           </View>
@@ -96,6 +110,7 @@ export default function SignInScreen() {
           variant="default"
           style={[
             styles.card,
+            wideLandscape ? styles.cardWide : null,
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
@@ -109,8 +124,10 @@ export default function SignInScreen() {
               value={identifier}
               onChangeText={(value) => {
                 setIdentifier(value);
+                setFieldErrors((current) => ({ ...current, identifier: undefined }));
                 if (error) setError(null);
               }}
+              error={fieldErrors.identifier ? t("validation.identifier.required") : undefined}
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="username"
@@ -129,8 +146,10 @@ export default function SignInScreen() {
               value={password}
               onChangeText={(value) => {
                 setPassword(value);
+                setFieldErrors((current) => ({ ...current, password: undefined }));
                 if (error) setError(null);
               }}
+              error={fieldErrors.password ? t("validation.json.required") : undefined}
               secureTextEntry={!showPassword}
               autoComplete="current-password"
               returnKeyType="go"
@@ -186,6 +205,7 @@ export default function SignInScreen() {
             />
           </View>
         </Card>
+        </View>
 
         <View style={styles.footer}>
           <View style={[styles.footerDot, { backgroundColor: colors.success }]} />
@@ -199,18 +219,35 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
   content: {
     justifyContent: "center",
     paddingVertical: 24,
+  },
+  contentWide: {
+    paddingVertical: 10,
   },
   layout: {
     width: "100%",
     maxWidth: 460,
     alignSelf: "center",
   },
+  layoutWide: {
+    maxWidth: 880,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 24,
+  },
   hero: {
     alignItems: "center",
     marginBottom: 24,
+  },
+  heroWide: {
+    flex: 1,
+    marginBottom: 0,
   },
   heroMark: {
     width: 56,
@@ -243,6 +280,9 @@ const styles = StyleSheet.create({
     padding: 0,
     marginBottom: 0,
     overflow: "hidden",
+  },
+  cardWide: {
+    flex: 1.2,
   },
   cardBody: {
     padding: 20,

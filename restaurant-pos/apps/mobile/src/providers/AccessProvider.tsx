@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { PERMISSION_CACHE_KEY, canWith } from "@/lib/access";
+import { onBackendChange } from "@/lib/api";
+import { isSameBackendOrigin } from "@/lib/backendPolicy";
+import { reportBootFailure } from "@/lib/bootSafety";
 import { readJson } from "@/lib/storage";
 import { useAuth } from "./AuthProvider";
 
@@ -32,15 +35,32 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     if (!offlineAccess) return;
     let active = true;
     void (async () => {
-      const cached = await readJson<unknown>(PERMISSION_CACHE_KEY, null);
-      if (!active) return;
-      setOfflinePermissions(isGrantList(cached) ? cached : null);
-      setOfflineLoaded(true);
+      try {
+        const cached = await readJson<unknown>(PERMISSION_CACHE_KEY, null);
+        if (!active) return;
+        setOfflinePermissions(isGrantList(cached) ? cached : null);
+      } catch (error) {
+        reportBootFailure("read cached grants", error);
+        if (active) setOfflinePermissions(null);
+      } finally {
+        if (active) setOfflineLoaded(true);
+      }
     })();
     return () => {
       active = false;
     };
   }, [offlineAccess]);
+
+  // Never let grants from a previous backend survive an origin switch.
+  useEffect(
+    () =>
+      onBackendChange((nextUrl, previousUrl) => {
+        if (isSameBackendOrigin(previousUrl, nextUrl)) return;
+        setOfflinePermissions(null);
+        setOfflineLoaded(false);
+      }),
+    [],
+  );
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {

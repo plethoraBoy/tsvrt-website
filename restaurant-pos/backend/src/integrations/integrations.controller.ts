@@ -1,10 +1,19 @@
-import { Controller, ForbiddenException, Get, Header, Post, Query, Req } from "@nestjs/common";
+import { Body, Controller, Delete, ForbiddenException, Get, Header, Inject, Param, Post, Put, Query, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Public } from "../nest/common/decorators/public.decorator";
+import { CurrentUser, type AuthenticatedUser } from "../nest/common/decorators/current-user.decorator";
 import { Permissions } from "../nest/common/decorators/permissions.decorator";
+import { parseBody } from "../nest/common/input-validation";
 import { PERMISSIONS } from "../nest/common/permissions";
-import { IntegrationsService } from "./integrations.service";
+import {
+  assertNoSecretValues,
+  integrationConnectionCreateSchema,
+  integrationConnectionUpdateSchema,
+  integrationLogQuerySchema,
+} from "./connections.schemas.js";
+import { IntegrationConnectionsService } from "./integration-connections.service.js";
+import { IntegrationsService } from "./integrations.service.js";
 
 type RawBodyRequest = Request & { rawBody?: string };
 
@@ -45,13 +54,54 @@ function paymentEventId(body: unknown): string | undefined {
 @ApiBearerAuth()
 @Controller("integrations")
 export class IntegrationsController {
-  constructor(private readonly service: IntegrationsService) {}
+  constructor(
+    @Inject(IntegrationsService) private readonly service: IntegrationsService,
+    @Inject(IntegrationConnectionsService) private readonly connections: IntegrationConnectionsService
+  ) {}
 
   /** Secret-free status for administrators; never exposes credentials. */
   @Get("status")
   @Permissions(PERMISSIONS.settings.view)
   status() {
     return this.service.status();
+  }
+
+  @Get("connections")
+  @Permissions(PERMISSIONS.settings.view)
+  listConnections(@Query("branchId") branchId: string | undefined, @CurrentUser() user?: AuthenticatedUser) {
+    return this.connections.list(user, branchId);
+  }
+
+  @Post("connections")
+  @Permissions(PERMISSIONS.settings.manage)
+  createConnection(@Body() body: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    assertNoSecretValues(body);
+    return this.connections.create(parseBody(integrationConnectionCreateSchema, body), user);
+  }
+
+  @Put("connections/:id")
+  @Permissions(PERMISSIONS.settings.manage)
+  updateConnection(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    assertNoSecretValues(body);
+    return this.connections.update(id, parseBody(integrationConnectionUpdateSchema, body), user);
+  }
+
+  @Delete("connections/:id")
+  @Permissions(PERMISSIONS.settings.manage)
+  removeConnection(@Param("id") id: string, @CurrentUser() user?: AuthenticatedUser) {
+    return this.connections.remove(id, user);
+  }
+
+  @Post("connections/:id/sync")
+  @Permissions(PERMISSIONS.settings.manage)
+  syncConnection(@Param("id") id: string, @CurrentUser() user?: AuthenticatedUser) {
+    return this.connections.sync(id, user);
+  }
+
+  @Get("logs")
+  @Permissions(PERMISSIONS.settings.view)
+  logs(@Query() query: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    return this.connections.logs(user, parseBody(integrationLogQuerySchema, query));
   }
 
   /** WhatsApp subscription handshake. */

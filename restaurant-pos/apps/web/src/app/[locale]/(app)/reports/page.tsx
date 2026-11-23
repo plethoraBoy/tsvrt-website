@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { normalizeRoleName } from "@restaurant-pos/shared";
 import { ChevronDown, Download } from "lucide-react";
 import {
   Badge,
@@ -47,13 +48,18 @@ import type {
   StaffReportRow,
 } from "@/lib/reports/types";
 import { useAuthStore } from "@/store/authStore";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function ReportsPage() {
   const t = useTranslations();
   const locale = useLocale();
   const money = useMoney();
   const user = useAuthStore((state) => state.user);
+  const { isSuperAdmin } = usePermissions();
   const userBranchId = user?.branchId;
+  const normalizedRole = normalizeRoleName(user?.role ?? "");
+  const canOverrideBranch = isSuperAdmin || normalizedRole === "RESTAURANT_OWNER";
+  const branchLocked = Boolean(userBranchId) && !canOverrideBranch;
   const [filters, setFilters] = useState<ReportFilterState>(() => ({
     ...defaultReportRange(7),
     branchId: userBranchId ?? "",
@@ -68,10 +74,19 @@ export default function ReportsPage() {
   });
   const [exportType, setExportType] = useState<ReportExportType>("sales");
 
-  const filterParams = useMemo(() => buildReportQuery(filters), [filters]);
+  // Backend report/export routes ignore a client branch override for
+  // branch-bound accounts. Derive the server-equivalent filter in render so
+  // the displayed scope always matches what the backend actually returns.
+  const effectiveBranchId = branchLocked ? userBranchId ?? "" : filters.branchId;
+  const effectiveFilters = useMemo<ReportFilterState>(
+    () => ({ ...filters, branchId: effectiveBranchId }),
+    [filters, effectiveBranchId],
+  );
+
+  const filterParams = useMemo(() => buildReportQuery(effectiveFilters), [effectiveFilters]);
   const previousFilters = useMemo<ReportFilterState>(
-    () => ({ ...filters, ...previousReportRange(filters.from, filters.to) }),
-    [filters]
+    () => ({ ...effectiveFilters, ...previousReportRange(effectiveFilters.from, effectiveFilters.to) }),
+    [effectiveFilters]
   );
   const previousParams = useMemo(() => buildReportQuery(previousFilters), [previousFilters]);
 
@@ -142,7 +157,7 @@ export default function ReportsPage() {
   ];
 
   const downloadReport = async (type: ReportExportType, format: ReportExportFormat) => {
-    const request = buildReportExportRequest(type, format, filters);
+    const request = buildReportExportRequest(type, format, effectiveFilters);
     const response = await api.get<Blob>(request.path, {
       params: request.params,
       responseType: "blob",
@@ -240,8 +255,10 @@ export default function ReportsPage() {
           <select
             id="reports-branch"
             className="control-input w-full min-w-0 w-full min-w-0"
-            value={filters.branchId}
+            value={effectiveBranchId}
+            disabled={branchLocked}
             onChange={(event) => {
+              if (branchLocked) return;
               setFilters({ ...filters, branchId: event.target.value });
               setPage(1);
             }}

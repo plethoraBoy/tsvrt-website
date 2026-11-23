@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   AppWindow,
   Bell,
@@ -236,6 +236,10 @@ function ComponentPreview({
           <Button size="sm">Save order</Button>
           <Button size="sm" variant="secondary">Cancel</Button>
           <Button size="sm" variant="outline"><Copy size={14} aria-hidden />Copy</Button>
+          <Button size="sm" variant="ghost">Later</Button>
+          <Button size="sm" variant="destructive">Delete</Button>
+          <Button size="sm" isPending>Saving</Button>
+          <Button size="icon-sm" aria-label="More actions"><Copy size={14} aria-hidden /></Button>
         </div>
       );
     case "buttonGroup":
@@ -556,6 +560,56 @@ function ComponentPreview({
   }
 }
 
+/**
+ * Text editor for non-swatch colour values. The caller keys this child by the
+ * store value, so external resets remount it instead of synchronising draft
+ * state in an effect.
+ */
+function ColorTextInput({
+  value,
+  label,
+  onChange,
+}: {
+  value: unknown;
+  label: string;
+  onChange: (value: string) => void;
+}) {
+  const text = String(value);
+  const [draft, setDraft] = useState(text);
+  const commitRef = useRef(onChange);
+
+  useEffect(() => {
+    commitRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    if (draft === text) return;
+    if (!/^#[0-9a-f]{6}$/i.test(draft) && draft !== "transparent") return;
+    const timer = window.setTimeout(() => commitRef.current(draft), 180);
+    return () => window.clearTimeout(timer);
+  }, [draft, text]);
+
+  return (
+    <input
+      type="text"
+      className="control-input mt-1 w-full min-w-0"
+      aria-label={label}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        if (/^#[0-9a-f]{6}$/i.test(draft) || draft === "transparent") {
+          onChange(draft);
+        } else {
+          setDraft(text);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 function PropertyControl({
   componentId,
   property,
@@ -577,6 +631,7 @@ function PropertyControl({
 }) {
   const value = getComponentPropertyValue(config, componentId, mode, property.key) ?? property.defaultValue;
   const overridden = hasComponentOverride(config, componentId, mode, property.key);
+
   const reset = (
     <button
       type="button"
@@ -610,12 +665,11 @@ function PropertyControl({
             onChange={(event) => onChange(event.target.value)}
           />
         ) : (
-          <input
-            type="text"
-            className="control-input mt-1 w-full min-w-0"
-            aria-label={property.label}
-            value={String(value)}
-            onChange={(event) => onChange(event.target.value)}
+          <ColorTextInput
+            key={String(value)}
+            value={value}
+            label={property.label}
+            onChange={(next) => onChange(next)}
           />
         )
       ) : property.type === "number" ? (
@@ -642,6 +696,7 @@ function PropertyControl({
         />
       ) : (
         <Select
+          label={property.label}
           options={(property.options ?? []).map((option) => ({
             id: option.value,
             label: builderOptionLabel(locale, option.value) === option.value
@@ -903,6 +958,7 @@ export default function ThemeDesignerStudio() {
                 ))}
               </div>
               <Select
+                label={label("studio.states")}
                 options={definition.states.map((state) => ({
                   id: state,
                   label: labelForState(locale, state),

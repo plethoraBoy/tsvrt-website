@@ -18,6 +18,8 @@
       "finance": "நிதி & கணக்கியல்",
       "insights": "நுண்ணறிவு",
       "reports": "அறிக்கைகள் & பகுப்பாய்வு",
+      "automation": "ஆட்டோமேஷன் & வேலைப்பாய்வுகள்",
+      "integrations": "ஒருங்கிணைப்புகள் & இணைப்பு",
       "system": "கணினி & நிர்வாகம்"
     },
     "shell": {
@@ -363,7 +365,26 @@
     "drafts": "ஒத்திசை வரைவுகள்",
     "businessSettings": "வணிக அமைப்புகள்",
     "themeDesigner": "தீம் வடிவமைப்பாளர்",
-    "themeBuilder": "தீம் உருவாக்கி"
+    "themeBuilder": "தீம் உருவாக்கி",
+    "workflowDashboard": "வேலைப்பாய்வு டாஷ்போர்டு",
+    "workflowBuilder": "வேலைப்பாய்வு உருவாக்கி",
+    "approvalCenter": "அனுமதி மையம்",
+    "scheduledTasks": "திட்டமிடப்பட்ட பணிகள்",
+    "automationRules": "தானியங்கி விதிகள்",
+    "eventTriggers": "நிகழ்வு தூண்டுதல்கள்",
+    "executionHistory": "செயல்படுத்தல் வரலாறு",
+    "failedJobs": "தோல்வியடைந்த பணிகள்",
+    "integrationDashboard": "ஒருங்கிணைப்பு டாஷ்போர்டு",
+    "paymentGateways": "கட்டண கேட்வேகள்",
+    "onlineOrdering": "ஆன்லைன் ஆர்டர்கள்",
+    "deliveryPlatforms": "டெலிவரி தளங்கள்",
+    "accountingIntegrations": "கணக்கியல் ஒருங்கிணைப்புகள்",
+    "taxIntegrations": "வரி ஒருங்கிணைப்புகள்",
+    "emailSms": "மின்னஞ்சல் & SMS",
+    "apiManagement": "API மேலாண்மை",
+    "webhooks": "வெப்ஹூக்குகள்",
+    "externalSync": "வெளிப்புற ஒத்திசைவு",
+    "integrationLogs": "ஒருங்கிணைப்பு பதிவுகள்"
   },
   "mobileApp": {
     "title": "மொபைல் ஆப்",
@@ -1596,6 +1617,12 @@
       }
     },
     "labels": {
+      "generalSettings": "பொது தீம் அமைப்புகள்",
+      "fontScale": "எழுத்துரு அளவு",
+      "spacingScale": "இடைவெளி அளவு",
+      "animationSpeed": "இயக்க வேகம்",
+      "transitions": "மாற்றங்கள்",
+      "mainText": "முதன்மை உரை",
       "section": {
         "general": "பொது",
         "colors": "நிறங்கள்",
@@ -1743,7 +1770,9 @@
         "expand": "பெட்டியை விரி",
         "floating": "வடிவமைப்பு கட்டுப்பாடுகளைத் திற",
         "autoSave": "தானாக சேமி",
-        "previewMode": "பயன்படுத்துவதற்கு முன் பார்"
+        "previewMode": "பயன்படுத்துவதற்கு முன் பார்",
+        "previewApply": "முன்னோட்டத்தைப் பயன்படுத்து",
+        "restore": "மீட்டமை"
       },
       "status": {
         "saved": "உள்ளூரில் சேமிக்கப்பட்டது",
@@ -2003,6 +2032,8 @@
       "navSurface": "வழிசெலுத்தல் மேற்பரப்பு",
       "navResetPersonal": "சேமித்த பக்கங்களை மீட்டமை",
       "studio": {
+        "presetsLibrary": "தீம் முன்னமைப்புகள் மற்றும் சேமித்த தீம்கள்",
+        "libraryDescription": "முழு தீம் அமைப்புகளை முன்னோட்டம் காண, மீட்டமைக்க, இறக்குமதி மற்றும் ஏற்றுமதி செய்ய.",
         "title": "கூறு முன்னோட்ட ஸ்டூடியோ",
         "description": "ஒரு நேரத்தில் ஒரு கூறைத் திருத்தி, உண்மையான பகிரப்பட்ட கூறுகளை ஒளி மற்றும் இருள் மேற்பரப்புகளில் ஒப்பிடுக.",
         "categories": "கூறுகள்",

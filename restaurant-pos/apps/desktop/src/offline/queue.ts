@@ -18,7 +18,30 @@ export class OfflineQueue {
   private listeners = new Set<() => void>();
   private lastSyncedAt: string | undefined;
 
-  constructor(private readonly store: LocalStore) {}
+  constructor(private readonly store: LocalStore) {
+    this.recoverInterruptedOperations();
+  }
+
+  /**
+   * A process exit during an HTTP request can leave an operation marked SYNCING on disk.
+   * There is no live request to settle it, so requeue it on startup rather than losing it.
+   */
+  private recoverInterruptedOperations(): void {
+    const interrupted = this.store
+      .getSnapshot()
+      .queue.some((operation) => operation.status === "SYNCING");
+    if (!interrupted) return;
+
+    this.store.update((data) => {
+      for (const operation of data.queue) {
+        if (operation.status !== "SYNCING") continue;
+        operation.status = "PENDING";
+        operation.lastError = "Interrupted by application restart";
+        operation.nextAttemptAt = undefined;
+      }
+    });
+    this.emit();
+  }
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);

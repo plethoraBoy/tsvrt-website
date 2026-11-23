@@ -3,11 +3,10 @@ import type { RecordPaymentInput } from "@restaurant-pos/validation";
 import type { DiningTable, OrderStatus, TaxRule } from "@restaurant-pos/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import {
-  toBackendOrderBody,
-  toBackendPaymentBody,
-  type CreateOrderPayload,
-} from "@/lib/orderMappers";
+import { resolveRequestBranchId } from "@/lib/branchScope";
+import { useAuth } from "@/providers/AuthProvider";
+import { toBackendOrderBody, type CreateOrderPayload } from "@/lib/orderMappers";
+import { postRecordPayment } from "@/lib/recordPayment";
 import { usePreferencesStore } from "@/stores/preferences";
 
 export interface DashboardData {
@@ -142,7 +141,11 @@ const keys = {
 };
 
 function useBranchId(): string | undefined {
-  return usePreferencesStore((state) => state.branchId);
+  const preferredBranchId = usePreferencesStore((state) => state.branchId);
+  const { user } = useAuth();
+  // Branch-bound accounts cannot widen a report or inventory filter by changing
+  // a locally persisted preference.
+  return resolveRequestBranchId(user?.branchId, preferredBranchId);
 }
 
 export function useDashboard() {
@@ -270,10 +273,7 @@ export function useCreateOrder() {
 export function useRecordPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: RecordPaymentInput) =>
-      api.post<Record<string, unknown>>(API_ROUTES.payments, toBackendPaymentBody(input), {
-        headers: { "Idempotency-Key": input.idempotencyKey },
-      }),
+    mutationFn: (input: RecordPaymentInput) => postRecordPayment(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["payments"] });

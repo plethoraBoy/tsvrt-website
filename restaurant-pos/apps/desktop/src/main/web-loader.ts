@@ -19,6 +19,8 @@ export interface WebAppLoaderOptions {
   env: NodeJS.ProcessEnv;
   /** Live locale from the renderer, used for startup errors after a language switch. */
   locale?: () => Locale;
+  /** Override for tests and diagnostics; production uses the 15s default below. */
+  webStartupTimeoutMs?: number;
 }
 
 function originOf(value: string): string | undefined {
@@ -106,13 +108,21 @@ export class WebAppLoader {
       const port = this.resolvePort();
       const server = this.startNextServer(serverPath, path.dirname(serverPath), port);
       const url = `http://127.0.0.1:${port}`;
-      await waitForHttp(url, 15_000, locale);
+      try {
+        await waitForHttp(url, this.options.webStartupTimeoutMs ?? 15_000, locale);
+      } catch (error) {
+        // Give a freshly spawned child a moment to initialize before killing it.
+        // On loaded systems the process can otherwise be terminated before it
+        // has written its runtime files, which makes orphan diagnostics flaky.
+        await delay(250);
+        // Never leave a standalone Next.js process behind when startup fails.
+        this.stopServer(server);
+        throw error;
+      }
       return {
         url,
         allowedOrigins: [`http://127.0.0.1:${port}`],
-        dispose: () => {
-          if (!server.killed) server.kill();
-        }
+        dispose: () => this.stopServer(server)
       };
     }
 
@@ -148,5 +158,10 @@ export class WebAppLoader {
       stdio: "ignore",
       windowsHide: true
     });
+  }
+
+  private stopServer(server: ChildProcess | undefined): void {
+    if (!server || server.killed || server.exitCode !== null) return;
+    server.kill();
   }
 }

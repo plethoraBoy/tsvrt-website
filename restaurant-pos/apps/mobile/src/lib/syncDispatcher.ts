@@ -2,7 +2,8 @@ import { API_ROUTES } from "@restaurant-pos/configuration";
 import type { OfflineOperation } from "@restaurant-pos/types";
 import type { RecordPaymentInput } from "@restaurant-pos/validation";
 import { api } from "./api";
-import { toBackendOrderBody, toBackendPaymentBody, type CreateOrderPayload } from "./orderMappers";
+import { toBackendOrderBody, type CreateOrderPayload } from "./orderMappers";
+import { postRecordPayment, type PaymentRequestOptions } from "./recordPayment";
 
 interface KitchenStatusPayload {
   ticketId: string;
@@ -16,20 +17,22 @@ interface TableStatusPayload {
 }
 
 /** Replay a queued mutation against the shared API client using its original idempotency key. */
-export async function dispatchOfflineOperation(operation: OfflineOperation): Promise<void> {
+export async function dispatchOfflineOperation(
+  operation: OfflineOperation,
+  options: PaymentRequestOptions = {},
+): Promise<void> {
   switch (operation.type) {
     case "CREATE_ORDER":
       await api.post(API_ROUTES.orders, toBackendOrderBody(operation.payload as CreateOrderPayload), {
         headers: { "Idempotency-Key": operation.idempotencyKey },
       });
       return;
-    case "RECORD_PAYMENT":
-      await api.post(
-        API_ROUTES.payments,
-        toBackendPaymentBody(operation.payload as unknown as RecordPaymentInput),
-        { headers: { "Idempotency-Key": operation.idempotencyKey } },
-      );
+    case "RECORD_PAYMENT": {
+      const payload = operation.payload as unknown as RecordPaymentInput;
+      // The persisted operation key is the identity of this logical attempt.
+      await postRecordPayment({ ...payload, idempotencyKey: operation.idempotencyKey }, options);
       return;
+    }
     case "UPDATE_KITCHEN_STATUS": {
       const payload = operation.payload as KitchenStatusPayload;
       await api.patch(`${API_ROUTES.kitchen}/${payload.ticketId}`, { status: payload.status });

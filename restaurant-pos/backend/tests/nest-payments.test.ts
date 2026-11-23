@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { randomUUID } from "crypto";
 import { ConfigModule } from "@nestjs/config";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +13,17 @@ import { PaymentsModule } from "../src/nest/payments/payments.module.js";
 import { PaymentsService } from "../src/nest/payments/payments.service.js";
 import { PrismaModule } from "../src/nest/prisma/prisma.module.js";
 import { PrismaService } from "../src/nest/prisma/prisma.service.js";
+
+const KEYS = {
+  payment: randomUUID(),
+  refundStockPayment: randomUUID(),
+  partPayment1: randomUUID(),
+  partPayment2: randomUUID(),
+  overRefundPayment: randomUUID(),
+  overRefund: randomUUID(),
+  refundIdempotencyPayment: randomUUID(),
+  refundIdempotency: randomUUID(),
+};
 
 describe("Nest payment service", () => {
   let moduleRef: TestingModule;
@@ -52,8 +64,8 @@ describe("Nest payment service", () => {
       amount: str(order.total),
     };
 
-    const first = await payments.record(payload, "nest-payment-key-1", undefined);
-    const replay = await payments.record(payload, "nest-payment-key-1", undefined);
+    const first = await payments.record(payload, KEYS.payment, undefined);
+    const replay = await payments.record(payload, KEYS.payment, undefined);
     expect(replay.id).toBe(first.id);
     expect(await prisma.payment.count({ where: { orderId: order.id } })).toBe(1);
 
@@ -75,7 +87,7 @@ describe("Nest payment service", () => {
     );
     await payments.record(
       { orderId: order.id, method: "CASH", amount: str(order.total) },
-      "nest-refund-stock-payment",
+      KEYS.refundStockPayment,
       undefined
     );
     const deducted = await prisma.inventory.findUniqueOrThrow({ where: location });
@@ -108,7 +120,7 @@ describe("Nest payment service", () => {
 
     await payments.record(
       { orderId: order.id, method: "CASH", amount: str(half) },
-      "nest-part-payment-1",
+      KEYS.partPayment1,
       undefined
     );
     const afterFirst = await prisma.order.findUniqueOrThrow({
@@ -120,7 +132,7 @@ describe("Nest payment service", () => {
 
     await payments.record(
       { orderId: order.id, method: "UPI", amount: str(D(order.total).minus(half)) },
-      "nest-part-payment-2",
+      KEYS.partPayment2,
       undefined
     );
     const afterSecond = await prisma.order.findUniqueOrThrow({
@@ -140,7 +152,7 @@ describe("Nest payment service", () => {
     );
     await payments.record(
       { orderId: order.id, method: "CASH", amount: str(D(order.total).dividedBy(2)) },
-      "nest-over-refund-payment",
+      KEYS.overRefundPayment,
       undefined
     );
 
@@ -148,7 +160,7 @@ describe("Nest payment service", () => {
       payments.refund(
         { orderId: order.id, amount: str(D(order.total)), reason: "Over refund" },
         undefined,
-        "nest-over-refund-key"
+        KEYS.overRefund
       )
     ).rejects.toThrow("Refund exceeds the outstanding paid amount");
     expect(await prisma.refund.count({ where: { orderId: order.id } })).toBe(0);
@@ -163,13 +175,13 @@ describe("Nest payment service", () => {
     );
     await payments.record(
       { orderId: order.id, method: "CASH", amount: str(order.total) },
-      "nest-refund-idempotency-payment",
+      KEYS.refundIdempotencyPayment,
       undefined
     );
     const payload = { orderId: order.id, amount: str(order.total), reason: "Idempotent refund" };
 
-    const first = await payments.refund(payload, undefined, "nest-refund-key-1");
-    const replay = await payments.refund(payload, undefined, "nest-refund-key-1");
+    const first = await payments.refund(payload, undefined, KEYS.refundIdempotency);
+    const replay = await payments.refund(payload, undefined, KEYS.refundIdempotency);
 
     expect(replay.id).toBe(first.id);
     expect(await prisma.refund.count({ where: { orderId: order.id } })).toBe(1);

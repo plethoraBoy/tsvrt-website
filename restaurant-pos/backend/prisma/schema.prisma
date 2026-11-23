@@ -58,6 +58,15 @@ model User {
   passwordResetOtps PasswordResetOtp[]
   posDrafts    PosDraft[]
   wasteRecords WasteRecord[]
+  /// Automation and connectivity audit-friendly actor/creator relations.
+  workflowRulesCreated       WorkflowRule[]          @relation("WorkflowRuleCreatedBy")
+  workflowRulesUpdated       WorkflowRule[]          @relation("WorkflowRuleUpdatedBy")
+  workflowRuns               WorkflowRun[]           @relation("WorkflowRunActor")
+  approvalRequestsCreated    ApprovalRequest[]       @relation("ApprovalRequestedBy")
+  approvalRequestsApproved   ApprovalRequest[]       @relation("ApprovalApprover")
+  scheduledTasksCreated      ScheduledTask[]         @relation("ScheduledTaskCreatedBy")
+  integrationConnections     IntegrationConnection[] @relation("IntegrationConnectionCreatedBy")
+  integrationLogs            IntegrationLog[]        @relation("IntegrationLogActor")
   lastLoginAt  DateTime?
   deletedAt    DateTime?
 
@@ -97,6 +106,13 @@ model Branch {
   ingredientBatches IngredientBatch[]
   posDrafts   PosDraft[]
   wasteRecords WasteRecord[]
+  /// Automation and connectivity rows are always tenant/branch scoped.
+  workflowRules          WorkflowRule[]
+  workflowRuns           WorkflowRun[]
+  approvalRequests       ApprovalRequest[]
+  scheduledTasks         ScheduledTask[]
+  integrationConnections IntegrationConnection[]
+  integrationLogs        IntegrationLog[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
@@ -748,4 +764,161 @@ model PosDraft {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([userId, key])
+}
+
+/// Branch-scoped automation rule configuration. `conditions` and `actions`
+/// contain JSON allowlisted by the API, never arbitrary Prisma input.
+model WorkflowRule {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  /// LOW_STOCK, EXPIRY_SOON, KITCHEN_DELAY, DRAFT_SYNC
+  trigger     String
+  /// JSON object: optional threshold/days/minutes/hours/ingredientId filters.
+  conditions  String   @default("{}")
+  /// JSON array of AUDIT_EVENT and/or RETRY_FAILED_JOB.
+  actions     String   @default("[]")
+  enabled     Boolean  @default(true)
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  createdById String?
+  createdBy   User?    @relation("WorkflowRuleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById String?
+  updatedBy   User?    @relation("WorkflowRuleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  runs        WorkflowRun[]
+  approvals   ApprovalRequest[]
+  scheduledTasks ScheduledTask[]
+
+  @@index([branchId, enabled])
+  @@index([branchId, trigger])
+}
+
+/// Immutable attempt record shared by manual, retry and scheduled executions.
+model WorkflowRun {
+  id            String        @id @default(cuid())
+  ruleId        String
+  rule          WorkflowRule  @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  branchId      String
+  branch        Branch        @relation(fields: [branchId], references: [id])
+  /// RUNNING, SUCCESS, FAILED
+  status        String        @default("RUNNING")
+  matched       Int           @default(0)
+  /// JSON array of real matched operational records.
+  details       String        @default("[]")
+  error         String?
+  actorId       String?
+  actor         User?         @relation("WorkflowRunActor", fields: [actorId], references: [id], onDelete: SetNull)
+  /// MANUAL, SCHEDULED, RETRY
+  triggeredBy   String        @default("MANUAL")
+  /// Stable key used to make scheduled/retry executions idempotent.
+  runKey        String?       @unique
+  /// Set when this run is a retry of an earlier failed run.
+  retryOfRunId  String?
+  createdAt     DateTime      @default(now())
+  finishedAt    DateTime?
+
+  @@index([branchId, createdAt])
+  @@index([ruleId, createdAt])
+  @@index([status])
+}
+
+/// Approval workflow requests. Decisions are restricted to users holding the
+/// `approvals.manage` permission and never to the requester themselves.
+model ApprovalRequest {
+  id            String   @id @default(cuid())
+  subject       String
+  description   String?
+  /// PENDING, APPROVED, REJECTED
+  status        String   @default("PENDING")
+  requestedById String
+  requestedBy   User     @relation("ApprovalRequestedBy", fields: [requestedById], references: [id])
+  approverId    String?
+  approver      User?    @relation("ApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  ruleId        String?
+  rule          WorkflowRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  /// APPROVE, REJECT
+  decision      String?
+  comment       String?
+  decidedAt     DateTime?
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([branchId, status, createdAt])
+  @@index([requestedById])
+  @@index([approverId])
+}
+
+/// Due-work configuration. Execution shares the WorkflowRun service with
+/// manual runs; the in-process scheduler also uses `nextRunAt` as a lock key.
+model ScheduledTask {
+  id            String   @id @default(cuid())
+  name          String
+  ruleId        String
+  rule          WorkflowRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  /// HOURLY, DAILY, WEEKLY, MONTHLY
+  cadence       String
+  nextRunAt     DateTime
+  enabled       Boolean  @default(true)
+  lastRunAt     DateTime?
+  lastStatus    String?
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id])
+  createdById   String?
+  createdBy     User?    @relation("ScheduledTaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([branchId, enabled, nextRunAt])
+  @@index([ruleId])
+}
+
+/// Metadata only. `secretRef` is the NAME of an environment variable; secret
+/// values and private keys are never stored in this table or returned by the API.
+model IntegrationConnection {
+  id            String   @id @default(cuid())
+  /// PAYMENT_GATEWAY, WHATSAPP, ONLINE_ORDERING, DELIVERY_PLATFORM,
+  /// ACCOUNTING, TAX, EMAIL_SMS, WEBHOOK
+  provider      String
+  displayName   String
+  enabled       Boolean  @default(true)
+  /// DISCONNECTED, ATTEMPTED, FAILED, SKIPPED
+  status        String   @default("DISCONNECTED")
+  endpoint      String?
+  secretRef     String?
+  lastSyncAt    DateTime?
+  lastError     String?
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id])
+  createdById   String?
+  createdBy     User?    @relation("IntegrationConnectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  logs          IntegrationLog[]
+
+  @@index([branchId, provider])
+  @@index([provider, status])
+}
+
+/// Real attempt/outcome rows for integration CRUD, sync and webhook events.
+model IntegrationLog {
+  id           String   @id @default(cuid())
+  provider     String
+  event        String
+  status       String
+  message      String?
+  actorId      String?
+  actor        User?    @relation("IntegrationLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  branchId     String?
+  branch       Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  connectionId String?
+  connection   IntegrationConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([branchId, createdAt])
+  @@index([provider, createdAt])
+  @@index([connectionId, createdAt])
 }

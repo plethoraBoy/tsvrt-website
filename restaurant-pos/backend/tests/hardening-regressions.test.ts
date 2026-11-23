@@ -323,15 +323,21 @@ describe("POS hardening regressions", () => {
       `harden-refund-list-payment-${Date.now()}`,
       cashier
     );
-    await payments.refund(
+    const refund = await payments.refund(
       { orderId: order.id, amount: str(D(order.total).dividedBy(2)), reason: "Hardening regression" },
       cashier,
       `harden-refund-list-refund-${Date.now()}`
     );
 
-    await expect(payments.listRefunds(order.id, cashier)).resolves.toHaveLength(1);
+    await expect(payments.listRefunds(order.id, cashier)).resolves.toEqual([
+      expect.objectContaining({ id: refund.id }),
+    ]);
     await expect(payments.listRefunds(order.id, otherBranchUser)).resolves.toEqual([]);
-    await expect(payments.listRefunds(undefined, cashier)).resolves.toHaveLength(1);
+    // Other test files share this SQLite database, so assert containment for the
+    // unscoped branch listing instead of depending on global refund counts.
+    await expect(payments.listRefunds(undefined, cashier)).resolves.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: refund.id })])
+    );
   });
 
   it("scopes table-order lookups to the caller's branch", async () => {

@@ -40,5 +40,16 @@ next-env.d.ts
 .lint-output.txt
 .typecheck-output.txt
 
+# generated databases, releases and native build output
+/backups/
+/restaurant-pos/backups/
+/restaurant-pos/apps/mobile/android/
+/restaurant-pos/apps/mobile/.expo/
+/restaurant-pos/apps/mobile/dist-apk/
+/restaurant-pos/apps/desktop/dist-installers/
+/restaurant-pos/apps/desktop/resources/web/
+*.apk
+*.aab
+
 .vercel
 .env.local

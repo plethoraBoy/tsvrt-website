@@ -1,7 +1,53 @@
 import type { ComponentProps, ReactNode } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppLayout from "@/components/layout/AppLayout";
+
+type NavState = {
+  hydrated: boolean;
+  collapsed: boolean;
+  expanded: Record<string, boolean>;
+  layout: string;
+  mobileMode: string;
+  surface: string;
+  favorites: string[];
+  pinned: string[];
+  recent: string[];
+  hydrate: () => void;
+  setCollapsed: (collapsed: boolean) => void;
+  toggleSection: (section: string) => void;
+  setLayout: (layout: string) => void;
+  setMobileMode: (mode: string) => void;
+  setSurface: (surface: string) => void;
+  toggleFavorite: (id: string) => void;
+  togglePinned: (id: string) => void;
+  recordVisit: (id: string) => void;
+  resetPersonal: () => void;
+};
+
+const defaultNavState = (): NavState => ({
+  hydrated: true,
+  collapsed: false,
+  expanded: {},
+  layout: "standard",
+  mobileMode: "bottom",
+  surface: "solid",
+  favorites: [],
+  pinned: [],
+  recent: [],
+  hydrate: mocks.hydrate,
+  setCollapsed: mocks.setCollapsed,
+  toggleSection: mocks.toggleSection,
+  setLayout: mocks.setLayout,
+  setMobileMode: mocks.setMobileMode,
+  setSurface: mocks.setSurface,
+  toggleFavorite: mocks.toggleFavorite,
+  togglePinned: mocks.togglePinned,
+  recordVisit: mocks.recordVisit,
+  resetPersonal: vi.fn(),
+});
 
 const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
@@ -15,6 +61,16 @@ const mocks = vi.hoisted(() => ({
   toggleFavorite: vi.fn(),
   togglePinned: vi.fn(),
   recordVisit: vi.fn(),
+  can: vi.fn((permission?: string | null) => permission !== "superadmin"),
+  isSuperAdmin: false,
+  navState: null as NavState | null,
+  notificationItems: [] as Array<{
+    id: string;
+    kind: "order" | "stock" | "sync" | "info";
+    title: string;
+    description?: string;
+    href: string;
+  }>,
   user: {
     id: "1",
     name: "Ada Manager",
@@ -40,7 +96,7 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
   usePathname: () => "/orders",
-  useRouter: () => ({ replace: mocks.replace }),
+  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
 
 vi.mock("@/store/authStore", () => ({
@@ -49,10 +105,24 @@ vi.mock("@/store/authStore", () => ({
 }));
 
 vi.mock("@/hooks/usePermissions", () => ({
-  usePermissions: () => ({ can: () => true, isSuperAdmin: false, permissions: [], user: mocks.user }),
+  usePermissions: () => ({
+    can: mocks.can,
+    isSuperAdmin: mocks.isSuperAdmin,
+    permissions: [],
+    user: mocks.user,
+  }),
 }));
 
 vi.mock("@/hooks/useHash", () => ({ useHash: () => "" }));
+
+vi.mock("@/store/themeStore", () => ({
+  useThemeModeAuthority: () => ({
+    preference: "system",
+    resolvedMode: "light",
+    setPreference: vi.fn(),
+    applyPreference: vi.fn(),
+  }),
+}));
 
 vi.mock("@/store/themeBuilderStore", () => ({
   useThemeBuilderStore: (selector: (state: unknown) => unknown) =>
@@ -65,48 +135,24 @@ vi.mock("@/store/navigationStore", () => ({
   NAV_LAYOUTS: ["standard", "compact", "floating", "expanded", "horizontal", "topDropdown"],
   MOBILE_NAV_MODES: ["drawer", "bottom"],
   NAV_SURFACES: ["solid", "transparent"],
-  useNavigationStore: (selector: (state: unknown) => unknown) =>
-    selector({
-      hydrated: true,
-      collapsed: false,
-      expanded: {},
-      layout: "standard",
-      mobileMode: "bottom",
-      surface: "solid",
-      favorites: [],
-      pinned: [],
-      recent: [],
-      hydrate: mocks.hydrate,
-      setCollapsed: mocks.setCollapsed,
-      toggleSection: mocks.toggleSection,
-      setLayout: mocks.setLayout,
-      setMobileMode: mocks.setMobileMode,
-      setSurface: mocks.setSurface,
-      toggleFavorite: mocks.toggleFavorite,
-      togglePinned: mocks.togglePinned,
-      recordVisit: mocks.recordVisit,
-      resetPersonal: vi.fn(),
-    }),
+  useNavigationStore: (selector: (state: unknown) => unknown) => selector(mocks.navState),
 }));
 
 vi.mock("@/hooks/useNotificationCenter", () => ({
   useNotificationCenter: () => ({
-    items: [],
-    unreadCount: 0,
+    items: mocks.notificationItems,
+    unreadCount: mocks.notificationItems.length,
     dismissed: [],
+    dismissedIds: new Set<string>(),
     dismiss: vi.fn(),
     dismissAll: vi.fn(),
     isLoading: false,
   }),
 }));
 
-vi.mock("@/components/layout/NotificationCenterDialog", () => ({ default: () => null }));
-
 vi.mock("@/components/layout/LocaleSwitcher", () => ({ default: () => null }));
 vi.mock("@/components/layout/ThemeSwitcher", () => ({ default: () => null }));
 vi.mock("@/components/layout/ThemeToggle", () => ({ default: () => null }));
-vi.mock("@/components/layout/BranchSelector", () => ({ default: () => null }));
-vi.mock("@/components/layout/ConnectivityBadge", () => ({ default: () => null }));
 
 vi.mock("@restaurant-pos/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@restaurant-pos/ui")>();
@@ -123,37 +169,48 @@ vi.mock("@restaurant-pos/ui", async (importOriginal) => {
     DropdownItem: Box,
     DropdownSeparator: () => null,
     DropdownTrigger: Box,
-    Sheet: ({ open, children }: { open?: boolean; children?: ReactNode }) =>
-      open ? <div>{children}</div> : null,
-    SheetContent: Box,
-    SheetDescription: Box,
-    SheetFooter: Box,
-    SheetHeader: Box,
-    SheetTitle: Box,
-    SheetTrigger: Box,
     Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   };
 });
 
+function renderLayout() {
+  return render(
+    <AppLayout>
+      <div>page content</div>
+    </AppLayout>,
+  );
+}
+
 describe("AppLayout navigation chrome", () => {
+  beforeEach(() => {
+    mocks.navState = defaultNavState();
+    mocks.notificationItems = [];
+    mocks.can.mockImplementation((permission?: string | null) => permission !== "superadmin");
+    mocks.isSuperAdmin = false;
+    mocks.hydrate.mockClear();
+    mocks.recordVisit.mockClear();
+  });
+
   afterEach(cleanup);
 
-  it("renders every default group label and marks the active link", () => {
-    const { container } = render(
-      <AppLayout>
-        <div>page content</div>
-      </AppLayout>
-    );
+  it("renders the central registry groups and marks the active link", () => {
+    const { container } = renderLayout();
 
     const primaryNav = screen.getByRole("navigation", { name: "app.shell.primaryNavigation" });
     expect(container.querySelector(".app-shell")).toHaveAttribute("data-nav-surface", "solid");
+    expect(mocks.hydrate).toHaveBeenCalledTimes(1);
+    expect(mocks.recordVisit).toHaveBeenCalledWith("orders");
 
     for (const label of [
-      "app.groups.service",
+      "app.groups.overview",
+      "app.groups.sales",
+      "app.groups.operations",
       "app.groups.kitchen",
-      "app.groups.supply",
-      "app.groups.people",
-      "app.groups.insights",
+      "app.groups.inventory",
+      "app.groups.customers",
+      "app.groups.workforce",
+      "app.groups.finance",
+      "app.groups.reports",
       "app.groups.business",
       "app.groups.system",
     ]) {
@@ -167,11 +224,7 @@ describe("AppLayout navigation chrome", () => {
   });
 
   it("exposes workflow deep links without adding routes", () => {
-    render(
-      <AppLayout>
-        <div>page content</div>
-      </AppLayout>
-    );
+    renderLayout();
 
     for (const [name, href] of [
       ["nav.pendingOrders", "/orders#PENDING"],
@@ -187,11 +240,7 @@ describe("AppLayout navigation chrome", () => {
   });
 
   it("exposes every basic-to-advanced section in the expanded navigation", () => {
-    render(
-      <AppLayout>
-        <div>page content</div>
-      </AppLayout>
-    );
+    renderLayout();
 
     for (const [name, href] of [
       ["nav.reservations", "/reservations"],
@@ -210,8 +259,89 @@ describe("AppLayout navigation chrome", () => {
       ["nav.taxes", "/taxes"],
       ["nav.businessSettings", "/business-settings"],
       ["nav.audit", "/audit"],
+      ["nav.themeDesigner", "/theme-designer"],
     ] as const) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
+    expect(screen.queryByRole("link", { name: "nav.themeBuilder" })).toBeNull();
+  });
+
+  it("applies persisted navigation layout, mobile mode and surface", () => {
+    mocks.navState = {
+      ...defaultNavState(),
+      layout: "compact",
+      mobileMode: "drawer",
+      surface: "transparent",
+    };
+
+    const { container } = renderLayout();
+    const shell = container.querySelector(".app-shell");
+
+    expect(shell).toHaveAttribute("data-nav-layout", "compact");
+    expect(shell).toHaveAttribute("data-mobile-nav", "drawer");
+    expect(shell).toHaveAttribute("data-nav-surface", "transparent");
+    expect(shell).toHaveClass("app-shell--compact");
+    expect(container.querySelector(".mobile-bottom-nav")).toBeNull();
+  });
+
+  it("renders only one theme designer nav entry", () => {
+    renderLayout();
+    expect(screen.getAllByTestId("theme-nav-entry")).toHaveLength(1);
+    expect(screen.getByTestId("theme-nav-entry")).toHaveAttribute("href", "/theme-designer");
+  });
+
+  it("gates admin links with the superadmin predicate", () => {
+    mocks.can.mockImplementation((permission?: string | null) => permission === "superadmin");
+    mocks.isSuperAdmin = true;
+    const superadminView = renderLayout();
+    for (const label of ["nav.admin", "nav.mobile", "nav.backend"]) {
+      expect(screen.getByRole("link", { name: label })).toBeTruthy();
+    }
+    superadminView.unmount();
+
+    mocks.can.mockImplementation((permission?: string | null) => permission !== "superadmin");
+    mocks.isSuperAdmin = false;
+    renderLayout();
+    for (const label of ["nav.admin", "nav.mobile", "nav.backend"]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull();
+    }
+
+    const source = readFileSync(
+      resolve(process.cwd(), "src/components/layout/AppLayout.tsx"),
+      "utf8",
+    );
+    expect(source).not.toContain("PERMISSIONS.roles.view");
+  });
+
+  it("opens the real notification center from the bell", () => {
+    mocks.notificationItems = [
+      {
+        id: "pending-order-1",
+        kind: "order",
+        title: "Order #1021 is pending",
+        description: "Table 4",
+        href: "/orders",
+      },
+    ];
+
+    renderLayout();
+    fireEvent.click(screen.getByRole("button", { name: "app.shell.notifications" }));
+
+    expect(screen.getByText("Order #1021 is pending")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "app.shell.viewNotification" })).toHaveAttribute(
+      "href",
+      "/orders",
+    );
+    expect(screen.queryByText("all caught up")).toBeNull();
+  });
+
+  it("searches central navigation entries by keyword", () => {
+    renderLayout();
+    fireEvent.click(screen.getAllByRole("button", { name: "common.actions.search" })[0]);
+
+    const search = screen.getByRole("combobox", { name: "common.actions.search" });
+    fireEvent.change(search, { target: { value: "gst" } });
+
+    expect(screen.getByRole("option", { name: /nav.taxes/ })).toBeTruthy();
   });
 });

@@ -42,13 +42,14 @@ export class UsersService {
   }
 
   async create(data: UserInput, actorId?: string) {
-    const { payload, password } = this.buildPayload(data, true);
+    const { payload, password, hasPassword } = this.buildPayload(data, true);
+    if (!hasPassword) throw new BadRequestException("validation.password.required");
     await this.assertCredentialsAvailable(
       typeof payload.email === "string" ? payload.email : undefined,
       typeof payload.username === "string" ? payload.username : undefined,
     );
     const user = await this.prisma.user.create({
-      data: { ...payload, passwordHash: await hashPassword(password || "password123") } as Prisma.UserUncheckedCreateInput,
+      data: { ...payload, passwordHash: await hashPassword(password) } as Prisma.UserUncheckedCreateInput,
       include: { role: true, branch: true },
     });
     await this.audit.record("CREATE", "User", user.id, { email: user.email, username: user.username }, { userId: actorId });

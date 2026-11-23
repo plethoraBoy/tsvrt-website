@@ -41,6 +41,8 @@ export const PRIMARY_TAB_ORDER = [
   "/customers",
 ] as const;
 
+export const MAX_VISIBLE_TABS = 5;
+
 export interface ModuleDefinition {
   route: ProtectedRoute;
   permission: string;
@@ -87,4 +89,35 @@ export const PERMISSION_CACHE_KEY = "skyview_pos_effective_permissions";
 
 export function canWith(granted: readonly string[] | null | undefined, permission: string): boolean {
   return coreHasPermission(granted ?? [], permission);
+}
+
+function positionInPrimaryTabs(route: string): number {
+  const index = (PRIMARY_TAB_ORDER as readonly string[]).indexOf(route);
+  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+}
+
+/**
+ * Build the bottom navigation from the effective backend grants only.
+ * Unknown grants (`null`) produce no tabs: navigation must fail closed.
+ */
+export function modulesForGrants(granted: readonly string[] | null | undefined): readonly ModuleDefinition[] {
+  if (!granted || granted.length === 0) return [];
+  return MOBILE_MODULES.filter((module) => canWith(granted, module.permission)).sort(
+    (a, b) => positionInPrimaryTabs(a.route) - positionInPrimaryTabs(b.route),
+  );
+}
+
+export function visibleTabsForGrants(
+  granted: readonly string[] | null | undefined,
+  maxVisible = MAX_VISIBLE_TABS,
+): readonly ModuleDefinition[] {
+  return modulesForGrants(granted).slice(0, maxVisible);
+}
+
+/** Authorized modules that stay routable from the More screen, but hidden as tabs. */
+export function overflowTabsForGrants(
+  granted: readonly string[] | null | undefined,
+): readonly ModuleDefinition[] {
+  const visible = new Set(visibleTabsForGrants(granted).map((module) => module.route));
+  return modulesForGrants(granted).filter((module) => !visible.has(module.route));
 }

@@ -7,6 +7,9 @@ const ENV_KEYS = [
   "CORS_ORIGIN",
   "SWAGGER_ENABLED",
   "RATE_LIMIT_MAX",
+  "DATABASE_PROVIDER",
+  "DATABASE_URL",
+  "POSTGRES_URL",
 ] as const;
 type EnvKey = (typeof ENV_KEYS)[number];
 
@@ -106,5 +109,23 @@ describe("B-07 production config defaults", () => {
 
     setEnv({ RATE_LIMIT_MAX: "50" });
     expect(configuration().rateLimitMax).toBe(50);
+  });
+
+  it("prefers POSTGRES_URL only for a PostgreSQL provider without mutating env", async () => {
+    const postgresUrl = "postgresql://pos:secret@localhost:5432/restaurant_pos?schema=public";
+    setEnv({
+      NODE_ENV: "test",
+      DATABASE_PROVIDER: "postgresql",
+      DATABASE_URL: "file:./dev.db",
+      POSTGRES_URL: postgresUrl,
+    });
+    const { resolveDatabaseUrl, resolveRuntimeConfig } = await import("../src/config/runtime.js");
+
+    expect(resolveDatabaseUrl()).toBe(postgresUrl);
+    expect(resolveRuntimeConfig().databaseUrl).toBe(postgresUrl);
+    expect(process.env.DATABASE_URL).toBe("file:./dev.db");
+
+    setEnv({ DATABASE_PROVIDER: "sqlite" });
+    expect(resolveDatabaseUrl()).toBe("file:./dev.db");
   });
 });

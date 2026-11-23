@@ -3,54 +3,17 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  Archive,
-  BarChart3,
   Bell,
-  BookOpen,
-  Boxes,
-  CalendarClock,
-  ChefHat,
   ChevronDown,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ClipboardCheck,
-  ClipboardList,
-  Clock,
-  Cog,
   Command,
-  CookingPot,
-  CloudUpload,
-  FileBarChart,
-  Flame,
-  Gift,
-  House,
-  Layers,
   LayoutDashboard,
-  Lightbulb,
   LogOut,
   MapPin,
   Menu,
-  Package,
-  Percent,
-  RadioTower,
-  Receipt,
-  RotateCcw,
   Search,
-  Server,
-  Settings,
-  ShieldCheck,
-  ShoppingCart,
-  SlidersHorizontal,
-  Smartphone,
-  Store,
-  Table2,
-  Trash,
-  TrendingUp,
-  Truck,
-  Utensils,
-  Users,
-  UsersRound,
   X,
   Zap,
 } from "lucide-react";
@@ -67,7 +30,8 @@ import {
   Tooltip,
 } from "@restaurant-pos/ui";
 import LocaleSwitcher from "@/components/layout/LocaleSwitcher";
-import ThemeBuilderDrawer from "@/components/layout/ThemeBuilderDrawer";
+import NavSearchDialog from "@/components/layout/NavSearchDialog";
+import NotificationCenterDialog from "@/components/layout/NotificationCenterDialog";
 import ThemeSwitcher from "@/components/layout/ThemeSwitcher";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { cn } from "@/lib/cn";
@@ -75,184 +39,33 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useHash } from "@/hooks/useHash";
-import { PERMISSIONS } from "@restaurant-pos/shared";
+import { useNavigationStore } from "@/store/navigationStore";
+import { useThemeModeAuthority } from "@/store/themeStore";
 import {
   type BuiltInNavKey,
   safeInternalHref,
   useThemeBuilderStore,
 } from "@/store/themeBuilderStore";
+import {
+  findActiveNavEntry,
+  isNavItemActive,
+  mobilePrimaryNavIds,
+  navTarget,
+  navigationSections,
+  type NavEntry,
+  type NavKey,
+  type NavSection,
+} from "@/config/navigation";
 
-type NavKey = BuiltInNavKey | "admin" | "mobile" | "backend" | "taxes" | "custom-section";
-
-// Hash fragments let one process page expose several focused entry points
-// without creating new routes or permissions.
-type NavTarget = {
-  to: string;
-  path: string;
-  hash: string;
-};
-
-function navTarget(to: string): NavTarget {
-  const [path, hash = ""] = to.split("#");
-  return { to, path, hash };
-}
-
-type NavItem = {
-  to: string;
-  key: NavKey;
-  icon: typeof LayoutDashboard;
+type VisibleNavItem = NavEntry & {
   label: string;
-  permission?: string;
+  order: number;
+  visible: boolean;
 };
 
-type NavGroup = {
-  id: string;
+type VisibleNavSection = Omit<NavSection, "items"> & {
   label: string;
-  items: NavItem[];
-};
-
-type DefaultNavGroup = {
-  id: string;
-  labelKey: string;
-  items: Array<Omit<NavItem, "label">>;
-};
-
-const defaultNavGroups: DefaultNavGroup[] = [
-  {
-    id: "service",
-    labelKey: "app.groups.service",
-    items: [
-      { to: "/", key: "dashboard", icon: LayoutDashboard, permission: PERMISSIONS.dashboard.view },
-      { to: "/pos", key: "pos", icon: Utensils, permission: PERMISSIONS.orders.view },
-      { to: "/orders", key: "orders", icon: ClipboardList, permission: PERMISSIONS.orders.view },
-      {
-        to: "/orders#PENDING",
-        key: "pendingOrders",
-        icon: Clock,
-        permission: PERMISSIONS.orders.view,
-      },
-      { to: "/reservations", key: "reservations", icon: CalendarClock, permission: "reservations.view" },
-      { to: "/drafts", key: "drafts", icon: CloudUpload, permission: "drafts.sync" },
-      { to: "/tables", key: "tables", icon: Table2, permission: PERMISSIONS.tables.view },
-    ],
-  },
-  {
-    id: "kitchen",
-    labelKey: "app.groups.kitchen",
-    items: [
-      { to: "/kitchen", key: "kitchen", icon: ChefHat, permission: PERMISSIONS.kitchen.view },
-      {
-        to: "/orders#PREPARING",
-        key: "preparingOrders",
-        icon: Flame,
-        permission: PERMISSIONS.orders.view,
-      },
-      { to: "/menu", key: "menu", icon: Utensils, permission: PERMISSIONS.menu.view },
-      { to: "/recipes", key: "recipes", icon: BookOpen, permission: "recipes.view" },
-      { to: "/stations", key: "stations", icon: RadioTower, permission: "stations.view" },
-    ],
-  },
-  {
-    id: "supply",
-    labelKey: "app.groups.supply",
-    items: [
-      { to: "/inventory", key: "inventory", icon: Package, permission: PERMISSIONS.inventory.view },
-      {
-        to: "/inventory#suppliers",
-        key: "suppliers",
-        icon: Truck,
-        permission: PERMISSIONS.inventory.view,
-      },
-      {
-        to: "/inventory#purchaseOrders",
-        key: "purchaseOrders",
-        icon: ShoppingCart,
-        permission: PERMISSIONS.inventory.view,
-      },
-      {
-        to: "/inventory#stock",
-        key: "stockLevels",
-        icon: Boxes,
-        permission: PERMISSIONS.inventory.view,
-      },
-      {
-        to: "/inventory#batches",
-        key: "batches",
-        icon: Layers,
-        permission: PERMISSIONS.inventory.view,
-      },
-      {
-        to: "/purchase-orders",
-        key: "purchaseOrderManagement",
-        icon: ClipboardCheck,
-        permission: PERMISSIONS.inventory.manage,
-      },
-      { to: "/waste", key: "waste", icon: Trash, permission: "waste.view" },
-    ],
-  },
-  {
-    id: "people",
-    labelKey: "app.groups.people",
-    items: [
-      { to: "/customers", key: "customers", icon: Users, permission: PERMISSIONS.customers.view },
-      { to: "/staff", key: "staff", icon: UsersRound, permission: PERMISSIONS.staff.view },
-      { to: "/shifts", key: "shifts", icon: CalendarClock, permission: PERMISSIONS.staff.view },
-      { to: "/loyalty", key: "loyalty", icon: Gift, permission: "loyalty.view" },
-    ],
-  },
-  {
-    id: "insights",
-    labelKey: "app.groups.insights",
-    items: [
-      { to: "/reports", key: "reports", icon: BarChart3, permission: PERMISSIONS.reports.view },
-      {
-        to: "/reports#summary",
-        key: "allSummaries",
-        icon: FileBarChart,
-        permission: PERMISSIONS.reports.view,
-      },
-      { to: "/analytics", key: "analytics", icon: TrendingUp, permission: PERMISSIONS.reports.view },
-    ],
-  },
-  {
-    id: "business",
-    labelKey: "app.groups.business",
-    items: [
-      { to: "/branches", key: "branches", icon: Store, permission: PERMISSIONS.branches.view },
-      { to: "/discounts", key: "discounts", icon: Percent, permission: PERMISSIONS.payments.view },
-      { to: "/refunds", key: "refunds", icon: RotateCcw, permission: PERMISSIONS.payments.refund },
-      { to: "/invoices", key: "invoices", icon: Receipt, permission: PERMISSIONS.payments.view },
-      { to: "/taxes", key: "taxes", icon: Percent, permission: PERMISSIONS.settings.view },
-    ],
-  },
-  {
-    id: "system",
-    labelKey: "app.groups.system",
-    items: [
-      { to: "/settings", key: "settings", icon: Settings, permission: PERMISSIONS.settings.view },
-      {
-        to: "/business-settings",
-        key: "businessSettings",
-        icon: SlidersHorizontal,
-        permission: PERMISSIONS.settings.view,
-      },
-      { to: "/audit", key: "audit", icon: Archive, permission: "audit.view" },
-      { to: "/admin", key: "admin", icon: ShieldCheck, permission: PERMISSIONS.roles.view },
-      { to: "/admin/mobile", key: "mobile", icon: Smartphone, permission: PERMISSIONS.roles.view },
-      { to: "/admin/backend", key: "backend", icon: Server, permission: PERMISSIONS.roles.view },
-    ],
-  },
-];
-
-const groupIcons: Record<string, typeof LayoutDashboard> = {
-  service: Zap,
-  kitchen: CookingPot,
-  supply: Truck,
-  people: UsersRound,
-  insights: Lightbulb,
-  business: Store,
-  system: Cog,
-  custom: LayoutDashboard,
+  items: VisibleNavItem[];
 };
 
 let clockTimestamp = 0;
@@ -282,7 +95,7 @@ function useClock() {
   return useSyncExternalStore(
     subscribeClock,
     () => clockTimestamp,
-    () => 0
+    () => 0,
   );
 }
 
@@ -310,118 +123,137 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const hash = useHash();
   const now = useClock();
+  const { preference: themePreference, resolvedMode } = useThemeModeAuthority();
   const themeBuilderConfig = useThemeBuilderStore((state) => state.config);
 
+  const hydrateNavigation = useNavigationStore((state) => state.hydrate);
+  const navCollapsed = useNavigationStore((state) => state.collapsed);
+  const expanded = useNavigationStore((state) => state.expanded);
+  const layout = useNavigationStore((state) => state.layout);
+  const mobileMode = useNavigationStore((state) => state.mobileMode);
+  const surface = useNavigationStore((state) => state.surface);
+  const setCollapsed = useNavigationStore((state) => state.setCollapsed);
+  const toggleSection = useNavigationStore((state) => state.toggleSection);
+  const recordVisit = useNavigationStore((state) => state.recordVisit);
+
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    service: true,
-    kitchen: true,
-    supply: true,
-    people: true,
-    insights: true,
-    business: true,
-    system: true,
-  });
   const [searchOpen, setSearchOpen] = useState(false);
-  const [search, setSearch] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const shortcutHint = useSyncExternalStore(subscribeNoop, getShortcutHint, getServerShortcutHint);
 
-  const isActive = useCallback(
-    (to: string) => {
-      const target = navTarget(to);
-      const pathActive =
-        target.path === "/"
-          ? pathname === "/"
-          : pathname === target.path || pathname.startsWith(`${target.path}/`);
-      if (!pathActive) return false;
-      if (target.hash) return hash === target.hash;
-      return !hash;
-    },
-    [pathname, hash],
-  );
+  // Layout presets own the collapsed state; the toggle remains available for
+  // the standard/floating/topDropdown layouts.
+  const collapsed =
+    layout === "expanded" ? false : layout === "compact" ? true : navCollapsed;
 
-  const navGroups = useMemo<NavGroup[]>(() => {
+  useEffect(() => {
+    hydrateNavigation();
+  }, [hydrateNavigation]);
+
+  const visibleSections = useMemo<VisibleNavSection[]>(() => {
     const preferences = new Map(themeBuilderConfig.navigation.map((pref) => [pref.key, pref]));
 
-    const groups: NavGroup[] = defaultNavGroups
-      .map((group) => ({
-        id: group.id,
-        label: t(group.labelKey),
-        items: group.items
+    const sections: VisibleNavSection[] = navigationSections
+      .map((section) => {
+        const items: VisibleNavItem[] = section.items
           .map((item, index) => {
-            const preference = preferences.get(item.key as BuiltInNavKey);
+            const preference = preferences.get(item.id as BuiltInNavKey);
             const order = preference
-              ? themeBuilderConfig.navigation.findIndex((entry) => entry.key === item.key)
+              ? themeBuilderConfig.navigation.findIndex((entry) => entry.key === item.id)
               : index;
             return {
               ...item,
-              label: preference?.label?.trim() || t(`nav.${item.key}`),
-              visible: preference?.visible ?? true,
+              label: preference?.label?.trim() || t(item.labelKey),
               order,
+              visible: preference?.visible ?? true,
             };
           })
           .filter((item) => item.visible && can(item.permission))
-          .sort((left, right) => left.order - right.order)
-          .map((item) => ({
-            to: item.to,
-            key: item.key,
-            icon: item.icon,
-            label: item.label,
-            permission: item.permission,
-          })),
-      }))
-      .filter((group) => group.items.length > 0);
+          .sort((left, right) => left.order - right.order);
 
-    const customItems: NavItem[] = themeBuilderConfig.sections
+        return {
+          id: section.id,
+          labelKey: section.labelKey,
+          icon: section.icon,
+          label: t(section.labelKey),
+          items,
+        };
+      })
+      .filter((section) => section.items.length > 0);
+
+    const customItems: VisibleNavItem[] = themeBuilderConfig.sections
       .filter((section) => section.visible && section.showInNav)
-      .map((section) => ({
-        to: safeInternalHref(section.href) ?? `/#custom-${section.id}`,
-        key: "custom-section",
+      .map((section, index) => ({
+        id: `custom-section-${section.id}` as NavKey,
+        labelKey: `custom.${section.id}`,
         icon: LayoutDashboard,
+        to: safeInternalHref(section.href) ?? `/#custom-${section.id}`,
         label: section.title.trim() || t("themeBuilder.sections.newTitle"),
-        permission: undefined,
+        order: 10_000 + index,
+        visible: true,
       }));
 
     if (customItems.length > 0) {
-      groups.push({
+      sections.push({
         id: "custom",
+        labelKey: "themeBuilder.navigation.customGroup",
+        icon: LayoutDashboard,
         label: t("themeBuilder.navigation.customGroup"),
         items: customItems,
       });
     }
 
-    return groups;
+    return sections;
   }, [t, themeBuilderConfig, can]);
 
-  const navItems = useMemo(() => navGroups.flatMap((group) => group.items), [navGroups]);
+  const navItems = useMemo(() => visibleSections.flatMap((section) => section.items), [visibleSections]);
 
-  let currentNav: { group: string; item: NavItem } | null = null;
-  for (const group of navGroups) {
-    const item = group.items.find((candidate) => isActive(candidate.to));
-    if (item) {
-      currentNav = { group: group.label, item };
-      break;
-    }
-  }
+  const activeEntry = useMemo(
+    () => findActiveNavEntry(navItems, pathname, hash),
+    [navItems, pathname, hash],
+  );
 
-  const currentLabel = currentNav?.item.label ?? t("nav.dashboard");
+  const activeSection = visibleSections.find((section) =>
+    section.items.some((item) => item.id === activeEntry?.id),
+  );
+
+  useEffect(() => {
+    if (activeEntry?.id) recordVisit(activeEntry.id);
+  }, [activeEntry?.id, recordVisit]);
+
+  const isActive = useCallback(
+    (entry: NavEntry) => isNavItemActive(entry, pathname, hash),
+    [pathname, hash],
+  );
+
+  const currentLabel = activeEntry?.label ?? t("nav.dashboard");
   const breadcrumb: Array<{ label: string; href?: string }> = [
     { label: t("app.shell.home"), href: "/" },
   ];
-  if (currentNav?.group && currentNav.group !== currentNav.item.label) {
-    breadcrumb.push({ label: currentNav.group });
+  if (activeSection && activeSection.label !== currentLabel) {
+    breadcrumb.push({ label: activeSection.label });
   }
-  breadcrumb.push({ label: currentNav?.item.label ?? t("nav.dashboard") });
+  breadcrumb.push({ label: currentLabel });
   const branchLabel = user?.branchName ?? t("app.shell.mainBranch");
 
-  const searchResults = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return navItems;
-    return navItems.filter((item) => item.label.toLowerCase().includes(query));
-  }, [navItems, search]);
+  const mobileEntries = useMemo(
+    () =>
+      mobilePrimaryNavIds
+        .map((id) => navItems.find((item) => item.id === id))
+        .filter((entry): entry is VisibleNavItem => Boolean(entry?.to) && can(entry?.permission)),
+    [navItems, can],
+  );
+
+  const quickEntries = useMemo(
+    () =>
+      navItems.filter((entry) => {
+        if (!entry.to || !entry.quickAction) return false;
+        const target = navTarget(entry.to ?? "");
+        return !target.hash;
+      }),
+    [navItems],
+  );
 
   const formattedDate = useMemo(() => {
     if (!now) return "";
@@ -450,32 +282,63 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   };
 
-  const renderNavItem = (item: NavItem, index: number) => {
+  const toggleCollapsed = () => {
+    if (layout === "compact" || layout === "expanded") return;
+    setCollapsed(!navCollapsed);
+  };
+
+  const renderNavItem = (item: VisibleNavItem) => {
     const Icon = item.icon;
-    const active = isActive(item.to);
-    const link = (
-      <Link
-        href={item.to}
-        onClick={() => setMobileOpen(false)}
-        className={cn("nav-link py-3 md:py-2.5", active && "nav-link-active nav-link--active")}
-        data-active={active ? "true" : undefined}
-        aria-current={active ? "page" : undefined}
-      >
+    const active = isActive(item);
+    const className = cn("nav-link py-3 md:py-2.5", active && "nav-link-active nav-link--active");
+    const content = (
+      <>
         <Icon size={18} className="shrink-0" aria-hidden />
         {!collapsed ? <span className="min-w-0 flex-1 truncate">{item.label}</span> : null}
         {active ? <span className="nav-link__dot" aria-hidden /> : null}
         {collapsed && active ? <span className="sr-only">{item.label}</span> : null}
-      </Link>
+      </>
     );
 
+    const control =
+      item.action === "notifications" ? (
+        <button
+          type="button"
+          className={className}
+          data-active={active ? "true" : undefined}
+          onClick={() => {
+            setSearchOpen(false);
+            setNotificationsOpen(true);
+            setMobileOpen(false);
+          }}
+        >
+          {content}
+        </button>
+      ) : (
+        <Link
+          href={item.to ?? "/"}
+          onClick={() => {
+            setMobileOpen(false);
+            if (item.id) recordVisit(item.id);
+          }}
+          className={className}
+          data-active={active ? "true" : undefined}
+          aria-current={active ? "page" : undefined}
+          data-nav-entry={item.id}
+          data-testid={item.id === "themeDesigner" ? "theme-nav-entry" : undefined}
+        >
+          {content}
+        </Link>
+      );
+
     return (
-      <li key={`${item.key}-${item.to}-${index}`}>
+      <li key={`${item.id}-${item.to ?? item.action ?? "action"}`}>
         {collapsed ? (
           <Tooltip content={item.label} side="right">
-            {link}
+            {control}
           </Tooltip>
         ) : (
-          link
+          control
         )}
       </li>
     );
@@ -483,12 +346,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className="app-shell flex min-h-0 overflow-hidden"
-      // The current shell is a fixed standard/drawer/solid layout; these hooks
-      // keep the shared CSS and integration tests aligned with that behaviour.
-      data-nav-layout="standard"
-      data-mobile-nav="drawer"
-      data-nav-surface="solid"
+      className={cn(
+        "app-shell flex min-h-0 overflow-hidden",
+        `app-shell--${layout}`,
+        `app-shell--nav-${surface}`,
+      )}
+      data-nav-layout={layout}
+      data-mobile-nav={mobileMode}
+      data-nav-surface={surface}
+      data-theme-preference={themePreference}
+      data-theme-mode={resolvedMode}
     >
       {mobileOpen ? (
         <button
@@ -504,13 +371,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         className={cn(
           "sidebar fixed inset-y-0 left-0 z-40 flex w-[min(var(--layout-sidebar-mobile-width),var(--layout-sidebar-mobile-viewport-max))] flex-col transition-[width,transform] duration-[var(--theme-sidebar-collapse-ms)] md:static md:w-[var(--theme-sidebar-width)] md:translate-x-0",
           collapsed && "md:w-[var(--theme-sidebar-collapsed-width)]",
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
+          mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div
           className={cn(
             "flex h-16 shrink-0 items-center border-b border-sidebar-border bg-sidebar-active/40 px-4 md:bg-transparent",
-            collapsed && "md:justify-center md:px-2"
+            collapsed && "md:justify-center md:px-2",
           )}
         >
           <Link href="/" className="flex min-w-0 items-center gap-3">
@@ -518,7 +385,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               data-sidebar-logo
               className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] bg-primary text-primary-contrast"
             >
-              <Utensils size={18} aria-hidden />
+              <Zap size={18} aria-hidden />
             </span>
             {!collapsed ? (
               <span className="min-w-0">
@@ -545,7 +412,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div
           className={cn(
             "shrink-0 border-b border-sidebar-border px-3 py-2",
-            collapsed && "px-2"
+            collapsed && "px-2",
           )}
         >
           <div
@@ -570,31 +437,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           className="min-h-0 flex-1 overflow-y-auto px-2 py-3"
           aria-label={t("app.shell.primaryNavigation")}
         >
-          {navGroups.map((group) => {
-            const GroupIcon = groupIcons[group.id] ?? LayoutDashboard;
-            const groupOpen = expanded[group.id] !== false;
+          {visibleSections.map((section) => {
+            const GroupIcon = section.icon ?? LayoutDashboard;
+            const groupOpen = expanded[section.id] !== false;
             return (
               <div
-                key={group.id}
+                key={section.id}
                 className={cn(
                   "mb-3 md:mb-4",
                   !collapsed &&
-                    "mt-3 border-t border-sidebar-border/60 pt-3 first:mt-0 first:border-t-0 first:pt-0"
+                    "mt-3 border-t border-sidebar-border/60 pt-3 first:mt-0 first:border-t-0 first:pt-0",
                 )}
               >
                 {!collapsed ? (
                   <button
                     type="button"
-                    onClick={() =>
-                      setExpanded((value) => ({ ...value, [group.id]: value[group.id] === false }))
-                    }
+                    onClick={() => toggleSection(section.id)}
                     className="nav-group__header"
                     aria-expanded={groupOpen}
                   >
                     <GroupIcon size={13} className="shrink-0 text-sidebar-muted" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
+                    <span className="min-w-0 flex-1 truncate text-left">{section.label}</span>
                     <span className="nav-group__count" aria-hidden>
-                      {group.items.length}
+                      {section.items.length}
                     </span>
                     <ChevronDown
                       size={14}
@@ -606,7 +471,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <div className="mx-3 mb-2 h-px bg-sidebar-border" role="separator" />
                 )}
                 {!collapsed && !groupOpen ? null : (
-                  <ul className="space-y-1">{group.items.map(renderNavItem)}</ul>
+                  <ul className="space-y-1">{section.items.map(renderNavItem)}</ul>
                 )}
               </div>
             );
@@ -618,7 +483,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={handleLogout}
-              className={cn("user-card__main", !collapsed && "pr-9", collapsed && "md:justify-center md:px-1.5")}
+              className={cn(
+                "user-card__main",
+                !collapsed && "pr-9",
+                collapsed && "md:justify-center md:px-1.5",
+              )}
             >
               <span className="user-card__avatar">
                 {(user?.name ?? "?")
@@ -666,7 +535,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             className="btn-ghost hidden size-11 shrink-0 px-0 md:inline-flex"
-            onClick={() => setCollapsed((value) => !value)}
+            onClick={toggleCollapsed}
             aria-label={t(collapsed ? "app.shell.expandSidebar" : "app.shell.collapseSidebar")}
           >
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
@@ -682,7 +551,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 return (
                   <li key={`${crumb.label}-${index}`} className="flex min-w-0 items-center gap-1.5">
                     {index > 0 ? (
-                      <ChevronRight size={12} className="topbar-breadcrumb__chevron shrink-0 text-subtle" aria-hidden />
+                      <ChevronRight
+                        size={12}
+                        className="topbar-breadcrumb__chevron shrink-0 text-subtle"
+                        aria-hidden
+                      />
                     ) : null}
                     {crumb.href && !last ? (
                       <Link
@@ -762,7 +635,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
             <LocaleSwitcher className="hidden w-40 text-xs xl:flex" />
             <ThemeSwitcher className="hidden w-36 text-xs xl:flex" />
-            <ThemeBuilderDrawer />
 
             <Dropdown placement="bottom-end">
               <DropdownTrigger
@@ -797,105 +669,66 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <main
           id="main-content"
-          className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background"
+          className="app-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background"
         >
           {children}
         </main>
 
-        <nav
-          aria-label={t("app.shell.mobileNavigation")}
-          className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-        >
-          {[
-            { href: "/", icon: House, label: t("nav.dashboard") },
-            { href: "/pos", icon: Utensils, label: t("nav.pos") },
-            { href: "/orders", icon: ClipboardList, label: t("nav.orders") },
-            { href: "/reports", icon: BarChart3, label: t("nav.reports") },
-          ].map(({ href, icon: Icon, label }) => {
-            const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30",
-                  active && "text-primary",
-                )}
-              >
-                <Icon size={20} aria-hidden />
-                <span className="max-w-full truncate">{label}</span>
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30"
+        {mobileMode === "bottom" ? (
+          <nav
+            aria-label={t("app.shell.mobileNavigation")}
+            className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+            style={{
+              gridTemplateColumns: `repeat(${mobileEntries.length + 1}, minmax(0, 1fr))`,
+            }}
           >
-            <Menu size={20} aria-hidden />
-            <span className="max-w-full truncate">{t("app.shell.more")}</span>
-          </button>
-        </nav>
+            {mobileEntries.map((entry) => {
+              const Icon = entry.icon;
+              const active = isActive(entry);
+              return (
+                <Link
+                  key={entry.id}
+                  href={entry.to ?? "/"}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30",
+                    active && "text-primary",
+                  )}
+                >
+                  <Icon size={20} aria-hidden />
+                  <span className="max-w-full truncate">{entry.label}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              <Menu size={20} aria-hidden />
+              <span className="max-w-full truncate">{t("app.shell.more")}</span>
+            </button>
+          </nav>
+        ) : null}
       </div>
 
-      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent closeLabel={t("common.actions.close")} className="max-w-xl p-0">
-          <DialogHeader className="border-b border-line p-5 pr-12">
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Search size={16} aria-hidden />
-              {t("common.actions.search")}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="p-5 pt-0">
-            <input
-              autoFocus
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("common.actions.search")}
-              className="control-input w-full min-w-0 mt-4"
-              aria-label={t("common.actions.search")}
-            />
-            <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto">
-              {searchResults.map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <li key={`${item.key}-${item.to}-${index}`}>
-                    <Link
-                      href={item.to}
-                      onClick={() => {
-                        setSearchOpen(false);
-                        setSearch("");
-                      }}
-                      className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm transition-colors hover:bg-surface"
-                    >
-                      <Icon size={16} className="text-muted" aria-hidden />
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-              {searchResults.length === 0 ? (
-                <li className="px-3 py-6 text-center text-sm text-muted">
-                  {t("app.shell.noMatchingScreens")}
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <NavSearchDialog
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        sections={visibleSections}
+        can={can}
+        onOpenNotifications={() => {
+          setSearchOpen(false);
+          setNotificationsOpen(true);
+        }}
+      />
 
-      <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-        <DialogContent closeLabel={t("common.actions.close")} className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base">{t("app.shell.notifications")}</DialogTitle>
-          </DialogHeader>
-          <div className="rounded-[var(--radius-md)] border border-line bg-surface p-6 text-center text-sm text-muted">
-            {t("app.shell.allCaughtUp")}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <NotificationCenterDialog
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        can={can}
+      />
 
       <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
         <DialogContent closeLabel={t("common.actions.close")} className="max-w-md">
@@ -906,41 +739,25 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
-            {navItems
-              .filter((item) => {
-                const target = navTarget(item.to);
-                return (
-                  !target.hash &&
-                  [
-                    "/pos",
-                    "/orders",
-                    "/kitchen",
-                    "/inventory",
-                    "/reports",
-                    "/staff",
-                    "/reservations",
-                    "/purchase-orders",
-                    "/analytics",
-                    "/waste",
-                    "/branches",
-                    "/business-settings",
-                  ].includes(target.path)
-                );
-              })
-              .map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={`${item.key}-${item.to}-${index}`}
-                    href={item.to}
-                    onClick={() => setQuickOpen(false)}
-                    className="flex items-center gap-2 rounded-[var(--radius-md)] border border-line px-3 py-3 text-sm font-medium transition-colors hover:bg-surface"
-                  >
-                    <Icon size={16} className="text-primary" aria-hidden />
-                    {item.label}
-                  </Link>
-                );
-              })}
+            {quickEntries.map((entry) => {
+              const Icon = entry.icon;
+              return (
+                <Link
+                  key={entry.id}
+                  href={entry.to ?? "/"}
+                  onClick={() => setQuickOpen(false)}
+                  className="flex min-w-0 items-center gap-2 rounded-[var(--radius-md)] border border-line px-3 py-3 text-sm font-medium transition-colors hover:bg-surface"
+                >
+                  <Icon size={16} className="shrink-0 text-primary" aria-hidden />
+                  <span className="truncate">{entry.label}</span>
+                </Link>
+              );
+            })}
+            {quickEntries.length === 0 ? (
+              <p className="col-span-full py-4 text-center text-sm text-muted">
+                {t("app.shell.noMatchingScreens")}
+              </p>
+            ) : null}
           </div>
         </DialogContent>
       </Dialog>

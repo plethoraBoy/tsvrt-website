@@ -9,12 +9,15 @@ import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, Loa
 import { SyncBanner } from "@/components/SyncBanner";
 import { Can } from "@/components/designSystem";
 import { ACTION_PERMISSIONS } from "@/lib/access";
-import { ApiError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { resolveRequestBranchId } from "@/lib/branchScope";
 import { resolveLocalizedError, translateKnownMessage } from "@/lib/messages";
 import { formatQuantity } from "@/lib/money";
+import { classifySyncFailure } from "@/lib/syncErrors";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useBranches, useInventory } from "@/hooks/useApiQueries";
 import { useAccess } from "@/providers/AccessProvider";
+import { useAuth } from "@/providers/AuthProvider";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
 import { usePreferencesStore } from "@/stores/preferences";
@@ -26,6 +29,7 @@ export default function InventoryScreen() {
   const { locale } = useLocale();
   const { colors } = useAppTheme();
   const { can } = useAccess();
+  const { user } = useAuth();
   const canManage = can(ACTION_PERMISSIONS.manageInventory);
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
@@ -54,7 +58,7 @@ export default function InventoryScreen() {
     if (!canManage) return;
     setNotice(null);
     const parsed = stockAdjustmentSchema.safeParse({
-      branchId: branchId ?? branches.data?.[0]?.id ?? "default",
+      branchId: resolveRequestBranchId(user?.branchId, branchId, branches.data?.[0]?.id) ?? "default",
       ingredientId,
       type: "ADJUSTMENT",
       quantity: Number(quantity),
@@ -102,7 +106,7 @@ export default function InventoryScreen() {
         return;
       } catch (reason) {
         // A server-side validation error must be shown, never replayed offline.
-        if (reason instanceof ApiError && [400, 422].includes(reason.status)) {
+        if (classifySyncFailure(reason) === "terminal") {
           showNotice(
             resolveLocalizedError(locale, reason, "api.errors.validationFailed"),
             "danger",

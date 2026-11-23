@@ -18,6 +18,8 @@
       "finance": "FINANCE & ACCOUNTING",
       "insights": "Insights",
       "reports": "REPORTS & ANALYTICS",
+      "automation": "AUTOMATION & WORKFLOWS",
+      "integrations": "INTEGRATIONS & CONNECTIVITY",
       "system": "SYSTEM & ADMINISTRATION"
     },
     "shell": {
@@ -363,7 +365,26 @@
     "drafts": "Synced Drafts",
     "businessSettings": "Business Settings",
     "themeDesigner": "Theme Designer",
-    "themeBuilder": "Theme Builder"
+    "themeBuilder": "Theme Builder",
+    "workflowDashboard": "Workflow Dashboard",
+    "workflowBuilder": "Workflow Builder",
+    "approvalCenter": "Approval Center",
+    "scheduledTasks": "Scheduled Tasks",
+    "automationRules": "Automation Rules",
+    "eventTriggers": "Event Triggers",
+    "executionHistory": "Execution History",
+    "failedJobs": "Failed Job Recovery",
+    "integrationDashboard": "Integration Dashboard",
+    "paymentGateways": "Payment Gateways",
+    "onlineOrdering": "Online Ordering",
+    "deliveryPlatforms": "Delivery Platforms",
+    "accountingIntegrations": "Accounting Integrations",
+    "taxIntegrations": "Tax Integrations",
+    "emailSms": "Email & SMS",
+    "apiManagement": "API Management",
+    "webhooks": "Webhooks",
+    "externalSync": "External Synchronization",
+    "integrationLogs": "Integration Logs"
   },
   "mobileApp": {
     "title": "Mobile app",
@@ -1596,6 +1617,12 @@
       }
     },
     "labels": {
+      "generalSettings": "General theme settings",
+      "fontScale": "Font scale",
+      "spacingScale": "Spacing scale",
+      "animationSpeed": "Animation speed",
+      "transitions": "Transitions",
+      "mainText": "Main text",
       "section": {
         "general": "General",
         "colors": "Colors",
@@ -1743,7 +1770,9 @@
         "expand": "Expand drawer",
         "floating": "Open design controls",
         "autoSave": "Auto-save",
-        "previewMode": "Preview before apply"
+        "previewMode": "Preview before apply",
+        "previewApply": "Apply preview",
+        "restore": "Restore"
       },
       "status": {
         "saved": "Saved locally",
@@ -2003,6 +2032,8 @@
       "navSurface": "Navigation surface",
       "navResetPersonal": "Reset saved pages",
       "studio": {
+        "presetsLibrary": "Theme presets & saved themes",
+        "libraryDescription": "Preview, restore, import and export complete theme configurations.",
         "title": "Component preview studio",
         "description": "Edit one component at a time and compare real shared components in light and dark surfaces.",
         "categories": "Components",

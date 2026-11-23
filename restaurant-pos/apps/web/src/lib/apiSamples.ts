@@ -614,6 +614,31 @@ export function sampleRequestBody(endpoint: ApiEndpoint, samples: ApiSamples): s
   return "";
 }
 
+/**
+ * Deterministic RFC 4122-shaped UUID. API Explorer retries in the same run
+ * reuse the same key, while a new run token produces a new logical attempt.
+ */
+function stableUuidFromSeed(seed: string): string {
+  const bytes = Array.from({ length: 16 }, (_, index) => {
+    let hash = (0x811c9dc5 + index * 0x01000193) >>> 0;
+    const input = `${seed}:${index}`;
+    for (let position = 0; position < input.length; position += 1) {
+      hash = Math.imul(hash ^ input.charCodeAt(position), 0x01000193) >>> 0;
+    }
+    return hash & 0xff;
+  });
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
+
 /** Extra headers required by idempotent write endpoints. */
 export function sampleRequestHeaders(endpoint: ApiEndpoint, samples: ApiSamples): Record<string, string> {
   const needsKey = [
@@ -623,6 +648,6 @@ export function sampleRequestHeaders(endpoint: ApiEndpoint, samples: ApiSamples)
     "POST /api/orders/{id}/splits/{splitId}/settle",
   ].includes(`${endpoint.method} ${endpoint.path}`);
   if (!needsKey) return {};
-  const suffix = endpoint.id.replace(/[^a-zA-Z0-9]+/g, "-").slice(0, 80);
-  return { "Idempotency-Key": `${samples.runToken ?? "api"}-${suffix}` };
+  const seed = `${samples.runToken ?? "api"}-${endpoint.id.replace(/[^a-zA-Z0-9]+/g, "-")}`;
+  return { "Idempotency-Key": stableUuidFromSeed(seed) };
 }

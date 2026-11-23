@@ -10,6 +10,7 @@ import FloorEditor from "@/components/tables/FloorEditor";
 import MergeTransferPanel from "@/components/tables/MergeTransferPanel";
 import SplitBillingPanel from "@/components/tables/SplitBillingPanel";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import {
   createSplits,
   createTable,
@@ -35,6 +36,7 @@ import { useAuthStore } from "@/store/authStore";
 
 export default function TablesPage() {
   const t = useTranslations();
+  const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
   const [floorId, setFloorId] = useState<string | undefined>();
@@ -88,7 +90,7 @@ export default function TablesPage() {
       queryClient.invalidateQueries({ queryKey: ["order-splits"] }),
     ]);
   };
-  const onMutationError = () => setError(t("common.states.error"));
+  const onMutationError = (mutationError: unknown) => setError(apiError(mutationError));
 
   const moveMutation = useMutation({
     mutationFn: ({ id, point }: { id: string; point: GridPoint }) => updateTablePosition(id, point),
@@ -112,6 +114,7 @@ export default function TablesPage() {
       setSelectedIds([]);
       setAddTableOpen(false);
     },
+    onError: onMutationError,
   });
   const mergeMutation = useMutation({
     mutationFn: ({ tableIds: ids, primaryTableId }: { tableIds: string[]; primaryTableId: string }) =>

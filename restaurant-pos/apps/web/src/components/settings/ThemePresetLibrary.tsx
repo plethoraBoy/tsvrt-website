@@ -1,0 +1,382 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  Check,
+  Copy,
+  Download,
+  Eye,
+  Heart,
+  Pencil,
+  RotateCcw,
+  Star,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@restaurant-pos/ui";
+import { builderLabel } from "@/components/settings/themeBuilderLabels";
+import { THEME_PRESETS } from "@/lib/theme/themePresets";
+import { useThemeBuilderStore, validateThemeBuilderImport } from "@/store/themeBuilderStore";
+
+export default function ThemePresetLibrary() {
+  const t = useTranslations();
+  const locale = useLocale();
+  const label = useCallback((key: string) => builderLabel(locale, key), [locale]);
+
+  const config = useThemeBuilderStore((state) => state.config);
+  const previewConfig = useThemeBuilderStore((state) => state.previewConfig);
+  const library = useThemeBuilderStore((state) => state.library);
+  const applyPreset = useThemeBuilderStore((state) => state.applyPreset);
+  const applySavedTheme = useThemeBuilderStore((state) => state.applySavedTheme);
+  const beginPreview = useThemeBuilderStore((state) => state.beginPreview);
+  const endPreview = useThemeBuilderStore((state) => state.endPreview);
+  const importConfig = useThemeBuilderStore((state) => state.importConfig);
+  const exportConfig = useThemeBuilderStore((state) => state.exportConfig);
+  const reset = useThemeBuilderStore((state) => state.reset);
+  const saveTheme = useThemeBuilderStore((state) => state.saveTheme);
+  const duplicateTheme = useThemeBuilderStore((state) => state.duplicateTheme);
+  const renameTheme = useThemeBuilderStore((state) => state.renameTheme);
+  const deleteTheme = useThemeBuilderStore((state) => state.deleteTheme);
+  const toggleFavorite = useThemeBuilderStore((state) => state.toggleFavorite);
+  const setDefaultTheme = useThemeBuilderStore((state) => state.setDefaultTheme);
+
+  const [saveName, setSaveName] = useState("");
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
+  const [status, setStatus] = useState("");
+  const [importError, setImportError] = useState("");
+
+  const sortedThemes = useMemo(
+    () => [...library.themes].sort((left, right) => Number(right.favorite) - Number(left.favorite)),
+    [library.themes]
+  );
+
+  const handleExport = useCallback(() => {
+    const json = exportConfig();
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${config.themeName.trim().replace(/[^a-z0-9-]+/gi, "-").toLowerCase() || "theme"}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }, [config.themeName, exportConfig]);
+
+  const handleImport = useCallback(() => {
+    try {
+      const candidate = validateThemeBuilderImport(JSON.parse(importText) as unknown);
+      if (!candidate) {
+        setImportError(label("status.importError"));
+        return;
+      }
+      beginPreview(candidate);
+      setImportOpen(false);
+      setImportText("");
+      setImportError("");
+      setStatus(label("status.importSuccess"));
+    } catch {
+      setImportError(label("status.importError"));
+    }
+  }, [beginPreview, importText, label]);
+
+  const applyPreview = useCallback(() => {
+    if (!previewConfig) return;
+    importConfig(JSON.stringify({ config: previewConfig }));
+    setStatus(label("status.importSuccess"));
+  }, [importConfig, label, previewConfig]);
+
+  return (
+    <details className="panel mt-3 overflow-hidden" data-testid="theme-preset-library">
+      <summary className="panel-header cursor-pointer list-none">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="section-title">{label("studio.presetsLibrary")}</h3>
+            <p className="field-help mt-0.5">{label("studio.libraryDescription")}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {previewConfig ? (
+              <Badge tone="warning" variant="dot">{label("action.previewMode")}</Badge>
+            ) : null}
+            <Badge tone="info" variant="outline">{THEME_PRESETS.length}</Badge>
+          </div>
+        </div>
+      </summary>
+
+      <div className="panel-body space-y-5">
+        {status ? <p className="text-xs font-medium text-success" role="status">{status}</p> : null}
+
+        {previewConfig ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-warning bg-[var(--warning-bg)] p-3">
+            <span className="min-w-0 flex-1 text-xs font-medium">{previewConfig.themeName}</span>
+            <Button type="button" size="sm" onClick={applyPreview}>
+              <Check size={13} aria-hidden />
+              {label("action.previewApply")}
+            </Button>
+            <Button type="button" size="sm" variant="secondary" onClick={endPreview}>
+              {t("common.actions.cancel")}
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="section-title">{label("studio.presets")}</h4>
+            <Badge tone="neutral" variant="outline">{THEME_PRESETS.length}</Badge>
+          </div>
+          <div className="grid gap-2 lg:grid-cols-2">
+            {THEME_PRESETS.map((preset) => (
+              <div key={preset.id} className="theme-library-item">
+                <span className="block min-w-0 truncate text-xs font-semibold" title={preset.description}>
+                  {preset.name}
+                </span>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  <Button type="button" size="sm" variant="secondary" onClick={() => beginPreview(preset.create(config))}>
+                    <Eye size={12} aria-hidden />
+                    {label("action.previewMode")}
+                  </Button>
+                  <Button type="button" size="sm" variant="tertiary" onClick={() => applyPreset(preset.id)}>
+                    {label("action.restore")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    aria-pressed={library.defaultThemeId === preset.id}
+                    onClick={() => setDefaultTheme(preset.id)}
+                  >
+                    <Star size={12} aria-hidden />
+                    {label("state.default")}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3 border-t border-line pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="section-title">{label("section.library")}</h4>
+            <Badge tone="neutral" variant="outline">{library.themes.length}</Badge>
+          </div>
+          <div className="flex gap-2">
+            <input
+              className="control-input h-9 w-full min-w-0 flex-1"
+              value={saveName}
+              placeholder={label("placeholder.themeName")}
+              aria-label={label("action.saveTheme")}
+              onChange={(event) => setSaveName(event.target.value)}
+            />
+            <Button
+              type="button"
+              onClick={() => {
+                if (saveTheme(saveName)) setSaveName("");
+              }}
+            >
+              {label("action.saveTheme")}
+            </Button>
+          </div>
+
+          {sortedThemes.length === 0 ? (
+            <p className="muted rounded-[var(--radius-md)] border border-line bg-surface px-4 py-8 text-center text-sm">
+              {label("status.none")}
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {sortedThemes.map((theme) => (
+                <li key={theme.id} className="theme-library-item">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <button
+                      type="button"
+                      className="theme-reset-button"
+                      aria-label={`${label("action.favorite")}: ${theme.name}`}
+                      aria-pressed={theme.favorite}
+                      onClick={() => toggleFavorite(theme.id)}
+                    >
+                      <Heart size={13} fill={theme.favorite ? "currentColor" : "none"} aria-hidden />
+                    </button>
+                    {renameId === theme.id ? (
+                      <input
+                        className="control-input h-8 w-full min-w-0 flex-1"
+                        value={renameValue}
+                        aria-label={label("status.rename")}
+                        onChange={(event) => setRenameValue(event.target.value)}
+                      />
+                    ) : (
+                      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{theme.name}</span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    <Button type="button" size="sm" variant="secondary" onClick={() => beginPreview(theme.config)}>
+                      <Eye size={12} aria-hidden />
+                      {label("action.previewMode")}
+                    </Button>
+                    <Button type="button" size="sm" variant="tertiary" onClick={() => applySavedTheme(theme.id)}>
+                      {label("action.restore")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      aria-pressed={library.defaultThemeId === theme.id}
+                      onClick={() => setDefaultTheme(theme.id)}
+                    >
+                      <Star size={12} aria-hidden />
+                      {label("state.default")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => {
+                        if (renameId === theme.id) {
+                          renameTheme(theme.id, renameValue);
+                          setRenameId(null);
+                          return;
+                        }
+                        setRenameId(theme.id);
+                        setRenameValue(theme.name);
+                      }}
+                    >
+                      {renameId === theme.id ? <Check size={12} aria-hidden /> : <Pencil size={12} aria-hidden />}
+                      {label("action.rename")}
+                    </Button>
+                    <Button type="button" size="sm" variant="tertiary" onClick={() => duplicateTheme(theme.id)}>
+                      <Copy size={12} aria-hidden />
+                      {label("action.duplicate")}
+                    </Button>
+                    <Button type="button" size="sm" variant="danger-soft" onClick={() => setDeleteId(theme.id)}>
+                      <Trash2 size={12} aria-hidden />
+                      {t("common.actions.delete")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+          <Button type="button" size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
+            <Upload size={13} aria-hidden />
+            {label("action.import")}
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={handleExport}>
+            <Download size={13} aria-hidden />
+            {label("action.export")}
+          </Button>
+          <Button type="button" size="sm" variant="danger-soft" onClick={() => setResetOpen(true)}>
+            <RotateCcw size={13} aria-hidden />
+            {label("action.resetAll")}
+          </Button>
+        </div>
+      </div>
+
+      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+        <DialogContent closeLabel={t("common.actions.close")}>
+          <DialogHeader>
+            <DialogTitle>{label("status.resetTitle")}</DialogTitle>
+            <DialogDescription>{label("status.resetBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="justify-end">
+            <Button type="button" variant="secondary" onClick={() => setResetOpen(false)}>
+              {t("common.actions.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => {
+                reset();
+                setResetOpen(false);
+              }}
+            >
+              {label("action.resetAll")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteId)} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <DialogContent closeLabel={t("common.actions.close")}>
+          <DialogHeader>
+            <DialogTitle>{label("status.deleteTitle")}</DialogTitle>
+            <DialogDescription>{label("status.deleteBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="justify-end">
+            <Button type="button" variant="secondary" onClick={() => setDeleteId(null)}>
+              {t("common.actions.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => {
+                if (deleteId) deleteTheme(deleteId);
+                setDeleteId(null);
+              }}
+            >
+              {t("common.actions.delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent closeLabel={t("common.actions.close")}>
+          <DialogHeader>
+            <DialogTitle>{label("status.importTitle")}</DialogTitle>
+            <DialogDescription>{label("status.importBody")}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <input
+              type="file"
+              accept="application/json,.json"
+              aria-label={label("action.import")}
+              className="control-input w-full min-w-0"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                setImportText(await file.text());
+                setStatus("");
+                setImportError("");
+              }}
+            />
+            <textarea
+              className="control-input min-h-48 w-full min-w-0 font-mono text-xs"
+              value={importText}
+              aria-label={label("status.importTitle")}
+              placeholder='{ "config": { ... } }'
+              onChange={(event) => {
+                setImportText(event.target.value);
+                setStatus("");
+                setImportError("");
+              }}
+            />
+            {importError ? <p className="text-xs text-danger" role="alert">{importError}</p> : null}
+          </div>
+          <DialogFooter className="justify-end">
+            <Button type="button" variant="secondary" onClick={() => setImportOpen(false)}>
+              {t("common.actions.cancel")}
+            </Button>
+            <Button type="button" onClick={handleImport} disabled={!importText.trim()}>
+              {label("action.import")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </details>
+  );
+}

@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ThemeDesignerPage from "@/app/[locale]/(app)/theme-designer/page";
 import ThemeBuilder from "@/components/settings/ThemeBuilder";
 import ThemeDesignerStudio from "@/components/settings/ThemeDesignerStudio";
-import { useThemeBuilderStore } from "@/store/themeBuilderStore";
+import { getThemePreviewVariables, useThemeBuilderStore } from "@/store/themeBuilderStore";
 
 const toastMock = vi.fn(() => "toast-id");
 
@@ -22,6 +23,20 @@ vi.mock("@restaurant-pos/ui", async (importOriginal) => {
 beforeEach(() => {
   localStorage.clear();
   toastMock.mockClear();
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
   act(() => useThemeBuilderStore.getState().reset());
 });
 
@@ -29,101 +44,110 @@ afterEach(() => {
   cleanup();
 });
 
-function expectTab(name: string, present: boolean) {
-  const tab = screen.queryByRole("tab", { name });
-  if (present) {
-    expect(tab).not.toBeNull();
-  } else {
-    expect(tab).toBeNull();
-  }
-}
+describe("unified theme workspace", () => {
+  it("renders general settings and the component studio on one page", () => {
+    const { container } = render(<ThemeDesignerPage />);
 
-describe("theme workspaces", () => {
-  it("shows designer settings without advanced builder tabs or a component editor", () => {
-    render(<ThemeBuilder scope="designer" />);
-
-    expectTab("General", true);
-    expectTab("Colors", true);
-    expectTab("Contrast & accessibility", true);
-    expectTab("Components", false);
-    expectTab("Layout", false);
-    expectTab("Typography", false);
-    expectTab("Advanced", false);
-    expect(screen.queryByText("Component token editor")).toBeNull();
+    expect(screen.getByText("General theme settings")).not.toBeNull();
+    expect(screen.getByText("Component preview studio")).not.toBeNull();
+    expect(container.querySelector("[data-testid='theme-preset-library']")).not.toBeNull();
   });
 
-  it("shows builder controls without independent color token tabs", () => {
-    render(<ThemeBuilder scope="builder" />);
-
-    expectTab("General", true);
-    expectTab("Layout", true);
-    expectTab("Typography", true);
-    expectTab("Effects", true);
-    expectTab("Advanced", true);
-    expectTab("Colors", false);
-    expectTab("Components", false);
-    expectTab("Contrast & accessibility", false);
-  });
-
-  it("keeps every app-wide tab available in the full workspace, but no Components tab", () => {
+  it("keeps component-specific controls out of general settings", () => {
     render(<ThemeBuilder />);
 
-    for (const name of [
-      "General",
-      "Colors",
-      "Layout",
-      "Typography",
-      "Effects",
-      "Advanced",
-      "Contrast & accessibility",
-    ]) {
-      expectTab(name, true);
-    }
-    expectTab("Components", false);
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Settings" })).toBeNull();
+    expect(screen.queryByLabelText("Button Radius")).toBeNull();
+    expect(screen.queryByLabelText("Input Height")).toBeNull();
   });
 
-  it("renders the three-panel preview studio with real shared components", () => {
+  it("renders the three-panel studio with real shared components", () => {
     render(<ThemeDesignerStudio />);
 
-    expect(screen.getByText("Component preview studio")).not.toBeNull();
     expect(screen.getByRole("complementary", { name: "Component explorer" })).not.toBeNull();
     expect(screen.getByRole("complementary", { name: "Settings" })).not.toBeNull();
     expect(screen.getAllByRole("button", { name: "Save order" }).length).toBeGreaterThanOrEqual(2);
-    expect(
-      screen.getByText(/Not implemented as shared components \(\d+\)/)
-    ).not.toBeNull();
+    expect(screen.getByText(/Not implemented as shared components \(\d+\)/)).not.toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Card" }));
+  it("keeps Toast in feedback and lists unavailable variants separately", () => {
+    render(<ThemeDesignerStudio />);
+
+    const actions = screen.getByRole("button", { name: /Actions/ }).parentElement as HTMLElement;
+    const feedback = screen.getByRole("button", { name: /Feedback/ }).parentElement as HTMLElement;
+
+    expect(within(feedback).getByRole("button", { name: "Toast" })).not.toBeNull();
+    expect(within(actions).queryByRole("button", { name: "Toast" })).toBeNull();
+    expect(screen.getByText(/Success\/warning Button variants/)).not.toBeNull();
+    expect(screen.queryByText("Toast Builder")).toBeNull();
+  });
+
+  it("shows real button variants and states in both preview surfaces", () => {
+    render(<ThemeDesignerStudio />);
+
+    for (const name of ["Cancel", "Copy", "Later", "Delete", "Saving", "More actions"]) {
+      expect(screen.getAllByRole("button", { name }).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("selects a component without navigating and marks it as selected", () => {
+    render(<ThemeDesignerStudio />);
+
+    const card = screen.getByRole("button", { name: "Card" });
+    expect(card.getAttribute("href")).toBeNull();
+    fireEvent.click(card);
+    expect(card.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByText("Service summary")).toHaveLength(2);
   });
 
-  it("filters the component explorer without hiding unavailable components", () => {
+  it("filters the explorer without hiding the unavailable checklist", () => {
     render(<ThemeDesignerStudio />);
 
-    fireEvent.change(screen.getByLabelText("Search components"), {
-      target: { value: "toast" },
-    });
+    fireEvent.change(screen.getByLabelText("Search components"), { target: { value: "toast" } });
 
     expect(screen.getByRole("button", { name: "Toast" })).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Card" })).toBeNull();
-    expect(
-      screen.getByText(/Not implemented as shared components \(\d+\)/)
-    ).not.toBeNull();
+    expect(screen.getByText(/Not implemented as shared components \(\d+\)/)).not.toBeNull();
   });
 
-  it("edits only the selected mode and triggers real application toasts", () => {
+  it("edits one component mode without changing any other component token", () => {
     const { container } = render(<ThemeDesignerStudio />);
+    const beforeLight = getThemePreviewVariables(useThemeBuilderStore.getState().config, "light");
+    const beforeDark = getThemePreviewVariables(useThemeBuilderStore.getState().config, "dark");
 
     fireEvent.change(screen.getByLabelText("Radius"), { target: { value: "18" } });
-    expect(useThemeBuilderStore.getState().config.components.button?.light.radius).toBe(18);
+
+    const config = useThemeBuilderStore.getState().config;
+    const afterLight = getThemePreviewVariables(config, "light");
+    const afterDark = getThemePreviewVariables(config, "dark");
+    expect(config.components.button?.light.radius).toBe(18);
+    expect(afterLight["--button-primary-radius"]).toBe("18px");
+    expect(afterDark["--button-primary-radius"]).toBe(beforeDark["--button-primary-radius"]);
+
+    for (const key of Object.keys(beforeLight)) {
+      if (key.startsWith("--button-")) continue;
+      expect(afterLight[key]).toBe(beforeLight[key]);
+    }
 
     const light = container.querySelector('[data-studio-preview="light"]') as HTMLElement;
     const dark = container.querySelector('[data-studio-preview="dark"]') as HTMLElement;
     expect(light.style.getPropertyValue("--button-primary-radius")).toBe("18px");
     expect(dark.style.getPropertyValue("--button-primary-radius")).not.toBe("18px");
+  });
+
+  it("triggers real application toasts for every feedback tone", () => {
+    render(<ThemeDesignerStudio />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toast" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Test Success" })[0]);
-    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ tone: "success" }));
+    for (const [name, tone] of [
+      ["Test Success", "success"],
+      ["Test Error", "error"],
+      ["Test Warning", "warning"],
+      ["Test Information", "info"],
+    ] as const) {
+      fireEvent.click(screen.getAllByRole("button", { name })[0]);
+      expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ tone }));
+    }
   });
 });

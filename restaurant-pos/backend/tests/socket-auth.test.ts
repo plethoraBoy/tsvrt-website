@@ -78,5 +78,6 @@ describe("Socket room authorization", () => {
     await handlers.get("join:kitchen")!(branchId);
     expect(joined).toEqual([`kitchen:${branchId}`]);
     expect(tokenFromHandshake({ headers: { authorization: `Bearer ${cashierToken}` } })).toBe(cashierToken);
+    expect(tokenFromHandshake({ query: { token: cashierToken } })).toBeUndefined();
   });
 });

@@ -19,6 +19,7 @@ import {
 } from "@restaurant-pos/ui";
 import api from "@/lib/api";
 import { listHeldDrafts } from "@/lib/pos/heldDrafts";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { usePermissions } from "@/hooks/usePermissions";
 import { draftTime, getDraftKey, getDraftPayload, normalizePosDrafts, summarizeDraftPayload } from "./draftHelpers";
@@ -38,6 +39,7 @@ export default function DraftsPanel() {
   const { can } = usePermissions();
   const canSync = can("drafts.sync");
   const [syncing, setSyncing] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ key: string; label: string } | null>(null);
 
   const draftsQuery = useQuery({
     queryKey: DRAFTS_KEY,
@@ -49,9 +51,10 @@ export default function DraftsPanel() {
 
   const remove = useMutation({
     mutationFn: async (key: string) => api.delete(`/pos-drafts/${encodeURIComponent(key)}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: DRAFTS_KEY });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: DRAFTS_KEY });
       toast({ title: tCommon("states.success"), tone: "success" });
+      setPendingDelete(null);
     },
     onError: () => toast({ title: tCommon("states.error"), tone: "error" }),
   });
@@ -156,7 +159,12 @@ export default function DraftsPanel() {
                           variant="danger-soft"
                           aria-label={tCommon("actions.delete")}
                           disabled={!key || remove.isPending}
-                          onClick={() => remove.mutate(key)}
+                          onClick={() =>
+                            setPendingDelete({
+                              key,
+                              label: summary.preview || t("drafts.payload"),
+                            })
+                          }
                         >
                           <Trash2 size={14} aria-hidden />
                         </Button>
@@ -169,6 +177,21 @@ export default function DraftsPanel() {
           </TableContent>
         </Table>
       ) : null}
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete.key) : undefined)}
+        title={`${tCommon("actions.delete")} ${pendingDelete?.label ?? ""}?`}
+        recordName={pendingDelete?.label ?? "—"}
+        recordId={pendingDelete?.key ?? "—"}
+        module={t("drafts.title")}
+        level="warning"
+        confirmLabel={tCommon("actions.delete")}
+        cancelLabel={tCommon("actions.cancel")}
+        closeLabel={tCommon("actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

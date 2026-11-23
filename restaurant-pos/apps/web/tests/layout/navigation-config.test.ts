@@ -32,6 +32,7 @@ const implementedRoutes = new Set([
   "/admin/mobile",
   "/admin/backend",
   "/analytics",
+  "/automation",
   "/audit",
   "/branches",
   "/business-settings",
@@ -39,6 +40,7 @@ const implementedRoutes = new Set([
   "/discounts",
   "/drafts",
   "/inventory",
+  "/integrations",
   "/invoices",
   "/kitchen",
   "/loyalty",
@@ -56,7 +58,6 @@ const implementedRoutes = new Set([
   "/stations",
   "/tables",
   "/taxes",
-  "/theme-builder",
   "/theme-designer",
   "/waste",
 ]);
@@ -76,10 +77,34 @@ describe("central navigation configuration", () => {
       "finance",
       "reports",
       "business",
+      "automation",
+      "integrations",
       "system",
     ];
     expect(navigationSections.map((section) => section.id)).toEqual(expectedGroupIds);
-    expect(navigationSections.map((section) => lookup(en, section.labelKey))).toEqual([
+
+    // New group/item translation keys are supplied by the lead integration.
+    const pendingSections = new Set(["automation", "integrations"]);
+    const pendingLabelKeys = new Set(
+      navigationSections
+        .filter((section) => pendingSections.has(section.id))
+        .flatMap((section) => [
+          section.labelKey,
+          ...section.items.map((item) => item.labelKey),
+        ]),
+    );
+    expect(navigationSections.find((section) => section.id === "automation")?.labelKey).toBe(
+      "app.groups.automation",
+    );
+    expect(navigationSections.find((section) => section.id === "integrations")?.labelKey).toBe(
+      "app.groups.integrations",
+    );
+
+    expect(
+      navigationSections
+        .filter((section) => !pendingSections.has(section.id))
+        .map((section) => lookup(en, section.labelKey)),
+    ).toEqual([
       "OVERVIEW",
       "SERVICE & SALES",
       "RESTAURANT OPERATIONS",
@@ -100,10 +125,12 @@ describe("central navigation configuration", () => {
     expect(new Set(labels).size).toBe(labels.length);
 
     for (const entry of entries) {
+      if (pendingLabelKeys.has(entry.labelKey)) continue;
       expect(typeof lookup(en, entry.labelKey), `en:${entry.labelKey}`).toBe("string");
       expect(typeof lookup(ta, entry.labelKey), `ta:${entry.labelKey}`).toBe("string");
     }
     for (const section of navigationSections) {
+      if (pendingLabelKeys.has(section.labelKey)) continue;
       expect(typeof lookup(en, section.labelKey), `en:${section.labelKey}`).toBe("string");
       expect(typeof lookup(ta, section.labelKey), `ta:${section.labelKey}`).toBe("string");
     }
@@ -118,6 +145,23 @@ describe("central navigation configuration", () => {
       "stock",
       "batches",
       "summary",
+      "builder",
+      "approvals",
+      "scheduled-tasks",
+      "rules",
+      "triggers",
+      "execution-history",
+      "failed-jobs",
+      "payment-gateways",
+      "online-ordering",
+      "delivery-platforms",
+      "accounting",
+      "tax",
+      "messaging",
+      "api-management",
+      "webhooks",
+      "external-sync",
+      "logs",
     ]);
     for (const entry of entries) {
       if (!entry.to) continue;
@@ -135,6 +179,15 @@ describe("central navigation configuration", () => {
     expect(receiving?.labelKey).not.toBe(management?.labelKey);
   });
 
+  it("exposes exactly one theme designer entry", () => {
+    const themeEntries = entries.filter(
+      (entry) => entry.id.includes("theme") || (entry.to ?? "").includes("theme"),
+    );
+    expect(themeEntries).toHaveLength(1);
+    expect(themeEntries[0].id).toBe("themeDesigner");
+    expect(themeEntries[0].to).toBe("/theme-designer");
+  });
+
   it("matches only the correct hash target", () => {
     const pending = entries.find((entry) => entry.id === "pendingOrders");
     const orders = entries.find((entry) => entry.id === "orders");
@@ -150,9 +203,51 @@ describe("central navigation configuration", () => {
     expect(findNavEntryForPath("/discounts")?.permission).toBe("settings.manage");
     expect(findNavEntryForPath("/taxes")?.permission).toBe("settings.manage");
     expect(findNavEntryForPath("/theme-designer")?.permission).toBe("settings.manage");
-    expect(findNavEntryForPath("/theme-builder")?.permission).toBe("settings.manage");
+    expect(findNavEntryForPath("/theme-builder")).toBeUndefined();
     expect(findNavEntryForPath("/admin/backend")?.permission).toBe("superadmin");
     expect(findNavEntryForPath("/some/custom/path")).toBeUndefined();
+  });
+
+  it("registers automation and integrations with exact routes and permissions", () => {
+    const expected = [
+      ["workflowDashboard", "/automation", "automation.view"],
+      ["workflowBuilder", "/automation#builder", "automation.view"],
+      ["approvalCenter", "/automation#approvals", "approvals.manage"],
+      ["scheduledTasks", "/automation#scheduled-tasks", "automation.view"],
+      ["automationRules", "/automation#rules", "automation.view"],
+      ["eventTriggers", "/automation#triggers", "automation.view"],
+      ["executionHistory", "/automation#execution-history", "automation.view"],
+      ["failedJobs", "/automation#failed-jobs", "automation.view"],
+      ["integrationDashboard", "/integrations", "integrations.view"],
+      ["paymentGateways", "/integrations#payment-gateways", "integrations.view"],
+      ["onlineOrdering", "/integrations#online-ordering", "integrations.view"],
+      ["deliveryPlatforms", "/integrations#delivery-platforms", "integrations.view"],
+      ["accountingIntegrations", "/integrations#accounting", "integrations.view"],
+      ["taxIntegrations", "/integrations#tax", "integrations.view"],
+      ["emailSms", "/integrations#messaging", "integrations.view"],
+      ["apiManagement", "/integrations#api-management", "integrations.view"],
+      ["webhooks", "/integrations#webhooks", "integrations.view"],
+      ["externalSync", "/integrations#external-sync", "integrations.view"],
+      ["integrationLogs", "/integrations#logs", "integrations.view"],
+    ] as const;
+
+    for (const [id, to, permission] of expected) {
+      const entry = entries.find((candidate) => candidate.id === id);
+      expect(entry, id).toBeDefined();
+      expect(entry?.to).toBe(to);
+      expect(entry?.permission).toBe(permission);
+      expect(entry?.labelKey).toBe(`nav.${id}`);
+    }
+
+    const workflowDashboard = entries.find((entry) => entry.id === "workflowDashboard");
+    const approvalCenter = entries.find((entry) => entry.id === "approvalCenter");
+    expect(workflowDashboard && isNavItemActive(workflowDashboard, "/automation", "")).toBe(true);
+    expect(approvalCenter && isNavItemActive(approvalCenter, "/automation", "approvals")).toBe(true);
+    expect(approvalCenter && isNavItemActive(approvalCenter, "/automation", "")).toBe(false);
+    expect(findNavEntryForPath("/automation")?.permission).toBe("automation.view");
+    expect(findNavEntryForPath("/automation/nested")?.permission).toBe("automation.view");
+    expect(findNavEntryForPath("/integrations")?.permission).toBe("integrations.view");
+    expect(findNavEntryForPath("/integrations/nested")?.permission).toBe("integrations.view");
   });
 
   it("searches translated labels, sections and keywords", () => {

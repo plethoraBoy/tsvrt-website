@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import type { IngredientRecord } from "@/lib/inventory/types";
 import type { ApiMenuItem } from "@/lib/menu/types";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -52,6 +53,7 @@ export default function RecipesPanel() {
 
   const [menuOverride, setMenuOverride] = useState<string | null>(null);
   const [formOverride, setFormOverride] = useState<RecipeFormState | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   const recipesQuery = useQuery({
     queryKey: RECIPES_KEY,
@@ -165,11 +167,12 @@ export default function RecipesPanel() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => api.delete(`/recipes/${encodeURIComponent(id)}`),
-    onSuccess: () => {
+    onSuccess: async () => {
       setMenuOverride(null);
       setFormOverride(null);
-      invalidate();
+      await invalidate();
       toast({ title: tCommon("states.success"), tone: "success" });
+      setPendingDelete(null);
     },
     onError: () => toast({ title: tCommon("states.error"), tone: "error" }),
   });
@@ -246,7 +249,7 @@ export default function RecipesPanel() {
                 size="sm"
                 variant="danger-soft"
                 isPending={remove.isPending}
-                onClick={() => remove.mutate(selectedRecipeId)}
+                onClick={() => setPendingDelete(selectedRecipeId)}
               >
                 <Trash2 size={14} aria-hidden /> {tCommon("actions.delete")}
               </Button>
@@ -384,6 +387,21 @@ export default function RecipesPanel() {
           </div>
         </section>
       </div>
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete) : undefined)}
+        title={`${tCommon("actions.delete")} ${menuItemName(selectedMenuItem, locale) || t("common.menuItem")}?`}
+        recordName={menuItemName(selectedMenuItem, locale) || t("common.menuItem")}
+        recordId={pendingDelete ?? "—"}
+        module={t("common.menuItem")}
+        level="warning"
+        confirmLabel={tCommon("actions.delete")}
+        cancelLabel={tCommon("actions.cancel")}
+        closeLabel={tCommon("actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

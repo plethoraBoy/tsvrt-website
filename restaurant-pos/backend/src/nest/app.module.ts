@@ -29,6 +29,7 @@ import { WasteModule } from "./waste/waste.module";
 import { PosDraftsModule } from "./pos-drafts/pos-drafts.module";
 import { KitchenStationsModule } from "./kitchen-stations/kitchen-stations.module";
 import { IntegrationsModule } from "../integrations/integrations.module";
+import { AutomationModule } from "./automation/automation.module";
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { IntegrationsModule } from "../integrations/integrations.module";
     PosDraftsModule,
     KitchenStationsModule,
     IntegrationsModule,
+    AutomationModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

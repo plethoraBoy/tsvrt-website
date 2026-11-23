@@ -21,6 +21,7 @@ import {
   getAccessibleTextColor,
   type ContrastTarget,
 } from "@/lib/theme/color";
+import { readThemePreference, useThemeStore } from "@/store/themeStore";
 
 export type { BuiltInPresetId } from "@/lib/theme/themePresets";
 export type {
@@ -69,6 +70,25 @@ export const BUILTIN_NAV_KEYS = [
   "stations",
   "drafts",
   "businessSettings",
+  "workflowDashboard",
+  "workflowBuilder",
+  "approvalCenter",
+  "scheduledTasks",
+  "automationRules",
+  "eventTriggers",
+  "executionHistory",
+  "failedJobs",
+  "integrationDashboard",
+  "paymentGateways",
+  "onlineOrdering",
+  "deliveryPlatforms",
+  "accountingIntegrations",
+  "taxIntegrations",
+  "emailSms",
+  "apiManagement",
+  "webhooks",
+  "externalSync",
+  "integrationLogs",
 ] as const;
 
 export type BuiltInNavKey = (typeof BUILTIN_NAV_KEYS)[number];
@@ -1029,6 +1049,110 @@ export function sanitizeThemeBuilderConfig(value: unknown): ThemeBuilderConfig {
   };
 }
 
+function isStrictRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function matchesDefaultShape(value: unknown, example: unknown): boolean {
+  if (Array.isArray(example)) return Array.isArray(value);
+  if (isStrictRecord(example)) {
+    if (!isStrictRecord(value)) return false;
+    return Object.entries(example).every(
+      ([key, child]) => key in value && matchesDefaultShape(value[key], child)
+    );
+  }
+  if (typeof example === "number") {
+    return typeof value === "number" && Number.isFinite(value);
+  }
+  if (typeof example === "boolean") return typeof value === "boolean";
+  if (typeof example === "string") return typeof value === "string";
+  return true;
+}
+
+const CONFIG_OBJECT_GROUPS = [
+  "buttons",
+  "cards",
+  "sectionStyle",
+  "sidebar",
+  "header",
+  "typography",
+  "inputs",
+  "tables",
+  "overlays",
+  "badges",
+  "icons",
+  "layout",
+  "accessibility",
+  "designTokens",
+] as const;
+
+function isValidComponentOverrideValue(
+  componentId: ComponentId,
+  key: string,
+  value: unknown
+): boolean {
+  const property = getPropertyDefinition(componentId, key);
+  if (!property) return false;
+  if (property.type === "number") {
+    return (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= (property.min ?? 0) &&
+      value <= (property.max ?? 2000)
+    );
+  }
+  if (property.type === "boolean") return typeof value === "boolean";
+  if (property.type === "select") {
+    return typeof value === "string" && Boolean(property.options?.some((option) => option.value === value));
+  }
+  return typeof value === "string" && (HEX_COLOR.test(value) || value === "transparent");
+}
+
+/**
+ * Strict import gate. Unlike `sanitizeThemeBuilderConfig`, this rejects partial
+ * or unknown payloads instead of filling missing fields with defaults.
+ */
+export function validateThemeBuilderImport(value: unknown): ThemeBuilderConfig | null {
+  if (!isStrictRecord(value)) return null;
+  const candidate = isStrictRecord(value.config) ? value.config : value;
+  const defaults = DEFAULT_THEME_BUILDER_CONFIG;
+
+  if (candidate.version !== THEME_BUILDER_CONFIG_VERSION) return null;
+  if (!Object.keys(defaults).every((key) => key in candidate)) return null;
+  if (typeof candidate.themeName !== "string") return null;
+  if (!["light", "dark", "system"].includes(String(candidate.appearance))) return null;
+  if (!ENUM_VALUES.density.includes(String(candidate.density))) return null;
+  if (!Array.isArray(candidate.navigation) || !Array.isArray(candidate.sections)) return null;
+
+  for (const group of CONFIG_OBJECT_GROUPS) {
+    if (!matchesDefaultShape(candidate[group], defaults[group])) return null;
+  }
+
+  if (!isStrictRecord(candidate.colors)) return null;
+  for (const mode of ["light", "dark"] as ThemeMode[]) {
+    const colors = candidate.colors[mode];
+    if (!isStrictRecord(colors)) return null;
+    if (!COLOR_KEYS.every((key) => typeof colors[key] === "string" && HEX_COLOR.test(colors[key] as string))) {
+      return null;
+    }
+  }
+
+  if (!isStrictRecord(candidate.components)) return null;
+  for (const [componentId, modes] of Object.entries(candidate.components)) {
+    if (!COMPONENT_IDS.includes(componentId as ComponentId) || !isStrictRecord(modes)) return null;
+    for (const mode of ["light", "dark"] as StudioMode[]) {
+      if (!(mode in modes)) continue;
+      const properties = modes[mode];
+      if (!isStrictRecord(properties)) return null;
+      for (const [key, propertyValue] of Object.entries(properties)) {
+        if (!isValidComponentOverrideValue(componentId as ComponentId, key, propertyValue)) return null;
+      }
+    }
+  }
+
+  return sanitizeThemeBuilderConfig(candidate);
+}
+
 function sanitizeSavedTheme(value: unknown): SavedTheme | null {
   const raw = asRecord(value);
   const id = textValue(raw.id);
@@ -1064,9 +1188,11 @@ function readConfig(): ThemeBuilderConfig {
   if (typeof window === "undefined") return cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
   try {
     const stored = window.localStorage.getItem(THEME_BUILDER_STORAGE_KEY);
-    return stored
-      ? sanitizeThemeBuilderConfig(JSON.parse(stored) as unknown)
-      : cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+    if (!stored) return cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+    const parsed = JSON.parse(stored) as unknown;
+    const version = isStrictRecord(parsed) && typeof parsed.version === "number" ? parsed.version : 0;
+    if (version > THEME_BUILDER_CONFIG_VERSION) return cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+    return sanitizeThemeBuilderConfig(parsed);
   } catch {
     return cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
   }
@@ -1347,12 +1473,9 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   const root = document.documentElement;
   const style = root.style;
   const set = (name: string, value: string) => style.setProperty(name, value);
-  if (config.appearance === "light" || config.appearance === "dark") {
-    root.dataset.theme = config.appearance;
-    root.style.colorScheme = config.appearance;
-  }
-  const builderTheme =
-    config.appearance === "light" || config.appearance === "dark" ? config.appearance : resolvedTheme;
+  // Mode authority lives in themeStore; this function only paints tokens for
+  // the mode that the authority already resolved.
+  const builderTheme = resolvedTheme;
   const colors = config.colors[builderTheme] ?? DEFAULT_THEME_BUILDER_CONFIG.colors[builderTheme];
   const alpha = Math.min(1, Math.max(0.4, config.cardOpacity / 100));
 
@@ -1472,16 +1595,8 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
     set("--theme-button-primary-text", accessibleButtonText(colors, "buttonPrimaryText", target));
     set("--theme-button-secondary-text", accessibleButtonText(colors, "buttonSecondaryText", target));
     set(
-      "--theme-button-success-text",
-      getAccessibleTextColor(colors.buttonSuccess, { target: target === "AAA" ? 7 : 4.5 })
-    );
-    set(
       "--theme-button-danger-text",
       getAccessibleTextColor(colors.buttonDanger, { target: target === "AAA" ? 7 : 4.5 })
-    );
-    set(
-      "--theme-button-warning-text",
-      getAccessibleTextColor(colors.buttonWarning, { target: target === "AAA" ? 7 : 4.5 })
     );
   } else {
     // Manual mode: honour the stored tokens exactly, but still give the
@@ -1489,6 +1604,9 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
     set("--theme-button-primary-text", colors.buttonPrimaryText);
     set("--theme-button-secondary-text", colors.buttonSecondaryText);
   }
+  // These legacy names are retained only as aliases of the real toast tokens.
+  set("--theme-button-success-text", "var(--toast-success-text)");
+  set("--theme-button-warning-text", "var(--toast-warning-text)");
   set("--theme-focus-offset", `${config.designTokens.focusOffset}px`);
   set("--theme-anchor-gutter", `${config.designTokens.anchorGutter}px`);
   set("--theme-border-style", config.designTokens.borderStyle);
@@ -1501,7 +1619,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   );
   if (config.designTokens.radiusScale !== "custom") {
     const radius = `${RADIUS_SCALE_VALUES[config.designTokens.radiusScale]}px`;
-    set("--radius-none", "0px");
     set("--radius-sm", radius);
     set("--radius-md", radius);
     set("--radius-lg", radius);
@@ -1581,7 +1698,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
 
   root.dataset.sidebarPosition = config.layout.sidebarPosition;
   root.dataset.density = config.density;
-  root.dataset.appearance = config.appearance;
   root.dataset.reducedMotion = config.layout.reducedMotion ? "true" : "false";
   root.dataset.focusMode = config.layout.focusAccessibility ? "true" : "false";
   root.dataset.stickyHeader = config.header.sticky ? "true" : "false";
@@ -1591,7 +1707,7 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   root.dataset.scrollbarStyle = config.layout.scrollbarStyle;
   root.dataset.hoverAnimation = config.layout.hoverAnimation;
   root.dataset.pageTransition = config.layout.pageTransition;
-  root.dataset.builderAppearance = config.appearance;
+  root.dataset.builderAppearance = "delegated-to-theme-store";
 
   applyComponentOverrides(root, config, builderTheme);
   const componentAttributes = collectResolvedComponentAttributes(config.components, builderTheme);
@@ -1693,6 +1809,8 @@ interface ThemeBuilderState {
   setAutoSave: (value: boolean) => void;
   persist: () => void;
   applyRadiusScale: (scale: RadiusScale) => void;
+  /** Delegate light/dark/system preference to the shared theme store. */
+  setAppearance: (appearance: ThemeAppearance) => void;
   /** Set one colour token, revalidating related foregrounds when it is a surface. */
   setColor: (mode: ThemeMode, key: ThemeColorKey, value: string) => void;
   /** Minimally adjust failing foreground tokens to meet the WCAG target. */
@@ -1739,7 +1857,13 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     future: [],
     hydrate: () => {
       if (get().hydrated) return;
-      set({ config: readConfig(), library: readLibrary(), hydrated: true });
+      const stored = readConfig();
+      const authority = readThemePreference();
+      set({
+        config: { ...stored, appearance: authority },
+        library: readLibrary(),
+        hydrated: true,
+      });
     },
     beginPreview: (config) => set({ previewConfig: sanitizeThemeBuilderConfig(config) }),
     endPreview: () => set({ previewConfig: null }),
@@ -1847,6 +1971,12 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     persist: () => {
       writeConfig(get().config);
       set({ dirty: false });
+    },
+    setAppearance: (appearance) => {
+      // `auto` is a legacy alias; the shared authority only owns three modes.
+      const preference = appearance === "auto" ? "system" : appearance;
+      useThemeStore.getState().setTheme(preference);
+      commit({ ...get().config, appearance: preference });
     },
     applyRadiusScale: (scale) => {
       const radius = RADIUS_SCALE_VALUES[scale];
@@ -1965,10 +2095,9 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     },
     importConfig: (json) => {
       try {
-        const parsed = JSON.parse(json) as unknown;
-        const raw = asRecord(parsed);
-        const candidate = raw.config ?? parsed;
-        commit(sanitizeThemeBuilderConfig(candidate));
+        const candidate = validateThemeBuilderImport(JSON.parse(json) as unknown);
+        if (!candidate) return false;
+        commit(candidate);
         return true;
       } catch {
         return false;

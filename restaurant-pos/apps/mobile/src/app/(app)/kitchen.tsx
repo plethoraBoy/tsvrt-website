@@ -10,8 +10,10 @@ import { Button, Card, Chip, EmptyState, ErrorState, LoadingState, Screen, Scree
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useKitchenTickets, useUpdateKitchenStatus, type KitchenTicket } from "@/hooks/useApiQueries";
 import { ACTION_PERMISSIONS } from "@/lib/access";
+import { resolveLocalizedError } from "@/lib/messages";
 import { formatQuantity } from "@/lib/money";
 import { OFFLINE_OPERATION_LABEL_KEYS } from "@/lib/offlineMessages";
+import { classifySyncFailure } from "@/lib/syncErrors";
 import { useAccess } from "@/providers/AccessProvider";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
@@ -70,8 +72,18 @@ export default function KitchenScreen() {
       try {
         await update.mutateAsync({ ticketId: ticket.id, status: next });
         return;
-      } catch {
-        // Queue below.
+      } catch (error) {
+        // Validation/conflict responses are terminal: surface them instead of
+        // queueing a mutation the server has already rejected.
+        if (classifySyncFailure(error) === "terminal") {
+          await useNotificationStore.getState().add({
+            titleKey: "common.states.error",
+            bodySegments: [{ text: resolveLocalizedError(locale, error, "api.errors.validationFailed") }],
+            kind: "sync",
+          });
+          return;
+        }
+        // Transport/server failures are safe to queue below.
       }
     }
     try {

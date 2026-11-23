@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { Inject, Injectable, Optional, UnauthorizedException } from "@nestjs/common";
 import type { Request } from "express";
 import {
   integrationStatus,
@@ -8,6 +8,7 @@ import {
 } from "../config/integrations.js";
 import { AuditService, type AuditContext } from "../nest/audit/audit.service.js";
 import { createIntegrationAdapters, type IntegrationAdapters } from "./adapters.js";
+import { IntegrationConnectionsService } from "./integration-connections.service.js";
 
 export const INTEGRATION_CONFIG = Symbol("INTEGRATION_CONFIG");
 export const INTEGRATION_ADAPTERS = Symbol("INTEGRATION_ADAPTERS");
@@ -25,7 +26,10 @@ export class IntegrationsService {
 
   constructor(
     @Inject(INTEGRATION_CONFIG) private readonly config: IntegrationFrameworkConfig,
-    @Inject(AuditService) private readonly audit: AuditService
+    @Inject(AuditService) private readonly audit: AuditService,
+    // Optional keeps the standalone webhook unit tests dependency-free while
+    // the Nest module still records queryable integration log rows.
+    @Optional() @Inject(IntegrationConnectionsService) private readonly connections?: IntegrationConnectionsService
   ) {
     this.adaptersValue = createIntegrationAdapters(config);
   }
@@ -120,6 +124,13 @@ export class IntegrationsService {
         userAgent: request.headers["user-agent"] ?? null,
       };
       await this.audit.record(action, `integration:${provider}`, entityId, details, context);
+      if (this.connections) {
+        // Mirrored into IntegrationLog so /api/integrations/logs can surface
+        // real webhook outcomes for operators. No payload or signature is kept.
+        const status = details.outcome === "rejected" ? "REJECTED" : "ACCEPTED";
+        const reason = typeof details.reason === "string" ? details.reason : status;
+        await this.connections.recordWebhookLog(provider, action, status, reason);
+      }
     } catch {
       // Auditing must never turn a valid provider callback into a 5xx, but the
       // failure is visible through the rejected/accepted event counters in

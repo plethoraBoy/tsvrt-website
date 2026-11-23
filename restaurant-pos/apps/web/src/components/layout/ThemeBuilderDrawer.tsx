@@ -46,9 +46,8 @@ export default function ThemeBuilderDrawer() {
         <SheetContent
           side="right"
           closeLabel={t("common.actions.close")}
-          overlayClassName="theme-builder-overlay"
           data-collapsed={collapsed ? "true" : "false"}
-          className="theme-builder-sheet gap-0 p-0"
+          className="flex h-full flex-col gap-0 p-0"
         >
           {collapsed ? (
             <>
@@ -56,7 +55,7 @@ export default function ThemeBuilderDrawer() {
               <SheetDescription className="sr-only">{t("themeBuilder.subtitle")}</SheetDescription>
               <button
                 type="button"
-                className="theme-builder-rail"
+                className="flex h-full w-full flex-col items-center justify-center gap-3 py-6 text-xs font-medium text-muted hover:text-foreground"
                 aria-label={label("action.expand")}
                 title={label("action.expand")}
                 onClick={() => setCollapsed(false)}
@@ -67,13 +66,13 @@ export default function ThemeBuilderDrawer() {
             </>
           ) : (
             <>
-              <SheetHeader className="theme-builder-header shrink-0 border-b border-line px-5 py-4 pr-12">
+              <SheetHeader className="flex shrink-0 flex-col gap-1 border-b border-line px-5 py-4 pr-12">
                 <div className="flex min-w-0 items-center gap-2">
                   <Palette size={18} className="shrink-0 text-primary" aria-hidden />
                   <SheetTitle className="min-w-0 truncate text-base">{t("themeBuilder.title")}</SheetTitle>
                   <button
                     type="button"
-                    className="theme-builder-collapse ml-auto"
+                    className="ml-auto rounded-[var(--radius-sm)] p-1 text-muted hover:bg-surface hover:text-foreground"
                     aria-label={label("action.collapse")}
                     title={label("action.collapse")}
                     onClick={() => setCollapsed(true)}
@@ -84,11 +83,11 @@ export default function ThemeBuilderDrawer() {
                 <SheetDescription className="truncate">{t("themeBuilder.subtitle")}</SheetDescription>
               </SheetHeader>
 
-              <div className="theme-builder-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
                 <ThemeBuilder />
               </div>
 
-              <SheetFooter className="theme-builder-footer shrink-0 items-center justify-between border-t border-line px-5 py-3">
+              <SheetFooter className="flex shrink-0 items-center justify-between border-t border-line px-5 py-3">
                 <Badge tone="success" variant="dot">
                   {t("themeBuilder.saved")}
                 </Badge>
@@ -104,7 +103,7 @@ export default function ThemeBuilderDrawer() {
       {!open ? (
         <button
           type="button"
-          className="theme-builder-floating"
+          className="fixed bottom-4 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-primary text-[var(--primary-contrast)] shadow-lg"
           aria-label={label("action.floating")}
           title={label("action.floating")}
           onClick={() => {

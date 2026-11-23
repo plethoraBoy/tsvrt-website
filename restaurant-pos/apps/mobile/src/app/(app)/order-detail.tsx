@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { createOfflineOperation, createUuid } from "@restaurant-pos/business-logic";
+import { createOfflineOperation } from "@restaurant-pos/business-logic";
 import { formatDateTime, PAYMENT_METHOD_LABEL_KEYS } from "@restaurant-pos/shared";
 import { PAYMENT_METHODS, type OrderStatus, type PaymentMethod } from "@restaurant-pos/types";
 import { recordPaymentSchema, type RecordPaymentInput } from "@restaurant-pos/validation";
@@ -29,6 +29,9 @@ import { useOrderPayments, useOrders, useRecordPayment, useUpdateOrderStatus } f
 import { ACTION_PERMISSIONS } from "@/lib/access";
 import { translateKnownMessage } from "@/lib/messages";
 import { formatMoney } from "@/lib/money";
+import { capPaymentAmountMinor, outstandingAmountMinor } from "@/lib/paymentAmount";
+import { createPaymentKey } from "@/lib/paymentIdempotency";
+import { classifySyncFailure } from "@/lib/syncErrors";
 import { useAccess } from "@/providers/AccessProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
@@ -83,6 +86,7 @@ export default function OrderDetailScreen() {
         }
       : undefined);
   const totalMinor = order ? Math.round(Number(order.total) * 100) : 0;
+  const outstandingMinor = outstandingAmountMinor(totalMinor, payments.data);
 
   function showNotice(message: string, tone: AlertTone = "success") {
     setNotice(message);
@@ -91,11 +95,13 @@ export default function OrderDetailScreen() {
 
   async function pay() {
     if (!canRecordPayment) return;
+    const requestedMinor = amount ? Math.round(Number(amount) * 100) : outstandingMinor;
+    const amountMinor = capPaymentAmountMinor(requestedMinor, outstandingMinor);
     const parsed = recordPaymentSchema.safeParse({
       orderId: id,
       method,
-      amountMinor: amount ? Math.round(Number(amount) * 100) : totalMinor,
-      idempotencyKey: createUuid(),
+      amountMinor,
+      idempotencyKey: createPaymentKey(),
     });
     if (!parsed.success) {
       showNotice(
@@ -127,8 +133,15 @@ export default function OrderDetailScreen() {
         showNotice(t("orders.paymentRecorded"));
         setAmount("");
         return;
-      } catch {
-        // Fall through to the offline queue.
+      } catch (error) {
+        // A rejected payment (4xx/validation/conflict) must not be queued with a
+        // fresh key; the operator needs the money and the cart kept intact.
+        if (classifySyncFailure(error) === "terminal") {
+          showNotice(t("pos.messages.orderFailed"), "danger");
+          return;
+        }
+        // Transport/server failures fall through to the offline queue with the
+        // same idempotency key so a retry cannot double-charge.
         showNotice(t("pos.messages.offlineQueued"), "warning");
       }
     }
@@ -217,12 +230,14 @@ export default function OrderDetailScreen() {
           <Can allowed={canRecordPayment}>
             <SectionTitle title={t("orders.recordPayment")} />
           <Card>
+            <KeyValue label={t("receipt.labels.balance")} value={formatMoney(outstandingMinor, locale)} />
             <Input
               label={t("common.labels.amount")}
               value={amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
-              placeholder={(totalMinor / 100).toFixed(2)}
+              accessibilityLabel={t("common.labels.amount")}
+              placeholder={(outstandingMinor / 100).toFixed(2)}
             />
             <Segmented
               options={PAYMENT_METHODS.map((value) => ({

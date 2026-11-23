@@ -1,10 +1,34 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { PrismaService } from "../prisma/prisma.service";
 import { D, str } from "../common/money";
+import { assertBranchAccess, scopedBranchId } from "../common/branch-scope";
+import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
-import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
+import { parseBody } from "../common/input-validation";
+import {
+  ingredientCreateSchema,
+  ingredientUpdateSchema,
+  inventoryAdjustSchema,
+  inventorySetSchema,
+  purchaseOrderCreateSchema,
+  supplierCreateSchema,
+} from "../common/write-schemas";
 import { IngredientBatchesService } from "./batches.service";
 import { ReorderAlertsService } from "./reorder-alerts.service";
 
@@ -18,6 +42,27 @@ export class InventoryController {
     @Inject(ReorderAlertsService) private readonly alerts: ReorderAlertsService
   ) {}
 
+  private requireBranch(user: AuthenticatedUser | undefined, requested?: string): string {
+    const branchId = scopedBranchId(user, requested);
+    if (!branchId) throw new BadRequestException("A branchId is required");
+    return branchId;
+  }
+
+  /** Batch IDs are branch-scoped even though the batch table has no user-facing id route. */
+  private async assertBatchAccess(id: string, user: AuthenticatedUser | undefined): Promise<void> {
+    const batch = await this.prisma.ingredientBatch.findUnique({
+      where: { id },
+      select: { branchId: true },
+    });
+    if (!batch) throw new NotFoundException("Ingredient batch not found");
+    try {
+      assertBranchAccess(user, batch.branchId);
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw new NotFoundException("Ingredient batch not found");
+      throw error;
+    }
+  }
+
   @Get()
   @Permissions(PERMISSIONS.inventory.view)
   ingredients() {
@@ -26,14 +71,25 @@ export class InventoryController {
 
   @Post()
   @Permissions(PERMISSIONS.inventory.manage)
-  createIngredient(@Body() body: Record<string, unknown>) {
-    return this.prisma.ingredient.create({ data: body as any });
+  createIngredient(@Body() body: unknown) {
+    const input = parseBody(ingredientCreateSchema, body);
+    const data: Prisma.IngredientUncheckedCreateInput = {
+      name: input.name,
+      nameTa: input.nameTa ?? null,
+      unit: input.unit,
+      minStock: input.minStock ?? 0,
+      costPerUnit: input.costPerUnit ?? 0,
+      reorderPoint: input.reorderPoint ?? 0,
+      leadTimeDays: input.leadTimeDays ?? 0,
+    };
+    return this.prisma.ingredient.create({ data });
   }
 
   @Put(":id")
   @Permissions(PERMISSIONS.inventory.manage)
-  updateIngredient(@Param("id") id: string, @Body() body: Record<string, unknown>) {
-    return this.prisma.ingredient.update({ where: { id }, data: body as any });
+  updateIngredient(@Param("id") id: string, @Body() body: unknown) {
+    const input = parseBody(ingredientUpdateSchema, body);
+    return this.prisma.ingredient.update({ where: { id }, data: input as Prisma.IngredientUncheckedUpdateInput });
   }
 
   @Delete(":id")
@@ -44,37 +100,41 @@ export class InventoryController {
 
   @Get("inventory")
   @Permissions(PERMISSIONS.inventory.view)
-  inventory(@Query("branchId") branchId?: string) {
+  inventory(@Query("branchId") branchId: string | undefined, @CurrentUser() user?: AuthenticatedUser) {
+    const scoped = scopedBranchId(user, branchId);
     return this.prisma.inventory.findMany({
-      where: branchId ? { branchId } : {},
+      where: scoped ? { branchId: scoped } : {},
       include: { ingredient: true, branch: true },
     });
   }
 
   @Get("reorder/alerts")
   @Permissions(PERMISSIONS.inventory.view)
-  reorderAlerts(@Query("branchId") branchId?: string, @CurrentUser() user?: AuthenticatedUser) {
+  reorderAlerts(@Query("branchId") branchId: string | undefined, @CurrentUser() user?: AuthenticatedUser) {
     return this.alerts.list(user, branchId);
   }
 
   @Post("inventory/adjust")
   @Permissions(PERMISSIONS.inventory.manage)
-  async adjust(@Body() body: { branchId: string; ingredientId: string; quantity: string | number; type: string; reason?: string; userId?: string }) {
-    const quantity = str(D(body.quantity));
+  async adjust(@Body() body: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    const input = parseBody(inventoryAdjustSchema, body);
+    const branchId = this.requireBranch(user, input.branchId);
+    const quantity = str(D(input.quantity));
     const [inventory] = await this.prisma.$transaction([
       this.prisma.inventory.upsert({
-        where: { branchId_ingredientId: { branchId: body.branchId, ingredientId: body.ingredientId } },
+        where: { branchId_ingredientId: { branchId, ingredientId: input.ingredientId } },
         update: { quantity: { increment: quantity } },
-        create: { branchId: body.branchId, ingredientId: body.ingredientId, quantity },
+        create: { branchId, ingredientId: input.ingredientId, quantity },
       }),
       this.prisma.stockAdjustment.create({
         data: {
-          branchId: body.branchId,
-          ingredientId: body.ingredientId,
+          branchId,
+          ingredientId: input.ingredientId,
           quantity,
-          type: body.type,
-          reason: body.reason ?? null,
-          userId: body.userId ?? null,
+          type: input.type,
+          reason: input.reason ?? null,
+          // Never trust a caller-supplied userId: the audit actor is the JWT subject.
+          userId: user?.id ?? null,
         },
       }),
     ]);
@@ -83,11 +143,14 @@ export class InventoryController {
 
   @Post("inventory/set")
   @Permissions(PERMISSIONS.inventory.manage)
-  setStock(@Body() body: { branchId: string; ingredientId: string; quantity: string | number }) {
+  setStock(@Body() body: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    const input = parseBody(inventorySetSchema, body);
+    const branchId = this.requireBranch(user, input.branchId);
+    const quantity = str(D(input.quantity));
     return this.prisma.inventory.upsert({
-      where: { branchId_ingredientId: { branchId: body.branchId, ingredientId: body.ingredientId } },
-      update: { quantity: str(D(body.quantity)) },
-      create: { branchId: body.branchId, ingredientId: body.ingredientId, quantity: str(D(body.quantity)) },
+      where: { branchId_ingredientId: { branchId, ingredientId: input.ingredientId } },
+      update: { quantity },
+      create: { branchId, ingredientId: input.ingredientId, quantity },
     });
   }
 
@@ -99,8 +162,17 @@ export class InventoryController {
 
   @Post("suppliers")
   @Permissions(PERMISSIONS.inventory.manage)
-  createSupplier(@Body() body: Record<string, unknown>) {
-    return this.prisma.supplier.create({ data: body as any });
+  createSupplier(@Body() body: unknown) {
+    const input = parseBody(supplierCreateSchema, body);
+    const data: Prisma.SupplierUncheckedCreateInput = {
+      name: input.name,
+      contact: input.contact ?? null,
+      email: input.email ?? null,
+      phone: input.phone ?? null,
+      address: input.address ?? null,
+      leadTimeDays: input.leadTimeDays ?? 0,
+    };
+    return this.prisma.supplier.create({ data });
   }
 
   @Get("purchase-orders")
@@ -111,50 +183,73 @@ export class InventoryController {
 
   @Post("purchase-orders")
   @Permissions(PERMISSIONS.inventory.manage)
-  createPurchaseOrder(@Body() body: { items: Record<string, unknown>[]; [key: string]: unknown }) {
-    const { items, ...rest } = body;
-    return this.prisma.purchaseOrder.create({ data: { ...(rest as any), items: { create: items as any[] } } as any });
+  createPurchaseOrder(@Body() body: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    const input = parseBody(purchaseOrderCreateSchema, body);
+    const branchId = this.requireBranch(user, input.branchId);
+    const data: Prisma.PurchaseOrderUncheckedCreateInput = {
+      supplierId: input.supplierId,
+      branchId,
+      status: input.status ?? "DRAFT",
+      total: input.total ?? 0,
+      items: {
+        create: input.items.map((item) => ({
+          ingredientId: item.ingredientId,
+          quantity: item.quantity,
+          unitCost: item.unitCost,
+          receivedQty: item.receivedQty ?? 0,
+        })),
+      },
+    };
+    return this.prisma.purchaseOrder.create({ data });
   }
 
   @Post("batches")
   @Permissions(PERMISSIONS.inventory.manage)
-  createBatch(@Body() body: unknown) {
-    return this.batches.create(body);
+  createBatch(@Body() body: unknown, @CurrentUser() user?: AuthenticatedUser) {
+    const bodyRecord = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+    const requested = typeof bodyRecord?.branchId === "string" ? bodyRecord.branchId : undefined;
+    const branchId = scopedBranchId(user, requested);
+    const prepared = branchId && bodyRecord ? { ...bodyRecord, branchId } : body;
+    return this.batches.create(prepared);
   }
 
   @Get("batches/expiring")
   @Permissions(PERMISSIONS.inventory.view)
   expiringBatches(
-    @Query("branchId") branchId?: string,
-    @Query("days") days?: string,
-    @Query("includeExpired") includeExpired?: string
+    @Query("branchId") branchId: string | undefined,
+    @Query("days") days: string | undefined,
+    @Query("includeExpired") includeExpired: string | undefined,
+    @CurrentUser() user?: AuthenticatedUser
   ) {
-    return this.batches.expiring({ branchId, days, includeExpired });
+    return this.batches.expiring({ branchId: scopedBranchId(user, branchId), days, includeExpired });
   }
 
   @Get("batches")
   @Permissions(PERMISSIONS.inventory.view)
   listBatches(
-    @Query("branchId") branchId?: string,
-    @Query("ingredientId") ingredientId?: string,
-    @Query("includeConsumed") includeConsumed?: string
+    @Query("branchId") branchId: string | undefined,
+    @Query("ingredientId") ingredientId: string | undefined,
+    @Query("includeConsumed") includeConsumed: string | undefined,
+    @CurrentUser() user?: AuthenticatedUser
   ) {
-    return this.batches.list({ branchId, ingredientId, includeConsumed });
+    return this.batches.list({ branchId: scopedBranchId(user, branchId), ingredientId, includeConsumed });
   }
 
   @Get("batches/:id/usage")
   @Permissions(PERMISSIONS.inventory.view)
-  batchUsageHistory(@Param("id") id: string) {
+  async batchUsageHistory(@Param("id") id: string, @CurrentUser() user?: AuthenticatedUser) {
+    await this.assertBatchAccess(id, user);
     return this.batches.usageHistory(id);
   }
 
   @Post("batches/:id/usage")
   @Permissions(PERMISSIONS.inventory.manage)
-  recordBatchUsage(
+  async recordBatchUsage(
     @Param("id") id: string,
     @Body() body: unknown,
     @CurrentUser() user?: AuthenticatedUser
   ) {
+    await this.assertBatchAccess(id, user);
     return this.batches.recordUsage(id, body, user?.id);
   }
 }

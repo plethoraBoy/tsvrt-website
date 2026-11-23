@@ -1,3 +1,4 @@
+import { createUuid } from "@restaurant-pos/business-logic";
 import {
   EMPTY_CHARGES,
   addLine as appendLine,
@@ -26,6 +27,8 @@ export interface PersistedCart {
   customerName?: string;
   charges: PosCharges;
   held: PersistedCart | null;
+  /** Stable order key: survives hold/resume and failed placement for safe retries. */
+  idempotencyKey?: string;
 }
 
 interface CartState extends PersistedCart {
@@ -44,6 +47,7 @@ interface CartState extends PersistedCart {
   setCharge: (key: keyof PosCharges, minor: number) => Promise<void>;
   hold: () => boolean;
   resume: () => boolean;
+  ensureIdempotencyKey: () => string;
 }
 
 function emptyCart(): PersistedCart {
@@ -63,7 +67,7 @@ function snapshot(cart: PersistedCart): PersistedCart {
 
 export const useCartStore = create<CartState>((set, get) => {
   const persist = () => {
-    const { lines, notes, orderType, tableId, customerId, customerName, charges, held } = get();
+    const { lines, notes, orderType, tableId, customerId, customerName, charges, held, idempotencyKey } = get();
     void writeJson<PersistedCart>(STORAGE_KEYS.cart, {
       lines,
       notes,
@@ -73,6 +77,7 @@ export const useCartStore = create<CartState>((set, get) => {
       customerName,
       charges,
       held,
+      idempotencyKey,
     });
   };
 
@@ -87,11 +92,15 @@ export const useCartStore = create<CartState>((set, get) => {
         lines: Array.isArray(saved.lines) ? saved.lines : [],
         charges: { ...EMPTY_CHARGES, ...(saved.charges ?? {}) },
         held: saved.held ? { ...saved.held, charges: { ...EMPTY_CHARGES, ...saved.held.charges }, held: null } : null,
+        idempotencyKey: typeof saved.idempotencyKey === "string" && saved.idempotencyKey ? saved.idempotencyKey : undefined,
         hydrated: true,
       });
     },
     addLine: async (line) => {
-      set({ lines: appendLine(get().lines, line) });
+      set({
+        lines: appendLine(get().lines, line),
+        idempotencyKey: get().idempotencyKey ?? createUuid(),
+      });
       persist();
     },
     changeQuantity: async (key, delta) => {
@@ -111,6 +120,7 @@ export const useCartStore = create<CartState>((set, get) => {
         customerId: undefined,
         customerName: undefined,
         charges: { ...EMPTY_CHARGES },
+        idempotencyKey: undefined,
       });
       persist();
     },
@@ -171,9 +181,18 @@ export const useCartStore = create<CartState>((set, get) => {
         customerName: held.customerName,
         charges: { ...EMPTY_CHARGES, ...held.charges },
         held: null,
+        idempotencyKey: held.idempotencyKey ?? createUuid(),
       });
       persist();
       return true;
+    },
+    ensureIdempotencyKey: () => {
+      const existing = get().idempotencyKey;
+      if (existing) return existing;
+      const next = createUuid();
+      set({ idempotencyKey: next });
+      persist();
+      return next;
     },
   };
 });

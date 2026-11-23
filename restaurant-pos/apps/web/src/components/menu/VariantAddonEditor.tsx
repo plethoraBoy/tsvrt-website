@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
+import { ConfirmDeleteButton } from "@/components/common/ConfirmDeleteButton";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import {
   attachAddonGroup,
@@ -171,14 +172,17 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                   <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveVariant.mutate({ id: variant.id, draft })}>
                     {t("common.actions.save")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => removeVariant.mutate(variant.id)}
+                  <ConfirmDeleteButton
+                    onConfirm={() => removeVariant.mutateAsync(variant.id)}
+                    recordName={draft.name || variant.name}
+                    recordId={variant.id}
+                    module={t("menu.sections.variants")}
                     aria-label={t("common.actions.delete")}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-danger transition-colors hover:border-danger"
+                    loading={removeVariant.isPending}
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                  </button>
+                  </ConfirmDeleteButton>
                 </div>
               </div>
             );
@@ -241,22 +245,30 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                     <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveGroup.mutate({ id: group.id, draft })}>
                       {t("common.actions.save")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => detach.mutate(group.id)}
+                    <ConfirmDeleteButton
+                      onConfirm={() => detach.mutateAsync(group.id)}
+                      recordName={draft.name || group.name}
+                      recordId={group.id}
+                      module={t("menu.sections.addons")}
+                      title={t("menu.actions.detachGroup")}
+                      level="normal"
                       aria-label={t("menu.actions.detachGroup")}
                       className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-muted transition-colors hover:border-primary hover:text-primary"
+                      loading={detach.isPending}
                     >
                       <Trash2 size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeGroup.mutate(group.id)}
+                    </ConfirmDeleteButton>
+                    <ConfirmDeleteButton
+                      onConfirm={() => removeGroup.mutateAsync(group.id)}
+                      recordName={draft.name || group.name}
+                      recordId={group.id}
+                      module={t("menu.sections.addons")}
                       aria-label={t("common.actions.delete")}
                       className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-card text-danger transition-colors hover:border-danger"
+                      loading={removeGroup.isPending}
                     >
                       <Trash2 size={14} aria-hidden="true" />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 </div>
 
@@ -280,14 +292,17 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                         <button type="button" className="btn-secondary h-9 px-3 text-xs" onClick={() => saveAddon.mutate({ id: addon.id, draft: addonDraft })}>
                           {t("common.actions.save")}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => removeAddon.mutate(addon.id)}
+                        <ConfirmDeleteButton
+                          onConfirm={() => removeAddon.mutateAsync(addon.id)}
+                          recordName={addonDraft.name || addon.name}
+                          recordId={addon.id}
+                          module={t("menu.sections.addons")}
                           aria-label={t("common.actions.delete")}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-danger transition-colors hover:border-danger"
+                          loading={removeAddon.isPending}
                         >
                           <Trash2 size={14} aria-hidden="true" />
-                        </button>
+                        </ConfirmDeleteButton>
                       </div>
                     </div>
                   );

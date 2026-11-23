@@ -10,12 +10,15 @@ import {
   DialogHeader,
   DialogTitle,
   type DataTableColumn,
+  useToast,
 } from "@restaurant-pos/ui";
+import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { DialogActions } from "@/components/common/DialogActions";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 
 interface PermissionRecord {
   id: string;
@@ -48,7 +51,10 @@ export default function AdminPage() {
   const tReports = useTranslations("reports");
   const queryClient = useQueryClient();
   const { can } = usePermissions();
+  const { toast } = useToast();
+  const apiError = useApiErrorMessage();
   const [show, setShow] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<RoleRecord | null>(null);
   const [editing, setEditing] = useState<RoleRecord | null>(null);
   const [form, setForm] = useState({ name: "", description: "" });
   const [selected, setSelected] = useState<string[]>([]);
@@ -83,19 +89,28 @@ export default function AdminPage() {
       await api.put(`/roles/${role.id}/permissions`, { permissionKeys: selected });
       return role;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
-      queryClient.invalidateQueries({ queryKey: ["roles"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "roles"] }),
+        queryClient.invalidateQueries({ queryKey: ["roles"] }),
+      ]);
+      toast({ title: tCommon("states.success"), tone: "success" });
       setShow(false);
       setEditing(null);
     },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const remove = useMutation({
     mutationFn: async (role: RoleRecord) => {
       await api.delete(`/roles/${role.id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "roles"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+      toast({ title: tCommon("states.success"), tone: "success" });
+      setPendingDelete(null);
+    },
+    onError: (error) => toast({ title: apiError(error), tone: "error" }),
   });
 
   const openCreate = () => {
@@ -191,11 +206,7 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   className="btn-danger px-2 py-1 text-xs"
-                                  onClick={() => {
-                                    if (window.confirm(t("confirm.delete", { name: role.name }))) {
-                                      remove.mutate(role);
-                                    }
-                                  }}
+                                  onClick={() => setPendingDelete(role)}
                                   aria-label={`${t("actions.delete")} ${role.name}`}
                                 >
                                   <Trash2 size={14} aria-hidden /> {t("actions.delete")}
@@ -288,6 +299,22 @@ export default function AdminPage() {
           />
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        onConfirm={() => (pendingDelete ? remove.mutateAsync(pendingDelete) : undefined)}
+        title={t("confirm.delete", { name: pendingDelete?.name ?? "" })}
+        description={t("confirm.delete", { name: pendingDelete?.name ?? "" })}
+        recordName={pendingDelete?.name ?? "—"}
+        recordId={pendingDelete?.id ?? "—"}
+        module={t("title")}
+        level="critical"
+        confirmLabel={t("actions.delete")}
+        cancelLabel={t("actions.cancel")}
+        closeLabel={t("actions.close")}
+        loading={remove.isPending}
+      />
     </div>
   );
 }

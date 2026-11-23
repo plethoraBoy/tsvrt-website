@@ -23,6 +23,7 @@ import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useFloors, useUpdateTableStatus } from "@/hooks/useApiQueries";
 import { ACTION_PERMISSIONS } from "@/lib/access";
 import { resolveLocalizedError } from "@/lib/messages";
+import { classifySyncFailure } from "@/lib/syncErrors";
 import { useAccess } from "@/providers/AccessProvider";
 import { useNotificationStore } from "@/stores/notifications";
 import { useOfflineStore } from "@/stores/offline";
@@ -105,8 +106,14 @@ export default function TablesScreen() {
       try {
         await update.mutateAsync({ tableId, status });
         synced = true;
-      } catch {
-        // Keep the server error visible in the Alert below, then queue below.
+      } catch (error) {
+        // A rejected update must not be replayed from the offline queue.
+        if (classifySyncFailure(error) === "terminal") {
+          clearPending(tableId);
+          setQueueError(resolveLocalizedError(locale, error, "api.errors.validationFailed"));
+          return;
+        }
+        // Keep transport/server failures visible, then queue below.
       }
     }
 

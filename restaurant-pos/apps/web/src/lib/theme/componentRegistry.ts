@@ -760,12 +760,12 @@ export const PROPERTY_SECTIONS: Array<{
 export const MISSING_COMPONENTS: Array<{ name: string; status: string }> = [
   { name: "Standalone Toast export", status: "Provided by ToastProvider/useToast" },
   { name: "Notification center", status: "App feature, not a shared primitive" },
-  { name: "Icon button", status: "Use CloseButton or Button size=icon" },
   { name: "Date picker / Calendar", status: "Not implemented in shared web UI" },
   { name: "Command palette", status: "App-level NavSearchDialog" },
   { name: "Hover card", status: "Not implemented in shared web UI" },
   { name: "Context menu", status: "Not implemented in shared web UI" },
   { name: "Carousel", status: "Not implemented in shared web UI" },
+  { name: "Success/warning Button variants", status: "Not implemented in shared web UI; use Toast or Badge tones" },
   { name: "Snackbar", status: "Use Toast" },
   { name: "Web Chip / Menu / Slider / Rating / Tree / Collapsible", status: "Not implemented as shared web exports" },
 ];
