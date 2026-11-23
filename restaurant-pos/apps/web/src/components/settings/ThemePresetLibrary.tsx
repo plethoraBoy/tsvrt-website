@@ -25,17 +25,26 @@ import {
   DialogTitle,
 } from "@restaurant-pos/ui";
 import { builderLabel } from "@/components/settings/themeBuilderLabels";
+import { canManageThemeProfiles } from "@/lib/theme/themeProfileApi";
 import { THEME_PRESETS } from "@/lib/theme/themePresets";
-import { useThemeBuilderStore, validateThemeBuilderImport } from "@/store/themeBuilderStore";
+import {
+  createThemeBundle,
+  useThemeBuilderStore,
+  validateThemeBundle,
+} from "@/store/themeBuilderStore";
 
 export default function ThemePresetLibrary() {
   const t = useTranslations();
   const locale = useLocale();
   const label = useCallback((key: string) => builderLabel(locale, key), [locale]);
+  const canManageProfiles = canManageThemeProfiles();
 
   const config = useThemeBuilderStore((state) => state.config);
   const previewConfig = useThemeBuilderStore((state) => state.previewConfig);
+  const previewLibrary = useThemeBuilderStore((state) => state.previewLibrary);
   const library = useThemeBuilderStore((state) => state.library);
+  const profileStatus = useThemeBuilderStore((state) => state.profileStatus);
+  const profileMessage = useThemeBuilderStore((state) => state.profileMessage);
   const applyPreset = useThemeBuilderStore((state) => state.applyPreset);
   const applySavedTheme = useThemeBuilderStore((state) => state.applySavedTheme);
   const beginPreview = useThemeBuilderStore((state) => state.beginPreview);
@@ -49,6 +58,8 @@ export default function ThemePresetLibrary() {
   const deleteTheme = useThemeBuilderStore((state) => state.deleteTheme);
   const toggleFavorite = useThemeBuilderStore((state) => state.toggleFavorite);
   const setDefaultTheme = useThemeBuilderStore((state) => state.setDefaultTheme);
+  const loadSharedProfile = useThemeBuilderStore((state) => state.loadSharedProfile);
+  const saveSharedProfile = useThemeBuilderStore((state) => state.saveSharedProfile);
 
   const [saveName, setSaveName] = useState("");
   const [renameId, setRenameId] = useState<string | null>(null);
@@ -79,12 +90,12 @@ export default function ThemePresetLibrary() {
 
   const handleImport = useCallback(() => {
     try {
-      const candidate = validateThemeBuilderImport(JSON.parse(importText) as unknown);
+      const candidate = validateThemeBundle(JSON.parse(importText) as unknown);
       if (!candidate) {
         setImportError(label("status.importError"));
         return;
       }
-      beginPreview(candidate);
+      beginPreview(candidate.config, candidate.library);
       setImportOpen(false);
       setImportText("");
       setImportError("");
@@ -96,9 +107,11 @@ export default function ThemePresetLibrary() {
 
   const applyPreview = useCallback(() => {
     if (!previewConfig) return;
-    importConfig(JSON.stringify({ config: previewConfig }));
-    setStatus(label("status.importSuccess"));
-  }, [importConfig, label, previewConfig]);
+    const bundle = createThemeBundle(previewConfig, previewLibrary ?? library);
+    if (importConfig(JSON.stringify(bundle))) {
+      setStatus(label("status.importSuccess"));
+    }
+  }, [importConfig, label, library, previewConfig, previewLibrary]);
 
   return (
     <details className="panel mt-3 overflow-hidden" data-testid="theme-preset-library">
@@ -119,6 +132,42 @@ export default function ThemePresetLibrary() {
 
       <div className="panel-body space-y-5">
         {status ? <p className="text-xs font-medium text-success" role="status">{status}</p> : null}
+
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3"
+          data-testid="theme-shared-profile"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold">Shared theme profile</p>
+            <p className="text-micro text-muted" role="status">
+              {profileMessage ??
+                (canManageProfiles
+                  ? `Stored locally · ${profileStatus}`
+                  : "Shared profiles need settings.manage. Local settings are in use.")}
+            </p>
+          </div>
+          <Badge tone={profileStatus === "error" ? "danger" : profileStatus === "server" ? "success" : "info"} variant="outline">
+            {profileStatus}
+          </Badge>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={!canManageProfiles || profileStatus === "loading" || profileStatus === "saving"}
+            onClick={() => void loadSharedProfile()}
+          >
+            Load shared profile
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={!canManageProfiles || profileStatus === "loading" || profileStatus === "saving"}
+            onClick={() => void saveSharedProfile()}
+          >
+            Save shared profile
+          </Button>
+        </div>
 
         {previewConfig ? (
           <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-warning bg-[var(--warning-bg)] p-3">
@@ -290,7 +339,9 @@ export default function ThemePresetLibrary() {
         <DialogContent closeLabel={t("common.actions.close")}>
           <DialogHeader>
             <DialogTitle>{label("status.resetTitle")}</DialogTitle>
-            <DialogDescription>{label("status.resetBody")}</DialogDescription>
+            <DialogDescription>
+              This restores the default theme and light/dark/system preference. Saved themes are kept.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter className="justify-end">
             <Button type="button" variant="secondary" onClick={() => setResetOpen(false)}>

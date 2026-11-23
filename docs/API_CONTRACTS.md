@@ -94,3 +94,20 @@ useThemeModeAuthority()
 - Backend runtime prefers `POSTGRES_URL` when `DATABASE_PROVIDER=postgresql|postgres`.
 - Prisma CLI/migrate still reads `DATABASE_URL`; PostgreSQL production deployment needs a generated client from `database/schema.postgres.prisma`, correct CLI env mapping and a clean-database migration verification.
 - Backups use `PGPASSWORD` rather than credentials in `pg_dump` argv; SQLite prefers `VACUUM INTO`.
+
+## Enterprise 164-item coverage contract (Phase 2)
+
+- `packages/shared/src/enterpriseCatalog.ts` is the single source of truth for the 164-item navigation/resource catalog. It contains exactly 164 entries across 13 sections: 68 existing surfaces, 1 action, 39 generic resources, 46 reports, and 10 system surfaces.
+- New web surfaces use `/enterprise/<kebab-case-key>`. Existing routes are reused where the feature is already implemented; the catalog records the canonical route rather than creating duplicate pages.
+- Backend exposes an explicit allowlisted registry mirroring the shared keys. Unknown resource/report/system keys return `404`; no arbitrary table or model names are accepted from clients.
+- Resource API:
+  - `GET /api/enterprise/resources/:key` — `{ items, total, page, pageSize, descriptor }`; supports `branchId`, `status`, `search`, `from`, `to`, `page`, `pageSize`.
+  - `GET /api/enterprise/resources/:key/:id`, `POST /api/enterprise/resources/:key`, `PATCH /api/enterprise/resources/:key/:id`, `DELETE /api/enterprise/resources/:key/:id` (soft archive).
+  - `POST /api/enterprise/resources/:key/:id/restore` restores an archived record and is audited.
+- Report API: `GET /api/enterprise/reports/:key` — `{ reportKey, period, branchId, rows, summary }`. Values are computed from persisted operational tables and enterprise records; no sample data.
+- System API: `GET /api/enterprise/system/:key` — `{ key, status, generatedAt, sections }`; reads real runtime/database/filesystem/config state and never returns secrets or connection strings.
+- All new endpoints resolve effective permissions from Role Management, enforce branch isolation for branch-bound users, validate bodies with Zod, and write audit records with before/after values, actor, branch, reason, request id, and device metadata where available.
+- `stockTransfers`, `cashMovement`, `expense`, `dayClosing`, `creditNote`, and similar workflow keys perform real transactional side effects through dedicated service handlers; unsupported workflow metadata never fabricates a success response.
+- New permission keys `automation.view`, `automation.manage`, `integrations.view`, `integrations.manage`, and `approvals.manage` are registered in both shared and backend permission graphs; `settings.manage` implies all five.
+- Internal resource key `themeProfiles` (not a navigation entry) uses the same enterprise resource contract with `settings.manage`; the Theme Designer persists shared profiles through it while retaining local user preference for light/dark/system.
+- The catalog permission string `superadmin` is a reserved role sentinel, not a registered `Permission` row or `PERMISSIONS` key. Backend dynamic checks resolve it via `isSuperAdminRole(roleName)`; coverage tests exempt it from permission-registry parity while asserting every other catalog permission exists in both registries.

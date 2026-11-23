@@ -4,6 +4,7 @@ import {
   ADMIN_ONLY_PERMISSIONS,
   hasPermission,
   PERMISSIONS,
+  PERMISSION_ALIASES,
   ROLE_PERMISSIONS,
 } from "../src/nest/common/permissions.js";
 import { parseJsonValue, serializeJsonValue } from "../src/nest/common/json-value.js";
@@ -35,28 +36,27 @@ import * as shared from "../../packages/shared/src/permissions.js";
 
 describe("expanded permission vocabulary", () => {
   it("keeps the shared and backend copies in sync", () => {
-    // approvals.manage is a backend-only grant: it is not exposed in the shared
-    // UI vocabulary yet, so assert the backend is a strict superset with one key.
+    // Phase 2 froze approvals.manage, automation.* and integrations.* in both
+    // graphs; settings.manage implies each of them in both copies as well.
     const backendValues = Object.values(PERMISSIONS).flatMap((group) => Object.values(group));
     const sharedValues = Object.values(shared.PERMISSIONS).flatMap((group) => Object.values(group));
-    expect(backendValues.filter((permission) => !sharedValues.includes(permission))).toEqual([
-      APPROVAL_DECIDE_PERMISSION,
-    ]);
-    expect(sharedValues.every((permission) => backendValues.includes(permission))).toBe(true);
+    expect([...backendValues].sort()).toEqual([...sharedValues].sort());
     expect(ADMIN_ONLY_PERMISSIONS).toEqual(shared.ADMIN_ONLY_PERMISSIONS);
 
-    const managementRoles = ["RESTAURANT_OWNER", "BRANCH_MANAGER"] as const;
-    for (const role of managementRoles) {
-      expect(ROLE_PERMISSIONS[role]).toEqual([
-        ...shared.ROLE_PERMISSIONS[role],
-        APPROVAL_DECIDE_PERMISSION,
-      ]);
-    }
     for (const role of Object.keys(shared.ROLE_PERMISSIONS)) {
-      if (!managementRoles.includes(role as (typeof managementRoles)[number])) {
-        expect(ROLE_PERMISSIONS[role]).toEqual(shared.ROLE_PERMISSIONS[role]);
-      }
+      expect(ROLE_PERMISSIONS[role]).toEqual(shared.ROLE_PERMISSIONS[role]);
     }
+
+    expect(APPROVAL_DECIDE_PERMISSION).toBe("approvals.manage");
+    expect(PERMISSION_ALIASES[PERMISSIONS.settings.manage]).toEqual(
+      expect.arrayContaining([
+        APPROVAL_DECIDE_PERMISSION,
+        PERMISSIONS.automation.view,
+        PERMISSIONS.automation.manage,
+        PERMISSIONS.integrations.view,
+        PERMISSIONS.integrations.manage,
+      ])
+    );
   });
 
   it("catalogues every new key and makes audit.view admin-only", () => {

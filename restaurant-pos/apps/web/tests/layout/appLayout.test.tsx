@@ -199,25 +199,27 @@ describe("AppLayout navigation chrome", () => {
     const primaryNav = screen.getByRole("navigation", { name: "app.shell.primaryNavigation" });
     expect(container.querySelector(".app-shell")).toHaveAttribute("data-nav-surface", "solid");
     expect(mocks.hydrate).toHaveBeenCalledTimes(1);
-    expect(mocks.recordVisit).toHaveBeenCalledWith("orders");
+    expect(mocks.recordVisit).toHaveBeenCalledWith("orderManagement");
 
     for (const label of [
       "app.groups.overview",
-      "app.groups.sales",
-      "app.groups.operations",
+      "app.groups.serviceOperations",
       "app.groups.kitchen",
       "app.groups.inventory",
+      "app.groups.finance",
       "app.groups.customers",
       "app.groups.workforce",
-      "app.groups.finance",
-      "app.groups.reports",
-      "app.groups.business",
+      "app.groups.multiBranch",
+      "app.groups.reportsBi",
+      "app.groups.auditGovernance",
+      "app.groups.automation",
+      "app.groups.integrations",
       "app.groups.system",
     ]) {
       expect(within(primaryNav).getByText(label)).not.toBeNull();
     }
 
-    expect(within(primaryNav).getByRole("link", { name: "nav.orders" })).toHaveAttribute(
+    expect(within(primaryNav).getByRole("link", { name: "nav.orderManagement" })).toHaveAttribute(
       "aria-current",
       "page"
     );
@@ -229,11 +231,11 @@ describe("AppLayout navigation chrome", () => {
     for (const [name, href] of [
       ["nav.pendingOrders", "/orders#PENDING"],
       ["nav.preparingOrders", "/orders#PREPARING"],
-      ["nav.suppliers", "/inventory#suppliers"],
-      ["nav.purchaseOrders", "/inventory#purchaseOrders"],
-      ["nav.stockLevels", "/inventory#stock"],
-      ["nav.batches", "/inventory#batches"],
-      ["nav.allSummaries", "/reports#summary"],
+      ["nav.supplierManagement", "/inventory#suppliers"],
+      ["nav.goodsReceiving", "/inventory#purchaseOrders"],
+      ["nav.stockManagement", "/inventory#stock"],
+      ["nav.batchManagement", "/inventory#batches"],
+      ["nav.executiveReports", "/reports#summary"],
     ] as const) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
@@ -244,22 +246,22 @@ describe("AppLayout navigation chrome", () => {
 
     for (const [name, href] of [
       ["nav.reservations", "/reservations"],
-      ["nav.drafts", "/drafts"],
-      ["nav.recipes", "/recipes"],
-      ["nav.stations", "/stations"],
-      ["nav.purchaseOrderManagement", "/purchase-orders"],
-      ["nav.waste", "/waste"],
-      ["nav.shifts", "/shifts"],
-      ["nav.loyalty", "/loyalty"],
-      ["nav.analytics", "/analytics"],
-      ["nav.branches", "/branches"],
-      ["nav.discounts", "/discounts"],
-      ["nav.refunds", "/refunds"],
-      ["nav.invoices", "/invoices"],
-      ["nav.taxes", "/taxes"],
+      ["nav.syncedDrafts", "/drafts"],
+      ["nav.recipeManagement", "/recipes"],
+      ["nav.kitchenStations", "/stations"],
+      ["nav.purchaseOrders", "/purchase-orders"],
+      ["nav.wastageManagement", "/waste"],
+      ["nav.shiftScheduling", "/shifts"],
+      ["nav.loyaltyPrograms", "/loyalty"],
+      ["nav.businessPerformance", "/analytics"],
+      ["nav.branchOverview", "/branches"],
+      ["nav.rewardsCoupons", "/discounts"],
+      ["nav.refundManagement", "/refunds"],
+      ["nav.invoiceManagement", "/invoices"],
+      ["nav.taxGstManagement", "/taxes"],
       ["nav.businessSettings", "/business-settings"],
-      ["nav.audit", "/audit"],
-      ["nav.themeDesigner", "/theme-designer"],
+      ["nav.auditDashboard", "/audit"],
+      ["nav.themeAppearance", "/theme-designer"],
     ] as const) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
@@ -286,15 +288,23 @@ describe("AppLayout navigation chrome", () => {
 
   it("renders only one theme designer nav entry", () => {
     renderLayout();
-    expect(screen.getAllByTestId("theme-nav-entry")).toHaveLength(1);
-    expect(screen.getByTestId("theme-nav-entry")).toHaveAttribute("href", "/theme-designer");
+    const themeLinks = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("href") === "/theme-designer");
+    expect(themeLinks).toHaveLength(1);
+    expect(themeLinks[0]).toHaveAccessibleName("nav.themeAppearance");
+    expect(screen.queryByRole("link", { name: "nav.themeBuilder" })).toBeNull();
   });
 
   it("gates admin links with the superadmin predicate", () => {
     mocks.can.mockImplementation((permission?: string | null) => permission === "superadmin");
     mocks.isSuperAdmin = true;
     const superadminView = renderLayout();
-    for (const label of ["nav.admin", "nav.mobile", "nav.backend"]) {
+    for (const label of [
+      "nav.roleManagement",
+      "nav.mobileAppManagement",
+      "nav.backendApiManagement",
+    ]) {
       expect(screen.getByRole("link", { name: label })).toBeTruthy();
     }
     superadminView.unmount();
@@ -302,7 +312,11 @@ describe("AppLayout navigation chrome", () => {
     mocks.can.mockImplementation((permission?: string | null) => permission !== "superadmin");
     mocks.isSuperAdmin = false;
     renderLayout();
-    for (const label of ["nav.admin", "nav.mobile", "nav.backend"]) {
+    for (const label of [
+      "nav.roleManagement",
+      "nav.mobileAppManagement",
+      "nav.backendApiManagement",
+    ]) {
       expect(screen.queryByRole("link", { name: label })).toBeNull();
     }
 
@@ -342,6 +356,6 @@ describe("AppLayout navigation chrome", () => {
     const search = screen.getByRole("combobox", { name: "common.actions.search" });
     fireEvent.change(search, { target: { value: "gst" } });
 
-    expect(screen.getByRole("option", { name: /nav.taxes/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /nav.taxGstManagement/ })).toBeTruthy();
   });
 });

@@ -26,6 +26,9 @@ export const PERMISSIONS = {
   waste: { view: "waste.view", create: "waste.create" },
   stations: { view: "stations.view", manage: "stations.manage" },
   drafts: { sync: "drafts.sync" },
+  approvals: { manage: "approvals.manage" },
+  automation: { view: "automation.view", manage: "automation.manage" },
+  integrations: { view: "integrations.view", manage: "integrations.manage" },
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS][keyof (typeof PERMISSIONS)[keyof typeof PERMISSIONS]];
@@ -52,7 +55,16 @@ export const PERMISSION_ALIASES: Record<string, readonly string[]> = {
     PERMISSIONS.staff.update,
     PERMISSIONS.staff.delete,
   ],
-  [PERMISSIONS.settings.manage]: [PERMISSIONS.settings.view],
+  [PERMISSIONS.settings.manage]: [
+    PERMISSIONS.settings.view,
+    PERMISSIONS.approvals.manage,
+    PERMISSIONS.automation.view,
+    PERMISSIONS.automation.manage,
+    PERMISSIONS.integrations.view,
+    PERMISSIONS.integrations.manage,
+  ],
+  [PERMISSIONS.automation.manage]: [PERMISSIONS.automation.view],
+  [PERMISSIONS.integrations.manage]: [PERMISSIONS.integrations.view],
   [PERMISSIONS.recipes.manage]: [PERMISSIONS.recipes.view],
   [PERMISSIONS.loyalty.configure]: [PERMISSIONS.loyalty.view],
   [PERMISSIONS.stations.manage]: [PERMISSIONS.stations.view],

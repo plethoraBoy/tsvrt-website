@@ -140,6 +140,104 @@ export function rgbToHex({ r, g, b }: RgbColor): string {
   return `#${channel(r)}${channel(g)}${channel(b)}`;
 }
 
+export interface HslColor {
+  h: number;
+  s: number;
+  l: number;
+}
+
+/** Convert HEX to a rounded HSL triple for the colour text field. */
+export function hexToHsl(value: string): HslColor {
+  const { r, g, b } = hexToRgb(value);
+  const red = r / 255;
+  const green = g / 255;
+  const blue = b / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  const l = (max + min) / 2;
+
+  let h = 0;
+  let s = 0;
+  if (delta > 0) {
+    s = delta / (1 - Math.abs(2 * l - 1));
+    if (max === red) h = ((green - blue) / delta) % 6;
+    else if (max === green) h = (blue - red) / delta + 2;
+    else h = (red - green) / delta + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+
+  return {
+    h: Math.round(h),
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  };
+}
+
+export function hslToHex({ h, s, l }: HslColor): string {
+  const hue = ((h % 360) + 360) % 360;
+  const saturation = Math.min(100, Math.max(0, s)) / 100;
+  const lightness = Math.min(100, Math.max(0, l)) / 100;
+  const c = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lightness - c / 2;
+  const sector = Math.floor(hue / 60) % 6;
+  const rgbValues = [
+    [c, x, 0],
+    [x, c, 0],
+    [0, c, x],
+    [0, x, c],
+    [x, 0, c],
+    [c, 0, x],
+  ][sector];
+  return rgbToHex({
+    r: (rgbValues[0] + m) * 255,
+    g: (rgbValues[1] + m) * 255,
+    b: (rgbValues[2] + m) * 255,
+  });
+}
+
+/**
+ * Single parser for every text entry in the colour designer. Stored theme
+ * tokens are always normalised to HEX, but designers can paste HEX (3/6 digit),
+ * `rgb()`/`rgba()` or `hsl()`/`hsla()` values. Invalid input returns null so
+ * the caller can keep the previous value instead of persisting garbage.
+ */
+export function parseColorInput(value: string): string | null {
+  const input = value.trim().toLowerCase();
+  const hex = normalizeHex(input);
+  if (hex) return hex;
+
+  const rgb = input.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*[,/]\s*[\d.]+)?\s*\)$/);
+  if (rgb) {
+    const channels = rgb.slice(1, 4).map(Number);
+    if (channels.every((channel) => Number.isFinite(channel) && channel >= 0 && channel <= 255)) {
+      return rgbToHex({ r: channels[0], g: channels[1], b: channels[2] });
+    }
+    return null;
+  }
+
+  const hsl = input.match(
+    /^hsla?\(\s*(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)%\s*,\s*(\d{1,3}(?:\.\d+)?)%(?:\s*[,/]\s*[\d.]+)?\s*\)$/
+  );
+  if (hsl) {
+    const [h, s, l] = hsl.slice(1, 4).map(Number);
+    if (![h, s, l].every(Number.isFinite) || h > 360 || s > 100 || l > 100) return null;
+    return hslToHex({ h, s, l });
+  }
+
+  return null;
+}
+
+/** Human-readable HEX + RGB + HSL hint shown beside colour inputs. */
+export function describeColor(value: string): string {
+  const hex = normalizeHex(value) ?? "#000000";
+  const { r, g, b } = hexToRgb(hex);
+  const { h, s, l } = hexToHsl(hex);
+  return `${hex.toUpperCase()} · rgb(${r}, ${g}, ${b}) · hsl(${h}, ${s}%, ${l}%)`;
+}
+
 /** sRGB channel (0-255) to linear light. */
 function linearChannel(channel: number): number {
   const value = channel / 255;

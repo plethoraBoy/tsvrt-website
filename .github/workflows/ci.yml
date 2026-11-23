@@ -61,6 +61,12 @@ jobs:
       - name: Unit, integration and API tests
         run: yarn test
 
+      - name: Enterprise 164-item coverage contract
+        run: yarn test:enterprise:coverage
+
+      - name: Enterprise responsive manifest
+        run: yarn test:enterprise:responsive
+
       - name: Production web build
         run: yarn build:web
         env:

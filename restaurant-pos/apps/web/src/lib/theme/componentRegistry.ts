@@ -853,3 +853,79 @@ export function formatPropertyValue(
   if (typeof value === "number") return `${value}${property.unit ?? ""}`;
   return value;
 }
+
+/** cssVar names owned by one registry component, used for isolation checks. */
+export function componentCssVars(componentId: ComponentId): string[] {
+  return COMPONENT_BY_ID[componentId].properties
+    .map((property) => property.cssVar)
+    .filter((value): value is string => Boolean(value));
+}
+
+/**
+ * The product-facing component designer groups. These are a view over the
+ * registry (they do not duplicate component definitions), so a setting can
+ * only ever be edited in the group that owns its shared component. Feedback
+ * stays a first-class group so Toast remains inside Feedback Components.
+ */
+export const THEME_COMPONENT_GROUPS = [
+  { id: "card", label: "Card", description: "Shared Card family", components: ["card"] },
+  {
+    id: "button",
+    label: "Button",
+    description: "Buttons and grouped actions",
+    components: ["button", "buttonGroup", "toggleButton"],
+  },
+  {
+    id: "input",
+    label: "Input",
+    description: "Text fields and selection controls",
+    components: ["input", "select", "textarea", "checkbox", "switch", "radio"],
+  },
+  { id: "table", label: "Table", description: "Tables and pagination", components: ["table", "pagination"] },
+  { id: "modal", label: "Modal", description: "Dialogs and drawers", components: ["modal", "drawer"] },
+  {
+    id: "dropdown",
+    label: "Dropdown",
+    description: "Dropdowns and tooltips",
+    components: ["dropdown", "tooltip"],
+  },
+  {
+    id: "navigation",
+    label: "Navigation",
+    description: "Breadcrumbs and wayfinding",
+    components: ["breadcrumbs"],
+  },
+  { id: "tabs", label: "Tabs", description: "Shared Tabs component", components: ["tabs"] },
+  {
+    id: "badges",
+    label: "Badges",
+    description: "Badges, tags and avatars",
+    components: ["badge", "avatar"],
+  },
+  {
+    id: "feedback",
+    label: "Feedback",
+    description: "Alerts, toasts and loading feedback",
+    components: ["alert", "toast", "progress", "skeleton", "spinner"],
+  },
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  description: string;
+  components: readonly ComponentId[];
+}[];
+
+export type ThemeComponentGroupId = (typeof THEME_COMPONENT_GROUPS)[number]["id"];
+
+export function getComponentGroup(id: ComponentId): ThemeComponentGroupId | undefined {
+  return THEME_COMPONENT_GROUPS.find((group) =>
+    (group.components as readonly string[]).includes(id)
+  )?.id;
+}
+
+/** Variables emitted by one designer group, for predictable token scoping. */
+export function getGroupCssVariables(groupId: ThemeComponentGroupId): string[] {
+  const group = THEME_COMPONENT_GROUPS.find((entry) => entry.id === groupId);
+  if (!group) return [];
+  return group.components.flatMap((id) => componentCssVars(id));
+}

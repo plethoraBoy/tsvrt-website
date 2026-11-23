@@ -28,10 +28,9 @@ export const PERMISSIONS = {
   waste: { view: "waste.view", create: "waste.create" },
   stations: { view: "stations.view", manage: "stations.manage" },
   drafts: { sync: "drafts.sync" },
-  // Backend-enforced approval permission. Kept out of the shared UI vocabulary
-  // on purpose, but registered here so role resolution and admin/manager role
-  // matrices treat it like every other operational permission.
   approvals: { manage: "approvals.manage" },
+  automation: { view: "automation.view", manage: "automation.manage" },
+  integrations: { view: "integrations.view", manage: "integrations.manage" },
 } as const;
 
 /** Permissions that only a superadmin may hold, regardless of other grants. */
@@ -58,7 +57,16 @@ export const PERMISSION_ALIASES: Record<string, readonly string[]> = {
   ],
   // Settings administration also implies approval decisions for administrative
   // roles; a plain settings.view grant (such as a cashier's) never does.
-  [PERMISSIONS.settings.manage]: [PERMISSIONS.settings.view, PERMISSIONS.approvals.manage],
+  [PERMISSIONS.settings.manage]: [
+    PERMISSIONS.settings.view,
+    PERMISSIONS.approvals.manage,
+    PERMISSIONS.automation.view,
+    PERMISSIONS.automation.manage,
+    PERMISSIONS.integrations.view,
+    PERMISSIONS.integrations.manage,
+  ],
+  [PERMISSIONS.automation.manage]: [PERMISSIONS.automation.view],
+  [PERMISSIONS.integrations.manage]: [PERMISSIONS.integrations.view],
   [PERMISSIONS.recipes.manage]: [PERMISSIONS.recipes.view],
   [PERMISSIONS.loyalty.configure]: [PERMISSIONS.loyalty.view],
   [PERMISSIONS.stations.manage]: [PERMISSIONS.stations.view],

@@ -88,4 +88,18 @@ Primary modules: Overview; Service Operations; Kitchen Operations; Inventory & P
 
 ## 9. Final disposition
 
-All P1–P7 gates were executed locally. Final evidence: root lint (0 errors, 1 known warning), root typecheck pass, 141 test files / 681 tests pass, web/backend/desktop production builds pass, 19 deep-linked module tabs and 39 responsive states pass, real POS workflow 1/1 pass, and 9 local Prisma migrations up to date. Android release APK was rebuilt and signature-verified; desktop unpacked Windows package was built. No deploy, push or live schema change was performed. Full evidence is in `docs/FINAL_QA_REPORT.md` and `docs/ENGINEERING_REPORT.md`.
+All P1–P7 gates were executed locally. Final evidence: root lint (0 errors, 1 known warning), root typecheck pass, 151 test files / 730 tests pass, web/backend production builds pass with 265 static pages, 19 deep-linked module tabs and 39 responsive states pass, real POS workflow 1/1 pass, and 10 local Prisma migrations up to date. Android release APK was rebuilt and signature-verified; desktop unpacked Windows package was built. No deploy, push or live schema change was performed. Full evidence is in `docs/FINAL_QA_REPORT.md`, `docs/ENGINEERING_REPORT.md` and `docs/PHASE2_VERIFICATION_LOG.md`.
+
+## 10. Phase 2 — literal 164-item enterprise coverage
+
+The follow-up requirement is stricter than “13 primary modules”: every named subdivision must have a real surface. A fresh audit found 59 added, 60 partial and 45 missing items. Phase 2 therefore adds:
+
+1. A canonical 164-entry catalog (`packages/shared/src/enterpriseCatalog.ts`) covering all 13 sections, with 68 existing routes reused, 1 existing action, and 95 new backend-backed surfaces (39 resources, 46 reports, 10 system pages).
+2. A generic but allowlisted enterprise API with real Prisma persistence, soft-delete/restore, branch isolation, effective-permission checks, Zod validation, audit history with before/after values, and transactional workflow handlers where stock/cash/finance state changes.
+3. A shared enterprise web workspace driven by the catalog schema rather than placeholder pages, using existing UI primitives and i18n keys.
+4. A dedicated Theme Designer completion workstream covering theme identity CRUD, token groups, component preview with real shared components, validated import/export, global propagation, persistence and light/dark QA.
+5. Updated navigation, localization, route guards, theme nav-key preferences and test fixtures so all 164 items are reachable and permission-aware.
+6. Full regression, responsive, visual, data-integrity, build and release-evidence reports.
+7. A lead-owned mechanical browser QA runner (`restaurant-pos/scripts/enterprise-browser-qa.mjs`, `yarn test:enterprise:browser`) that consumes the QA-responsive manifest, exercises every catalog route across selected locale/width/theme/sidebar/role combinations, and records DOM, overflow, console and network evidence without claiming a visual pass.
+
+Phase 2 ownership is frozen in `docs/AGENT_OWNERSHIP.md`; endpoint contracts are frozen in `docs/API_CONTRACTS.md`.

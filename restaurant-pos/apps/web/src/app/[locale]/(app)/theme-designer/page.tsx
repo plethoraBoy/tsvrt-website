@@ -1,7 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import ThemeBuilderDrawer from "@/components/layout/ThemeBuilderDrawer";
 import ThemeBuilder from "@/components/settings/ThemeBuilder";
+import ThemeBuilderResponsivePreview from "@/components/settings/ThemeBuilderResponsivePreview";
 import ThemeDesignerStudio from "@/components/settings/ThemeDesignerStudio";
 import ThemePresetLibrary from "@/components/settings/ThemePresetLibrary";
 import { builderLabel } from "@/components/settings/themeBuilderLabels";
@@ -20,7 +22,9 @@ export default function ThemeDesignerPage() {
       </header>
       <ThemeBuilder />
       <ThemeDesignerStudio />
+      <ThemeBuilderResponsivePreview />
       <ThemePresetLibrary />
+      <ThemeBuilderDrawer />
     </div>
   );
 }

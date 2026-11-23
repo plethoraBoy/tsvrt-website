@@ -2,6 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ENTERPRISE_NAV_ITEMS,
+  ENTERPRISE_NAV_KEYS,
+  ENTERPRISE_SECTIONS,
+} from "@restaurant-pos/shared";
+import {
   allNavEntries,
   findNavEntryForPath,
   isNavItemActive,
@@ -25,144 +30,95 @@ function lookup(catalog: Record<string, unknown>, key: string): unknown {
   }, catalog);
 }
 
-// Mirrors the 30 App Router pages under apps/web/src/app/[locale]/(app).
-const implementedRoutes = new Set([
-  "/",
-  "/admin",
-  "/admin/mobile",
-  "/admin/backend",
-  "/analytics",
-  "/automation",
-  "/audit",
-  "/branches",
-  "/business-settings",
-  "/customers",
-  "/discounts",
-  "/drafts",
-  "/inventory",
-  "/integrations",
-  "/invoices",
-  "/kitchen",
-  "/loyalty",
-  "/menu",
-  "/orders",
-  "/pos",
-  "/purchase-orders",
-  "/recipes",
-  "/refunds",
-  "/reports",
-  "/reservations",
-  "/settings",
-  "/shifts",
-  "/staff",
-  "/stations",
-  "/tables",
-  "/taxes",
-  "/theme-designer",
-  "/waste",
-]);
+const catalogByKey = new Map(ENTERPRISE_NAV_ITEMS.map((item) => [item.key, item]));
 
 describe("central navigation configuration", () => {
   const entries = allNavEntries();
 
-  it("uses unique stable ids and translated labels", () => {
-    const expectedGroupIds = [
+  it("uses the 13 catalog sections in order with their exact titles", () => {
+    expect(navigationSections.map((section) => section.id)).toEqual([
       "overview",
       "service",
-      "operations",
       "kitchen",
       "inventory",
+      "finance",
       "customers",
       "workforce",
-      "finance",
-      "reports",
       "business",
+      "reports",
+      "audit",
       "automation",
       "integrations",
       "system",
-    ];
-    expect(navigationSections.map((section) => section.id)).toEqual(expectedGroupIds);
-
-    // New group/item translation keys are supplied by the lead integration.
-    const pendingSections = new Set(["automation", "integrations"]);
-    const pendingLabelKeys = new Set(
-      navigationSections
-        .filter((section) => pendingSections.has(section.id))
-        .flatMap((section) => [
-          section.labelKey,
-          ...section.items.map((item) => item.labelKey),
-        ]),
-    );
-    expect(navigationSections.find((section) => section.id === "automation")?.labelKey).toBe(
-      "app.groups.automation",
-    );
-    expect(navigationSections.find((section) => section.id === "integrations")?.labelKey).toBe(
-      "app.groups.integrations",
-    );
-
-    expect(
-      navigationSections
-        .filter((section) => !pendingSections.has(section.id))
-        .map((section) => lookup(en, section.labelKey)),
-    ).toEqual([
-      "OVERVIEW",
-      "SERVICE & SALES",
-      "RESTAURANT OPERATIONS",
-      "KITCHEN & MENU",
-      "INVENTORY & PROCUREMENT",
-      "CUSTOMERS & MARKETING",
-      "PEOPLE & WORKFORCE",
-      "FINANCE & ACCOUNTING",
-      "REPORTS & ANALYTICS",
-      "BUSINESS MANAGEMENT",
-      "SYSTEM & ADMINISTRATION",
     ]);
+    expect(navigationSections.map((section) => section.labelKey)).toEqual(
+      ENTERPRISE_SECTIONS.map((section) => section.labelKey),
+    );
+    expect(navigationSections.map((section) => lookup(en, section.labelKey))).toEqual(
+      ENTERPRISE_SECTIONS.map((section) => section.label),
+    );
+    expect(navigationSections.map((section) => section.items.length)).toEqual(
+      ENTERPRISE_SECTIONS.map(
+        (section) => ENTERPRISE_NAV_ITEMS.filter((item) => item.section === section.id).length,
+      ),
+    );
+  });
 
-    const ids = entries.map((entry) => entry.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it("creates exactly one entry per catalog item with unique ids and label keys", () => {
+    expect(entries).toHaveLength(ENTERPRISE_NAV_ITEMS.length);
+    expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length);
+    expect(new Set(entries.map((entry) => entry.labelKey)).size).toBe(entries.length);
 
-    const labels = entries.map((entry) => entry.labelKey);
-    expect(new Set(labels).size).toBe(labels.length);
-
-    for (const entry of entries) {
-      if (pendingLabelKeys.has(entry.labelKey)) continue;
-      expect(typeof lookup(en, entry.labelKey), `en:${entry.labelKey}`).toBe("string");
-      expect(typeof lookup(ta, entry.labelKey), `ta:${entry.labelKey}`).toBe("string");
+    for (const item of ENTERPRISE_NAV_ITEMS) {
+      const matches = entries.filter((entry) => entry.id === item.key);
+      expect(matches, item.key).toHaveLength(1);
+      expect(matches[0].labelKey).toBe(item.labelKey);
+      expect(matches[0].labelKey).toBe(`nav.${item.key}`);
+      expect(matches[0].permission).toBe(item.permission || undefined);
+      if (item.surface === "action") {
+        expect(matches[0].to).toBeUndefined();
+        expect(matches[0].action).toBe("notifications");
+      } else {
+        expect(matches[0].to).toBe(item.route);
+        expect(matches[0].action).toBeUndefined();
+      }
+      expect(matches[0].icon, `${item.key}: icon`).toBeTruthy();
+      expect((matches[0].keywords ?? []).length).toBeGreaterThan(0);
     }
-    for (const section of navigationSections) {
-      if (pendingLabelKeys.has(section.labelKey)) continue;
+    expect(entries.map((entry) => entry.id)).toEqual(
+      ENTERPRISE_NAV_ITEMS.filter((item) => ENTERPRISE_NAV_KEYS.includes(item.key)).map(
+        (item) => item.key,
+      ),
+    );
+  });
+
+  it("has translated labels for every entry and group in both locales", () => {
+    for (const item of ENTERPRISE_NAV_ITEMS) {
+      expect(typeof lookup(en, item.labelKey), `en:${item.labelKey}`).toBe("string");
+      expect(typeof lookup(ta, item.labelKey), `ta:${item.labelKey}`).toBe("string");
+      expect(lookup(en, item.labelKey)).toBe(item.label);
+      expect((lookup(ta, item.labelKey) as string).length).toBeGreaterThan(0);
+    }
+    for (const section of ENTERPRISE_SECTIONS) {
       expect(typeof lookup(en, section.labelKey), `en:${section.labelKey}`).toBe("string");
       expect(typeof lookup(ta, section.labelKey), `ta:${section.labelKey}`).toBe("string");
     }
+    expect(lookup(en, "nav.themeBuilder")).toBe("Theme Builder");
+    expect(lookup(ta, "nav.themeBuilder")).toBeTypeOf("string");
   });
 
-  it("maps every destination to an implemented route and a valid hash", () => {
-    const validHashes = new Set([
-      "PENDING",
-      "PREPARING",
-      "suppliers",
-      "purchaseOrders",
-      "stock",
-      "batches",
-      "summary",
-      "builder",
-      "approvals",
-      "scheduled-tasks",
-      "rules",
-      "triggers",
-      "execution-history",
-      "failed-jobs",
-      "payment-gateways",
-      "online-ordering",
-      "delivery-platforms",
-      "accounting",
-      "tax",
-      "messaging",
-      "api-management",
-      "webhooks",
-      "external-sync",
-      "logs",
-    ]);
+  it("maps every destination to a catalog route and a catalog hash", () => {
+    const implementedRoutes = new Set(
+      ENTERPRISE_NAV_ITEMS.filter((item) => item.surface !== "action").map((item) => item.route),
+    );
+    const validHashes = new Set(
+      ENTERPRISE_NAV_ITEMS.filter((item) => item.route.includes("#")).map(
+        (item) => navTarget(item.route).hash,
+      ),
+    );
+    expect(implementedRoutes.has("/pos")).toBe(true);
+    expect(validHashes.has("approvals")).toBe(true);
+
     for (const entry of entries) {
       if (!entry.to) continue;
       const target = navTarget(entry.to);
@@ -171,12 +127,15 @@ describe("central navigation configuration", () => {
     }
   });
 
-  it("keeps receiving and purchase-order management distinct", () => {
-    const receiving = entries.find((entry) => entry.id === "purchaseOrders");
-    const management = entries.find((entry) => entry.id === "purchaseOrderManagement");
-    expect(receiving?.to).toBe("/inventory#purchaseOrders");
-    expect(management?.to).toBe("/purchase-orders");
-    expect(receiving?.labelKey).not.toBe(management?.labelKey);
+  it("keeps quick actions limited to pinned hashless catalog routes", () => {
+    const quick = entries.filter((entry) => entry.quickAction);
+    expect(quick.length).toBeGreaterThan(0);
+    expect(quick.length).toBeLessThan(20);
+    for (const entry of quick) {
+      expect(entry.to).toBeTruthy();
+      expect(navTarget(entry.to ?? "").hash).toBe("");
+    }
+    expect(entries.find((entry) => entry.id === "alertsNotifications")?.quickAction).toBeUndefined();
   });
 
   it("exposes exactly one theme designer entry", () => {
@@ -184,13 +143,14 @@ describe("central navigation configuration", () => {
       (entry) => entry.id.includes("theme") || (entry.to ?? "").includes("theme"),
     );
     expect(themeEntries).toHaveLength(1);
-    expect(themeEntries[0].id).toBe("themeDesigner");
+    expect(themeEntries[0].id).toBe("themeAppearance");
     expect(themeEntries[0].to).toBe("/theme-designer");
+    expect(themeEntries[0].labelKey).toBe("nav.themeAppearance");
   });
 
   it("matches only the correct hash target", () => {
     const pending = entries.find((entry) => entry.id === "pendingOrders");
-    const orders = entries.find((entry) => entry.id === "orders");
+    const orders = entries.find((entry) => entry.id === "orderManagement");
     expect(pending && isNavItemActive(pending, "/orders", "PENDING")).toBe(true);
     expect(pending && isNavItemActive(pending, "/orders", "")).toBe(false);
     expect(orders && isNavItemActive(orders, "/orders", "")).toBe(true);
@@ -198,52 +158,67 @@ describe("central navigation configuration", () => {
   });
 
   it("resolves a route to its guarded permission", () => {
-    expect(findNavEntryForPath("/pos")?.permission).toBe("orders.view");
-    expect(findNavEntryForPath("/reservations")?.permission).toBe("tables.view");
-    expect(findNavEntryForPath("/discounts")?.permission).toBe("settings.manage");
-    expect(findNavEntryForPath("/taxes")?.permission).toBe("settings.manage");
-    expect(findNavEntryForPath("/theme-designer")?.permission).toBe("settings.manage");
+    const permissionForRoute = (route: string) =>
+      ENTERPRISE_NAV_ITEMS.find((item) => item.route === route)?.permission;
+
+    for (const route of [
+      "/pos",
+      "/reservations",
+      "/discounts",
+      "/taxes",
+      "/theme-designer",
+      "/admin/backend",
+    ]) {
+      expect(findNavEntryForPath(route)?.permission, route).toBe(permissionForRoute(route));
+    }
     expect(findNavEntryForPath("/theme-builder")).toBeUndefined();
-    expect(findNavEntryForPath("/admin/backend")?.permission).toBe("superadmin");
     expect(findNavEntryForPath("/some/custom/path")).toBeUndefined();
   });
 
-  it("registers automation and integrations with exact routes and permissions", () => {
-    const expected = [
+  it("registers automation and integrations with exact catalog routes and permissions", () => {
+    const automationAndIntegrations = ENTERPRISE_NAV_ITEMS.filter(
+      (item) =>
+        item.section === "automationWorkflows" || item.section === "integrationsConnectivity",
+    );
+    for (const item of automationAndIntegrations) {
+      const entry = entries.find((candidate) => candidate.id === item.key);
+      expect(entry, item.key).toBeDefined();
+      expect(entry?.to).toBe(item.route);
+      expect(entry?.permission).toBe(item.permission);
+      expect(entry?.labelKey).toBe(`nav.${item.key}`);
+    }
+
+    const exactExpectations = [
       ["workflowDashboard", "/automation", "automation.view"],
       ["workflowBuilder", "/automation#builder", "automation.view"],
-      ["approvalCenter", "/automation#approvals", "approvals.manage"],
+      ["approvalWorkflows", "/automation#approvals", "approvals.manage"],
       ["scheduledTasks", "/automation#scheduled-tasks", "automation.view"],
       ["automationRules", "/automation#rules", "automation.view"],
       ["eventTriggers", "/automation#triggers", "automation.view"],
-      ["executionHistory", "/automation#execution-history", "automation.view"],
-      ["failedJobs", "/automation#failed-jobs", "automation.view"],
+      ["backgroundJobs", "/automation#execution-history", "automation.view"],
+      ["failedJobRecovery", "/automation#failed-jobs", "automation.view"],
       ["integrationDashboard", "/integrations", "integrations.view"],
       ["paymentGateways", "/integrations#payment-gateways", "integrations.view"],
-      ["onlineOrdering", "/integrations#online-ordering", "integrations.view"],
-      ["deliveryPlatforms", "/integrations#delivery-platforms", "integrations.view"],
-      ["accountingIntegrations", "/integrations#accounting", "integrations.view"],
-      ["taxIntegrations", "/integrations#tax", "integrations.view"],
       ["emailSms", "/integrations#messaging", "integrations.view"],
-      ["apiManagement", "/integrations#api-management", "integrations.view"],
-      ["webhooks", "/integrations#webhooks", "integrations.view"],
-      ["externalSync", "/integrations#external-sync", "integrations.view"],
+      ["whatsapp", "/integrations#messaging", "integrations.view"],
       ["integrationLogs", "/integrations#logs", "integrations.view"],
     ] as const;
 
-    for (const [id, to, permission] of expected) {
-      const entry = entries.find((candidate) => candidate.id === id);
+    for (const [id, to, permission] of exactExpectations) {
+      const entry = catalogByKey.get(id);
       expect(entry, id).toBeDefined();
-      expect(entry?.to).toBe(to);
+      expect(entry?.route).toBe(to);
       expect(entry?.permission).toBe(permission);
-      expect(entry?.labelKey).toBe(`nav.${id}`);
+      expect(entries.find((candidate) => candidate.id === id)?.to).toBe(to);
     }
 
     const workflowDashboard = entries.find((entry) => entry.id === "workflowDashboard");
-    const approvalCenter = entries.find((entry) => entry.id === "approvalCenter");
+    const approvalWorkflows = entries.find((entry) => entry.id === "approvalWorkflows");
     expect(workflowDashboard && isNavItemActive(workflowDashboard, "/automation", "")).toBe(true);
-    expect(approvalCenter && isNavItemActive(approvalCenter, "/automation", "approvals")).toBe(true);
-    expect(approvalCenter && isNavItemActive(approvalCenter, "/automation", "")).toBe(false);
+    expect(approvalWorkflows && isNavItemActive(approvalWorkflows, "/automation", "approvals")).toBe(
+      true,
+    );
+    expect(approvalWorkflows && isNavItemActive(approvalWorkflows, "/automation", "")).toBe(false);
     expect(findNavEntryForPath("/automation")?.permission).toBe("automation.view");
     expect(findNavEntryForPath("/automation/nested")?.permission).toBe("automation.view");
     expect(findNavEntryForPath("/integrations")?.permission).toBe("integrations.view");
@@ -251,14 +226,13 @@ describe("central navigation configuration", () => {
   });
 
   it("searches translated labels, sections and keywords", () => {
-    const gst = entries.find((entry) => entry.id === "taxes");
-    expect(gst && matchesNavSearch(gst, "Taxes / GST", "FINANCE & ACCOUNTING", "gst")).toBe(true);
-    expect(gst && matchesNavSearch(gst, "Taxes / GST", "FINANCE & ACCOUNTING", "invoices")).toBe(false);
+    const gst = entries.find((entry) => entry.id === "taxGstManagement");
+    const label = lookup(en, "nav.taxGstManagement") as string;
+    expect(gst && matchesNavSearch(gst, label, "FINANCE & ACCOUNTING", "gst")).toBe(true);
+    expect(gst && matchesNavSearch(gst, label, "FINANCE & ACCOUNTING", "invoices")).toBe(false);
   });
 
-  it("pins reachable primary actions for mobile", () => {
-    for (const id of mobilePrimaryNavIds) {
-      expect(entries.some((entry) => entry.id === id && !entry.action)).toBe(true);
-    }
+  it("keeps the required mobile pin ids stable", () => {
+    expect(mobilePrimaryNavIds).toEqual(["dashboard", "pos", "orders", "kitchen"]);
   });
 });

@@ -67,6 +67,9 @@ model User {
   scheduledTasksCreated      ScheduledTask[]         @relation("ScheduledTaskCreatedBy")
   integrationConnections     IntegrationConnection[] @relation("IntegrationConnectionCreatedBy")
   integrationLogs            IntegrationLog[]        @relation("IntegrationLogActor")
+  /// Enterprise coverage records authored or last updated by this user.
+  enterpriseRecordsCreated   EnterpriseRecord[]      @relation("EnterpriseRecordCreatedBy")
+  enterpriseRecordsUpdated   EnterpriseRecord[]      @relation("EnterpriseRecordUpdatedBy")
   lastLoginAt  DateTime?
   deletedAt    DateTime?
 
@@ -113,6 +116,8 @@ model Branch {
   scheduledTasks         ScheduledTask[]
   integrationConnections IntegrationConnection[]
   integrationLogs        IntegrationLog[]
+  /// Enterprise coverage records scoped to this branch.
+  enterpriseRecords      EnterpriseRecord[] @relation("EnterpriseRecordBranch")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
@@ -921,4 +926,28 @@ model IntegrationLog {
   @@index([branchId, createdAt])
   @@index([provider, createdAt])
   @@index([connectionId, createdAt])
+}
+
+/// Allowlisted Phase 2 enterprise records. Clients can only address the keys in
+/// the backend registry; arbitrary Prisma model/table names are never accepted.
+model EnterpriseRecord {
+  id           String    @id @default(cuid())
+  key          String
+  name         String
+  branchId     String?
+  status       String    @default("ACTIVE")
+  payload      Json
+  createdById  String?
+  updatedById  String?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  branch    Branch? @relation("EnterpriseRecordBranch", fields: [branchId], references: [id], onDelete: SetNull)
+  createdBy User?   @relation("EnterpriseRecordCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User?   @relation("EnterpriseRecordUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([key, branchId])
+  @@index([key, status])
+  @@index([branchId, deletedAt])
 }

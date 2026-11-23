@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { ENTERPRISE_NAV_KEYS } from "@restaurant-pos/shared";
 import {
   COMPONENT_BY_ID,
   COMPONENT_IDS,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/theme/componentRegistry";
 import {
   BUILT_IN_PRESET_IDS,
+  THEME_PRESETS,
   createPresetConfig,
   type BuiltInPresetId,
 } from "@/lib/theme/themePresets";
@@ -21,7 +23,15 @@ import {
   getAccessibleTextColor,
   type ContrastTarget,
 } from "@/lib/theme/color";
-import { readThemePreference, useThemeStore } from "@/store/themeStore";
+import {
+  THEME_PROFILE_CODE,
+  THEME_PROFILE_SCHEMA,
+  THEME_PROFILE_VERSION,
+  canManageThemeProfiles,
+  fetchThemeProfile,
+  saveThemeProfile,
+} from "@/lib/theme/themeProfileApi";
+import { readThemePreference, useThemeStore, type Theme } from "@/store/themeStore";
 
 export type { BuiltInPresetId } from "@/lib/theme/themePresets";
 export type {
@@ -34,64 +44,18 @@ export type {
 export const THEME_BUILDER_STORAGE_KEY = "pos_theme_builder_v1";
 export const THEME_BUILDER_CONFIG_VERSION = 2;
 export const THEME_BUILDER_LIBRARY_STORAGE_KEY = "pos_theme_builder_library_v1";
+export const THEME_PROFILE_META_STORAGE_KEY = "pos_theme_profile_meta_v1";
 
-export const BUILTIN_NAV_KEYS = [
-  "dashboard",
-  "pos",
-  "orders",
-  "kitchen",
-  "menu",
-  "tables",
-  "inventory",
-  "customers",
-  "staff",
-  "reports",
-  "settings",
-  "suppliers",
-  "purchaseOrders",
-  "stockLevels",
-  "batches",
-  "allSummaries",
-  "pendingOrders",
-  "preparingOrders",
-  "taxes",
-  "branches",
-  "discounts",
-  "refunds",
-  "invoices",
-  "purchaseOrderManagement",
-  "reservations",
-  "audit",
-  "shifts",
-  "recipes",
-  "waste",
-  "loyalty",
-  "analytics",
-  "stations",
-  "drafts",
-  "businessSettings",
-  "workflowDashboard",
-  "workflowBuilder",
-  "approvalCenter",
-  "scheduledTasks",
-  "automationRules",
-  "eventTriggers",
-  "executionHistory",
-  "failedJobs",
-  "integrationDashboard",
-  "paymentGateways",
-  "onlineOrdering",
-  "deliveryPlatforms",
-  "accountingIntegrations",
-  "taxIntegrations",
-  "emailSms",
-  "apiManagement",
-  "webhooks",
-  "externalSync",
-  "integrationLogs",
-] as const;
+/**
+ * Theme navigation preferences follow the frozen enterprise catalog instead of
+ * maintaining a second key list. `settings` is retained as the one legacy
+ * always-visible key used by older saved preferences.
+ */
+export const BUILTIN_NAV_KEYS: readonly string[] = Array.from(
+  new Set<string>(["settings", ...ENTERPRISE_NAV_KEYS])
+);
 
-export type BuiltInNavKey = (typeof BUILTIN_NAV_KEYS)[number];
+export type BuiltInNavKey = string;
 export type ThemeMode = "light" | "dark";
 export type ThemeAppearance = "light" | "dark" | "system" | "auto";
 export type DensityPreset = "compact" | "comfortable" | "spacious";
@@ -101,6 +65,11 @@ export type BackgroundTexture = "flat" | "soft" | "tinted";
 export type ToastPosition = "top-right" | "top-center" | "bottom-right" | "bottom-left";
 export type HoverAnimation = "none" | "tint" | "border" | "lift";
 export type RadiusScale = "none" | "xs" | "sm" | "md" | "lg" | "xl";
+
+/** Legacy `auto` payloads are accepted on import but never persisted as a mode. */
+function normalizeThemeAppearance(appearance: ThemeAppearance): Theme {
+  return appearance === "auto" ? "system" : appearance;
+}
 
 /** Exact radius values offered by the global radius control. */
 export const RADIUS_SCALE_VALUES: Record<RadiusScale, number> = {
@@ -793,6 +762,17 @@ export const DEFAULT_THEME_LIBRARY: ThemeLibrary = {
   defaultThemeId: "balanced",
 };
 
+/** Resolve the starred startup theme without letting it override mode authority. */
+export function resolveStartupConfig(library: ThemeLibrary): ThemeBuilderConfig {
+  const id = library.defaultThemeId;
+  const base = cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
+  if (!id) return base;
+  const preset = THEME_PRESETS.find((entry) => entry.id === id);
+  if (preset) return preset.create(base);
+  const saved = library.themes.find((theme) => theme.id === id);
+  return saved ? cloneConfig(saved.config) : base;
+}
+
 const ENUM_VALUES: Record<string, readonly string[]> = {
   appearance: ["light", "dark", "system", "auto"],
   density: ["compact", "comfortable", "spacious"],
@@ -1119,8 +1099,9 @@ export function validateThemeBuilderImport(value: unknown): ThemeBuilderConfig |
 
   if (candidate.version !== THEME_BUILDER_CONFIG_VERSION) return null;
   if (!Object.keys(defaults).every((key) => key in candidate)) return null;
+  if (Object.keys(candidate).some((key) => !(key in defaults))) return null;
   if (typeof candidate.themeName !== "string") return null;
-  if (!["light", "dark", "system"].includes(String(candidate.appearance))) return null;
+  if (!["light", "dark", "system", "auto"].includes(String(candidate.appearance))) return null;
   if (!ENUM_VALUES.density.includes(String(candidate.density))) return null;
   if (!Array.isArray(candidate.navigation) || !Array.isArray(candidate.sections)) return null;
 
@@ -1150,7 +1131,13 @@ export function validateThemeBuilderImport(value: unknown): ThemeBuilderConfig |
     }
   }
 
-  return sanitizeThemeBuilderConfig(candidate);
+  const sanitized = sanitizeThemeBuilderConfig(candidate);
+  // `auto` is a legacy export alias. It is accepted for compatibility but never
+  // persisted as a mode because themeStore owns light/dark/system.
+  return {
+    ...sanitized,
+    appearance: sanitized.appearance === "auto" ? "system" : sanitized.appearance,
+  };
 }
 
 function sanitizeSavedTheme(value: unknown): SavedTheme | null {
@@ -1182,6 +1169,132 @@ function sanitizeLibrary(value: unknown): ThemeLibrary {
       ? requestedDefault
       : DEFAULT_THEME_LIBRARY.defaultThemeId;
   return { themes, recentIds, defaultThemeId };
+}
+
+export const THEME_BUNDLE_VERSION = 1;
+export const THEME_BUNDLE_APP = "skyview-theme-designer";
+
+export interface ThemeBundle {
+  bundleVersion: number;
+  app: string;
+  exportedAt: number;
+  identity: { themeName: string };
+  config: ThemeBuilderConfig;
+  library: ThemeLibrary;
+}
+
+function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return Object.keys(value).every((key) => keys.includes(key));
+}
+
+function validateSavedThemeStrict(value: unknown): SavedTheme | null {
+  if (!isStrictRecord(value)) return null;
+  if (!hasOnlyKeys(value, ["id", "name", "config", "createdAt", "favorite"])) return null;
+  if (typeof value.id !== "string" || !value.id.trim()) return null;
+  if (typeof value.name !== "string" || !value.name.trim()) return null;
+  if (typeof value.createdAt !== "number" || !Number.isFinite(value.createdAt)) return null;
+  if (typeof value.favorite !== "boolean") return null;
+  const config = validateThemeBuilderImport(value.config);
+  if (!config) return null;
+  return {
+    id: value.id.slice(0, 120),
+    name: value.name.slice(0, 80),
+    config,
+    createdAt: value.createdAt,
+    favorite: value.favorite,
+  };
+}
+
+/** Strict counterpart of `sanitizeLibrary`, used by import and server sync. */
+export function validateThemeLibraryStrict(value: unknown): ThemeLibrary | null {
+  if (!isStrictRecord(value)) return null;
+  if (!hasOnlyKeys(value, ["themes", "recentIds", "defaultThemeId"])) return null;
+  if (!Array.isArray(value.themes) || value.themes.length > 30) return null;
+  if (!Array.isArray(value.recentIds) || value.recentIds.length > 8) return null;
+
+  const themes = value.themes.map(validateSavedThemeStrict);
+  if (themes.some((theme) => theme === null)) return null;
+  const saved = themes as SavedTheme[];
+  const ids = new Set(saved.map((theme) => theme.id));
+  if (ids.size !== saved.length) return null;
+  if (value.recentIds.some((id) => typeof id !== "string" || !ids.has(id))) return null;
+
+  const defaultThemeId = value.defaultThemeId;
+  if (
+    defaultThemeId !== null &&
+    (typeof defaultThemeId !== "string" ||
+      (!ids.has(defaultThemeId) && !BUILT_IN_PRESET_ID_SET.has(defaultThemeId)))
+  ) {
+    return null;
+  }
+
+  return {
+    themes: saved,
+    recentIds: value.recentIds as string[],
+    defaultThemeId,
+  };
+}
+
+/** Versioned, portable bundle: active config plus identity and library metadata. */
+export function createThemeBundle(
+  config: ThemeBuilderConfig,
+  library: ThemeLibrary
+): ThemeBundle {
+  return {
+    bundleVersion: THEME_BUNDLE_VERSION,
+    app: THEME_BUNDLE_APP,
+    exportedAt: Date.now(),
+    identity: { themeName: config.themeName },
+    config: cloneConfig(config),
+    library: cloneLibrary(library),
+  };
+}
+
+/**
+ * Validates both the current bundle and the legacy `{ config }` export. Any
+ * malformed library or identity metadata fails closed instead of being partly
+ * applied.
+ */
+export function validateThemeBundle(
+  value: unknown
+): { config: ThemeBuilderConfig; library: ThemeLibrary } | null {
+  if (!isStrictRecord(value)) return null;
+  // `schema`/`version` are accepted because the server profile payload wraps the
+  // same bundle; every other top-level key is rejected before any state changes.
+  if (
+    !hasOnlyKeys(value, [
+      "bundleVersion",
+      "app",
+      "exportedAt",
+      "identity",
+      "config",
+      "library",
+      "schema",
+      "version",
+    ])
+  ) {
+    return null;
+  }
+  if ("schema" in value && value.schema !== THEME_PROFILE_SCHEMA) return null;
+  if ("version" in value && value.version !== THEME_PROFILE_VERSION) return null;
+  const config = validateThemeBuilderImport(value.config ?? value);
+  if (!config) return null;
+  if ("bundleVersion" in value && value.bundleVersion !== THEME_BUNDLE_VERSION) return null;
+  if ("app" in value && value.app !== THEME_BUNDLE_APP) return null;
+  if ("exportedAt" in value && (typeof value.exportedAt !== "number" || !Number.isFinite(value.exportedAt))) {
+    return null;
+  }
+  if ("identity" in value) {
+    if (!isStrictRecord(value.identity)) return null;
+    if (!hasOnlyKeys(value.identity, ["themeName"])) return null;
+    if (value.identity.themeName !== config.themeName) return null;
+  }
+
+  const library =
+    "library" in value ? validateThemeLibraryStrict(value.library) : cloneLibrary(DEFAULT_THEME_LIBRARY);
+  if (!library) return null;
+
+  return { config, library };
 }
 
 function readConfig(): ThemeBuilderConfig {
@@ -1223,6 +1336,37 @@ function writeLibrary(library: ThemeLibrary): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(THEME_BUILDER_LIBRARY_STORAGE_KEY, JSON.stringify(library));
+  } catch {
+    // Local preference persistence is best effort.
+  }
+}
+
+interface ThemeProfileMeta {
+  id: string | null;
+  updatedAt: string | null;
+}
+
+function readProfileMeta(): ThemeProfileMeta {
+  const fallback: ThemeProfileMeta = { id: null, updatedAt: null };
+  if (typeof window === "undefined") return fallback;
+  try {
+    const parsed = JSON.parse(
+      window.localStorage.getItem(THEME_PROFILE_META_STORAGE_KEY) ?? "null"
+    ) as unknown;
+    if (!isStrictRecord(parsed)) return fallback;
+    return {
+      id: typeof parsed.id === "string" ? parsed.id : null,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function writeProfileMeta(meta: ThemeProfileMeta): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_PROFILE_META_STORAGE_KEY, JSON.stringify(meta));
   } catch {
     // Local preference persistence is best effort.
   }
@@ -1282,6 +1426,35 @@ const FONT_STACKS: Record<FontPreset, string> = {
   serif: 'Georgia, "Times New Roman", serif',
   mono: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
 };
+
+function toastAnimationName(value: unknown): string {
+  if (value === "fade") return "studioFadeIn";
+  if (value === "slide") return "studioSlideIn";
+  return "none";
+}
+
+/**
+ * Bridge builder settings into the variables the shared UI actually consumes.
+ * Each alias keeps a `--theme-*` fallback so unset values still follow the
+ * design-system defaults. Data-attribute-driven settings are intentionally not
+ * duplicated here because their root attributes are the real consumer.
+ */
+function consumedTokenAliases(source: ThemeBuilderConfig, toastAnimation: unknown): Record<string, string> {
+  return {
+    "--theme-section-radius": `${source.cardRadius}px`,
+    "--theme-sidebar-shadow": source.sidebar.shadow ? "var(--shadow-sm-value)" : "none",
+    "--theme-control-min-hit-area": `${source.controlHeight}px`,
+    "--theme-toast-animation": toastAnimationName(toastAnimation),
+    "--dropdown-background": "var(--theme-dropdown-bg, var(--card))",
+    "--dropdown-radius": "var(--theme-popup-radius, var(--radius-lg))",
+    "--select-radius": "var(--theme-select-radius, var(--radius-md))",
+    "--table-radius": "var(--theme-table-radius, var(--radius-md))",
+    "--textarea-min-height": "var(--theme-textarea-min-height, 6rem)",
+    "--tooltip-radius": "var(--theme-tooltip-radius, var(--radius-md))",
+    "--toast-animation": "var(--theme-toast-animation, studioSlideIn)",
+    "--font-size-caption": "var(--theme-font-size-small, 0.6875rem)",
+  };
+}
 
 /** Read one component property, falling back to the registry default. */
 export function getComponentPropertyValue(
@@ -1452,15 +1625,12 @@ export function getThemePreviewVariables(
   variables["--theme-font-size-body"] = `${source.typography.bodySize}px`;
   variables["--theme-density-scale"] =
     source.density === "compact" ? "0.85" : source.density === "spacious" ? "1.18" : "1";
-  variables["--theme-toast-position"] = String(
-    source.components?.toast?.[mode]?.position ?? source.badges.toastPosition
-  );
-  variables["--theme-toast-animation"] = String(
-    source.components?.toast?.[mode]?.animation ?? source.badges.toastAnimation
-  );
+  const toastAnimation =
+    source.components?.toast?.[mode]?.animation ?? source.badges.toastAnimation;
 
   return {
     ...variables,
+    ...consumedTokenAliases(source, toastAnimation),
     ...shadowTokens(source),
     ...collectResolvedComponentVariables(source.components, mode),
   };
@@ -1523,7 +1693,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-input-placeholder", colors.inputPlaceholder);
   set("--theme-input-border-color", colors.inputBorder);
   set("--theme-input-focus-color", colors.inputFocus);
-  set("--theme-search-bg", colors.searchBackground);
   set("--theme-search-border", colors.searchBorder);
   set("--theme-topbar-color", colors.topbarText);
   set("--theme-header-bg", colors.header);
@@ -1546,7 +1715,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-section-title-size", `${config.sectionStyle.titleSize}px`);
   set("--theme-section-subtitle-size", `${config.sectionStyle.subtitleSize}px`);
   set("--theme-section-align", config.sectionStyle.align);
-  set("--theme-section-width", config.sectionStyle.width);
   set("--theme-card-shadow", config.cards.elevation > 0 ? "var(--shadow-card-value)" : "none");
   set("--theme-modal-shadow", config.overlays.modalShadow ? "var(--shadow-lift-value)" : "none");
   set("--theme-table-shadow", config.tables.shadow ? "var(--shadow-sm-value)" : "none");
@@ -1556,7 +1724,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
 
   set("--theme-font-body", FONT_STACKS[config.typography.bodyFont]);
   set("--theme-font-heading", FONT_STACKS[config.typography.headingFont]);
-  set("--theme-font-size-base", `${config.typography.baseSize}px`);
   set("--theme-font-size-h1", `${config.typography.h1}px`);
   set("--theme-font-size-h2", `${config.typography.h2}px`);
   set("--theme-font-size-h3", `${config.typography.h3}px`);
@@ -1610,13 +1777,6 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-focus-offset", `${config.designTokens.focusOffset}px`);
   set("--theme-anchor-gutter", `${config.designTokens.anchorGutter}px`);
   set("--theme-border-style", config.designTokens.borderStyle);
-  set("--theme-media-overlay-color", config.designTokens.mediaOverlay.color);
-  set(
-    "--theme-media-overlay-opacity",
-    config.designTokens.mediaOverlay.enabled
-      ? String(config.designTokens.mediaOverlay.opacity / 100)
-      : "0"
-  );
   if (config.designTokens.radiusScale !== "custom") {
     const radius = `${RADIUS_SCALE_VALUES[config.designTokens.radiusScale]}px`;
     set("--radius-sm", radius);
@@ -1630,11 +1790,7 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-section-gap", `${config.layout.sectionGap}px`);
   set("--theme-grid-gap", `${config.layout.gridGap}px`);
   set("--theme-component-gap", `${config.layout.componentGap}px`);
-  set("--theme-vertical-rhythm", `${config.layout.verticalRhythm}px`);
   set("--theme-content-max-width", `${config.layout.contentMaxWidth}px`);
-  set("--theme-dashboard-columns", String(config.layout.dashboardColumns));
-  set("--theme-sidebar-width", `${config.sidebar.width}px`);
-  set("--theme-sidebar-collapsed-width", `${config.sidebar.collapsedWidth}px`);
   set("--theme-sidebar-item-height", `${config.sidebar.itemHeight}px`);
   set("--theme-sidebar-item-gap", `${config.sidebar.itemGap}px`);
   set("--theme-sidebar-icon-size", `${config.sidebar.iconSize}px`);
@@ -1642,14 +1798,10 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-sidebar-border-width", `${config.sidebar.borderWidth}px`);
   set("--theme-sidebar-indicator-width", `${config.sidebar.indicatorWidth}px`);
   set("--theme-sidebar-nested-indent", `${config.sidebar.nestedIndent}px`);
-  set("--theme-sidebar-collapse-ms", `${config.sidebar.collapseAnimationMs}ms`);
   set("--theme-sidebar-font-size", `${config.sidebar.typographySize}px`);
   set("--theme-sidebar-font-weight", String(config.sidebar.typographyWeight));
   set("--theme-header-height", `${config.header.height}px`);
-  set("--theme-header-search-radius", `${config.header.searchRadius}px`);
   set("--theme-header-icon-size", `${config.header.iconSize}px`);
-  set("--theme-header-action-gap", `${config.header.actionGap}px`);
-  set("--theme-header-profile-radius", `${config.header.profileRadius}px`);
   set("--theme-input-radius", `${config.inputs.radius}px`);
   set("--theme-input-height", `${config.inputs.height}px`);
   set("--theme-input-padding-x", `${config.inputs.paddingX}px`);
@@ -1663,38 +1815,22 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--theme-table-header-size", `${config.tables.headerSize}px`);
   set("--theme-table-cell-padding", `${config.tables.cellPadding}px`);
   set("--theme-table-radius", `${config.tables.radius}px`);
-  set("--theme-table-border-width", `${config.tables.borderWidth}px`);
-  set("--theme-table-empty-padding", `${config.tables.emptyPadding}px`);
-  set("--theme-table-pagination-radius", `${config.tables.paginationRadius}px`);
   set("--theme-table-sort-icon-size", `${config.tables.sortIconSize}px`);
   set("--theme-modal-width", `${config.overlays.modalWidth}px`);
   set("--theme-modal-radius", `${config.overlays.modalRadius}px`);
   set("--theme-popup-radius", `${config.overlays.popupRadius}px`);
   set("--theme-tooltip-radius", `${config.overlays.tooltipRadius}px`);
-  set("--theme-overlay-animation-ms", `${config.overlays.animationMs}ms`);
   set("--theme-badge-radius", `${config.badges.radius}px`);
   set("--theme-badge-padding-x", `${config.badges.paddingX}px`);
   set("--theme-badge-padding-y", `${config.badges.paddingY}px`);
   set("--theme-badge-font-size", `${config.badges.fontSize}px`);
   set("--theme-notification-radius", `${config.badges.notificationRadius}px`);
-  set("--theme-toast-position", config.badges.toastPosition);
-  set("--theme-toast-animation", config.badges.toastAnimation);
   set("--theme-icon-size", `${config.icons.size}px`);
   set("--theme-icon-stroke", String(config.icons.strokeWidth));
-  set("--theme-icon-radius", `${config.icons.radius}px`);
   set("--theme-icon-color", colors.icon);
   set("--theme-icon-hover-color", colors[config.icons.hoverColorKey]);
   set("--theme-icon-active-color", colors[config.icons.activeColorKey]);
-  set("--theme-icon-background", config.icons.backgroundStyle === "primary" ? colors.primary : config.icons.backgroundStyle === "surface" ? colors.surface : "transparent");
   set("--theme-transition-speed", `${config.layout.transitionSpeed}ms`);
-  set("--theme-animation-intensity", String(config.layout.animationIntensity / 100));
-  set("--theme-border-intensity", String(config.layout.borderIntensity / 100));
-  set("--theme-blur-intensity", `${config.layout.blurIntensity}px`);
-  set("--theme-surface-elevation", String(config.layout.surfaceElevation));
-  set("--theme-background-texture", config.layout.backgroundTexture);
-  set("--theme-hover-animation", config.layout.hoverAnimation);
-  set("--theme-page-transition", config.layout.pageTransition);
-  set("--theme-scrollbar-style", config.layout.scrollbarStyle);
 
   root.dataset.sidebarPosition = config.layout.sidebarPosition;
   root.dataset.density = config.density;
@@ -1713,6 +1849,12 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   const componentAttributes = collectResolvedComponentAttributes(config.components, builderTheme);
   root.dataset.toastPosition =
     componentAttributes["data-toast-position"] ?? config.badges.toastPosition;
+
+  const toastAnimation =
+    config.components?.toast?.[builderTheme]?.animation ?? config.badges.toastAnimation;
+  Object.entries(consumedTokenAliases(config, toastAnimation)).forEach(([name, value]) =>
+    set(name, value)
+  );
 
   const shadowScale = config.layout.shadowIntensity / 100;
   if (config.showShadows && shadowScale > 0) {
@@ -1768,17 +1910,26 @@ export function getThemeBuilderValue(source: ThemeBuilderConfig, path: string): 
   }, source);
 }
 
+export type ThemeProfileStatus = "local" | "loading" | "server" | "saving" | "error";
+
 interface ThemeBuilderState {
   config: ThemeBuilderConfig;
   previewConfig: ThemeBuilderConfig | null;
+  previewLibrary: ThemeLibrary | null;
   library: ThemeLibrary;
   hydrated: boolean;
   autoSave: boolean;
   dirty: boolean;
   past: ThemeBuilderConfig[];
   future: ThemeBuilderConfig[];
+  profileStatus: ThemeProfileStatus;
+  profileMessage: string | null;
+  profileId: string | null;
+  profileUpdatedAt: string | null;
   hydrate: () => void;
-  beginPreview: (config: ThemeBuilderConfig) => void;
+  loadSharedProfile: () => Promise<boolean>;
+  saveSharedProfile: () => Promise<boolean>;
+  beginPreview: (config: ThemeBuilderConfig, library?: ThemeLibrary) => void;
   endPreview: () => void;
   update: (updater: (config: ThemeBuilderConfig) => ThemeBuilderConfig) => void;
   reset: () => void;
@@ -1808,7 +1959,7 @@ interface ThemeBuilderState {
   redo: () => void;
   setAutoSave: (value: boolean) => void;
   persist: () => void;
-  applyRadiusScale: (scale: RadiusScale) => void;
+  applyRadiusScale: (scale: RadiusScale | "custom") => void;
   /** Delegate light/dark/system preference to the shared theme store. */
   setAppearance: (appearance: ThemeAppearance) => void;
   /** Set one colour token, revalidating related foregrounds when it is a surface. */
@@ -1828,17 +1979,34 @@ interface ThemeBuilderState {
 const HISTORY_LIMIT = 60;
 
 export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
+  const authorityMode = (): Theme => useThemeStore.getState().theme;
+
   const commit = (next: ThemeBuilderConfig, recordHistory = true) => {
     const state = get();
     const sanitized = sanitizeThemeBuilderConfig(next);
-    if (state.autoSave) writeConfig(sanitized);
+    // Appearance is derived metadata: the shared store is the only owner.
+    const current = { ...sanitized, appearance: authorityMode() };
+    if (state.autoSave) writeConfig(current);
     set({
-      config: sanitized,
+      config: current,
       previewConfig: null,
+      previewLibrary: null,
       dirty: !state.autoSave,
       past: recordHistory ? [...state.past, state.config].slice(-HISTORY_LIMIT) : state.past,
       future: recordHistory ? [] : state.future,
     });
+  };
+
+  /** Apply a config that explicitly carries a light/dark/system preference. */
+  const commitWithAppearance = (next: ThemeBuilderConfig, recordHistory = true) => {
+    const sanitized = sanitizeThemeBuilderConfig(next);
+    const requested = normalizeThemeAppearance(sanitized.appearance);
+    if (requested === "light" || requested === "dark" || requested === "system") {
+      if (useThemeStore.getState().theme !== requested) {
+        useThemeStore.getState().setTheme(requested);
+      }
+    }
+    commit(sanitized, recordHistory);
   };
 
   const commitLibrary = (library: ThemeLibrary) => {
@@ -1849,32 +2017,132 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
   return {
     config: cloneConfig(DEFAULT_THEME_BUILDER_CONFIG),
     previewConfig: null,
+    previewLibrary: null,
     library: cloneLibrary(DEFAULT_THEME_LIBRARY),
     hydrated: false,
     autoSave: true,
     dirty: false,
     past: [],
     future: [],
+    profileStatus: "local",
+    profileMessage: null,
+    profileId: readProfileMeta().id,
+    profileUpdatedAt: readProfileMeta().updatedAt,
     hydrate: () => {
       if (get().hydrated) return;
-      const stored = readConfig();
+      const library = readLibrary();
+      const stored =
+        typeof window !== "undefined" &&
+        window.localStorage.getItem(THEME_BUILDER_STORAGE_KEY) !== null
+          ? readConfig()
+          : resolveStartupConfig(library);
       const authority = readThemePreference();
       set({
         config: { ...stored, appearance: authority },
-        library: readLibrary(),
+        library,
         hydrated: true,
       });
     },
-    beginPreview: (config) => set({ previewConfig: sanitizeThemeBuilderConfig(config) }),
-    endPreview: () => set({ previewConfig: null }),
+    loadSharedProfile: async () => {
+      if (!canManageThemeProfiles()) {
+        set({ profileStatus: "local", profileMessage: "Theme profiles need settings.manage." });
+        return false;
+      }
+      set({ profileStatus: "loading", profileMessage: null });
+      try {
+        const record = await fetchThemeProfile();
+        if (!record) {
+          set({
+            profileStatus: "local",
+            profileMessage: "No shared profile yet. Local settings are in use.",
+          });
+          return false;
+        }
+        const raw =
+          typeof record.payload === "string"
+            ? (JSON.parse(record.payload) as unknown)
+            : record.payload;
+        if (!isStrictRecord(raw) || raw.schema !== THEME_PROFILE_SCHEMA) {
+          throw new Error("Unsupported theme profile schema");
+        }
+        if (raw.version !== THEME_PROFILE_VERSION) throw new Error("Unsupported theme profile version");
+        const bundle = validateThemeBundle(raw);
+        if (!bundle) throw new Error("Shared theme profile failed validation");
+
+        commitWithAppearance(bundle.config, false);
+        commitLibrary(bundle.library);
+        const meta = { id: record.id, updatedAt: record.updatedAt ?? null };
+        writeProfileMeta(meta);
+        set({
+          profileStatus: "server",
+          profileMessage: `Loaded shared profile${record.updatedAt ? ` from ${record.updatedAt}` : ""}.`,
+          profileId: meta.id,
+          profileUpdatedAt: meta.updatedAt,
+        });
+        return true;
+      } catch (error) {
+        set({
+          profileStatus: "error",
+          profileMessage: error instanceof Error ? error.message : "Could not load the shared theme profile.",
+        });
+        return false;
+      }
+    },
+    saveSharedProfile: async () => {
+      if (!canManageThemeProfiles()) {
+        set({ profileStatus: "local", profileMessage: "Theme profiles need settings.manage." });
+        return false;
+      }
+      set({ profileStatus: "saving", profileMessage: null });
+      try {
+        const state = get();
+        const record = await saveThemeProfile({
+          id: state.profileId,
+          name: state.config.themeName,
+          payload: {
+            schema: THEME_PROFILE_SCHEMA,
+            version: THEME_PROFILE_VERSION,
+            config: cloneConfig(state.config),
+            library: cloneLibrary(state.library),
+          },
+        });
+        const meta = { id: record.id, updatedAt: record.updatedAt ?? null };
+        writeProfileMeta(meta);
+        set({
+          profileStatus: "server",
+          profileMessage: `Saved shared profile as ${THEME_PROFILE_CODE}.`,
+          profileId: meta.id,
+          profileUpdatedAt: meta.updatedAt,
+        });
+        return true;
+      } catch (error) {
+        set({
+          profileStatus: "error",
+          profileMessage: error instanceof Error ? error.message : "Could not save the shared theme profile.",
+        });
+        return false;
+      }
+    },
+    beginPreview: (config, library) =>
+      set({
+        previewConfig: sanitizeThemeBuilderConfig(config),
+        previewLibrary: library ? sanitizeLibrary(library) : null,
+      }),
+    endPreview: () => set({ previewConfig: null, previewLibrary: null }),
     update: (updater) => commit(updater(get().config)),
     reset: () => {
+      // Reset is a deliberate full customization reset, including the mode
+      // preference, and always goes through the shared authority.
+      useThemeStore
+        .getState()
+        .setTheme(normalizeThemeAppearance(DEFAULT_THEME_BUILDER_CONFIG.appearance));
       const next = cloneConfig(DEFAULT_THEME_BUILDER_CONFIG);
       writeConfig(next);
       const state = get();
       set({
         config: next,
         previewConfig: null,
+        previewLibrary: null,
         dirty: false,
         past: [...state.past, state.config].slice(-HISTORY_LIMIT),
         future: [],
@@ -1931,7 +2199,7 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
       commit(next);
     },
     applyPreset: (presetId) => {
-      commit(createPresetConfig(presetId, cloneConfig(DEFAULT_THEME_BUILDER_CONFIG)));
+      commitWithAppearance(createPresetConfig(presetId, cloneConfig(DEFAULT_THEME_BUILDER_CONFIG)));
     },
     setDefaultTheme: (id) => {
       const library = get().library;
@@ -1943,7 +2211,7 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     undo: () => {
       const state = get();
       if (state.past.length === 0) return;
-      const previous = state.past[state.past.length - 1];
+      const previous = { ...state.past[state.past.length - 1], appearance: authorityMode() };
       if (state.autoSave) writeConfig(previous);
       set({
         config: previous,
@@ -1955,7 +2223,7 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     redo: () => {
       const state = get();
       if (state.future.length === 0) return;
-      const next = state.future[0];
+      const next = { ...state.future[0], appearance: authorityMode() };
       if (state.autoSave) writeConfig(next);
       set({
         config: next,
@@ -1974,13 +2242,17 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     },
     setAppearance: (appearance) => {
       // `auto` is a legacy alias; the shared authority only owns three modes.
-      const preference = appearance === "auto" ? "system" : appearance;
+      const preference = normalizeThemeAppearance(appearance);
       useThemeStore.getState().setTheme(preference);
       commit({ ...get().config, appearance: preference });
     },
     applyRadiusScale: (scale) => {
-      const radius = RADIUS_SCALE_VALUES[scale];
       const current = get().config;
+      if (scale === "custom") {
+        commit({ ...current, designTokens: { ...current.designTokens, radiusScale: scale } });
+        return;
+      }
+      const radius = RADIUS_SCALE_VALUES[scale];
       commit({
         ...current,
         cardRadius: radius,
@@ -2044,7 +2316,7 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
       const theme = get().library.themes.find((item) => item.id === id);
       if (!theme) return;
       const library = get().library;
-      commit(cloneConfig(theme.config));
+      commitWithAppearance(cloneConfig(theme.config));
       commitLibrary({
         ...library,
         recentIds: [id, ...library.recentIds.filter((entry) => entry !== id)].slice(0, 8),
@@ -2095,14 +2367,18 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     },
     importConfig: (json) => {
       try {
-        const candidate = validateThemeBuilderImport(JSON.parse(json) as unknown);
-        if (!candidate) return false;
-        commit(candidate);
+        const parsed = JSON.parse(json) as unknown;
+        // Validation completes before any mutation: a malformed bundle must
+        // leave config, preview, library and persisted state untouched.
+        const bundle = validateThemeBundle(parsed);
+        if (!bundle) return false;
+        commitWithAppearance(bundle.config, false);
+        commitLibrary(bundle.library);
         return true;
       } catch {
         return false;
       }
     },
-    exportConfig: () => JSON.stringify({ config: get().config }, null, 2),
+    exportConfig: () => JSON.stringify(createThemeBundle(get().config, get().library), null, 2),
   };
 });

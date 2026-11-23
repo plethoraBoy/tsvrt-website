@@ -84,7 +84,7 @@ export default function ThemeBuilderDrawer() {
               </SheetHeader>
 
               <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
-                <ThemeBuilder />
+                {open ? <ThemeBuilder /> : null}
               </div>
 
               <SheetFooter className="flex shrink-0 items-center justify-between border-t border-line px-5 py-3">

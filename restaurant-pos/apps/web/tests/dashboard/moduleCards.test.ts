@@ -3,17 +3,19 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { navigationSections } from "@/config/navigation";
 
-const moduleCardIds = [
-  "pos",
-  "orders",
-  "kitchen",
-  "tables",
-  "menu",
-  "inventory",
-  "customers",
-  "reports",
-  "branches",
-  "settings",
+// The dashboard keeps its ten stable card ids; the catalog-driven navigation
+// registry supplies the matching destination, label, icon and permission.
+const moduleCards = [
+  ["pos", "posTerminal"],
+  ["orders", "orderManagement"],
+  ["kitchen", "kitchenDisplaySystem"],
+  ["tables", "tableManagement"],
+  ["menu", "menuEngineering"],
+  ["inventory", "inventoryDashboard"],
+  ["customers", "customerCrm"],
+  ["reports", "salesReports"],
+  ["branches", "branchOverview"],
+  ["settings", "applicationSettings"],
 ] as const;
 
 describe("post-login module cards", () => {
@@ -24,12 +26,13 @@ describe("post-login module cards", () => {
     );
     const entries = navigationSections.flatMap((section) => section.items);
 
-    for (const id of moduleCardIds) {
-      const entry = entries.find((candidate) => candidate.id === id);
-      expect(entry, `missing navigation entry for ${id}`).toBeTruthy();
+    for (const [cardId, navId] of moduleCards) {
+      const entry = entries.find((candidate) => candidate.id === navId);
+      expect(entry, `missing navigation entry for ${cardId} (${navId})`).toBeTruthy();
       expect(entry?.to).toMatch(/^\//);
       expect(entry?.to).not.toContain("#");
       expect(entry?.permission).toBeTruthy();
+      expect(source, `dashboard card ${cardId} changed`).toContain(`{ id: "${cardId}"`);
     }
 
     expect(source).toContain('import { navigationSections');
