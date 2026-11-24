@@ -107,8 +107,9 @@ ANALYTICS_API_ORIGIN=https://skyview-analytics-api.onrender.com
 NEXT_PUBLIC_SOCKET_URL=wss://skyview-core-api.onrender.com
 ```
 
-`CORS_ORIGIN` on the backend service(s) is already
-`https://theskyview.vercel.app`. Add more origins as a comma-separated list if
+`CORS_ORIGIN` on the backend service(s) already allows both the marketing site
+(`https://theskyview.vercel.app`) and the POS frontend
+(`https://tsvrt-web.vercel.app`). Add more origins as a comma-separated list if
 you also deploy a mobile-web client.
 
 Mobile and desktop clients use a single base URL from `@restaurant-pos/api-client`.
