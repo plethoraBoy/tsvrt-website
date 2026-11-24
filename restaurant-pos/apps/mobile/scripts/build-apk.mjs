@@ -67,7 +67,17 @@ function linkTree(source, destination, insideDependencies = false) {
     const destinationPath = path.join(destination, entry.name);
     if (entry.isSymbolicLink()) {
       try {
-        fs.symlinkSync(fs.readlinkSync(sourcePath), destinationPath);
+        let target = fs.readlinkSync(sourcePath);
+        if (path.isAbsolute(target)) {
+          const normalizedTarget = path.normalize(target);
+          const normalizedRepoRoot = path.normalize(repoRoot);
+          if (normalizedTarget.toLowerCase().startsWith(normalizedRepoRoot.toLowerCase())) {
+            const relativeTarget = path.relative(normalizedRepoRoot, normalizedTarget);
+            const shadowBase = activeShadowRoot ?? destination;
+            target = path.join(shadowBase, relativeTarget);
+          }
+        }
+        fs.symlinkSync(target, destinationPath);
       } catch {
         fs.cpSync(sourcePath, destinationPath, { recursive: true, force: true });
       }
