@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Module, type DynamicModule, type Type } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { isProductionEnvironment } from "../config/runtime.js";
@@ -32,6 +32,91 @@ import { IntegrationsModule } from "../integrations/integrations.module";
 import { AutomationModule } from "./automation/automation.module";
 import { EnterpriseModule } from "./enterprise/enterprise.module";
 
+type NestModule = Type<unknown> | DynamicModule;
+
+/**
+ * The global guards and Prisma are needed by every service, so every subset
+ * includes them. AuthModule is also included everywhere: it is harmless when a
+ * service does not need it, and it guarantees the guards' dependencies exist.
+ */
+const BASE_MODULES: NestModule[] = [PrismaModule, CommonModule, AuthModule];
+
+const ALL_MODULES: NestModule[] = [
+  ...BASE_MODULES,
+  AuditModule,
+  UsersModule,
+  RolesModule,
+  BranchesModule,
+  MenuModule,
+  FloorsModule,
+  OrdersModule,
+  KitchenModule,
+  PaymentsModule,
+  InventoryModule,
+  CustomersModule,
+  ReportsModule,
+  ReservationsModule,
+  RecipesModule,
+  SettingsModule,
+  LoyaltyModule,
+  WasteModule,
+  PosDraftsModule,
+  KitchenStationsModule,
+  IntegrationsModule,
+  AutomationModule,
+  EnterpriseModule,
+];
+
+/**
+ * API_SERVICE selects which domain modules a deployment exposes. This lets a
+ * single build be deployed as several independently scaled Render services:
+ *   core      -> /api/auth, /api/users, /api/roles, /api/branches, /api/settings
+ *   catalog   -> /api/menu-items, /api/categories, /api/inventory, /api/recipes
+ *   orders    -> /api/orders, /api/payments, /api/kitchen, /api/floors
+ *   analytics -> /api/reports, /api/customers, /api/enterprise, /api/automation
+ * Anything else (including unset) keeps the historical full-surface behaviour.
+ */
+const SERVICE_MODULES: Record<string, NestModule[]> = {
+  all: ALL_MODULES,
+  core: [
+    ...BASE_MODULES,
+    UsersModule,
+    RolesModule,
+    BranchesModule,
+    SettingsModule,
+  ],
+  catalog: [
+    ...BASE_MODULES,
+    MenuModule,
+    RecipesModule,
+    InventoryModule,
+    WasteModule,
+  ],
+  orders: [
+    ...BASE_MODULES,
+    OrdersModule,
+    KitchenModule,
+    PaymentsModule,
+    FloorsModule,
+    ReservationsModule,
+    PosDraftsModule,
+    KitchenStationsModule,
+  ],
+  analytics: [
+    ...BASE_MODULES,
+    AuditModule,
+    CustomersModule,
+    LoyaltyModule,
+    ReportsModule,
+    IntegrationsModule,
+    AutomationModule,
+    EnterpriseModule,
+  ],
+};
+
+const requestedService = (process.env.API_SERVICE ?? "all").trim().toLowerCase();
+const domainModules = SERVICE_MODULES[requestedService] ?? ALL_MODULES;
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -39,31 +124,7 @@ import { EnterpriseModule } from "./enterprise/enterprise.module";
       ignoreEnvFile: isProductionEnvironment(),
       load: [configuration],
     }),
-    PrismaModule,
-    CommonModule,
-    AuditModule,
-    AuthModule,
-    UsersModule,
-    RolesModule,
-    BranchesModule,
-    MenuModule,
-    FloorsModule,
-    OrdersModule,
-    KitchenModule,
-    PaymentsModule,
-    InventoryModule,
-    CustomersModule,
-    ReportsModule,
-    ReservationsModule,
-    RecipesModule,
-    SettingsModule,
-    LoyaltyModule,
-    WasteModule,
-    PosDraftsModule,
-    KitchenStationsModule,
-    IntegrationsModule,
-    AutomationModule,
-    EnterpriseModule,
+    ...domainModules,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

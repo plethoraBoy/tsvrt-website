@@ -1,0 +1,194 @@
+# Render Blueprint — SkyView POS deployed as five API services.
+# Deploy with: Render Dashboard → New → Blueprint → select this repo/root file.
+# All services share one Render Postgres database and the same built artifact.
+# API_SERVICE decides which Nest modules each process loads; "all" exposes
+# every backend API for clients that still use a single base URL.
+
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: skyview-all-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: restaurant-pos
+    branch: main
+    buildCommand: &build
+      corepack enable &&
+      corepack prepare yarn@4.18.1 --activate &&
+      corepack yarn install --immutable &&
+      corepack yarn workspace @restaurant-pos/backend prisma:generate &&
+      corepack yarn build:backend
+    startCommand: &start corepack yarn workspace @restaurant-pos/backend start
+    healthCheckPath: /health
+    buildFilter: &backendFilter
+      paths:
+        - restaurant-pos/backend/**
+        - restaurant-pos/package.json
+        - restaurant-pos/yarn.lock
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_SERVICE
+        value: all
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - fromGroup: skyview-api-secrets
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "true"
+
+  - type: web
+    name: skyview-core-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: restaurant-pos
+    branch: main
+    buildCommand: *build
+    startCommand: *start
+    healthCheckPath: /health
+    buildFilter: *backendFilter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_SERVICE
+        value: core
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - fromGroup: skyview-api-secrets
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "true"
+
+  - type: web
+    name: skyview-catalog-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: restaurant-pos
+    branch: main
+    buildCommand: *build
+    startCommand: *start
+    healthCheckPath: /health
+    buildFilter: *backendFilter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_SERVICE
+        value: catalog
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - fromGroup: skyview-api-secrets
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "true"
+
+  - type: web
+    name: skyview-orders-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: restaurant-pos
+    branch: main
+    buildCommand: *build
+    startCommand: *start
+    healthCheckPath: /health
+    buildFilter: *backendFilter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_SERVICE
+        value: orders
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - fromGroup: skyview-api-secrets
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "true"
+
+  - type: web
+    name: skyview-analytics-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: restaurant-pos
+    branch: main
+    buildCommand: *build
+    startCommand: *start
+    healthCheckPath: /health
+    buildFilter: *backendFilter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_SERVICE
+        value: analytics
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: skyview-pos-db
+          property: connectionString
+      - fromGroup: skyview-api-secrets
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "true"
+
+# One shared group is essential: every service must verify tokens with the same
+# secrets, otherwise a login minted by "core" is rejected by the other services.
+envVarGroups:
+  - name: skyview-api-secrets
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+databases:
+  - name: skyview-pos-db
+    plan: 0.5c-1g
+    region: singapore
+    postgresMajorVersion: "17"
