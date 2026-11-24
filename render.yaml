@@ -16,9 +16,10 @@ services:
     plan: 0.5c-512mb
     rootDir: restaurant-pos
     branch: main
+    # Do not run `corepack enable` here: /usr/bin is read-only on Render and the
+    # command fails with EROFS. `corepack yarn` resolves the version from
+    # package.json's packageManager field without it.
     buildCommand: &build
-      corepack enable &&
-      corepack prepare yarn@4.18.1 --activate &&
       corepack yarn install --immutable &&
       corepack yarn workspace @restaurant-pos/backend prisma:generate &&
       corepack yarn build:backend

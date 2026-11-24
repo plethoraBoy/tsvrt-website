@@ -120,6 +120,18 @@ EXPO_PUBLIC_SOCKET_URL=wss://skyview-all-api.onrender.com
 - [ ] `/socket.io` handshake succeeds (core service)
 - [ ] Browser console on `https://theskyview.vercel.app` has no CORS or 404 errors
 
+## Troubleshooting
+
+- **`EROFS: read-only file system, unlink '/usr/bin/pnpm'` during build** — caused
+  by `corepack enable`, which tries to write to `/usr/bin`. Do not use it on
+  Render. `corepack yarn install --immutable` works on its own because
+  `package.json` declares `packageManager: yarn@4.18.1`.
+- **Config error on startup** — check `JWT_SECRET`, `JWT_REFRESH_SECRET` and
+  `CORS_ORIGIN`; they must be present, non-placeholder and (for the JWT pair)
+  different.
+- **Supabase connection failure with a special-character password** — URL-encode
+  it (e.g. `@` → `%40`).
+
 ## Notes
 
 - Every Web Service is billed separately. The paid `0.5c-512mb` plan is used
