@@ -631,67 +631,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* User card opens a menu containing sign out; no sibling overlap. */}
-        <div className={cn("shrink-0 border-t border-white/10 p-4", collapsed && "px-2 py-3")}>
-          <Dropdown placement="top-start">
-            {(() => {
-              const userLabel = `${user?.name ?? t("app.name")}${user?.role ? ` · ${user.role}` : ""}`;
-              const trigger = (
-                <DropdownTrigger
-                  className={cn(
-                    "user-card flex w-full min-w-0 items-center gap-2.5 rounded-[var(--radius-md)] border border-white/15 bg-white/[0.08] p-2 text-left text-white outline-none transition-colors duration-150 hover:bg-white/[0.16] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
-                    collapsed && "justify-center px-1",
-                  )}
-                  aria-label={userLabel}
-                  title={userLabel}
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/12 text-xs font-semibold text-white">
-                    {(user?.name ?? "?")
-                      .split(" ")
-                      .map((part) => part[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
-                  </span>
-                  {!collapsed ? (
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-semibold text-white">
-                        {user?.name}
-                      </span>
-                      <span className="block truncate text-[10px] text-white/70">
-                        {user?.role}
-                        {user?.email ? ` · ${user.email}` : ""}
-                      </span>
-                    </span>
-                  ) : null}
-                  {!collapsed ? (
-                    <ChevronsUpDown size={14} className="shrink-0 text-white/70" aria-hidden />
-                  ) : null}
-                </DropdownTrigger>
-              );
-              return collapsed ? (
-                <Tooltip content={userLabel} side="right">
-                  {trigger}
-                </Tooltip>
-              ) : (
-                trigger
-              );
-            })()}
-            <DropdownContent label={user?.name ?? t("app.name")} className="w-60">
-              <div className="border-b border-line px-2 pb-2">
-                <p className="truncate text-sm font-semibold">{user?.name}</p>
-                <p className="truncate text-xs text-muted">{user?.email}</p>
-              </div>
-              <DropdownItem
-                variant="danger"
-                icon={<LogOut size={14} aria-hidden />}
-                onSelect={handleLogout}
-              >
-                {t("auth.signOut")}
-              </DropdownItem>
-            </DropdownContent>
-          </Dropdown>
-        </div>
+
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
