@@ -84,9 +84,19 @@ DIRECT_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-0-[REGION].pooler
 
 ## 4. Connect the frontend
 
-The Next.js web app calls one same-origin `/api` path; its rewrites route each
-prefix to the owning service (`apps/web/next.config.ts`). Set these on the
+The Next.js web app calls one same-origin `/api` path (`apps/web/next.config.ts`).
+When deployed with only the `skyview-all-api` service, set these on the
 **Vercel** deployment (`theskyview.vercel.app`):
+
+```bash
+BACKEND_ORIGIN=https://skyview-all-api.onrender.com
+NEXT_PUBLIC_API_BASE_URL=/api
+NEXT_PUBLIC_SOCKET_URL=wss://skyview-all-api.onrender.com
+```
+
+Leave `CORE_API_ORIGIN`, `CATALOG_API_ORIGIN`, `ORDERS_API_ORIGIN` and
+`ANALYTICS_API_ORIGIN` unset — they fall back to `BACKEND_ORIGIN`. If you later
+deploy the four split services, set all five origins as follows:
 
 ```bash
 BACKEND_ORIGIN=https://skyview-core-api.onrender.com
@@ -94,11 +104,10 @@ CORE_API_ORIGIN=https://skyview-core-api.onrender.com
 CATALOG_API_ORIGIN=https://skyview-catalog-api.onrender.com
 ORDERS_API_ORIGIN=https://skyview-orders-api.onrender.com
 ANALYTICS_API_ORIGIN=https://skyview-analytics-api.onrender.com
-NEXT_PUBLIC_API_BASE_URL=/api
 NEXT_PUBLIC_SOCKET_URL=wss://skyview-core-api.onrender.com
 ```
 
-`CORS_ORIGIN` on all five backend services is already
+`CORS_ORIGIN` on the backend service(s) is already
 `https://theskyview.vercel.app`. Add more origins as a comma-separated list if
 you also deploy a mobile-web client.
 
