@@ -138,17 +138,17 @@ export default function MenuScreen() {
 
       {rows.map((item) => (
         <Card key={item.id}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.foreground, fontWeight: "700" }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, minWidth: 0 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ color: colors.foreground, fontWeight: "700" }} numberOfLines={2}>
                 {isTamil && item.nameTa ? item.nameTa : item.name}
               </Text>
-              <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 3 }}>
+              <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 3 }} numberOfLines={2}>
                 {isTamil && item.category?.nameTa ? item.category.nameTa : (item.category?.name ?? "")} · {item.station ?? t("menu.stations.MAIN")}
               </Text>
             </View>
-            <View style={{ alignItems: "flex-end", gap: 6 }}>
-              <Text style={{ color: colors.foreground, fontWeight: "700" }}>
+            <View style={{ alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+              <Text style={{ color: colors.foreground, fontWeight: "700" }} numberOfLines={1}>
                 {formatMoney(Math.round(Number(item.price) * 100), locale)}
               </Text>
               <Chip

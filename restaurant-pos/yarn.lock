@@ -4595,6 +4595,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@restaurant-pos/brand@workspace:*, @restaurant-pos/brand@workspace:packages/brand":
+  version: 0.0.0-use.local
+  resolution: "@restaurant-pos/brand@workspace:packages/brand"
+  dependencies:
+    typescript: "npm:^5.9.3"
+  languageName: unknown
+  linkType: soft
+
 "@restaurant-pos/business-logic@workspace:*, @restaurant-pos/business-logic@workspace:packages/business-logic":
   version: 0.0.0-use.local
   resolution: "@restaurant-pos/business-logic@workspace:packages/business-logic"
@@ -4619,6 +4627,7 @@ __metadata:
   resolution: "@restaurant-pos/desktop@workspace:apps/desktop"
   dependencies:
     "@restaurant-pos/api-client": "workspace:*"
+    "@restaurant-pos/brand": "workspace:*"
     "@restaurant-pos/business-logic": "workspace:*"
     "@restaurant-pos/configuration": "workspace:*"
     "@restaurant-pos/shared": "workspace:*"
@@ -4639,6 +4648,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@restaurant-pos/hardware@workspace:packages/hardware"
   dependencies:
+    "@restaurant-pos/brand": "workspace:*"
     typescript: "npm:^5.9.3"
     vitest: "npm:^3.2.6"
   languageName: unknown
@@ -4652,6 +4662,7 @@ __metadata:
     "@expo/vector-icons": "npm:^15.0.2"
     "@react-native/metro-config": "npm:0.88.1"
     "@restaurant-pos/api-client": "workspace:*"
+    "@restaurant-pos/brand": "workspace:*"
     "@restaurant-pos/business-logic": "workspace:*"
     "@restaurant-pos/configuration": "workspace:*"
     "@restaurant-pos/pos-core": "workspace:*"
@@ -4714,6 +4725,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@restaurant-pos/receipts@workspace:packages/receipts"
   dependencies:
+    "@restaurant-pos/brand": "workspace:*"
     typescript: "npm:^5.9.3"
     vitest: "npm:^3.2.6"
   languageName: unknown
@@ -4804,6 +4816,7 @@ __metadata:
     "@hookform/resolvers": "npm:^5.2.2"
     "@radix-ui/react-slot": "npm:^1.5.0"
     "@restaurant-pos/api-client": "workspace:*"
+    "@restaurant-pos/brand": "workspace:*"
     "@restaurant-pos/business-logic": "workspace:*"
     "@restaurant-pos/configuration": "workspace:*"
     "@restaurant-pos/pos-core": "workspace:*"

@@ -174,11 +174,27 @@ export default function InventoryScreen() {
         const low = quantityValue <= minimum;
         return (
           <Card key={row.id}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ color: colors.foreground, fontWeight: "700" }}>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                minWidth: 0,
+              }}
+            >
+              <Text
+                style={{ color: colors.foreground, fontWeight: "700", flexShrink: 1, minWidth: 0 }}
+                numberOfLines={2}
+              >
                 {row.ingredient?.name ?? row.ingredientId}
               </Text>
-              <Chip label={low ? t("inventory.alerts.lowStock") : t("menu.values.available")} tone={low ? "danger" : "success"} dot />
+              <Chip
+                label={low ? t("inventory.alerts.lowStock") : t("menu.values.available")}
+                tone={low ? "danger" : "success"}
+                dot
+                style={{ flexShrink: 0 }}
+              />
             </View>
             <KeyValue
               label={t("common.labels.quantity")}

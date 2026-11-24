@@ -63,8 +63,14 @@ for (const width of WIDTHS) {
     await page.waitForURL(/\/(en)?\/?$/, { timeout: 30000 });
     await page.waitForTimeout(500);
 
-    const shellToggle = page.locator('button[aria-label="Light"]').first();
-    check("shell.themeToggleVisible", await shellToggle.isVisible(), { count: await page.locator('button[aria-label="Light"]').count() });
+    // The header toggle is desktop-only; on phones it lives in the account menu.
+    if (width < 640) {
+      await page.getByRole("button", { name: "Admin User", exact: true }).click();
+    }
+    const shellToggle = page.locator('button[aria-label="Light"]:visible').first();
+    check("shell.themeToggleVisible", await shellToggle.isVisible(), {
+      count: await page.locator('button[aria-label="Light"]:visible').count(),
+    });
     await shellToggle.click();
     await page.waitForTimeout(200);
     check(
@@ -72,6 +78,9 @@ for (const width of WIDTHS) {
       (await page.evaluate(() => document.documentElement.dataset.theme)) === "light",
       await page.evaluate(() => document.documentElement.dataset.theme),
     );
+    if (width < 640) {
+      await page.keyboard.press("Escape");
+    }
 
     if (width < 768) await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("link", { name: "POS Terminal" }).first().click();
@@ -91,7 +100,7 @@ for (const width of WIDTHS) {
     await page.waitForTimeout(1000);
     const orders = await page.evaluate(() => {
       const tabs = document.querySelector('[role="tablist"]');
-      const tabsCard = tabs?.closest(".card");
+      const tabsCard = tabs?.closest(".page-header");
       const rect = (el) => { const r = el?.getBoundingClientRect(); return r ? { x: Math.round(r.x), right: Math.round(r.right), width: Math.round(r.width) } : null; };
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { APP_NAME } from "./brand";
 import { registerIpcHandlers } from "./ipc";
 import { createServices, type DesktopServices } from "./services";
 import { createMainWindow } from "./window";
@@ -8,6 +9,8 @@ import { WebAppLoader, type WebAppResolution } from "./web-loader";
 import { loadElectron } from "../types/electron";
 
 const electron = loadElectron();
+// Keep the native app identity (title bar, taskbar grouping, About info) on brand.
+electron.app.name = APP_NAME;
 let services: DesktopServices | null = null;
 let resolution: WebAppResolution | null = null;
 

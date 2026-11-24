@@ -22,7 +22,7 @@ const KITCHEN: KitchenTicketRequest = {
 describe("locale-aware hardware labels", () => {
   it("uses English receipt labels by default", () => {
     const text = formatReceiptText(RECEIPT);
-    expect(text).toContain("RESTAURANT POS");
+    expect(text).toContain("Sky View");
     expect(text).toContain("Order #A-42");
     expect(text).toContain("Subtotal");
     expect(text).toContain("Tax");
@@ -31,7 +31,7 @@ describe("locale-aware hardware labels", () => {
 
   it("uses Tamil receipt labels from the request locale while keeping business data", () => {
     const text = formatReceiptText({ ...RECEIPT, locale: "ta-IN" });
-    expect(text).toContain("உணவக POS");
+    expect(text).toContain("Sky View");
     expect(text).toContain("ஆர்டர் #A-42");
     expect(text).toContain("இடைத்தொகை");
     expect(text).toContain("வரி");

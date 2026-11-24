@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, type RefinementCtx } from "zod";
 
 /**
  * Allowlists for the write routes that previously passed raw bodies to Prisma.
@@ -139,6 +139,73 @@ export const branchUpdateSchema = branchCreateSchema.partial();
 export const settingUpsertSchema = z.object({
   value: z.unknown().optional(),
 });
+
+/* -------------------------------------------------------------------------- */
+/* Scoped theme configuration (stored in the generic `Setting` table)          */
+/* -------------------------------------------------------------------------- */
+
+/** Stable scope names shared by the controller, service and web client. */
+export const THEME_CONFIG_SCOPES = ["global", "module", "page", "component"] as const;
+export type ThemeConfigScopeName = (typeof THEME_CONFIG_SCOPES)[number];
+
+/**
+ * Scope identifiers are catalog/registry keys (`serviceOperations`,
+ * `posTerminal`, `button`, ...). They must be safe to embed in a Setting key.
+ */
+const themeScopeId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/^[A-Za-z0-9_.:-]+$/, "must contain only letters, digits, _, ., : or -");
+
+type ThemeScopeDraft = {
+  scope: ThemeConfigScopeName;
+  moduleId?: string;
+  pageKey?: string;
+  componentId?: string;
+};
+
+/** `page` needs a page key; `component` additionally needs a component id. */
+function refineThemeScope(value: ThemeScopeDraft, ctx: RefinementCtx): void {
+  if (value.scope !== "global" && value.scope !== "module" && !value.pageKey) {
+    ctx.addIssue({ code: "custom", path: ["pageKey"], message: "pageKey is required for this scope" });
+  }
+  if (value.scope === "module" && !value.moduleId) {
+    ctx.addIssue({ code: "custom", path: ["moduleId"], message: "moduleId is required for module scope" });
+  }
+  if (value.scope === "component" && !value.componentId) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["componentId"],
+      message: "componentId is required for component scope",
+    });
+  }
+}
+
+const themeConfigScopeFields = {
+  scope: z.enum(THEME_CONFIG_SCOPES),
+  moduleId: themeScopeId.optional(),
+  pageKey: themeScopeId.optional(),
+  componentId: themeScopeId.optional(),
+};
+
+/** Query/selector for the scoped theme-config read and reset routes. */
+export const themeConfigSelectorSchema = z.object(themeConfigScopeFields).superRefine(refineThemeScope);
+
+/** Body for `PUT /settings/theme-config`. `value` is a partial config patch. */
+export const themeConfigWriteSchema = z
+  .object({
+    ...themeConfigScopeFields,
+    value: z
+      .record(z.string(), z.unknown())
+      .refine((value) => Object.keys(value).length > 0, "value must not be empty"),
+    /** Optimistic-concurrency marker; omit to overwrite unconditionally. */
+    expectedVersion: z.number().int().nonnegative().optional(),
+  })
+  .superRefine(refineThemeScope);
+
+export type ThemeConfigWriteInput = z.infer<typeof themeConfigWriteSchema>;
 
 export const taxConfigCreateSchema = z.object({
   name: z.string().trim().min(1),

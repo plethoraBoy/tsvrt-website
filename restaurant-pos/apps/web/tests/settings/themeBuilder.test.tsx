@@ -64,31 +64,16 @@ afterEach(() => {
   cleanup();
 });
 
-describe("unified general theme settings", () => {
-  it("exposes only the approved global controls", () => {
+describe("theme lifecycle controls", () => {
+  it("exposes only lifecycle actions, no global token controls", () => {
     const { container } = render(<ThemeBuilder />);
 
-    expect(screen.getByText("General theme settings")).not.toBeNull();
-    for (const path of [
-      "themeName",
-      "appearance",
-      "density",
-      "typography.bodyFont",
-      "typography.baseSize",
-      "layout.sectionGap",
-      "layout.animationIntensity",
-      "layout.pageTransition",
-      "colors.light.background",
-      "colors.light.foreground",
-      "colors.light.muted",
-      "colors.light.border",
-      "colors.light.divider",
-      "colors.light.primary",
-      "colors.light.secondary",
-      "colors.light.accent",
-    ]) {
-      expect(container.querySelector(`[data-global-setting="${path}"]`)).not.toBeNull();
-    }
+    expect(screen.getByText("Theme lifecycle")).not.toBeNull();
+    expect(screen.getByLabelText("Auto-save")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Undo" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Redo" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "common.actions.save" })).not.toBeNull();
+    expect(container.querySelector("[data-global-setting]")).toBeNull();
 
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByText("Component token editor")).toBeNull();

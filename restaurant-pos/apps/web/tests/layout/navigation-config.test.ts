@@ -8,6 +8,8 @@ import {
 } from "@restaurant-pos/shared";
 import {
   allNavEntries,
+  buildBreadcrumbTrail,
+  DUPLICATE_NAV_KEYS,
   findNavEntryForPath,
   isNavItemActive,
   matchesNavSearch,
@@ -31,6 +33,8 @@ function lookup(catalog: Record<string, unknown>, key: string): unknown {
 }
 
 const catalogByKey = new Map(ENTERPRISE_NAV_ITEMS.map((item) => [item.key, item]));
+/** The catalog stays frozen for API parity; nav surfaces dedupe by destination. */
+const catalogNavItems = ENTERPRISE_NAV_ITEMS.filter((item) => !DUPLICATE_NAV_KEYS.has(item.key));
 
 describe("central navigation configuration", () => {
   const entries = allNavEntries();
@@ -59,17 +63,19 @@ describe("central navigation configuration", () => {
     );
     expect(navigationSections.map((section) => section.items.length)).toEqual(
       ENTERPRISE_SECTIONS.map(
-        (section) => ENTERPRISE_NAV_ITEMS.filter((item) => item.section === section.id).length,
+        (section) => catalogNavItems.filter((item) => item.section === section.id).length,
       ),
     );
   });
 
-  it("creates exactly one entry per catalog item with unique ids and label keys", () => {
-    expect(entries).toHaveLength(ENTERPRISE_NAV_ITEMS.length);
+  it("creates exactly one entry per navigable catalog item with unique ids and label keys", () => {
+    expect(entries).toHaveLength(catalogNavItems.length);
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length);
     expect(new Set(entries.map((entry) => entry.labelKey)).size).toBe(entries.length);
+    expect(new Set(entries.map((entry) => navTarget(entry.to ?? `action:${entry.id}`).to)).size)
+      .toBe(entries.length);
 
-    for (const item of ENTERPRISE_NAV_ITEMS) {
+    for (const item of catalogNavItems) {
       const matches = entries.filter((entry) => entry.id === item.key);
       expect(matches, item.key).toHaveLength(1);
       expect(matches[0].labelKey).toBe(item.labelKey);
@@ -86,10 +92,28 @@ describe("central navigation configuration", () => {
       expect((matches[0].keywords ?? []).length).toBeGreaterThan(0);
     }
     expect(entries.map((entry) => entry.id)).toEqual(
-      ENTERPRISE_NAV_ITEMS.filter((item) => ENTERPRISE_NAV_KEYS.includes(item.key)).map(
-        (item) => item.key,
-      ),
+      catalogNavItems.filter((item) => ENTERPRISE_NAV_KEYS.includes(item.key)).map((item) => item.key),
     );
+  });
+
+  it("keeps one canonical entry per destination", () => {
+    const canonical = [
+      ["organizationSettings", "businessSettings"],
+      ["batchManagement", "expiryTracking"],
+      ["backgroundJobs", "executionHistory"],
+      ["emailSms", "whatsapp"],
+      ["approvalWorkflows", "approvalCenter"],
+    ] as const;
+    for (const [kept, removed] of canonical) {
+      expect(DUPLICATE_NAV_KEYS.has(removed), removed).toBe(true);
+      expect(DUPLICATE_NAV_KEYS.has(kept), kept).toBe(false);
+      expect(entries.some((entry) => entry.id === kept), kept).toBe(true);
+      expect(entries.some((entry) => entry.id === removed), removed).toBe(false);
+      expect(
+        entries.filter((entry) => entry.to === catalogByKey.get(kept)?.route),
+        kept,
+      ).toHaveLength(1);
+    }
   });
 
   it("has translated labels for every entry and group in both locales", () => {
@@ -176,7 +200,7 @@ describe("central navigation configuration", () => {
   });
 
   it("registers automation and integrations with exact catalog routes and permissions", () => {
-    const automationAndIntegrations = ENTERPRISE_NAV_ITEMS.filter(
+    const automationAndIntegrations = catalogNavItems.filter(
       (item) =>
         item.section === "automationWorkflows" || item.section === "integrationsConnectivity",
     );
@@ -200,7 +224,6 @@ describe("central navigation configuration", () => {
       ["integrationDashboard", "/integrations", "integrations.view"],
       ["paymentGateways", "/integrations#payment-gateways", "integrations.view"],
       ["emailSms", "/integrations#messaging", "integrations.view"],
-      ["whatsapp", "/integrations#messaging", "integrations.view"],
       ["integrationLogs", "/integrations#logs", "integrations.view"],
     ] as const;
 
@@ -232,7 +255,40 @@ describe("central navigation configuration", () => {
     expect(gst && matchesNavSearch(gst, label, "FINANCE & ACCOUNTING", "invoices")).toBe(false);
   });
 
-  it("keeps the required mobile pin ids stable", () => {
-    expect(mobilePrimaryNavIds).toEqual(["dashboard", "pos", "orders", "kitchen"]);
+  it("pins real catalog keys to the mobile bottom bar", () => {
+    expect(mobilePrimaryNavIds).toEqual([
+      "executiveDashboard",
+      "posTerminal",
+      "orderManagement",
+      "kitchenDisplaySystem",
+    ]);
+    // Every pin must resolve to a permission-filterable entry with a real route.
+    for (const id of mobilePrimaryNavIds) {
+      const entry = entries.find((candidate) => candidate.id === id);
+      expect(entry, id).toBeDefined();
+      expect(entry?.to).toMatch(/^\//);
+      expect(entry?.permission).toBeTruthy();
+    }
+  });
+
+  it("builds one route-derived breadcrumb trail for base, hash and unknown routes", () => {
+    const base = buildBreadcrumbTrail("/orders", "");
+    expect(base.at(-1)?.labelKey).toBe("nav.orderManagement");
+    expect(base.some((crumb) => crumb.href === "/orders")).toBe(false);
+
+    const deep = buildBreadcrumbTrail("/orders", "PENDING");
+    expect(deep.at(-1)?.labelKey).toBe("nav.pendingOrders");
+    expect(deep.some((crumb) => crumb.href === "/orders")).toBe(true);
+    expect(deep.some((crumb) => crumb.labelKey === "nav.dashboard")).toBe(false);
+
+    const admin = buildBreadcrumbTrail("/admin/mobile", "");
+    expect(admin.at(-1)?.labelKey).toBe("nav.mobileAppManagement");
+
+    const enterprise = buildBreadcrumbTrail("/enterprise/branch-dashboard", "");
+    expect(enterprise.at(-1)?.labelKey).toBe("nav.branchDashboard");
+
+    const unknown = buildBreadcrumbTrail("/some/custom/path", "");
+    expect(unknown.at(-1)?.label).toBe("Path");
+    expect(unknown.some((crumb) => crumb.labelKey === "app.shell.home")).toBe(true);
   });
 });

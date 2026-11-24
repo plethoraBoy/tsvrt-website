@@ -11,6 +11,22 @@ import api from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import type { ThemeBuilderConfig, ThemeLibrary } from "@/store/themeBuilderStore";
 
+/** Scoped theme-config transport lives on the shared API client. */
+export {
+  fetchThemeConfig,
+  saveThemeConfig,
+  resetThemeConfig,
+  themeConfigScopeKey,
+} from "@/lib/api";
+export type {
+  ThemeConfigScope,
+  ThemeConfigSelector,
+  ThemeConfigEnvelope,
+  ThemeConfigLayers,
+  ThemeConfigResult,
+  ThemeConfigWriteInput,
+} from "@/lib/api";
+
 export const THEME_PROFILE_RESOURCE_KEY = "themeProfiles";
 export const THEME_PROFILE_CODE = "theme-designer-workspace";
 export const THEME_PROFILE_SCHEMA = "skyview-theme-profile";

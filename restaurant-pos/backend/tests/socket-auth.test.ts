@@ -11,6 +11,7 @@ describe("Socket room authorization", () => {
   let moduleRef: TestingModule;
   let prisma: PrismaService;
   let branchId: string;
+  let branchIds: string[];
   let adminToken: string;
   let cashierToken: string;
   let kitchenToken: string;
@@ -21,6 +22,9 @@ describe("Socket room authorization", () => {
     }).compile();
     prisma = moduleRef.get(PrismaService);
     branchId = (await prisma.branch.findFirstOrThrow()).id;
+    branchIds = (
+      await prisma.branch.findMany({ where: { deletedAt: null }, select: { id: true } })
+    ).map((branch) => branch.id);
     const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@pos.com" } });
     const cashier = await prisma.user.findUniqueOrThrow({ where: { email: "cashier@pos.com" } });
     const kitchen = await prisma.user.findFirstOrThrow({ where: { role: { name: "Kitchen Staff" } } });
@@ -79,5 +83,24 @@ describe("Socket room authorization", () => {
     expect(joined).toEqual([`kitchen:${branchId}`]);
     expect(tokenFromHandshake({ headers: { authorization: `Bearer ${cashierToken}` } })).toBe(cashierToken);
     expect(tokenFromHandshake({ query: { token: cashierToken } })).toBeUndefined();
+  });
+
+  it("expands an admin all-branches join to every kitchen room", async () => {
+    const handlers = new Map<string, (branchId: string) => Promise<void>>();
+    const joined: string[] = [];
+    const client = {
+      handshake: { auth: { token: adminToken } },
+      on: (event: string, handler: (branchId: string) => Promise<void>) => handlers.set(event, handler),
+      join: async (room: string) => {
+        joined.push(room);
+      },
+      emit: () => undefined,
+    };
+    const io = { on: (_event: string, handler: (client: typeof client) => void) => handler(client) };
+    registerSocketHandlers(io as any);
+
+    await handlers.get("join:kitchen")!("all");
+
+    expect(joined.sort()).toEqual(branchIds.map((id) => `kitchen:${id}`).sort());
   });
 });

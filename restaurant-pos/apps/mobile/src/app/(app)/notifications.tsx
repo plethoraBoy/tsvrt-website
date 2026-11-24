@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { formatDateTime } from "@restaurant-pos/shared";
-import { Text, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { Button, Card, Chip, EmptyState, Screen, ScreenTitle } from "@/components/ui";
 import {
   resolveNotificationBody,
@@ -31,6 +31,25 @@ export default function NotificationsScreen() {
   const { locale } = useLocale();
   const { colors } = useAppTheme();
   const notifications = useNotificationStore();
+  const { width } = useWindowDimensions();
+  const compactHeader = width < 420;
+
+  const headerActions = (
+    <>
+      <Button
+        label={t("notifications.markAllRead")}
+        variant="ghost"
+        size="sm"
+        onPress={() => void notifications.markAllRead()}
+      />
+      <Button
+        label={t("notifications.clear")}
+        variant="ghost"
+        size="sm"
+        onPress={() => void notifications.clear()}
+      />
+    </>
+  );
 
   return (
     <Screen>
@@ -40,20 +59,15 @@ export default function NotificationsScreen() {
         eyebrow={t("app.name")}
         icon={<MaterialCommunityIcons name="bell-outline" size={22} color={colors.primary} />}
         action={
-          <View style={{ flexDirection: "row", gap: 8, flexShrink: 0 }}>
-            <Button
-              label={t("notifications.markAllRead")}
-              variant="ghost"
-              onPress={() => void notifications.markAllRead()}
-            />
-            <Button
-              label={t("notifications.clear")}
-              variant="ghost"
-              onPress={() => void notifications.clear()}
-            />
-          </View>
+          compactHeader ? undefined : (
+            <View style={{ flexDirection: "row", gap: 8 }}>{headerActions}</View>
+          )
         }
       />
+
+      {compactHeader ? (
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>{headerActions}</View>
+      ) : null}
 
       {notifications.items.length === 0 ? <EmptyState message={t("common.states.empty")} /> : null}
       {notifications.items.map((item) => (
@@ -63,7 +77,10 @@ export default function NotificationsScreen() {
           style={{ borderLeftWidth: 3, borderLeftColor: item.read ? colors.border : colors.primary }}
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, minWidth: 0 }}>
-            <Text style={{ color: colors.foreground, fontWeight: "700", flexShrink: 1, minWidth: 0 }}>
+            <Text
+              style={{ color: colors.foreground, fontWeight: "700", flexShrink: 1, minWidth: 0 }}
+              numberOfLines={2}
+            >
               {resolveNotificationTitle(item, locale)}
             </Text>
             <Chip

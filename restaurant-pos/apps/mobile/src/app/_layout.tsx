@@ -9,7 +9,7 @@ import { useAppTheme } from "@/providers/ThemeProvider";
 function RootNavigator() {
   const { resolvedTheme } = useAppTheme();
   return (
-    <View style={{ flex: 1 }} className={resolvedTheme === "dark" ? "dark" : ""}>
+    <View className={resolvedTheme === "dark" ? "dark flex-1" : "flex-1"}>
       <StatusBar style={resolvedTheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, animation: "fade" }} />
     </View>

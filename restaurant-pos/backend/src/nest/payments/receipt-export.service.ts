@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { D, round2, str } from "../common/money";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReceiptPdfService } from "./receipt-pdf.service";
+import { DEFAULT_BRAND_NAME, DEFAULT_LOGO_PATH, ReceiptPdfService } from "./receipt-pdf.service";
 import type {
   InvoiceFormat,
   PaperWidth,
@@ -30,6 +30,17 @@ export interface ReceiptRequestOptions {
   placeOfSupply?: string;
   hsnSac?: string;
   phone?: string;
+  /** Optional per-request print branding; defaults are canonical. */
+  brandName?: string;
+  logoDataUrl?: string;
+  logoPath?: string;
+}
+
+/** Receipt source with optional branding fields (backward compatible). */
+interface BrandedReceiptSource extends ReceiptSource {
+  brandName?: string;
+  logoDataUrl?: string;
+  logoPath?: string;
 }
 
 const THERMAL_COLUMNS: Record<PaperWidth, number> = { "58mm": 32, "80mm": 48 };
@@ -95,8 +106,9 @@ function money(value: string, labels: ReceiptLabels): string {
   return `${labels.currencySymbol}${value}`;
 }
 
-function sourceContainsTamil(source: ReceiptSource): boolean {
+function sourceContainsTamil(source: BrandedReceiptSource): boolean {
   const values: Array<string | undefined> = [
+    source.brandName,
     source.lines.map((line) => line.name).join(" "),
     source.seller.name,
     source.buyer?.name,
@@ -107,7 +119,7 @@ function sourceContainsTamil(source: ReceiptSource): boolean {
   return values.some((value) => typeof value === "string" && /\p{Script=Tamil}/u.test(value));
 }
 
-function buildThermalPayload(source: ReceiptSource, paper: PaperWidth): string {
+function buildThermalPayload(source: BrandedReceiptSource, paper: PaperWidth): string {
   const columns = THERMAL_COLUMNS[paper];
   const { labels, totals, meta, payment } = source;
   const lines: string[] = [];
@@ -119,6 +131,7 @@ function buildThermalPayload(source: ReceiptSource, paper: PaperWidth): string {
   };
   const rule = "-".repeat(columns);
 
+  lines.push((source.brandName?.trim() || DEFAULT_BRAND_NAME).slice(0, columns));
   lines.push(labels.title.slice(0, columns));
   row(labels.invoiceNumber, source.invoiceNumber);
   row(labels.issuedAt, source.issuedAt);
@@ -223,7 +236,7 @@ export class ReceiptExportService {
     id: string,
     labels: ReceiptLabels,
     options: ReceiptRequestOptions
-  ): Promise<ReceiptSource> {
+  ): Promise<BrandedReceiptSource> {
     const invoice = await this.prisma.invoice.findUnique({ where: { id }, include: INVOICE_INCLUDE });
     if (!invoice) throw new NotFoundException(`Invoice ${id} not found`);
 
@@ -274,6 +287,9 @@ export class ReceiptExportService {
     };
 
     return {
+      brandName: options.brandName?.trim() || DEFAULT_BRAND_NAME,
+      ...(options.logoDataUrl ? { logoDataUrl: options.logoDataUrl } : {}),
+      logoPath: options.logoPath?.trim() || DEFAULT_LOGO_PATH,
       invoiceNumber: invoice.invoiceNumber,
       issuedAt: invoice.createdAt.toISOString(),
       seller,

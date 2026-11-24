@@ -6,6 +6,7 @@ import { socket } from "../lib/socket.js";
 import { reverseOrderStock } from "../lib/stock.js";
 import { generateOrderNumber, isUniqueConstraintError, ORDER_NUMBER_MAX_RETRIES } from "../lib/order-number.js";
 import { DEFAULT_KITCHEN_STATION, isOrderItemStatus } from "../lib/order-item-status.js";
+import { calculateOrderTotals, D, str } from "../nest/common/money.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -42,52 +43,147 @@ router.get("/:id", async (req, res) => {
 
 router.post("/", async (req: any, res) => {
   const {
-    branchId, tableId, customerId, type, items, discount, serviceCharge, deliveryCharge, notes, taxConfigId,
+    branchId, tableId, customerId, type, items, discount, serviceCharge, deliveryCharge, notes,
   } = req.body;
 
-  // compute subtotal & tax
-  let subtotal = 0;
-  let tax = 0;
-  const itemCreates: any[] = [];
-  const stations = new Set<string>();
-  for (const it of items) {
-    const mi = await prisma.menuItem.findUnique({ where: { id: it.menuItemId }, include: { variants: true } });
-    if (!mi) continue;
-    stations.add(mi.station || DEFAULT_KITCHEN_STATION);
-    let unitPrice = Number(mi.price);
-    if (it.variantName) {
-      const v = mi.variants.find((x) => x.name === it.variantName);
-      if (v) unitPrice += Number(v.priceDelta);
+  if (!branchId) return res.status(400).json({ error: "branchId is required" });
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: "At least one item is required" });
+  }
+  const charges = [discount ?? 0, serviceCharge ?? 0, deliveryCharge ?? 0];
+  for (const item of items) {
+    if (!Number.isInteger(Number(item?.quantity)) || Number(item.quantity) <= 0) {
+      return res.status(400).json({ error: "Item quantities must be positive integers" });
     }
-    const addonsTotal = (it.addons || []).reduce((s: number, a: any) => s + (a.price || 0) * (a.quantity || 1), 0);
-    const lineSubtotal = (unitPrice + addonsTotal) * it.quantity;
-    const lineTax = lineSubtotal * (Number(mi.taxRate || 0) / 100);
-    subtotal += lineSubtotal;
-    tax += lineTax;
-    itemCreates.push({
-      menuItemId: it.menuItemId,
-      variantName: it.variantName,
-      quantity: it.quantity,
-      unitPrice: unitPrice + addonsTotal,
-      discount: it.discount || 0,
-      tax: lineTax,
-      total: lineSubtotal + lineTax - (it.discount || 0),
-      notes: it.notes,
-      addons: { create: (it.addons || []).map((a: any) => ({ addonName: a.name, price: a.price, quantity: a.quantity || 1 })) },
-    });
+    charges.push(item.discount ?? 0);
+  }
+  if (charges.some((value) => D(value).isNegative())) {
+    return res.status(400).json({ error: "Discounts and charges cannot be negative" });
   }
 
-  const disc = discount || 0;
-  const sc = serviceCharge || 0;
-  const dc = deliveryCharge || 0;
-  const total = subtotal - disc + tax + sc + dc;
+  const menuRows = await Promise.all(
+    items.map((item: any) =>
+      prisma.menuItem.findFirst({
+        where: { id: item.menuItemId, deletedAt: null },
+        include: {
+          variants: true,
+          recipes: { include: { items: true } },
+          addonGroups: { include: { addonGroup: { include: { addons: true } } } },
+        },
+      }),
+    ),
+  );
 
-  // Order and its kitchen tickets are written together: an order can never
-  // exist without tickets for every station that needs preparation.
+  const lineInputs: Array<{ unitPrice: any; addonTotal: any; quantity: number; discount: number | string; taxRate: any }> = [];
+  const itemCreates: any[] = [];
+  const stations = new Set<string>();
+  const consumption = new Map<string, any>();
+
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    const menuItem = menuRows[index];
+    if (!menuItem) return res.status(404).json({ error: `Menu item ${item.menuItemId} not found` });
+    if (!menuItem.available) return res.status(400).json({ error: `Menu item ${menuItem.name} is not available` });
+    stations.add(menuItem.station || DEFAULT_KITCHEN_STATION);
+
+    let unitPrice = D(menuItem.price);
+    if (item.variantName) {
+      const variant = menuItem.variants.find((candidate: any) => candidate.name === item.variantName);
+      if (!variant || !variant.available) {
+        return res.status(400).json({ error: `Variant ${item.variantName} is not available for this menu item` });
+      }
+      unitPrice = unitPrice.plus(variant.priceDelta);
+    } else if (menuItem.hasVariants && menuItem.variants.some((candidate: any) => candidate.available)) {
+      return res.status(400).json({ error: `Variant is required for ${menuItem.name}` });
+    }
+
+    // Never trust client-supplied prices. Resolve every add-on from the menu
+    // configuration so the backend remains the single source of truth.
+    const allowed = menuItem.addonGroups.flatMap((group: any) => group.addonGroup.addons);
+    const resolvedAddons = (item.addons ?? []).flatMap((requested: any) => {
+      const quantity = Math.max(1, Math.floor(Number(requested.quantity) || 1));
+      if (requested.addonId) {
+        const match = allowed.find((addon: any) => addon.id === requested.addonId && addon.available);
+        if (!match) return [{ invalid: `Add-on ${requested.addonId} is not available` }];
+        return [{ addonName: match.name, price: D(match.price), quantity }];
+      }
+      const names = String(requested.name ?? requested.addonName ?? "")
+        .split(",")
+        .map((name: string) => name.trim())
+        .filter(Boolean);
+      const matches = allowed.filter((addon: any) => addon.available && names.includes(addon.name));
+      if (!names.length || matches.length !== names.length) {
+        return [{ invalid: "Add-on is not available for this menu item" }];
+      }
+      return matches.map((addon: any) => ({ addonName: addon.name, price: D(addon.price), quantity }));
+    });
+    const invalidAddon = resolvedAddons.find((addon: any) => addon.invalid);
+    if (invalidAddon) return res.status(400).json({ error: invalidAddon.invalid });
+
+    const addonTotal = resolvedAddons.reduce((sum: any, addon: any) => sum.plus(addon.price.times(addon.quantity)), D(0));
+    lineInputs.push({
+      unitPrice,
+      addonTotal,
+      quantity: Number(item.quantity),
+      discount: item.discount ?? 0,
+      taxRate: menuItem.taxRate,
+    });
+    itemCreates.push({
+      menuItemId: item.menuItemId,
+      variantName: item.variantName ?? null,
+      quantity: Number(item.quantity),
+      unitPrice: str(unitPrice.plus(addonTotal)),
+      discount: "0",
+      tax: "0",
+      total: "0",
+      notes: item.notes ?? null,
+      addons: {
+        create: resolvedAddons.map((addon: any) => ({
+          addonName: addon.addonName,
+          price: str(addon.price),
+          quantity: addon.quantity,
+        })),
+      },
+    });
+
+    for (const recipe of menuItem.recipes) {
+      for (const recipeItem of recipe.items) {
+        const quantity = D(recipeItem.quantity).times(Number(item.quantity));
+        consumption.set(recipeItem.ingredientId, (consumption.get(recipeItem.ingredientId) ?? D(0)).plus(quantity));
+      }
+    }
+  }
+
+  let totals;
+  try {
+    totals = calculateOrderTotals(lineInputs, {
+      orderDiscount: discount ?? 0,
+      serviceCharge: serviceCharge ?? 0,
+      deliveryCharge: deliveryCharge ?? 0,
+    });
+  } catch {
+    return res.status(400).json({ error: "Invalid order totals or discount" });
+  }
+  itemCreates.forEach((line, index) => {
+    line.discount = str(totals.lines[index].discount);
+    line.tax = str(totals.lines[index].tax.total);
+    line.total = str(totals.lines[index].total);
+  });
+
   let order: any;
   for (let attempt = 0; ; attempt += 1) {
     try {
       order = await prisma.$transaction(async (tx) => {
+        // Conditional decrement inside the same transaction as the order
+        // write: an order is never committed without its stock, and stock
+        // can never be driven negative by a sale.
+        for (const [ingredientId, quantity] of consumption) {
+          const deducted = await tx.inventory.updateMany({
+            where: { branchId, ingredientId, quantity: { gte: str(quantity) } },
+            data: { quantity: { decrement: str(quantity) } },
+          });
+          if (deducted.count !== 1) throw new Error("INSUFFICIENT_STOCK");
+        }
         const created = await tx.order.create({
           data: {
             orderNumber: generateOrderNumber(),
@@ -95,12 +191,12 @@ router.post("/", async (req: any, res) => {
             tableId: tableId || null,
             customerId: customerId || null,
             type: type || "DINE_IN",
-            subtotal,
-            discount: disc,
-            tax,
-            serviceCharge: sc,
-            deliveryCharge: dc,
-            total,
+            subtotal: str(totals.subtotal),
+            discount: str(totals.discount),
+            tax: str(totals.tax),
+            serviceCharge: str(totals.serviceCharge),
+            deliveryCharge: str(totals.deliveryCharge),
+            total: str(totals.total),
             notes,
             createdById: req.user?.id,
             items: { create: itemCreates },
@@ -110,32 +206,17 @@ router.post("/", async (req: any, res) => {
         await tx.kitchenTicket.createMany({
           data: [...stations].map((station) => ({ orderId: created.id, station })),
         });
+        if (tableId && (type === "DINE_IN" || !type)) {
+          await tx.diningTable.update({ where: { id: tableId }, data: { status: "OCCUPIED" } });
+        }
         return created;
       });
       break;
     } catch (error) {
-      if (!isUniqueConstraintError(error) || attempt >= ORDER_NUMBER_MAX_RETRIES) throw error;
-    }
-  }
-
-  // table status
-  if (tableId && (type === "DINE_IN" || !type)) {
-    await prisma.diningTable.update({ where: { id: tableId }, data: { status: "OCCUPIED" } });
-  }
-
-  // inventory deduction
-  for (const it of items) {
-    const mi = await prisma.menuItem.findUnique({ where: { id: it.menuItemId }, include: { recipes: { include: { items: true } } } });
-    const recipe = mi?.recipes?.[0];
-    if (recipe) {
-      for (const ri of recipe.items) {
-        const qty = Number(ri.quantity) * it.quantity;
-        await prisma.inventory.upsert({
-          where: { branchId_ingredientId: { branchId, ingredientId: ri.ingredientId } },
-          update: { quantity: { decrement: qty } },
-          create: { branchId, ingredientId: ri.ingredientId, quantity: -qty },
-        });
+      if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
+        return res.status(400).json({ error: "Insufficient stock" });
       }
+      if (!isUniqueConstraintError(error) || attempt >= ORDER_NUMBER_MAX_RETRIES) throw error;
     }
   }
 

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Alert, Badge, Button, Spinner, type DataTableColumn } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
+import BrandMark from "@/components/shared/BrandMark";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import CustomSections from "@/components/dashboard/CustomSections";
 import api from "@/lib/api";
@@ -152,26 +153,35 @@ export default function DashboardPage() {
   ];
 
   const moduleCards = useMemo(() => {
-    const byId = new Map(navigationSections.flatMap((section) => section.items).map((entry) => [entry.id, entry]));
-    const definitions: Array<{ id: NavKey; count?: string | number; note?: string }> = [
-      { id: "pos", count: dashboard.data?.totalOrders ?? "—" },
-      { id: "orders", count: dashboard.data?.totalOrders ?? "—", note: t("dashboard.cards.orders") },
-      { id: "kitchen", count: activeTickets.length, note: t("dashboard.cards.pending") },
-      { id: "tables" },
-      { id: "menu" },
-      { id: "inventory" },
-      { id: "customers" },
-      { id: "reports", count: money(dashboard.data?.totalSales ?? 0), note: t("dashboard.cards.grossSales") },
-      { id: "branches", count: branches.data?.length ?? "—" },
-      { id: "settings" },
+    const byId = new Map(
+      navigationSections.flatMap((section) => section.items).map((entry) => [entry.id, entry]),
+    );
+    // The stable dashboard card ids map to canonical catalog nav keys; looking
+    // them up by the legacy card id filtered every card out.
+    const definitions: Array<{
+      id: string;
+      navId: NavKey;
+      count?: string | number;
+      note?: string;
+    }> = [
+      { id: "pos", navId: "posTerminal", count: dashboard.data?.totalOrders ?? "—" },
+      { id: "orders", navId: "orderManagement", count: dashboard.data?.totalOrders ?? "—", note: t("dashboard.cards.orders") },
+      { id: "kitchen", navId: "kitchenDisplaySystem", count: activeTickets.length, note: t("dashboard.cards.pending") },
+      { id: "tables", navId: "tableManagement" },
+      { id: "menu", navId: "menuEngineering" },
+      { id: "inventory", navId: "inventoryDashboard" },
+      { id: "customers", navId: "customerCrm" },
+      { id: "reports", navId: "salesReports", count: money(dashboard.data?.totalSales ?? 0), note: t("dashboard.cards.grossSales") },
+      { id: "branches", navId: "branchOverview", count: branches.data?.length ?? "—" },
+      { id: "settings", navId: "applicationSettings" },
     ];
 
     return definitions
       .map((definition) => {
-        const entry = byId.get(definition.id);
+        const entry = byId.get(definition.navId);
         if (!entry?.to || !can(entry.permission)) return null;
         return {
-          id: entry.id,
+          id: definition.id,
           href: entry.to,
           label: t(entry.labelKey),
           icon: entry.icon,
@@ -185,12 +195,21 @@ export default function DashboardPage() {
   return (
     <div className="space-y-5">
       <div className="page-header">
-        <div>
-          <Badge tone="success" variant="dot">
-            {t("dashboard.liveStatus")}
-          </Badge>
-          <h1 className="page-title mt-3">{t("dashboard.title")}</h1>
-          <p className="page-subtitle">{t("dashboard.subtitle")}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <BrandMark
+            width={44}
+            surface="auto"
+            alt=""
+            loading="eager"
+            className="hidden shrink-0 sm:block"
+          />
+          <div className="min-w-0">
+            <Badge tone="success" variant="dot">
+              {t("dashboard.liveStatus")}
+            </Badge>
+            <h1 className="page-title mt-3">{t("dashboard.title")}</h1>
+            <p className="page-subtitle">{t("dashboard.subtitle")}</p>
+          </div>
         </div>
         <Badge className="tabular-nums">{filters.from} → {filters.to}</Badge>
       </div>
@@ -392,7 +411,8 @@ export default function DashboardPage() {
                 </li>
               ))}
               {!dashboard.data?.lowStock?.length ? (
-                <li className="muted rounded-[var(--radius-md)] bg-surface px-3 py-5 text-center">
+                <li className="muted flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-surface px-3 py-5 text-center">
+                  <BrandMark width={24} alt="" className="opacity-70" />
                   {t("dashboard.none")}
                 </li>
               ) : null}
@@ -463,7 +483,8 @@ export default function DashboardPage() {
               );
             })}
             {activeTickets.length === 0 ? (
-              <p className="muted col-span-full rounded-[var(--radius-md)] border border-dashed border-line bg-surface px-4 py-6 text-center text-sm">
+              <p className="muted col-span-full flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-line bg-surface px-4 py-6 text-center text-sm">
+                <BrandMark width={28} alt="" className="opacity-70" />
                 {t("kitchen.empty")}
               </p>
             ) : null}

@@ -87,7 +87,7 @@ export default function WastePanel() {
   const batchesQuery = useQuery({
     queryKey: [...WASTE_KEY, "batches", batchParams],
     queryFn: async () =>
-      ((await api.get("/inventory/batches", { params: batchParams })).data ?? []) as Array<{
+      ((await api.get("/ingredients/batches", { params: batchParams })).data ?? []) as Array<{
         id: string;
         batchCode: string;
       }>,

@@ -33,8 +33,14 @@ describe("post-login module cards", () => {
       expect(entry?.to).not.toContain("#");
       expect(entry?.permission).toBeTruthy();
       expect(source, `dashboard card ${cardId} changed`).toContain(`{ id: "${cardId}"`);
+      // The card id is legacy; the lookup must use the catalog nav key.
+      expect(source, `dashboard card ${cardId} must map to ${navId}`).toContain(
+        `navId: "${navId}"`,
+      );
     }
 
+    expect(source).toContain("byId.get(definition.navId)");
+    expect(source).not.toContain("byId.get(definition.id)");
     expect(source).toContain('import { navigationSections');
     expect(source).toContain("can(entry.permission)");
     expect(source).toContain("href={card.href}");

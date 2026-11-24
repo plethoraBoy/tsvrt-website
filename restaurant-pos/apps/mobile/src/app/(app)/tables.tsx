@@ -42,7 +42,7 @@ function tone(status: TableStatus): "success" | "warning" | "danger" | "info" | 
 export default function TablesScreen() {
   const t = useT();
   const { locale } = useLocale();
-  const { colors } = useAppTheme();
+  const { colors, spacing } = useAppTheme();
   const { can } = useAccess();
   const canManageTables = can(ACTION_PERMISSIONS.manageTables);
   const { width } = useWindowDimensions();
@@ -53,7 +53,7 @@ export default function TablesScreen() {
   const [pendingStatuses, setPendingStatuses] = useState<PendingStatuses>({});
   const [queueError, setQueueError] = useState<string | null>(null);
 
-  const contentWidth = Math.max(0, width - 32);
+  const contentWidth = Math.max(0, width - spacing.page * 2);
   const cardWidth = {
     flexBasis: Math.min(320, contentWidth),
     flexGrow: 1,

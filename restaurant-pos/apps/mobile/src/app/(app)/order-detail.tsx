@@ -194,11 +194,27 @@ export default function OrderDetailScreen() {
       {order ? (
         <>
           <Card>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: "700", flexShrink: 1 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                minWidth: 0,
+              }}
+            >
+              <Text
+                style={{ color: colors.foreground, fontSize: 17, fontWeight: "700", flexShrink: 1, minWidth: 0 }}
+                numberOfLines={1}
+              >
                 {order.orderNumber}
               </Text>
-              <Chip label={t(`orders.statuses.${order.status}`)} tone={statusTone(order.status)} dot />
+              <Chip
+                label={t(`orders.statuses.${order.status}`)}
+                tone={statusTone(order.status)}
+                dot
+                style={{ flexShrink: 0 }}
+              />
             </View>
             <KeyValue label={t("common.labels.table")} value={order.table?.number ?? t("dashboard.none")} />
             <KeyValue label={t("common.labels.date")} value={formatDateTime(order.createdAt, locale)} />
@@ -212,16 +228,19 @@ export default function OrderDetailScreen() {
               <Button
                 label={t("orders.statuses.ACCEPTED")}
                 variant="secondary"
+                disabled={updateStatus.isPending}
                 onPress={() => void changeStatus("ACCEPTED")}
               />
               <Button
                 label={t("orders.statuses.SERVED")}
                 variant="secondary"
+                disabled={updateStatus.isPending}
                 onPress={() => void changeStatus("SERVED")}
               />
               <Button
                 label={t("orders.statuses.COMPLETED")}
                 variant="secondary"
+                disabled={updateStatus.isPending}
                 onPress={() => void changeStatus("COMPLETED")}
               />
             </View>

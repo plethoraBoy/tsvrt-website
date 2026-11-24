@@ -147,10 +147,25 @@ function configureShortCMakeStaging() {
   fs.writeFileSync(buildGradle, source.replace(anchor, replacement));
 }
 
+function productSlug() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8"));
+  const brandConfigPath = path.join(repoRoot, "brand", "brand.config.json");
+  const brand = JSON.parse(fs.readFileSync(brandConfigPath, "utf8"));
+  return (brand.applicationName ?? manifest.name)
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
+}
+
 function artifactFileName() {
   const manifest = JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8"));
   const suffix = buildDebug ? "-debug" : "";
-  return `Restaurant-POS-${manifest.version}${suffix}.${outputExtension}`;
+  return `${productSlug()}-${manifest.version}${suffix}.${outputExtension}`;
+}
+
+function mappingFileName() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8"));
+  return `${productSlug()}-${manifest.version}-mapping.txt`;
 }
 
 function gradlePropertyValue(value) {
@@ -309,17 +324,16 @@ function copyR8Mapping() {
     return;
   }
   fs.mkdirSync(outputRoot, { recursive: true });
-  const manifest = JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8"));
-  const destination = path.join(outputRoot, `Restaurant-POS-${manifest.version}-mapping.txt`);
+  const destination = path.join(outputRoot, mappingFileName());
   fs.copyFileSync(source, destination);
   console.log(`[mobile] R8 mapping saved: ${destination}`);
 }
 
-/** Make the release APK available to the POS web app at /downloads/restaurant-pos.apk. */
+/** Make the release APK available to the POS web app at /downloads/skyview-pos.apk. */
 function publishApkToWeb(source) {
   const webDownloadsRoot = path.join(repoRoot, "apps", "web", "public", "downloads");
   fs.mkdirSync(webDownloadsRoot, { recursive: true });
-  const destination = path.join(webDownloadsRoot, "restaurant-pos.apk");
+  const destination = path.join(webDownloadsRoot, `${productSlug()}.apk`);
   fs.copyFileSync(source, destination);
   console.log(`[mobile] APK published for web download: ${destination}`);
 }
@@ -353,7 +367,7 @@ if (shadowRoot) {
       fs.copyFileSync(builtArtifact, destination);
       console.log(`[mobile] ${outputExtension.toUpperCase()} ready: ${destination}`);
       if (!buildAab && !buildDebug) publishApkToWeb(builtArtifact);
-      const mappingName = `Restaurant-POS-${JSON.parse(fs.readFileSync(path.join(mobileRoot, "package.json"), "utf8")).version}-mapping.txt`;
+      const mappingName = mappingFileName();
       const shadowMapping = path.join(shadowRoot, "apps", "mobile", "dist-apk", mappingName);
       if (!buildAab && !buildDebug && fs.existsSync(shadowMapping)) {
         fs.copyFileSync(shadowMapping, path.join(outputRoot, mappingName));

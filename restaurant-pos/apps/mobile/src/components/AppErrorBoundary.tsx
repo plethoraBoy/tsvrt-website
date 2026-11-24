@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BRAND } from "@/components/BrandLogo";
 
 interface State {
   error: Error | null;
@@ -19,7 +20,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error("Skyview POS fatal render error", error, info.componentStack);
+    console.error(`${BRAND.applicationName} fatal render error`, error, info.componentStack);
   }
 
   private reset = (): void => {
@@ -33,7 +34,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
     return (
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.eyebrow}>SKYVIEW POS</Text>
+          <Text style={styles.eyebrow}>{BRAND.applicationName.toUpperCase()}</Text>
           <Text style={styles.title}>The app hit an unexpected error</Text>
           <Text style={styles.message}>
             This screen shows the actual failure instead of closing silently. Share the details below with support.

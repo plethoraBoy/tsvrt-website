@@ -3,8 +3,8 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
 import { cn } from "./cn";
+import { CloseButton } from "./buttons-extra";
 
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;
@@ -24,15 +24,15 @@ export const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = "SheetOverlay";
 
 export const sheetContentVariants = cva(
-  "ui-sheet-content fixed z-[var(--z-sheet)] flex flex-col gap-4 overflow-y-auto bg-[var(--drawer-background,var(--card))] p-6 text-[var(--drawer-text,var(--foreground))] shadow-[var(--shadow-md)] focus:outline-none",
+  "ui-sheet-content fixed z-[var(--z-sheet)] flex max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] flex-col gap-4 overflow-y-auto bg-[var(--drawer-background,var(--card))] p-4 text-[var(--drawer-text,var(--foreground))] shadow-[var(--shadow-md)] focus:outline-none sm:p-6",
   {
     variants: {
       side: {
-        top: "inset-x-0 top-0 max-h-[85vh] border-b border-[var(--drawer-border,var(--border))]",
+        top: "inset-x-0 top-0 max-h-[min(85vh,calc(100dvh-1rem))] border-b border-[var(--drawer-border,var(--border))]",
         right:
-          "inset-y-0 right-0 h-full w-[min(var(--sheet-width,var(--layout-sheet-width)),90vw)] border-l border-[var(--drawer-border,var(--border))]",
-        bottom: "inset-x-0 bottom-0 max-h-[85vh] border-t border-[var(--drawer-border,var(--border))]",
-        left: "inset-y-0 left-0 h-full w-[min(var(--sheet-width,var(--layout-sheet-width)),90vw)] border-r border-[var(--drawer-border,var(--border))]",
+          "inset-y-0 right-0 h-[100dvh] max-h-[100dvh] w-[min(var(--sheet-width,var(--layout-sheet-width)),100vw)] border-l border-[var(--drawer-border,var(--border))]",
+        bottom: "inset-x-0 bottom-0 max-h-[min(85vh,calc(100dvh-1rem))] border-t border-[var(--drawer-border,var(--border))]",
+        left: "inset-y-0 left-0 h-[100dvh] max-h-[100dvh] w-[min(var(--sheet-width,var(--layout-sheet-width)),100vw)] border-r border-[var(--drawer-border,var(--border))]",
       },
     },
     defaultVariants: { side: "right" },
@@ -64,12 +64,13 @@ export const SheetContent = React.forwardRef<
     >
       {children}
       {showClose ? (
-        <DialogPrimitive.Close
-          type="button"
-          aria-label={closeLabel}
-          className="absolute right-4 top-4 grid size-8 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-        >
-          <X size={18} aria-hidden="true" />
+        <DialogPrimitive.Close asChild>
+          <CloseButton
+            label={closeLabel}
+            variant="ghost"
+            size="sm"
+            className="absolute right-4 top-4"
+          />
         </DialogPrimitive.Close>
       ) : null}
     </DialogPrimitive.Content>
@@ -81,7 +82,7 @@ export const SheetHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex flex-col gap-1 pr-10 text-left", className)} {...props} />
+  <div ref={ref} className={cn("flex min-w-0 flex-col gap-2 pr-10 text-left", className)} {...props} />
 ));
 SheetHeader.displayName = "SheetHeader";
 
@@ -89,7 +90,11 @@ export const SheetFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("mt-auto flex gap-2", className)} {...props} />
+  <div
+    ref={ref}
+    className={cn("mt-auto flex min-w-0 flex-wrap items-center justify-end gap-2", className)}
+    {...props}
+  />
 ));
 SheetFooter.displayName = "SheetFooter";
 

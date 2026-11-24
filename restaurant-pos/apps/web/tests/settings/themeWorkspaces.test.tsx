@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ThemeDesignerPage from "@/app/[locale]/(app)/theme-designer/page";
 import ThemeBuilder from "@/components/settings/ThemeBuilder";
 import ThemeDesignerStudio from "@/components/settings/ThemeDesignerStudio";
+import ThemeBuilderResponsivePreview from "@/components/settings/ThemeBuilderResponsivePreview";
 import { getThemePreviewVariables, useThemeBuilderStore } from "@/store/themeBuilderStore";
 
 const toastMock = vi.fn(() => "toast-id");
@@ -45,21 +46,30 @@ afterEach(() => {
 });
 
 describe("unified theme workspace", () => {
-  it("renders general settings and the component studio on one page", () => {
+  it("renders one lifecycle panel, the component studio and the preset library on one page", () => {
     const { container } = render(<ThemeDesignerPage />);
 
-    expect(screen.getByText("General theme settings")).not.toBeNull();
+    expect(screen.getAllByText("Theme lifecycle")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-testid='theme-lifecycle']")).toHaveLength(1);
     expect(screen.getByText("Component preview studio")).not.toBeNull();
     expect(container.querySelector("[data-testid='theme-preset-library']")).not.toBeNull();
   });
 
-  it("keeps component-specific controls out of general settings", () => {
-    render(<ThemeBuilder />);
+  it("does not mount a second builder instance through the drawer", () => {
+    const { container } = render(<ThemeDesignerPage />);
+
+    expect(container.querySelectorAll("[data-testid='theme-lifecycle']")).toHaveLength(1);
+    expect(screen.queryByLabelText("Open design controls")).toBeNull();
+  });
+
+  it("keeps component-specific and global token controls out of theme lifecycle", () => {
+    const { container } = render(<ThemeBuilder />);
 
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Settings" })).toBeNull();
     expect(screen.queryByLabelText("Button Radius")).toBeNull();
     expect(screen.queryByLabelText("Input Height")).toBeNull();
+    expect(container.querySelector("[data-global-setting]")).toBeNull();
   });
 
   it("renders the three-panel studio with real shared components", () => {
@@ -134,6 +144,39 @@ describe("unified theme workspace", () => {
     const dark = container.querySelector('[data-studio-preview="dark"]') as HTMLElement;
     expect(light.style.getPropertyValue("--button-primary-radius")).toBe("18px");
     expect(dark.style.getPropertyValue("--button-primary-radius")).not.toBe("18px");
+  });
+
+  it("exposes every design category and the scoped persistence action bar", () => {
+    render(<ThemeDesignerStudio />);
+
+    for (const category of [
+      "General appearance",
+      "Colors",
+      "Typography",
+      "Layout & spacing",
+      "Buttons",
+      "Inputs & forms",
+      "Cards",
+      "Tables",
+      "Navigation & sidebar",
+      "Dialogs & overlays",
+      "Component styling",
+    ]) {
+      expect(screen.getAllByRole("tab", { name: category }).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByRole("button", { name: "Save to database" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Reload" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Reset scope" })).not.toBeNull();
+  });
+
+  it("renders the responsive preview from the same theme config", () => {
+    const { container } = render(<ThemeBuilderResponsivePreview />);
+    const preview = container.querySelector('[data-studio-preview="responsive"]') as HTMLElement;
+
+    expect(preview).not.toBeNull();
+    expect(preview.dataset.device).toBe("desktop");
+    expect(preview.style.getPropertyValue("--primary")).not.toBe("");
+    expect(preview.style.getPropertyValue("--background")).not.toBe("");
   });
 
   it("triggers real application toasts for every feedback tone", () => {

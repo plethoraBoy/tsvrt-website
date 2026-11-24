@@ -9,6 +9,7 @@ import {
   type Locale,
   type LocaleRequest,
 } from "../i18n";
+import { redactSensitiveText, safeLogMessage } from "../sensitive-data";
 
 export type StableErrorCode = ApiErrorCode;
 
@@ -31,6 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = http.getResponse<Response>();
     const request = http.getRequest<Request>();
     const locale = resolveRequestLocale(request as unknown as LocaleRequest);
+    const path = redactSensitiveText(request.url);
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code: StableErrorCode = "internal";
@@ -43,12 +45,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const payload = exception.getResponse();
       const raw = typeof payload === "string" ? payload : (payload as { message?: string | string[] }).message ?? exception.message;
       if (Array.isArray(raw)) {
-        logMessage = raw.join("; ");
+        logMessage = safeLogMessage(raw.join("; "));
         // Validation arrays remain human-readable with a stable validation code.
         code = "validationFailed";
         message = raw;
       } else {
-        logMessage = raw;
+        logMessage = safeLogMessage(raw ?? exception.message);
         message = localMessage(locale, code, raw);
       }
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
@@ -62,19 +64,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status = HttpStatus.SERVICE_UNAVAILABLE;
         code = "dbOutdated";
       }
-      logMessage = exception.message;
+      logMessage = safeLogMessage(exception);
       message = localMessage(locale, code);
     } else if (exception instanceof Error) {
-      logMessage = exception.message;
+      logMessage = safeLogMessage(exception);
     }
 
-    if (status >= 500) this.logger.error(`${request.method} ${request.url} ${logMessage}`);
+    if (status >= 500) this.logger.error(`${request.method} ${path} ${logMessage}`);
     response.status(status).json({
       statusCode: status,
       code,
       message,
       error: HttpStatus[status],
-      path: request.url,
+      path,
       timestamp: new Date().toISOString(),
     });
   }

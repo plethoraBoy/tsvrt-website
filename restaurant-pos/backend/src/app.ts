@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import { resolveCorsOrigins } from "./config/runtime.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 export const app = express();
 // Prisma Decimal fields serialize to strings by default. Keep the legacy
@@ -37,3 +38,4 @@ app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 import { registerRoutes } from "./routes/index.js";
 registerRoutes(app);
+app.use(errorHandler);

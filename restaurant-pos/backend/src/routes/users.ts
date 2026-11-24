@@ -12,7 +12,8 @@ import { hashPassword } from "../utils/password.js";
 import { assertBranchAccess, scopedBranchId } from "../nest/common/branch-scope.js";
 import type { AuthenticatedUser } from "../nest/common/decorators/current-user.decorator.js";
 import { parseBody } from "../nest/common/input-validation.js";
-import { ADMIN_ROLES, isSuperAdminRole } from "../nest/common/permissions.js";
+import { ADMIN_ROLES, isSuperAdminRole, PERMISSIONS } from "../nest/common/permissions.js";
+import { toPublicUser } from "../utils/public-user.js";
 import {
   clockInSchema,
   shiftCreateSchema,
@@ -72,8 +73,7 @@ function scopedBranchPayload(input: Record<string, unknown>, user: Authenticated
 }
 
 function publicUser(user: any) {
-  const { passwordHash: _ignored, ...safe } = user;
-  return safe;
+  return toPublicUser(user);
 }
 
 async function assertRoleAssignable(roleId: unknown, user: AuthenticatedUser): Promise<void> {
@@ -96,6 +96,7 @@ async function assertManageable(id: string, user: AuthenticatedUser): Promise<vo
 
 router.get(
   "/roles",
+  requirePermission(PERMISSIONS.roles.view),
   wrap(async (_req, res) => {
     res.json(await prisma.role.findMany({ include: { rolePerms: { include: { permission: true } } } }));
   })
@@ -103,15 +104,15 @@ router.get(
 
 router.get(
   "/",
+  requirePermission(PERMISSIONS.staff.view),
   wrap(async (req, res) => {
     const user = actor(req);
     const branchId = scopedBranchId(user, req.query.branchId as string | undefined);
-    res.json(
-      await prisma.user.findMany({
-        where: branchId ? { branchId } : undefined,
-        include: { role: true, branch: true },
-      })
-    );
+    const users = await prisma.user.findMany({
+      where: branchId ? { branchId } : undefined,
+      include: { role: true, branch: true },
+    });
+    res.json(users.map(publicUser));
   })
 );
 
@@ -165,6 +166,7 @@ router.delete(
 // shifts
 router.get(
   "/shifts",
+  requirePermission(PERMISSIONS.staff.view),
   wrap(async (req, res) => {
     const user = actor(req);
     const branchId = scopedBranchId(user, req.query.branchId as string | undefined);
@@ -180,6 +182,7 @@ router.get(
 
 router.post(
   "/shifts",
+  requirePermission(PERMISSIONS.staff.manage),
   wrap(async (req, res) => {
     const user = actor(req);
     const input = parseBody(shiftCreateSchema, req.body);
@@ -201,6 +204,7 @@ router.post(
 
 router.put(
   "/shifts/:id",
+  requirePermission(PERMISSIONS.staff.manage),
   wrap(async (req, res) => {
     const user = actor(req);
     const existing = await prisma.shift.findUnique({
@@ -228,6 +232,7 @@ router.put(
 // attendance
 router.get(
   "/attendance",
+  requirePermission(PERMISSIONS.staff.view),
   wrap(async (req, res) => {
     const user = actor(req);
     const userId = isAdmin(user) ? (req.query.userId as string | undefined) : user.id || "__none__";
@@ -243,6 +248,7 @@ router.get(
 
 router.post(
   "/attendance/clock-in",
+  requirePermission(PERMISSIONS.staff.view),
   wrap(async (req, res) => {
     const user = actor(req);
     const input = parseBody(clockInSchema, req.body);
@@ -261,6 +267,7 @@ router.post(
 
 router.post(
   "/attendance/:id/clock-out",
+  requirePermission(PERMISSIONS.staff.view),
   wrap(async (req, res) => {
     const user = actor(req);
     const record = await prisma.attendance.findUnique({ where: { id: req.params.id } });

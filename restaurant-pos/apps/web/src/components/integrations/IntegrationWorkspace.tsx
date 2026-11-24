@@ -38,17 +38,15 @@ export function IntegrationWorkspace() {
       onValueChange={(value) => setHash(value)}
       variant="secondary"
       align="start"
-      className="gap-4"
+      className="summary-card-grid gap-4"
     >
-      <div className="card min-w-0 overflow-hidden p-2">
-        <TabsList label={INTEGRATION_LABELS.title}>
-          {INTEGRATION_TABS.map((value) => (
-            <TabsTrigger key={value} value={value}>
-              {INTEGRATION_TAB_LABELS[value]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+      <TabsList label={INTEGRATION_LABELS.title}>
+        {INTEGRATION_TABS.map((value) => (
+          <TabsTrigger key={value} value={value}>
+            {INTEGRATION_TAB_LABELS[value]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
 
       <TabsContent value="dashboard" id="dashboard" className="space-y-4">
         <IntegrationDashboard canView={canView} />

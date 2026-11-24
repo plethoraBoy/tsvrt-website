@@ -123,7 +123,7 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
 
   if (config.get<boolean>("swaggerEnabled")) {
     const document = new DocumentBuilder()
-      .setTitle("Restaurant POS API")
+      .setTitle("Skyview POS API")
       .setDescription("NestJS API with rotating refresh tokens, RBAC, exact money arithmetic and audit history")
       .setVersion("1.0.0")
       .addBearerAuth()

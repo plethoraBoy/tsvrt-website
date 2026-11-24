@@ -1,3 +1,4 @@
+import { resolveBrandName } from "./brand";
 import type { ReceiptLabels, ReceiptParty, ReceiptPartyView, ReceiptSource } from "./types";
 
 const TAMIL_METADATA_LABELS = new Set<keyof ReceiptLabels>([
@@ -22,6 +23,7 @@ export function toPartyView(party: ReceiptParty | undefined): ReceiptPartyView |
 /** Every string that may be printed, used for Tamil font detection. */
 export function collectSourceTexts(source: ReceiptSource): string[] {
   const values: Array<string | undefined> = [
+    resolveBrandName(source),
     source.invoiceNumber,
     source.issuedAt,
     ...Object.keys(source.labels)

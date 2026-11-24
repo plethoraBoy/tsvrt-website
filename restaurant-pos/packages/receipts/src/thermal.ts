@@ -1,3 +1,4 @@
+import { resolveBrandName } from "./brand";
 import { centerText, formatColumns, formatMoney, rule, wrapText } from "./format";
 import { collectSourceTexts } from "./source";
 import { buildTamilFallback } from "./tamil";
@@ -25,6 +26,7 @@ export function buildThermalReceipt(source: ReceiptSource, paper: PaperWidth): T
     lines.push(...formatColumns(left, right, columns));
   };
 
+  lines.push(centerText(resolveBrandName(source), columns));
   lines.push(centerText(labels.title, columns));
   pushRow(labels.invoiceNumber, source.invoiceNumber);
   pushRow(labels.issuedAt, source.issuedAt);

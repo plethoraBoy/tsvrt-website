@@ -1,3 +1,5 @@
+import type { ReceiptBranding, ResolvedReceiptBranding } from "./brand";
+
 /** Decimal money string supplied by the caller (for example "123.45"). */
 export type MoneyValue = string;
 
@@ -96,7 +98,7 @@ export interface ReceiptMeta {
   notes?: string[];
 }
 
-export interface ReceiptSource {
+export interface ReceiptSource extends ReceiptBranding {
   invoiceNumber: string;
   issuedAt: string;
   seller: ReceiptParty;
@@ -157,6 +159,8 @@ export interface A4LineModel {
 export interface A4InvoiceModel {
   format: "a4";
   paperSize: { widthMm: 210; heightMm: 297; orientation: "portrait" };
+  /** Resolved Sky View print branding; never undefined. */
+  brand: ResolvedReceiptBranding;
   title: string;
   invoiceNumber: string;
   issuedAt: string;

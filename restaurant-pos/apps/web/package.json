@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-slot": "^1.5.0",
     "@restaurant-pos/api-client": "workspace:*",
+    "@restaurant-pos/brand": "workspace:*",
     "@restaurant-pos/business-logic": "workspace:*",
     "@restaurant-pos/configuration": "workspace:*",
     "@restaurant-pos/pos-core": "workspace:*",

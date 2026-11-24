@@ -1,5 +1,5 @@
 import path from "node:path";
-import { en, ta } from "@restaurant-pos/shared";
+import { APP_NAME, BRAND_COLORS, windowIconPath } from "./brand";
 import { resolveErrorPageLocale, writeErrorPage } from "./error-page";
 import { attachNavigationPolicy } from "./navigation";
 import type { DesktopServices } from "./services";
@@ -19,15 +19,16 @@ export async function createMainWindow(
   resolution: WebAppResolution
 ): Promise<BrowserWindowLike> {
   const locale = resolveErrorPageLocale(services.preferences.get().locale);
-  const messages = locale === "ta" ? ta : en;
   const window = new electron.BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 800,
     minHeight: 600,
     show: false,
-    backgroundColor: services.startup.theme === "dark" ? "#111827" : "#ffffff",
-    title: messages.desktop.title,
+    backgroundColor:
+      services.startup.theme === "dark" ? BRAND_COLORS.windowBackgroundDark : BRAND_COLORS.windowBackgroundLight,
+    title: APP_NAME,
+    icon: windowIconPath(electron),
     webPreferences: {
       preload: path.join(__dirname, "..", "preload", "index.js"),
       contextIsolation: true,

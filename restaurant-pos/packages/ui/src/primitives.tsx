@@ -2,6 +2,14 @@ import * as React from "react";
 import { AlertCircle, Inbox } from "lucide-react";
 import { cn } from "./cn";
 
+/**
+ * Shared geometry for native controls (input, select, textarea, search and
+ * table filters). Height is applied by each control so small/medium/large
+ * presets stay consistent across the kit.
+ */
+export const controlInputClassName =
+  "rounded-[var(--input-radius,var(--radius-md))] border border-line bg-[var(--input-background,var(--card))] px-[var(--input-padding,0.75rem)] text-[length:var(--input-font-size,0.875rem)] text-[var(--input-text,var(--foreground))] outline-none transition-colors placeholder:text-[var(--input-placeholder,var(--muted))] hover:border-primary/40 focus:border-[var(--input-focus-border,var(--primary))] focus:ring-2 focus:ring-primary/10 disabled:pointer-events-none disabled:opacity-50 disabled:bg-[var(--input-disabled-background,var(--secondary-surface))] read-only:bg-secondary";
+
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 export type BadgeVariant = "soft" | "solid" | "outline" | "dot";
 export type BadgeSize = "sm" | "md";
@@ -55,8 +63,10 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       data-tone={tone}
       data-slot="badge"
       className={cn(
-        "ui-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold",
-        size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs",
+        "ui-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--badge-radius,999px)] font-semibold",
+        size === "sm"
+          ? "min-h-5 px-[var(--badge-padding-x,0.5rem)] py-[var(--badge-padding-y,0.125rem)] text-[10px]"
+          : "min-h-6 px-[var(--badge-padding-x,0.5rem)] py-[var(--badge-padding-y,0.125rem)] text-[length:var(--badge-font-size,0.75rem)]",
         badgeTones[tone][variant],
         className
       )}
@@ -71,31 +81,66 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
 );
 Badge.displayName = "Badge";
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export type InputSize = "sm" | "md" | "lg";
+
+export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
   /** Lower emphasis for inputs placed inside a surface or card. */
   variant?: "primary" | "secondary";
   invalid?: boolean;
   /** Marks a validated field; consumes `--input-success-border`. */
   valid?: boolean;
   fullWidth?: boolean;
+  /**
+   * Height preset shared with buttons, selects and search fields. A number is
+   * still accepted for callers spreading native input props (`size={number}`);
+   * it is forwarded to the input and keeps the medium height preset.
+   */
+  size?: InputSize | number;
+}
+
+const inputSizeClasses: Record<InputSize, string> = {
+  sm: "h-9 text-xs",
+  md: "h-[var(--input-height)]",
+  lg: "h-11 text-base",
+};
+
+function isPresetSize(size: InputProps["size"]): size is InputSize {
+  return size === "sm" || size === "md" || size === "lg";
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, variant = "primary", invalid = false, valid = false, fullWidth = true, ...props }, ref) => {
+  (
+    {
+      className,
+      variant = "primary",
+      invalid = false,
+      valid = false,
+      fullWidth = true,
+      size = "md",
+      ...props
+    },
+    ref
+  ) => {
     const ariaInvalid = props["aria-invalid"];
     const showValid =
       valid &&
       !invalid &&
       (ariaInvalid === undefined || ariaInvalid === false || ariaInvalid === "false");
+    const preset = isPresetSize(size) ? size : "md";
+    const nativeSize = typeof size === "number" ? size : undefined;
     return (
       <input
         ref={ref}
+        size={nativeSize}
         data-variant={variant}
+        data-size={preset}
         data-invalid={invalid || undefined}
         data-valid={showValid || undefined}
         aria-invalid={invalid || props["aria-invalid"] || undefined}
         className={cn(
-          "ui-input h-10 rounded-[var(--radius-md)] border border-line bg-card px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:pointer-events-none disabled:opacity-50 read-only:bg-secondary",
+          "ui-input",
+          controlInputClassName,
+          inputSizeClasses[preset],
           variant === "secondary" && "bg-secondary",
           invalid && "border-danger bg-danger-bg text-danger focus:border-danger focus:ring-danger/10",
           showValid && "border-[var(--input-success-border)] focus:border-[var(--input-success-border)]",

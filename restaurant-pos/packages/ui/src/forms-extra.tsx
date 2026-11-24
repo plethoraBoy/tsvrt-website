@@ -223,7 +223,7 @@ export const InputOTP = React.forwardRef<HTMLDivElement, InputOTPProps>(
     };
 
     return (
-      <div ref={ref} className={cn("ui-otp flex flex-col gap-1.5", className)} {...props}>
+      <div ref={ref} className={cn("ui-otp flex min-w-0 flex-col gap-2", className)} {...props}>
         {label ? (
           <Label id={labelId} className="ui-otp__label">
             {label}
@@ -406,13 +406,14 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
     const isDisabled = Boolean(disabled);
 
     return (
-      <div className={cn("ui-number-field flex flex-col gap-1.5", className)}>
+      <div className={cn("ui-number-field flex min-w-0 flex-col gap-2", className)}>
         {label ? <Label htmlFor={inputId}>{label}</Label> : null}
-        <InputGroup invalid={isInvalid} aria-disabled={isDisabled || undefined}>
+        <InputGroup size={size} invalid={isInvalid} aria-disabled={isDisabled || undefined}>
           <Button
             type="button"
             variant="tertiary"
             size={buttonSize}
+            isIconOnly
             aria-label={decrementLabel}
             disabled={isDisabled || atMin}
             onClick={() => stepBy(-1)}
@@ -426,23 +427,20 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
             type="text"
             inputMode="decimal"
             value={value}
+            size={size}
             disabled={isDisabled}
             invalid={isInvalid}
             aria-invalid={isInvalid || undefined}
             aria-describedby={error ? errorId : description ? descriptionId : undefined}
             onChange={handleInputChange}
-            className={cn(
-              "text-center tabular-nums",
-              size === "sm" && "h-8 text-xs",
-              size === "lg" && "h-11 text-base",
-              inputClassName
-            )}
+            className={cn("text-center tabular-nums", inputClassName)}
             {...props}
           />
           <Button
             type="button"
             variant="tertiary"
             size={buttonSize}
+            isIconOnly
             aria-label={incrementLabel}
             disabled={isDisabled || atMax}
             onClick={() => stepBy(1)}
@@ -470,6 +468,8 @@ export interface SearchFieldProps
   onChange?: (value: string) => void;
   onClear?: () => void;
   label?: string;
+  /** Keeps the label available to assistive technology without rendering it. */
+  hideLabel?: boolean;
   description?: string;
   error?: string;
   startContent?: React.ReactNode;
@@ -490,6 +490,7 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
       onChange,
       onClear,
       label,
+      hideLabel = false,
       placeholder,
       description,
       error,
@@ -529,9 +530,14 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
     };
 
     return (
-      <div className={cn("ui-search-field flex flex-col gap-1.5", className)}>
-        {label ? <Label htmlFor={inputId}>{label}</Label> : null}
+      <div className={cn("ui-search-field flex min-w-0 flex-col gap-2", className)}>
+        {label ? (
+          <Label htmlFor={inputId} className={hideLabel ? "sr-only" : undefined}>
+            {label}
+          </Label>
+        ) : null}
         <InputGroup
+          size={size}
           invalid={isInvalid}
           aria-disabled={isOff || undefined}
           start={startContent ?? <SearchIcon size={16} aria-hidden />}
@@ -558,16 +564,13 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             role="searchbox"
             value={value}
             placeholder={placeholder}
+            size={size}
             disabled={isOff}
             invalid={isInvalid}
             aria-invalid={isInvalid || undefined}
             aria-describedby={error ? errorId : description ? descriptionId : undefined}
             onChange={(event) => emit(event.target.value)}
-            className={cn(
-              size === "sm" && "h-8 text-xs",
-              size === "lg" && "h-11 text-base",
-              inputClassName
-            )}
+            className={inputClassName}
             {...props}
           />
         </InputGroup>

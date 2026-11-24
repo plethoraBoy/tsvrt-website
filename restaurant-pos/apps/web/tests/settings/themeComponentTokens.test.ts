@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe("component registry", () => {
   it("registers only shared components with the required families and states", () => {
-    expect(COMPONENTS).toHaveLength(25);
+    expect(COMPONENTS).toHaveLength(26);
     expect(new Set(COMPONENTS.map((component) => component.id)).size).toBe(COMPONENTS.length);
 
     const button = getComponentDefinition("button");
@@ -252,6 +252,98 @@ describe("component theme overrides", () => {
     expect(migrated.components.button?.light).toEqual({ radius: 18 });
     expect(migrated.components.button?.dark).toEqual({ radius: 10 });
     expect(migrated.components).not.toHaveProperty("notAComponent");
+  });
+
+  it("drives Tabs alignment through data-align and keeps the capsule pill", () => {
+    const tabs = getComponentDefinition("tabs");
+    const alignment = tabs.properties.find((property) => property.key === "alignment");
+    expect(alignment?.attribute).toBe("data-align");
+    expect(alignment?.cssVar).toBeUndefined();
+
+    const rail = tabs.properties.find((property) => property.key === "radius");
+    const pill = tabs.properties.find((property) => property.key === "tabRadius");
+    expect(rail?.cssVar).toBe("--tabs-radius");
+    expect(rail?.defaultValue).toBe(999);
+    expect(pill?.cssVar).toBe("--tabs-tab-radius");
+    expect(pill?.defaultValue).toBe(999);
+
+    act(() => useThemeBuilderStore.getState().setComponentProperty("tabs", "alignment", "light", "center"));
+    const attributes = getThemePreviewAttributes(useThemeBuilderStore.getState().config, "light");
+    expect(attributes["data-align"]).toBe("center");
+
+    const variables = getThemePreviewVariables(useThemeBuilderStore.getState().config, "light");
+    expect(variables["--tabs-radius"]).toBe("999px");
+    expect(variables["--tabs-tab-radius"]).toBe("999px");
+    expect(variables["--tabs-alignment"]).toBeUndefined();
+  });
+
+  it("registers vertical tabs as a separate component from the horizontal Tabs", () => {
+    const horizontal = getComponentDefinition("tabs");
+    const vertical = getComponentDefinition("verticalTabs");
+    expect(horizontal.label).toBe("Tabs");
+    expect(horizontal.properties.some((property) => property.key === "orientation")).toBe(false);
+    expect(vertical.label).toBe("Vertical tabs");
+    expect(vertical.category).toBe("navigation");
+
+    const rowRadius = vertical.properties.find((property) => property.key === "tabRadius");
+    expect(rowRadius?.cssVar).toBe("--vertical-tabs-row-radius");
+
+    act(() =>
+      useThemeBuilderStore
+        .getState()
+        .setComponentProperty("verticalTabs", "tabRadius", "light", 12)
+    );
+    const variables = collectResolvedComponentVariables(
+      useThemeBuilderStore.getState().config.components,
+      "light"
+    );
+    expect(variables["--vertical-tabs-row-radius"]).toBe("12px");
+  });
+
+  it("keeps every pixel-based component control in a 0–99 px range", () => {
+    const pixelProperties = COMPONENTS.flatMap((component) => component.properties).filter(
+      (property) => property.type === "number" && (property.unit ?? "px") === "px",
+    );
+    expect(pixelProperties.length).toBeGreaterThan(0);
+    for (const property of pixelProperties) {
+      expect(property.min, `${property.key} min`).toBe(0);
+      expect(property.max, `${property.key} max`).toBe(99);
+    }
+
+    const switchWidth = getComponentDefinition("switch").properties.find(
+      (property) => property.key === "width",
+    );
+    expect(switchWidth?.min).toBe(0);
+    expect(switchWidth?.max).toBe(99);
+  });
+
+  it("exposes an explicit-only root marker that is empty until the user saves an override", () => {
+    const tabsDefinition = getComponentDefinition("tabs");
+    const marker = tabsDefinition.properties.find((property) => property.key === "alignmentOverride");
+    expect(marker?.attribute).toBe("data-tabs-alignment");
+    expect(marker?.defaultValue).toBe("");
+    expect(marker?.internal).toBe(true);
+
+    const before = collectResolvedComponentAttributes(
+      DEFAULT_THEME_BUILDER_CONFIG.components,
+      "light"
+    );
+    expect(before["data-align"]).toBe("start");
+    expect(before["data-tabs-alignment"]).toBe("");
+
+    act(() =>
+      useThemeBuilderStore.getState().setComponentProperty("tabs", "alignmentOverride", "light", "end")
+    );
+    const after = collectResolvedComponentAttributes(
+      useThemeBuilderStore.getState().config.components,
+      "light"
+    );
+    expect(after["data-tabs-alignment"]).toBe("end");
+
+    act(() => applyThemeBuilder(useThemeBuilderStore.getState().config, "light"));
+    expect(document.documentElement.dataset.tabsAlignment).toBe("end");
+    // The registry default is still painted on the root; Tabs ignores it.
+    expect(document.documentElement.dataset.align).toBe("start");
   });
 
   it("restores defaults and applies built-in presets", () => {

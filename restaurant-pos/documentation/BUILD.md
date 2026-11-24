@@ -91,7 +91,7 @@ stores, and R8 `mapping.txt` is retained under `apps/mobile/dist-apk/`. See
 `documentation/APK_SIZE_BASELINE.md` for the measured baseline and exact commands.
 
 The signed APK is copied to `apps/mobile/dist-apk/Restaurant-POS-<version>.apk` and published for
-download by the POS web app at `apps/web/public/downloads/restaurant-pos.apk`. The Administration →
+download by the POS web app at `apps/web/public/downloads/skyview-pos.apk`. The Administration →
 Mobile App screen shows a QR code, direct link and share action for that file. That page calls
 `/api/mobile/config` to detect the active private LAN/Ethernet address and reachable backend every
 15 seconds and on refresh/focus/online events, so you can open it via `localhost:3000` or
@@ -105,7 +105,7 @@ the same backend/database without rebuilding. HTTP cleartext traffic is enabled 
 discovery. Keep the backend running with Windows Firewall allowing inbound TCP 4000.
 
 If the APK is hosted elsewhere, set `NEXT_PUBLIC_MOBILE_APK_URL` for the web app to an absolute URL
-(e.g. `https://downloads.example.com/restaurant-pos.apk`) and the QR code, link and share action will
+(e.g. `https://downloads.example.com/skyview-pos.apk`) and the QR code, link and share action will
 use it instead.
 
 On Windows the build script detects long checkout paths and automatically re-runs Gradle from a

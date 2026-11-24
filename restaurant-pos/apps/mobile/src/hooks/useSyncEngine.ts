@@ -22,7 +22,6 @@ export interface SyncEngine {
 }
 
 export function useSyncEngine(): SyncEngine {
-  const operations = useOfflineStore((state) => state.operations);
   const syncing = useOfflineStore((state) => state.syncing);
   const failed = useOfflineStore(
     (state) => state.operations.filter((operation) => operation.status === "FAILED").length,

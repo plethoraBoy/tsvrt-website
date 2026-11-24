@@ -4,30 +4,32 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import { cn } from "./cn";
-import { Button, type ButtonProps } from "./button";
+import { Button, type ButtonProps, type ButtonSize } from "./button";
 
-/** Icon-only close/dismiss control. All visuals use the project design tokens. */
-export const closeButtonVariants = cva(
-  "ui-close-button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-md)] text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-  {
-    variants: {
-      variant: {
-        tertiary: "hover:bg-secondary hover:text-foreground active:bg-border",
-        ghost: "hover:bg-surface hover:text-foreground active:bg-secondary",
-        danger: "hover:bg-danger-bg hover:text-danger active:bg-danger/15",
-      },
-      size: {
-        sm: "size-7",
-        md: "size-8",
-        lg: "size-10",
-      },
+/**
+ * Colour/size modifiers for the shared icon-only close control. Geometry comes
+ * from `Button` so close buttons match every other icon action.
+ */
+export const closeButtonVariants = cva("ui-close-button", {
+  variants: {
+    variant: {
+      tertiary: "text-muted hover:bg-[var(--button-secondary-hover-bg)] hover:text-foreground active:bg-border",
+      ghost:
+        "text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] active:bg-[var(--surface)]",
+      danger:
+        "text-[var(--muted-foreground)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] active:bg-[var(--danger-bg)]",
     },
-    defaultVariants: {
-      variant: "ghost",
-      size: "md",
+    size: {
+      sm: "",
+      md: "",
+      lg: "",
     },
-  }
-);
+  },
+  defaultVariants: {
+    variant: "ghost",
+    size: "md",
+  },
+});
 
 type CloseButtonBaseProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> &
   VariantProps<typeof closeButtonVariants>;
@@ -38,6 +40,12 @@ export type CloseButtonProps = CloseButtonBaseProps &
     | { label: string; "aria-label"?: string }
     | { label?: undefined; "aria-label": string }
   );
+
+const closeButtonSizes: Record<"sm" | "md" | "lg", ButtonSize> = {
+  sm: "icon-sm",
+  md: "icon",
+  lg: "icon-lg",
+};
 
 export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>(
   (
@@ -56,9 +64,12 @@ export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>
     const iconSize = size === "sm" ? 14 : size === "lg" ? 20 : 16;
 
     return (
-      <button
+      <Button
         ref={ref}
         type={type}
+        variant="ghost"
+        size={closeButtonSizes[size ?? "md"]}
+        isIconOnly
         aria-label={label ?? ariaLabel}
         disabled={disabled}
         data-variant={variant ?? undefined}
@@ -67,7 +78,7 @@ export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>
         {...props}
       >
         <X size={iconSize} aria-hidden />
-      </button>
+      </Button>
     );
   }
 );
@@ -98,17 +109,19 @@ export const toggleButtonVariants = cva("ui-toggle-button", {
       variant: "outline",
       selected: true,
       className:
-        "border-primary bg-primary-light text-primary hover:bg-primary-light active:bg-primary-light",
+        "border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary-light)] active:bg-[var(--primary-light)]",
     },
     {
       variant: "soft",
       selected: true,
-      className: "bg-primary-light text-primary hover:bg-primary-light active:bg-primary-light",
+      className:
+        "bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary-light)] active:bg-[var(--primary-light)]",
     },
     {
       variant: "ghost",
       selected: true,
-      className: "bg-primary-light text-primary hover:bg-primary-light active:bg-primary-light",
+      className:
+        "bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary-light)] active:bg-[var(--primary-light)]",
     },
   ],
   defaultVariants: {

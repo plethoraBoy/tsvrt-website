@@ -17,9 +17,11 @@ export const socket = io("/", {
 });
 
 function joinActiveBranch() {
-  if (!activeBranchId) return;
-  socket.emit("join:branch", activeBranchId);
-  socket.emit("join:kitchen", activeBranchId);
+  // Users without a branch assignment (typically admins) operate in
+  // "all branches" mode; the backend expands this to every allowed branch.
+  const roomId = activeBranchId ?? "all";
+  socket.emit("join:branch", roomId);
+  socket.emit("join:kitchen", roomId);
 }
 
 socket.on("connect", joinActiveBranch);

@@ -45,6 +45,7 @@ export interface BrowserWindowOptions {
   show?: boolean;
   fullscreen?: boolean;
   title?: string;
+  icon?: string;
   backgroundColor?: string;
   webPreferences?: Record<string, unknown>;
 }

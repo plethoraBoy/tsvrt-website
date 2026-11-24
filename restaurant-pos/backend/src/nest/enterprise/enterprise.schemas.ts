@@ -52,14 +52,26 @@ const themeTokenMap = z.record(z.string(), z.string().trim().max(200)).superRefi
 });
 
 /**
- * Theme Designer profiles: versioned token maps with strict HEX/CSS color
- * validation. Unknown top-level keys are stripped by Zod's object mode.
+ * Theme Designer profiles.
+ *
+ * Two payload generations are accepted and persisted verbatim:
+ *  - legacy `{ version?: string, global?, components? }` token maps (the CSS
+ *    color checks below still apply);
+ *  - the current web payload `{ schema, version: number, config, library }`,
+ *    where `config`/`library` are the full builder state and saved-theme
+ *    library. Unknown keys are preserved (`looseObject`) so a newer client's
+ *    extra metadata is never silently discarded by the server.
  */
-export const themeProfilePayloadSchema = z.object({
-  version: z.string().trim().max(40).optional(),
-  global: themeTokenMap.optional(),
-  components: z.record(z.string(), themeTokenMap).optional(),
-});
+export const themeProfilePayloadSchema = z
+  .looseObject({
+    schema: z.string().trim().max(80).optional(),
+    version: z.union([z.number().int().nonnegative(), z.string().trim().max(40)]).optional(),
+    global: themeTokenMap.optional(),
+    components: z.record(z.string(), themeTokenMap).optional(),
+    config: z.record(z.string(), z.unknown()).optional(),
+    library: z.record(z.string(), z.unknown()).optional(),
+  })
+  .refine((payload) => isJsonValue(payload), "payload must contain JSON-serialisable values");
 
 export const enterpriseListQuerySchema = z.object({
   branchId: identifier.optional(),

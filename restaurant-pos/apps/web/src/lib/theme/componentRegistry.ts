@@ -53,6 +53,8 @@ export interface ComponentPropertyDefinition {
   unit?: string;
   options?: ComponentPropertyOption[];
   toCss?: (value: ComponentThemeValue) => string;
+  /** Registry/machine-only property: painted on the root but never shown as a Studio control. */
+  internal?: boolean;
 }
 
 export interface ComponentDefinition {
@@ -233,8 +235,11 @@ const numberProp = (
   cssVar,
   defaultValue,
   darkFallback,
-  min,
-  max,
+  // Every pixel-based control shares the same 0–99 px range so spacing can be
+  // reduced all the way to zero. Non-pixel controls (%, ms, weight) keep their
+  // meaningful domain-specific ranges.
+  min: unit === "px" ? 0 : min,
+  max: unit === "px" ? 99 : max,
   step: 1,
   unit,
 });
@@ -714,8 +719,44 @@ export const COMPONENTS = [
       colorProp("activeBackground", "Active background", "--tabs-active-bg", "#ffffff", "#0f172a", "interaction"),
       colorProp("activeText", "Active text", "--tabs-active-text", "#1d4ed8", "#93c5fd", "interaction"),
       colorProp("border", "Border color", "--tabs-border", "#e2e8f0", "#334155", "borders"),
-      numberProp("radius", "Radius", "borders", "--tabs-radius", 8, 0, 20),
-      choiceProp("alignment", "Alignment", "advanced", { cssVar: "--tabs-alignment" }, "start", SELECT_ALIGN_OPTIONS),
+      // The rail keeps the design-system capsule. "Pill radius" drives the
+      // selected tab/indicator surface that actually defines the capsule look.
+      numberProp("radius", "Rail radius", "borders", "--tabs-radius", 999, 0, 999),
+      numberProp("tabRadius", "Pill radius", "borders", "--tabs-tab-radius", 999, 0, 999),
+      // Real Tabs alignment is driven by the `data-align` attribute on the
+      // shared Tabs root, not by the unused `--tabs-alignment` custom property.
+      choiceProp("alignment", "Alignment", "advanced", { attribute: "data-align" }, "start", SELECT_ALIGN_OPTIONS),
+      // Explicit-only root marker for production Tabs. `collectResolvedComponentAttributes`
+      // always emits `data-align="start"` (the registry default) even with no user
+      // override, so Tabs must NOT read that attribute. This marker's empty default
+      // means "no saved override"; only a real user choice produces a valid value.
+      {
+        ...choiceProp(
+          "alignmentOverride",
+          "Alignment override",
+          "advanced",
+          { attribute: "data-tabs-alignment" },
+          "",
+          SELECT_ALIGN_OPTIONS
+        ),
+        internal: true,
+      },
+    ],
+  },
+  {
+    id: "verticalTabs",
+    label: "Vertical tabs",
+    category: "navigation",
+    description: "Dedicated vertical navigation list with a clean selected-row marker.",
+    states: ["default", "active", "disabled", "loading"],
+    properties: [
+      colorProp("background", "Background", "--vertical-tabs-background", "#f1f5f9", "#1e293b"),
+      colorProp("text", "Text color", "--vertical-tabs-text", "#475569", "#cbd5e1"),
+      colorProp("activeBackground", "Active background", "--vertical-tabs-active-bg", "#ffffff", "#0f172a", "interaction"),
+      colorProp("activeText", "Active text", "--vertical-tabs-active-text", "#1d4ed8", "#93c5fd", "interaction"),
+      colorProp("border", "Border color", "--vertical-tabs-border", "#e2e8f0", "#334155", "borders"),
+      numberProp("radius", "List radius", "borders", "--vertical-tabs-radius", 12, 0, 99),
+      numberProp("tabRadius", "Row radius", "borders", "--vertical-tabs-row-radius", 8, 0, 99),
     ],
   },
   {
@@ -862,70 +903,8 @@ export function componentCssVars(componentId: ComponentId): string[] {
 }
 
 /**
- * The product-facing component designer groups. These are a view over the
- * registry (they do not duplicate component definitions), so a setting can
- * only ever be edited in the group that owns its shared component. Feedback
- * stays a first-class group so Toast remains inside Feedback Components.
+ * `COMPONENT_CATEGORIES` above is the single component taxonomy used by the
+ * Studio. A former parallel `THEME_COMPONENT_GROUPS` taxonomy only existed for
+ * a test and disagreed with the registry about where badge/card/tabs belong,
+ * so it was removed. Use `COMPONENT_CATEGORIES` / `componentCssVars` instead.
  */
-export const THEME_COMPONENT_GROUPS = [
-  { id: "card", label: "Card", description: "Shared Card family", components: ["card"] },
-  {
-    id: "button",
-    label: "Button",
-    description: "Buttons and grouped actions",
-    components: ["button", "buttonGroup", "toggleButton"],
-  },
-  {
-    id: "input",
-    label: "Input",
-    description: "Text fields and selection controls",
-    components: ["input", "select", "textarea", "checkbox", "switch", "radio"],
-  },
-  { id: "table", label: "Table", description: "Tables and pagination", components: ["table", "pagination"] },
-  { id: "modal", label: "Modal", description: "Dialogs and drawers", components: ["modal", "drawer"] },
-  {
-    id: "dropdown",
-    label: "Dropdown",
-    description: "Dropdowns and tooltips",
-    components: ["dropdown", "tooltip"],
-  },
-  {
-    id: "navigation",
-    label: "Navigation",
-    description: "Breadcrumbs and wayfinding",
-    components: ["breadcrumbs"],
-  },
-  { id: "tabs", label: "Tabs", description: "Shared Tabs component", components: ["tabs"] },
-  {
-    id: "badges",
-    label: "Badges",
-    description: "Badges, tags and avatars",
-    components: ["badge", "avatar"],
-  },
-  {
-    id: "feedback",
-    label: "Feedback",
-    description: "Alerts, toasts and loading feedback",
-    components: ["alert", "toast", "progress", "skeleton", "spinner"],
-  },
-] as const satisfies readonly {
-  id: string;
-  label: string;
-  description: string;
-  components: readonly ComponentId[];
-}[];
-
-export type ThemeComponentGroupId = (typeof THEME_COMPONENT_GROUPS)[number]["id"];
-
-export function getComponentGroup(id: ComponentId): ThemeComponentGroupId | undefined {
-  return THEME_COMPONENT_GROUPS.find((group) =>
-    (group.components as readonly string[]).includes(id)
-  )?.id;
-}
-
-/** Variables emitted by one designer group, for predictable token scoping. */
-export function getGroupCssVariables(groupId: ThemeComponentGroupId): string[] {
-  const group = THEME_COMPONENT_GROUPS.find((entry) => entry.id === groupId);
-  if (!group) return [];
-  return group.components.flatMap((id) => componentCssVars(id));
-}

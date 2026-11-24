@@ -22,6 +22,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@restaurant-pos/api-client": "workspace:*",
+    "@restaurant-pos/brand": "workspace:*",
     "@restaurant-pos/business-logic": "workspace:*",
     "@restaurant-pos/configuration": "workspace:*",
     "@restaurant-pos/pos-core": "workspace:*",

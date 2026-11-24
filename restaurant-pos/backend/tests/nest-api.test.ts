@@ -96,7 +96,7 @@ describe("Nest API", () => {
     const order = await request(app.getHttpServer())
       .post("/api/orders")
       .set("Authorization", `Bearer ${token}`)
-      .set("Idempotency-Key", "nest-http-refund-order")
+      .set("Idempotency-Key", randomUUID())
       .send({ branchId: branch.body[0].id, type: "COUNTER", items: [{ menuItemId: menu.body[0].id, quantity: 1 }] });
     expect(order.status).toBe(201);
 

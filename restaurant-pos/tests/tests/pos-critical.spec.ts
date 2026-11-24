@@ -39,24 +39,32 @@ describePos("critical POS workflow", () => {
     await page.goto(`${trimTrailingSlash(webBaseUrl)}/${locale}/pos`, {
       waitUntil: "domcontentloaded",
     });
-    const tile = page.locator(".pos-tile:not([disabled])").first();
-    await expect(tile).toBeVisible({ timeout: 20_000 });
-    await tile.click();
+    const cartRegion = page.getByRole("region", { name: "Current order" });
+    const quickTile = page.locator('.pos-tile[data-pos-action="quick-add"]:not([disabled])').first();
+    await expect(quickTile).toBeVisible({ timeout: 20_000 });
+    const itemName = (await quickTile.locator("h3").innerText()).trim();
+    await quickTile.click();
 
-    // Selecting a tile opens the customization dialog before the line reaches the cart.
+    // Simple items are added immediately; only choices-bearing items open the
+    // customization dialog. Either path must land one line in the current order.
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
-    const requiredGroups = dialog.locator("fieldset").filter({
-      has: dialog.getByText("Required", { exact: true }),
-    });
-    for (const group of await requiredGroups.all()) {
-      const checkbox = group.locator('input[type="checkbox"]:not([disabled])').first();
-      if (await checkbox.count()) await checkbox.check({ force: true });
+    const hasDialog = await dialog
+      .waitFor({ state: "visible", timeout: 1_500 })
+      .then(() => true, () => false);
+    if (hasDialog) {
+      const requiredGroups = dialog.locator("fieldset").filter({
+        has: dialog.getByText("Required", { exact: true }),
+      });
+      for (const group of await requiredGroups.all()) {
+        const checkbox = group.locator('input[type="checkbox"]:not([disabled])').first();
+        if (await checkbox.count()) await checkbox.check({ force: true });
+      }
+      await dialog.getByRole("button", { name: /Add item/ }).click();
+      await expect(dialog).toBeHidden({ timeout: 10_000 });
     }
-    await dialog.getByRole("button", { name: /Add item/ }).click();
-    await expect(dialog).toBeHidden({ timeout: 10_000 });
 
     await expect(page.getByRole("complementary", { name: "Current order" })).toBeVisible();
+    await expect(cartRegion.locator("article").filter({ hasText: itemName })).toBeVisible();
 
     const orderResponse = page.waitForResponse(
       (response) =>

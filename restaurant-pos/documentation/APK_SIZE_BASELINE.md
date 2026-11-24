@@ -6,7 +6,7 @@ Measured before optimization work in this session:
 
 | Field | Value |
 | --- | --- |
-| File | `apps/web/public/downloads/restaurant-pos.apk` |
+| File | `apps/web/public/downloads/skyview-pos.apk` |
 | Bytes | `102,519,025` |
 | MiB / MB | `97.77 MiB` / `102.52 MB` |
 | SHA-256 | `4D117D9E0ED3EE21FBC557ACC7AD91FEE9ED061BA27A54DC3CEF82FDA5E6F60B` |
@@ -65,7 +65,7 @@ Set-Location 'F:\freelance projects\freelance projects\Restaurant\tsvrt-web\rest
 $env:ANDROID_HOME = 'C:\Users\Admin\AppData\Local\Android\Sdk'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
-# Universal APK, published to apps/web/public/downloads/restaurant-pos.apk
+# Universal APK, published to apps/web/public/downloads/skyview-pos.apk
 yarn build:apk
 
 # ARM-only APK for enrolled devices (smaller; do not publish as the generic download)

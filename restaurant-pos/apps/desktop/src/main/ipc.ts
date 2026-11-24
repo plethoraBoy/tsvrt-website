@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { resolveLocale, translate } from "@restaurant-pos/shared";
 import { preferencesSchema } from "@restaurant-pos/validation";
+import { APP_NAME } from "./brand";
 import { CHANNELS, EVENTS } from "../shared/channels";
 import {
   appInfoSchema,
@@ -119,7 +120,7 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
   };
 
   register(CHANNELS.appGetInfo, noPayloadSchema, appInfoSchema, () => ({
-    name: electron.app.name || translate(currentLocale(services), "desktop.title"),
+    name: electron.app?.name || APP_NAME,
     version: electron.app.getVersion(),
     platform: process.platform,
     electronVersion: process.versions.electron ?? "unknown",

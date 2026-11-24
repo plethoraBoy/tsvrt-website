@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { cn } from "./cn";
+import { Button } from "./button";
 
 export interface PaginationProps {
   page: number;
@@ -44,16 +45,21 @@ export function Pagination({
   const safePage = Math.max(1, Math.min(page, safeTotal));
 
   return (
-    <nav aria-label={label} className={cn("ui-pagination flex items-center gap-1", className)}>
-      <button
+    <nav
+      aria-label={label}
+      className={cn("ui-pagination flex min-w-0 flex-wrap items-center gap-1", className)}
+    >
+      <Button
         type="button"
+        variant="ghost"
+        size="icon-sm"
         aria-label={previousLabel}
         disabled={disabled || safePage <= 1}
         onClick={() => onPageChange(safePage - 1)}
-        className="ui-pagination__button grid size-8 place-items-center rounded-[var(--radius-md)] text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-40"
+        className="ui-pagination__button"
       >
         <ChevronLeft size={16} aria-hidden />
-      </button>
+      </Button>
       {pageItems(safePage, safeTotal, siblings).map((item, index) =>
         item === "ellipsis" ? (
           <span
@@ -64,29 +70,31 @@ export function Pagination({
             <MoreHorizontal size={16} />
           </span>
         ) : (
-          <button
+          <Button
             key={item}
             type="button"
+            variant={item === safePage ? "primary" : "ghost"}
+            size="icon-sm"
+            aria-label={`Page ${item}`}
             aria-current={item === safePage ? "page" : undefined}
             onClick={() => onPageChange(item)}
-            className={cn(
-              "ui-pagination__button grid size-8 place-items-center rounded-[var(--radius-md)] text-xs font-semibold text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20",
-              item === safePage && "bg-primary text-primary-contrast hover:bg-primary-hover hover:text-primary-contrast"
-            )}
+            className="ui-pagination__button"
           >
             {item}
-          </button>
+          </Button>
         )
       )}
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon-sm"
         aria-label={nextLabel}
         disabled={disabled || safePage >= safeTotal}
         onClick={() => onPageChange(safePage + 1)}
-        className="ui-pagination__button grid size-8 place-items-center rounded-[var(--radius-md)] text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-40"
+        className="ui-pagination__button"
       >
         <ChevronRight size={16} aria-hidden />
-      </button>
+      </Button>
     </nav>
   );
 }

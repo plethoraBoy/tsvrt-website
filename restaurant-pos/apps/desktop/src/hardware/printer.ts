@@ -1,3 +1,4 @@
+import { brandConfig } from "@restaurant-pos/brand";
 import { formatMoneyMinor } from "@restaurant-pos/business-logic";
 import { RECEIPT_WIDTHS, resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import type { KitchenTicketInput, ReceiptInput } from "../shared/contract";
@@ -5,6 +6,21 @@ import type { BrowserWindowConstructor } from "../types/electron";
 import { aggregateStatus, makeStatus, type HardwareOperationResult } from "./types";
 
 type Connection = ReceiptInput["connection"];
+
+/** Canonical restaurant name from the shared brand config. */
+const DEFAULT_RESTAURANT_NAME = brandConfig.restaurantName;
+
+/** Optional branding keeps existing IPC payloads valid (all new fields optional). */
+type BrandedReceiptInput = Omit<ReceiptInput, "locale"> & {
+  locale?: Locale;
+  restaurantName?: string;
+};
+type BrandedKitchenTicketInput = KitchenTicketInput & { restaurantName?: string };
+
+function resolveRestaurantName(request: { restaurantName?: string }): string {
+  const name = request.restaurantName?.trim();
+  return name && name.length > 0 ? name : DEFAULT_RESTAURANT_NAME;
+}
 
 export interface PrintJob {
   text: string;
@@ -52,10 +68,10 @@ export class ReceiptFormatter {
     return formatMoneyMinor(minor, { locale: locale === "ta" ? "ta-IN" : "en-IN", currency: "INR" });
   }
 
-  formatReceipt(input: Omit<ReceiptInput, "locale"> & { locale?: Locale }): string {
+  formatReceipt(input: BrandedReceiptInput): string {
     const locale = resolveLocale(input.locale ?? this.locale);
     const rows: string[] = [
-      this.center(translate(locale, "hardware.receipt.header")),
+      this.center(resolveRestaurantName(input)),
       this.divider(),
       this.line(translate(locale, "hardware.receipt.order", { number: input.orderNumber })),
       this.divider()
@@ -73,9 +89,10 @@ export class ReceiptFormatter {
     return rows.join("\n");
   }
 
-  formatKitchenTicket(input: KitchenTicketInput): string {
+  formatKitchenTicket(input: BrandedKitchenTicketInput): string {
     const locale = resolveLocale(input.locale ?? this.locale);
     const rows: string[] = [
+      this.center(resolveRestaurantName(input)),
       this.center(translate(locale, "hardware.kitchen.title")),
       this.line(translate(locale, "hardware.receipt.order", { number: input.orderNumber })),
       this.line(translate(locale, "hardware.kitchen.station", { station: input.station })),
@@ -103,7 +120,7 @@ function escapeHtml(value: string): string {
 
 function printDocument(text: string, width: "58mm" | "80mm"): string {
   const millimetres = width === "58mm" ? 58 : 80;
-  return `<!doctype html><html><head><meta charset="utf-8" /><style>@page{size:${millimetres}mm auto;margin:3mm}body{font-family:monospace;font-size:11px;margin:0;white-space:pre-wrap}pre{margin:0}</style></head><body><pre>${escapeHtml(text)}</pre></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8" /><style>@page{size:${millimetres}mm auto;margin:3mm}body{font-family:monospace;font-size:11px;margin:0;white-space:pre-wrap}pre{margin:0;break-inside:avoid}</style></head><body><pre>${escapeHtml(text)}</pre></body></html>`;
 }
 
 class NativeElectronTransport implements PrinterTransport {
@@ -246,7 +263,7 @@ export class PrinterManager {
     );
   }
 
-  async printReceipt(input: ReceiptInput): Promise<HardwareOperationResult> {
+  async printReceipt(input: ReceiptInput & { restaurantName?: string }): Promise<HardwareOperationResult> {
     const locale = resolveLocale(input.locale ?? this.locale);
     try {
       const text = this.formatter.formatReceipt(input);
@@ -270,7 +287,7 @@ export class PrinterManager {
     }
   }
 
-  async printKitchenTicket(input: KitchenTicketInput): Promise<HardwareOperationResult> {
+  async printKitchenTicket(input: BrandedKitchenTicketInput): Promise<HardwareOperationResult> {
     const locale = resolveLocale(input.locale ?? this.locale);
     try {
       const text = this.formatter.formatKitchenTicket(input);

@@ -100,6 +100,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  ENTERPRISE_ITEM_BY_KEY,
   ENTERPRISE_NAV_ITEMS,
   ENTERPRISE_NAV_KEYS,
   ENTERPRISE_SECTIONS,
@@ -119,13 +120,7 @@ import {
  */
 
 export type CatalogNavKey = (typeof ENTERPRISE_NAV_KEYS)[number];
-/** Kept only so the required mobile bottom-bar pin contract still typechecks. */
-export type LegacyMobileNavKey = "dashboard" | "pos" | "orders" | "kitchen";
-export type NavKey =
-  | CatalogNavKey
-  | LegacyMobileNavKey
-  | "notifications"
-  | `custom-section-${string}`;
+export type NavKey = CatalogNavKey | "notifications" | `custom-section-${string}`;
 
 export type NavSectionId =
   | "overview"
@@ -445,6 +440,21 @@ const SECTION_IDS: Readonly<Record<EnterpriseSectionId, NavSectionId>> = {
   systemAdministration: "system",
 };
 
+/**
+ * Catalog keys that point at a destination already owned by a canonical entry.
+ * The shared catalog is frozen (API parity and resource coverage depend on it),
+ * so deduplication happens here, at the navigation registry — the single source
+ * of truth for every rendered nav surface. The first definition of each route
+ * wins, which also matches `findActiveNavEntry`'s stable sort order.
+ */
+export const DUPLICATE_NAV_KEYS: ReadonlySet<string> = new Set([
+  "businessSettings", // /business-settings -> organizationSettings
+  "expiryTracking", // /inventory#batches -> batchManagement
+  "executionHistory", // /automation#execution-history -> backgroundJobs
+  "whatsapp", // /integrations#messaging -> emailSms
+  "approvalCenter", // /automation#approvals -> approvalWorkflows
+]);
+
 /** Only existing pinned hashless routes are offered as quick actions. */
 const QUICK_ACTION_KEYS: ReadonlySet<string> = new Set([
   "posTerminal",
@@ -458,7 +468,7 @@ const QUICK_ACTION_KEYS: ReadonlySet<string> = new Set([
   "salesReports",
   "businessPerformance",
   "branchOverview",
-  "businessSettings",
+  "organizationSettings",
 ]);
 
 const KEYWORD_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
@@ -527,16 +537,23 @@ function navEntryFor(item: EnterpriseNavItem): NavEntry {
   };
 }
 
-/** 13 sections generated from the frozen enterprise catalog. */
+/** 13 sections generated from the frozen enterprise catalog, deduplicated by destination. */
 export const navigationSections: NavSection[] = ENTERPRISE_SECTIONS.map((section) => ({
   id: SECTION_IDS[section.id],
   labelKey: section.labelKey,
   icon: SECTION_ICONS[section.id],
-  items: ENTERPRISE_NAV_ITEMS.filter((item) => item.section === section.id).map(navEntryFor),
+  items: ENTERPRISE_NAV_ITEMS.filter(
+    (item) => item.section === section.id && !DUPLICATE_NAV_KEYS.has(item.key),
+  ).map(navEntryFor),
 }));
 
 /** Primary actions pinned to the mobile bottom bar. Everything else stays in More. */
-export const mobilePrimaryNavIds: NavKey[] = ["dashboard", "pos", "orders", "kitchen"];
+export const mobilePrimaryNavIds: NavKey[] = [
+  "executiveDashboard",
+  "posTerminal",
+  "orderManagement",
+  "kitchenDisplaySystem",
+];
 
 export function allNavEntries(): NavEntry[] {
   return navigationSections.flatMap((section) => section.items);
@@ -554,4 +571,102 @@ export function matchesNavSearch(
     .join(" ")
     .toLocaleLowerCase();
   return haystack.includes(needle);
+}
+
+/** Minimal shape shared by catalog sections and AppLayout's labelled sections. */
+type BreadcrumbSection = Omit<NavSection, "items"> & {
+  label?: string;
+  items: Array<NavEntry & { label?: string }>;
+};
+
+export interface BreadcrumbTrailItem {
+  /** Translated through next-intl when present. */
+  labelKey?: string;
+  /** Literal label for catalog/hash segments that have no translation key. */
+  label?: string;
+  /** Internal href. Omitted for the current page. */
+  href?: string;
+}
+
+function humanizeSegment(value: string): string {
+  const spaced = value
+    .replace(/[-_]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
+  return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : "";
+}
+
+/**
+ * The single breadcrumb data source. Derived from the navigation catalog and
+ * the real route hierarchy, so hash deep links, enterprise workspaces and
+ * non-nav routes all get a meaningful trail instead of a "dashboard" fallback.
+ */
+export function buildBreadcrumbTrail(
+  pathname: string,
+  hash: string,
+  sections: readonly BreadcrumbSection[] = navigationSections,
+): BreadcrumbTrailItem[] {
+  const trail: BreadcrumbTrailItem[] = [{ labelKey: "app.shell.home", href: "/" }];
+  const candidates = sections.flatMap((section) =>
+    section.items.map((item) => ({ item, section })),
+  );
+
+  // Prefer the most specific matching route (e.g. /admin/mobile over /admin).
+  const mostSpecific = <T extends { item: NavEntry; section: BreadcrumbSection }>(
+    matches: T[],
+  ): T | undefined =>
+    matches.sort(
+      (left, right) =>
+        navTarget(right.item.to ?? "").path.length -
+        navTarget(left.item.to ?? "").path.length,
+    )[0];
+
+  // The base route crumb is resolved independently: for a deep link the exact
+  // entry and its parent route are different navigation entries.
+  const exact =
+    hash && pathname
+      ? mostSpecific(candidates.filter(({ item }) => isNavItemActive(item, pathname, hash)))
+      : undefined;
+  const base =
+    mostSpecific(candidates.filter(({ item }) => isNavItemActive(item, pathname, ""))) ?? exact;
+
+  if (base) {
+    if (base.section.label || base.section.labelKey) {
+      trail.push({ label: base.section.label, labelKey: base.section.labelKey });
+    }
+    // Deep links keep their base route as an intermediate, linked crumb.
+    if (exact && exact.item.id !== base.item.id && exact.item.to) {
+      trail.push({
+        label: base.item.label,
+        labelKey: base.item.labelKey,
+        href: base.item.to,
+      });
+    }
+    trail.push({
+      label: exact?.item.label ?? base.item.label,
+      labelKey: exact?.item.labelKey ?? base.item.labelKey,
+    });
+  } else {
+    const enterpriseMatch = /^\/enterprise\/([^/]+)\/?$/.exec(pathname);
+    if (enterpriseMatch) {
+      const key = decodeURIComponent(enterpriseMatch[1]);
+      const descriptor = ENTERPRISE_ITEM_BY_KEY.get(key);
+      if (descriptor) {
+        const section = ENTERPRISE_SECTIONS.find((entry) => entry.id === descriptor.section);
+        if (section) trail.push({ label: section.label, labelKey: section.labelKey });
+        trail.push({ label: descriptor.label, labelKey: descriptor.labelKey });
+      } else {
+        trail.push({ label: humanizeSegment(key) });
+      }
+    } else {
+      const segments = pathname.split("/").filter(Boolean);
+      trail.push({ label: humanizeSegment(segments[segments.length - 1] ?? "") });
+    }
+  }
+
+  // A hash that is not a catalog deep link still describes the current view.
+  if (hash && !exact) trail.push({ label: humanizeSegment(hash) });
+
+  return trail;
 }

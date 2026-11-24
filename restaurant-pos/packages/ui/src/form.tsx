@@ -1,10 +1,12 @@
 import * as React from "react";
 import { cn } from "./cn";
+import { controlInputClassName } from "./primitives";
 
 export const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttributes<HTMLLabelElement>>(
   ({ className, ...props }, ref) => (
     <label
       ref={ref}
+      data-slot="label"
       className={cn("ui-field__label block text-xs font-semibold text-foreground", className)}
       {...props}
     />
@@ -57,7 +59,7 @@ export function Field({
   ...props
 }: FieldProps) {
   return (
-    <div className={cn("ui-field flex flex-col gap-1.5", className)} {...props}>
+    <div className={cn("ui-field flex min-w-0 flex-col gap-2", className)} {...props}>
       {label ? (
         <Label htmlFor={htmlFor}>
           {label}
@@ -83,7 +85,8 @@ export const TextArea = React.forwardRef<
     data-invalid={invalid || undefined}
     aria-invalid={invalid || props["aria-invalid"] || undefined}
     className={cn(
-      "ui-textarea min-h-24 w-full resize-y rounded-[var(--radius-md)] border border-line bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:pointer-events-none disabled:opacity-50",
+      "ui-textarea min-h-[var(--textarea-min-height,6rem)] w-full resize-y rounded-[var(--textarea-radius,var(--input-radius,var(--radius-md)))] py-2",
+      controlInputClassName,
       invalid && "border-danger bg-danger-bg text-danger focus:border-danger focus:ring-danger/10",
       className
     )}
@@ -96,24 +99,50 @@ export interface InputGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   start?: React.ReactNode;
   end?: React.ReactNode;
   invalid?: boolean;
+  /** Matches the height of the nested `Input` preset. */
+  size?: "sm" | "md" | "lg";
 }
 
-export function InputGroup({ start, end, invalid, className, children, ...props }: InputGroupProps) {
+const inputGroupSizeClasses: Record<NonNullable<InputGroupProps["size"]>, string> = {
+  sm: "min-h-9",
+  md: "min-h-[var(--input-height)]",
+  lg: "min-h-11",
+};
+
+export function InputGroup({
+  start,
+  end,
+  invalid,
+  size = "md",
+  className,
+  children,
+  ...props
+}: InputGroupProps) {
   return (
     <div
+      data-size={size}
       data-invalid={invalid || undefined}
       className={cn(
-        "ui-input-group relative flex items-center rounded-[var(--radius-md)] border border-line bg-card transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10",
+        "ui-input-group relative flex min-w-0 items-center rounded-[var(--input-radius,var(--radius-md))] border border-line bg-[var(--input-background,var(--card))] transition-colors focus-within:border-[var(--input-focus-border,var(--primary))] focus-within:ring-2 focus-within:ring-primary/10",
+        inputGroupSizeClasses[size],
         invalid && "border-danger bg-danger-bg focus-within:border-danger focus-within:ring-danger/10",
         className
       )}
       {...props}
     >
-      {start ? <span className="ui-input-group__slot pl-3 text-muted">{start}</span> : null}
+      {start ? (
+        <span className="ui-input-group__slot flex shrink-0 items-center gap-2 pl-[var(--input-padding,0.75rem)] text-muted">
+          {start}
+        </span>
+      ) : null}
       <div className="min-w-0 flex-1 [&>input]:border-0 [&>input]:bg-transparent [&>input]:focus:ring-0">
         {children}
       </div>
-      {end ? <span className="ui-input-group__slot pr-3 text-muted">{end}</span> : null}
+      {end ? (
+        <span className="ui-input-group__slot flex shrink-0 items-center gap-2 pr-2 text-muted">
+          {end}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -137,7 +166,10 @@ export function Checkbox({
     <input
       type="checkbox"
       checked={checked}
-      className={cn("ui-checkbox size-4 shrink-0 cursor-pointer accent-primary", className)}
+      className={cn(
+        "ui-checkbox size-[var(--checkbox-size,1rem)] shrink-0 cursor-pointer accent-[var(--checkbox-checked-bg,var(--primary))]",
+        className
+      )}
       onChange={(event) => onCheckedChange?.(event.target.checked)}
       {...props}
     />
@@ -186,20 +218,15 @@ export function Switch({
         role="switch"
         aria-checked={checked}
         aria-label={label}
+        data-state={checked ? "checked" : "unchecked"}
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          "ui-switch relative h-5 w-9 shrink-0 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/20",
-          checked ? "bg-primary" : "bg-border"
+          "ui-switch relative inline-flex shrink-0 items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary/30",
+          checked ? "bg-[var(--switch-active-track,var(--primary))]" : "bg-[var(--switch-track,var(--border))]"
         )}
       >
-        <span
-          className={cn(
-            "ui-switch__thumb absolute top-1 size-4 rounded-full bg-card shadow-sm transition-[left]",
-            checked ? "left-[1.125rem]" : "left-0.5"
-          )}
-          aria-hidden
-        />
+        <span className="ui-switch__thumb block rounded-full" aria-hidden />
       </button>
       {label || description ? (
         <span className="flex flex-col">
@@ -256,7 +283,10 @@ export function Radio({ label, value, onChange, onValueChange, className, ...pro
       <input
         type="radio"
         value={value}
-        className={cn("ui-radio__input shrink-0", className)}
+        className={cn(
+          "ui-radio__input size-[var(--radio-size,var(--checkbox-size,1rem))] shrink-0 accent-[var(--radio-selected,var(--primary))]",
+          className
+        )}
         onChange={(event) => {
           onChange?.(event);
           if (event.target.checked) onValueChange?.(value);

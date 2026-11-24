@@ -70,6 +70,10 @@ model User {
   /// Enterprise coverage records authored or last updated by this user.
   enterpriseRecordsCreated   EnterpriseRecord[]      @relation("EnterpriseRecordCreatedBy")
   enterpriseRecordsUpdated   EnterpriseRecord[]      @relation("EnterpriseRecordUpdatedBy")
+  stockAdjustments           StockAdjustment[]       @relation("StockAdjustmentUser")
+  refunds                    Refund[]                @relation("RefundUser")
+  settingsCreated            Setting[]               @relation("SettingCreatedBy")
+  settingsUpdated            Setting[]               @relation("SettingUpdatedBy")
   lastLoginAt  DateTime?
   deletedAt    DateTime?
 
@@ -118,6 +122,10 @@ model Branch {
   integrationLogs        IntegrationLog[]
   /// Enterprise coverage records scoped to this branch.
   enterpriseRecords      EnterpriseRecord[] @relation("EnterpriseRecordBranch")
+  /// Accounting/inventory/audit rows are branch scoped at the database level too.
+  purchaseOrders         PurchaseOrder[]
+  stockAdjustments       StockAdjustment[]
+  auditLogs              AuditLog[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
@@ -348,12 +356,15 @@ model PurchaseOrder {
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id])
   branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
   status     String   @default("DRAFT") // DRAFT,ORDERED,RECEIVED,CANCELLED
   total      Decimal    @default(0)
   items      PurchaseOrderItem[]
   batches    IngredientBatch[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  @@index([branchId])
 }
 
 model PurchaseOrderItem {
@@ -371,13 +382,19 @@ model PurchaseOrderItem {
 model StockAdjustment {
   id           String   @id @default(cuid())
   branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
   ingredientId String
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
   type         String   // WASTAGE,ADJUSTMENT,TRANSFER
   quantity     Decimal
   reason       String?
   userId       String?
+  user         User?    @relation("StockAdjustmentUser", fields: [userId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
+
+  @@index([branchId, createdAt])
+  @@index([ingredientId])
+  @@index([userId])
 }
 
 /// A received ingredient lot. Quantities are tracked independently of the
@@ -449,9 +466,12 @@ model Feedback {
   customerId String?
   customer  Customer? @relation(fields: [customerId], references: [id])
   orderId   String?
+  order     Order?   @relation("FeedbackOrder", fields: [orderId], references: [id], onDelete: SetNull)
   rating    Int
   comment   String?
   createdAt DateTime @default(now())
+
+  @@index([orderId])
 }
 
 model Order {
@@ -478,6 +498,9 @@ model Order {
   payments      Payment[]
   invoice       Invoice?
   kitchenTickets KitchenTicket[]
+  refunds       Refund[]
+  feedback      Feedback[] @relation("FeedbackOrder")
+  loyaltyTransactions LoyaltyTransaction[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   deletedAt     DateTime?
@@ -503,6 +526,9 @@ model OrderItem {
   notes       String?
   status      String   @default("PENDING") // PENDING,PREPARING,READY,SERVED
   addons      OrderItemAddon[]
+
+  @@index([orderId])
+  @@index([menuItemId])
 }
 
 model OrderItemAddon {
@@ -580,10 +606,15 @@ model Discount {
 model Refund {
   id        String   @id @default(cuid())
   orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
   amount    Decimal
   reason    String?
   userId    String?
+  user      User?    @relation("RefundUser", fields: [userId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([userId, createdAt])
 }
 
 model Shift {
@@ -630,16 +661,23 @@ model LoyaltyTransaction {
   points    Decimal
   type      String   // EARN,REDEEM
   orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
+
+  @@index([orderId])
 }
 
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String?
   user      User?    @relation(fields: [userId], references: [id])
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   action    String
   entity    String
   entityId  String?
+  /// Stable reference to the business transaction (order/payment/idempotency).
+  transactionRef String?
   details   String?
   before    String?
   after     String?
@@ -650,12 +688,21 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([userId, createdAt])
   @@index([createdAt])
+  @@index([branchId, createdAt])
+  @@index([action, createdAt])
+  @@index([transactionRef])
 }
 
 model Setting {
   id    String @id @default(cuid())
   key   String @unique
   value String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+  createdById String?
+  updatedById String?
+  createdBy User? @relation("SettingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 }
 
 /// Persisted SHA-256 hash of an issued refresh JWT. A rotation creates a new
@@ -950,4 +997,8 @@ model EnterpriseRecord {
   @@index([key, branchId])
   @@index([key, status])
   @@index([branchId, deletedAt])
+  // Supports duplicate detection for soft-deletable, branch-scoped records.
+  // A unique constraint cannot be used: soft-deleted rows must remain, and
+  // SQLite treats NULL branchId values as distinct.
+  @@index([key, name, branchId, deletedAt])
 }

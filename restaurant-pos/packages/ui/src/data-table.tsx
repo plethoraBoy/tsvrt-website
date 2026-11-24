@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronUp, ChevronsUpDown, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ChevronsUpDown, Search } from "lucide-react";
 import { cn } from "./cn";
 import { Pagination } from "./pagination";
+import { CloseButton } from "./buttons-extra";
+import { controlInputClassName } from "./primitives";
 
 export type DataTableSortDirection = "asc" | "desc";
 
@@ -300,20 +302,19 @@ export function DataTable<T>({
                   <input
                     id={searchId}
                     type="search"
-                    className="control-input pl-9 pr-9"
+                    className={cn(controlInputClassName, "h-[var(--input-height)] pl-9 pr-9")}
                     placeholder={search?.placeholder ?? resolvedLabels.searchPlaceholder}
                     value={searchValue}
                     onChange={(event) => setSearch(event.target.value)}
                   />
                   {searchValue ? (
-                    <button
-                      type="button"
-                      className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[var(--radius-md)] text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
+                    <CloseButton
+                      label={resolvedLabels.clearSearch}
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-2 top-1/2 -translate-y-1/2"
                       onClick={() => setSearch("")}
-                      aria-label={resolvedLabels.clearSearch}
-                    >
-                      <X size={14} aria-hidden />
-                    </button>
+                    />
                   ) : null}
                 </div>
               </div>
@@ -329,7 +330,7 @@ export function DataTable<T>({
                   </label>
                   <select
                     id={filterId}
-                    className="control-input h-10"
+                    className={cn(controlInputClassName, "h-[var(--input-height)]")}
                     value={value}
                     onChange={(event) => setFilter(filter, event.target.value)}
                   >
@@ -349,13 +350,13 @@ export function DataTable<T>({
       ) : null}
 
       <div
-        className="table-wrap"
+        className="ui-table-wrap table-wrap min-w-0 max-w-full overflow-x-auto overscroll-x-contain"
         role="region"
         aria-label={ariaLabel}
         aria-busy={loading || undefined}
         tabIndex={0}
       >
-        <table className="table ui-datatable__table">
+        <table className="table ui-datatable__table min-w-full">
           <thead>
             <tr>
               {columns.map((column) => {
@@ -448,7 +449,7 @@ export function DataTable<T>({
             <label className="flex items-center gap-2 whitespace-nowrap">
               <span>{resolvedLabels.rowsPerPage}</span>
               <select
-                className="table-input h-9 w-16 tabular-nums"
+                className={cn(controlInputClassName, "h-9 w-16 tabular-nums")}
                 value={pageSize}
                 disabled={pagination?.disabled}
                 onChange={(event) => setSize(Number(event.target.value))}

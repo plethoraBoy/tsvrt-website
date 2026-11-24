@@ -36,19 +36,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2 text-xs text-muted">
+      {/* Same catalog keys and real routes as the shell breadcrumb. */}
+      <nav aria-label={t("app.shell.breadcrumb")} className="mb-4 flex items-center gap-2 text-xs text-muted">
         <Link href="/" className="hover:text-foreground">
-          {t("nav.dashboard")}
+          {t("app.shell.home")}
         </Link>
         <span aria-hidden>/</span>
-        <span className="font-semibold text-foreground">
+        {pathname !== "/admin" ? (
+          <>
+            <Link href="/admin" className="hover:text-foreground">
+              {t("nav.roleManagement")}
+            </Link>
+            <span aria-hidden>/</span>
+          </>
+        ) : null}
+        <span className="font-semibold text-foreground" aria-current="page">
           {pathname === "/admin/mobile"
-            ? t("nav.mobile")
+            ? t("nav.mobileAppManagement")
             : pathname === "/admin/backend"
-              ? t("nav.backend")
-              : t("nav.admin")}
+              ? t("nav.backendApiManagement")
+              : t("nav.roleManagement")}
         </span>
-      </div>
+      </nav>
       {children}
     </>
   );

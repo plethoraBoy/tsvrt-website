@@ -12,10 +12,10 @@ import {
   FlatList,
   Modal as RNModal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
-  type ListRenderItem,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -36,6 +36,7 @@ import {
   type InputProps,
   type SegmentOption,
 } from "@/components/ui";
+import { BRAND, BrandLogo } from "@/components/BrandLogo";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 /* -------------------------------------------------------------------------- */
@@ -55,25 +56,33 @@ export interface IconButtonProps {
 /** A 44x44 minimum touch target for a single icon action. */
 export function IconButton({ icon, label, onPress, disabled, size = 44, style, testID }: IconButtonProps) {
   const { colors, radii } = useAppTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
+      focusable={!disabled}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       onPress={onPress}
       hitSlop={8}
       testID={testID}
-      style={[
+      style={({ pressed }) => [
         {
           width: size,
           height: size,
           minWidth: 44,
           minHeight: 44,
+          flexShrink: 0,
           borderRadius: radii.md,
+          borderWidth: 1,
+          borderColor: focused ? colors.ring : "transparent",
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: colors.secondary,
-          opacity: disabled ? 0.5 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
         },
         style,
       ]}
@@ -172,10 +181,11 @@ export function Header({
   onBack?: () => void;
   actions?: HeaderAction[];
 }) {
-  const { colors, radii } = useAppTheme();
+  const { colors, radii, isDark } = useAppTheme();
   return (
     <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
       <View style={styles.headerLeading}>
+        <BrandLogo variant="symbol" theme={isDark ? "dark" : "light"} width={24} />
         {onBack ? (
           <IconButton
             label="Go back"
@@ -230,7 +240,7 @@ export function Drawer({
   title: string;
   items: DrawerItem[];
 }) {
-  const { colors, radii } = useAppTheme();
+  const { colors, radii, isDark } = useAppTheme();
   return (
     <RNModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.drawerBackdrop} onPress={onClose} accessibilityLabel="Close menu" />
@@ -238,7 +248,16 @@ export function Drawer({
         edges={["top", "bottom"]}
         style={[styles.drawerPanel, { backgroundColor: colors.card, borderRightColor: colors.border }]}
       >
-        <View style={[styles.drawerHeader, { borderBottomColor: colors.border }]}>
+        <View
+          className="gap-2"
+          style={[styles.drawerHeader, { borderBottomColor: colors.border }]}
+        >
+          <BrandLogo
+            variant="symbol"
+            theme={isDark ? "dark" : "light"}
+            width={24}
+            accessibilityLabel={BRAND.restaurantName}
+          />
           <Text style={[styles.drawerTitle, { color: colors.foreground }]} numberOfLines={1}>
             {title}
           </Text>
@@ -345,35 +364,52 @@ export function DataTable<T>({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radii } = useAppTheme();
-  const renderRow: ListRenderItem<T> = ({ item, index }) => (
-    <View style={[styles.tableRow, { borderBottomColor: colors.border }]}>
-      {columns.map((column) => (
-        <View key={column.key} style={[styles.tableCell, column.width ? { width: column.width } : { flex: 1 }]}>
-          {column.render(item)}
-        </View>
-      ))}
-      <Text style={{ display: "none" }}>{index}</Text>
-    </View>
-  );
+  // Wide tables scroll horizontally inside their own container only, so the
+  // surrounding screen never gains an horizontal scrollbar.
+  const tableMinWidth = columns.reduce((sum, column) => sum + (column.width ?? 96), 0);
 
   return (
     <View style={[{ borderRadius: radii.md, overflow: "hidden" }, style]}>
-      <View style={[styles.tableHeader, { backgroundColor: colors.secondary }]}>
-        {columns.map((column) => (
-          <Text
-            key={column.key}
-            style={[styles.tableHeaderCell, { color: colors.mutedForeground }, column.width ? { width: column.width } : { flex: 1 }]}
-            numberOfLines={1}
-          >
-            {column.title}
-          </Text>
-        ))}
-      </View>
-      {data.length ? (
-        <FlatList data={data as T[]} keyExtractor={keyExtractor} renderItem={renderRow} keyboardShouldPersistTaps="handled" />
-      ) : (
-        <EmptyState message={emptyMessage} />
-      )}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        <View style={{ minWidth: tableMinWidth }}>
+          <View style={[styles.tableHeader, { backgroundColor: colors.secondary }]}>
+            {columns.map((column) => (
+              <Text
+                key={column.key}
+                style={[
+                  styles.tableHeaderCell,
+                  { color: colors.mutedForeground },
+                  column.width ? { width: column.width } : { flex: 1 },
+                ]}
+                numberOfLines={1}
+              >
+                {column.title}
+              </Text>
+            ))}
+          </View>
+          {data.length ? (
+            data.map((item, index) => (
+              <View key={keyExtractor(item, index)} style={[styles.tableRow, { borderBottomColor: colors.border }]}>
+                {columns.map((column) => (
+                  <View
+                    key={column.key}
+                    style={[styles.tableCell, column.width ? { width: column.width } : { flex: 1 }]}
+                  >
+                    {column.render(item)}
+                  </View>
+                ))}
+              </View>
+            ))
+          ) : (
+            <EmptyState message={emptyMessage} />
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -534,7 +570,7 @@ const styles = StyleSheet.create({
   headerLeading: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
   headerTitle: { fontSize: 17, fontWeight: "700" },
   headerSubtitle: { fontSize: 12, marginTop: 2 },
-  headerActions: { flexDirection: "row", gap: 6 },
+  headerActions: { flexDirection: "row", gap: 6, flexShrink: 0 },
   drawerBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(2,6,23,0.45)" },
   drawerPanel: {
     position: "absolute",

@@ -2,8 +2,8 @@
   "name": "@restaurant-pos/desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "Secure Electron desktop application for Restaurant POS with hardware, offline queue, and Next.js integration.",
-  "author": "Restaurant POS",
+  "description": "Secure Electron desktop application for Skyview POS with hardware, offline queue, and Next.js integration.",
+  "author": "Sky View",
   "type": "commonjs",
   "main": "dist/main/index.js",
   "engines": {
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@restaurant-pos/api-client": "workspace:*",
+    "@restaurant-pos/brand": "workspace:*",
     "@restaurant-pos/business-logic": "workspace:*",
     "@restaurant-pos/configuration": "workspace:*",
     "@restaurant-pos/shared": "workspace:*",

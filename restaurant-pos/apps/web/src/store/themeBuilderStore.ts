@@ -31,6 +31,15 @@ import {
   fetchThemeProfile,
   saveThemeProfile,
 } from "@/lib/theme/themeProfileApi";
+import {
+  fetchThemeConfig,
+  resetThemeConfig,
+  saveThemeConfig,
+  themeConfigScopeKey,
+  type ThemeConfigResult,
+  type ThemeConfigScope,
+  type ThemeConfigSelector,
+} from "@/lib/api";
 import { readThemePreference, useThemeStore, type Theme } from "@/store/themeStore";
 
 export type { BuiltInPresetId } from "@/lib/theme/themePresets";
@@ -45,6 +54,9 @@ export const THEME_BUILDER_STORAGE_KEY = "pos_theme_builder_v1";
 export const THEME_BUILDER_CONFIG_VERSION = 2;
 export const THEME_BUILDER_LIBRARY_STORAGE_KEY = "pos_theme_builder_library_v1";
 export const THEME_PROFILE_META_STORAGE_KEY = "pos_theme_profile_meta_v1";
+/** Cache only: the server is authoritative for scoped theme configuration. */
+export const THEME_SCOPE_STORAGE_KEY = "pos_theme_config_scope_v1";
+export const THEME_SCOPE_META_STORAGE_KEY = "pos_theme_config_meta_v1";
 
 /**
  * Theme navigation preferences follow the frozen enterprise catalog instead of
@@ -1372,6 +1384,158 @@ function writeProfileMeta(meta: ThemeProfileMeta): void {
   }
 }
 
+/* --- Scoped theme config: cache helpers and partial-config algebra --------- */
+
+interface ScopeVersionMeta {
+  version: number;
+  updatedAt: string;
+}
+
+const DEFAULT_THEME_SCOPE: ThemeConfigSelector = { scope: "global" };
+const THEME_CONFIG_SCOPES = ["global", "module", "page", "component"] as const;
+const THEME_SCOPE_ID = /^[A-Za-z0-9_.:-]+$/;
+
+function readScopePreference(): ThemeConfigSelector {
+  if (typeof window === "undefined") return { ...DEFAULT_THEME_SCOPE };
+  try {
+    const parsed = JSON.parse(
+      window.localStorage.getItem(THEME_SCOPE_STORAGE_KEY) ?? "null"
+    ) as unknown;
+    if (!isStrictRecord(parsed) || !THEME_CONFIG_SCOPES.includes(parsed.scope as ThemeConfigScope)) {
+      return { ...DEFAULT_THEME_SCOPE };
+    }
+    const scope = parsed.scope as ThemeConfigSelector["scope"];
+    const selector: ThemeConfigSelector = { scope };
+    if (typeof parsed.moduleId === "string" && THEME_SCOPE_ID.test(parsed.moduleId)) {
+      selector.moduleId = parsed.moduleId;
+    }
+    if (typeof parsed.pageKey === "string" && THEME_SCOPE_ID.test(parsed.pageKey)) {
+      selector.pageKey = parsed.pageKey;
+    }
+    if (typeof parsed.componentId === "string" && THEME_SCOPE_ID.test(parsed.componentId)) {
+      selector.componentId = parsed.componentId;
+    }
+    if (
+      (scope !== "global" && scope !== "module" && !selector.pageKey) ||
+      (scope === "module" && !selector.moduleId) ||
+      (scope === "component" && !selector.componentId)
+    ) {
+      return { ...DEFAULT_THEME_SCOPE };
+    }
+    return selector;
+  } catch {
+    return { ...DEFAULT_THEME_SCOPE };
+  }
+}
+
+function writeScopePreference(selector: ThemeConfigSelector): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_SCOPE_STORAGE_KEY, JSON.stringify(selector));
+  } catch {
+    // Cache is best effort.
+  }
+}
+
+function readScopeMeta(): Record<string, ScopeVersionMeta> {
+  if (typeof window === "undefined") return {};
+  try {
+    const parsed = JSON.parse(
+      window.localStorage.getItem(THEME_SCOPE_META_STORAGE_KEY) ?? "null"
+    ) as unknown;
+    if (!isStrictRecord(parsed)) return {};
+    const result: Record<string, ScopeVersionMeta> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (
+        isStrictRecord(value) &&
+        typeof value.version === "number" &&
+        typeof value.updatedAt === "string"
+      ) {
+        result[key] = { version: value.version, updatedAt: value.updatedAt };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeScopeMeta(meta: Record<string, ScopeVersionMeta>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_SCOPE_META_STORAGE_KEY, JSON.stringify(meta));
+  } catch {
+    // Cache is best effort.
+  }
+}
+
+function isPlainConfigObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Apply a partial config patch over a base. `null` deletes a key. */
+function applyConfigPatch(
+  base: Record<string, unknown>,
+  patch: Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  const output: Record<string, unknown> = { ...base };
+  if (!patch) return output;
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) {
+      delete output[key];
+    } else if (isPlainConfigObject(value) && isPlainConfigObject(output[key])) {
+      output[key] = applyConfigPatch(output[key] as Record<string, unknown>, value);
+    } else {
+      output[key] = JSON.parse(JSON.stringify(value)) as unknown;
+    }
+  }
+  return output;
+}
+
+/** Minimal patch that transforms `baseline` into `current` (null = deletion). */
+function diffConfig(
+  current: Record<string, unknown>,
+  baseline: Record<string, unknown>,
+): Record<string, unknown> {
+  const output: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(current), ...Object.keys(baseline)]);
+  for (const key of keys) {
+    const hasCurrent = Object.prototype.hasOwnProperty.call(current, key);
+    const hasBase = Object.prototype.hasOwnProperty.call(baseline, key);
+    if (!hasCurrent) {
+      output[key] = null;
+    } else if (!hasBase) {
+      output[key] = JSON.parse(JSON.stringify(current[key])) as unknown;
+    } else {
+      const a = current[key];
+      const b = baseline[key];
+      if (isPlainConfigObject(a) && isPlainConfigObject(b)) {
+        const nested = diffConfig(a, b);
+        if (Object.keys(nested).length > 0) output[key] = nested;
+      } else if (JSON.stringify(a) !== JSON.stringify(b)) {
+        output[key] = JSON.parse(JSON.stringify(a)) as unknown;
+      }
+    }
+  }
+  return output;
+}
+
+function configFromServer(
+  source: Record<string, unknown> | undefined,
+): ThemeBuilderConfig {
+  const merged = applyConfigPatch(
+    cloneConfig(DEFAULT_THEME_BUILDER_CONFIG) as unknown as Record<string, unknown>,
+    source,
+  );
+  return sanitizeThemeBuilderConfig(merged);
+}
+
+function hasServerConfig(result: ThemeConfigResult): boolean {
+  return (["global", "module", "page", "component"] as const).some(
+    (name) => result.layers[name] !== null,
+  );
+}
+
 function toRgb(hex: string): { r: number; g: number; b: number } {
   const value = HEX_COLOR.test(hex) ? hex : "#000000";
   return {
@@ -1926,7 +2090,22 @@ interface ThemeBuilderState {
   profileMessage: string | null;
   profileId: string | null;
   profileUpdatedAt: string | null;
+  /** Scope currently being edited (server is authoritative for its config). */
+  themeScope: ThemeConfigSelector;
+  /** Effective config of the lower layers, used to compute partial writes. */
+  scopeBaseline: ThemeBuilderConfig | null;
+  scopeMeta: Record<string, { version: number; updatedAt: string }>;
+  serverReady: boolean;
+  themeConfigStatus: ThemeProfileStatus;
+  themeConfigMessage: string | null;
+  editRevision: number;
   hydrate: () => void;
+  /** Fetch server config first; localStorage is only a cache/offline fallback. */
+  hydrateFromServer: (force?: boolean) => Promise<boolean>;
+  setThemeScope: (selector: ThemeConfigSelector) => Promise<boolean>;
+  saveThemeScope: (expectedVersion?: number) => Promise<boolean>;
+  resetThemeScope: () => Promise<boolean>;
+  reloadThemeScope: () => Promise<boolean>;
   loadSharedProfile: () => Promise<boolean>;
   saveSharedProfile: () => Promise<boolean>;
   beginPreview: (config: ThemeBuilderConfig, library?: ThemeLibrary) => void;
@@ -1978,8 +2157,95 @@ interface ThemeBuilderState {
 
 const HISTORY_LIMIT = 60;
 
+/** Serialized so `expectedVersion` is always read from the latest state. */
+let scopedSaveQueue: Promise<boolean> = Promise.resolve(true);
+
 export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
   const authorityMode = (): Theme => useThemeStore.getState().theme;
+
+  const performScopedSave = async (
+    selector: ThemeConfigSelector,
+    source: ThemeBuilderConfig,
+    baseline: ThemeBuilderConfig | null,
+    expectedVersion?: number,
+  ): Promise<boolean> => {
+    if (!baseline || !get().serverReady || !canManageThemeProfiles()) return false;
+    const patch = diffConfig(
+      source as unknown as Record<string, unknown>,
+      baseline as unknown as Record<string, unknown>,
+    );
+    if (Object.keys(patch).length === 0) return true;
+    const key = themeConfigScopeKey(selector);
+    set({ themeConfigStatus: "saving", themeConfigMessage: null });
+    try {
+      const record = await saveThemeConfig({
+        ...selector,
+        value: patch,
+        expectedVersion: expectedVersion ?? get().scopeMeta[key]?.version ?? 0,
+      });
+      const nextBaseline = applyConfigPatch(
+        baseline as unknown as Record<string, unknown>,
+        patch,
+      ) as unknown as ThemeBuilderConfig;
+      set((current) => ({
+        scopeBaseline: nextBaseline,
+        scopeMeta: {
+          ...current.scopeMeta,
+          [record.key]: { version: record.version, updatedAt: record.updatedAt },
+        },
+        themeConfigStatus: "server",
+        themeConfigMessage: `Theme config saved (${selector.scope}).`,
+      }));
+      writeScopeMeta(get().scopeMeta);
+      return true;
+    } catch (error) {
+      set({
+        themeConfigStatus: "error",
+        themeConfigMessage:
+          error instanceof Error ? error.message : "Could not save the scoped theme config.",
+      });
+      return false;
+    }
+  };
+
+  const enqueueScopedSave = (
+    selector: ThemeConfigSelector,
+    source: ThemeBuilderConfig,
+    baseline: ThemeBuilderConfig | null,
+    expectedVersion?: number,
+  ): Promise<boolean> => {
+    scopedSaveQueue = scopedSaveQueue
+      .catch(() => false)
+      .then(() => performScopedSave(selector, source, baseline, expectedVersion));
+    return scopedSaveQueue;
+  };
+
+  const applyServerConfig = (result: ThemeConfigResult, replaceConfig: boolean): void => {
+    const config = configFromServer(result.effective);
+    const baseline = configFromServer(result.layers.inherited);
+    const meta = { ...get().scopeMeta };
+    for (const scope of THEME_CONFIG_SCOPES) {
+      const key = result.layers.keys[scope];
+      const envelope = result.layers[scope];
+      if (envelope) meta[key] = { version: envelope.version, updatedAt: envelope.updatedAt };
+      else if (key) delete meta[key];
+    }
+    writeScopeMeta(meta);
+    if (replaceConfig) {
+      const next = { ...config, appearance: authorityMode() };
+      writeConfig(next);
+      set({
+        config: next,
+        scopeBaseline: baseline,
+        scopeMeta: meta,
+        serverReady: true,
+        themeConfigStatus: "server",
+        themeConfigMessage: null,
+      });
+    } else {
+      set({ scopeBaseline: baseline, scopeMeta: meta, serverReady: true });
+    }
+  };
 
   const commit = (next: ThemeBuilderConfig, recordHistory = true) => {
     const state = get();
@@ -1994,7 +2260,11 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
       dirty: !state.autoSave,
       past: recordHistory ? [...state.past, state.config].slice(-HISTORY_LIMIT) : state.past,
       future: recordHistory ? [] : state.future,
+      editRevision: state.editRevision + 1,
     });
+    if (state.autoSave) {
+      void enqueueScopedSave(state.themeScope, current, state.scopeBaseline);
+    }
   };
 
   /** Apply a config that explicitly carries a light/dark/system preference. */
@@ -2028,9 +2298,18 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
     profileMessage: null,
     profileId: readProfileMeta().id,
     profileUpdatedAt: readProfileMeta().updatedAt,
+    themeScope: readScopePreference(),
+    scopeBaseline: null,
+    scopeMeta: readScopeMeta(),
+    serverReady: false,
+    themeConfigStatus: "local",
+    themeConfigMessage: null,
+    editRevision: 0,
     hydrate: () => {
       if (get().hydrated) return;
       const library = readLibrary();
+      // The cached config gives the first paint a stable value; the server
+      // response below is authoritative and replaces it as soon as it arrives.
       const stored =
         typeof window !== "undefined" &&
         window.localStorage.getItem(THEME_BUILDER_STORAGE_KEY) !== null
@@ -2042,7 +2321,108 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
         library,
         hydrated: true,
       });
+      void get().hydrateFromServer();
     },
+    hydrateFromServer: async (force = false) => {
+      if (!canManageThemeProfiles()) {
+        set({
+          themeConfigStatus: "local",
+          themeConfigMessage: "Scoped theme config needs settings.manage.",
+        });
+        return false;
+      }
+      if (!force && get().serverReady) return true;
+      if (get().themeConfigStatus === "loading") return false;
+      const revision = get().editRevision;
+      set({ themeConfigStatus: "loading", themeConfigMessage: null });
+      try {
+        const result = await fetchThemeConfig(get().themeScope);
+        if (hasServerConfig(result)) {
+          if (force || get().editRevision === revision) {
+            applyServerConfig(result, true);
+          } else {
+            applyServerConfig(result, false);
+            set({
+              themeConfigStatus: "local",
+              themeConfigMessage: "Server theme config loaded; local edits were kept.",
+            });
+          }
+        } else {
+          // No server rows yet: keep the local cache and let the first edit
+          // create the scoped row. Never seed defaults into the database.
+          applyServerConfig(result, false);
+          set({
+            themeConfigStatus: "server",
+            themeConfigMessage: "No server theme config yet; local cache is in use.",
+          });
+        }
+        return true;
+      } catch (error) {
+        set({
+          themeConfigStatus: "error",
+          themeConfigMessage:
+            error instanceof Error ? error.message : "Theme service unavailable; using local cache.",
+        });
+        return false;
+      }
+    },
+    setThemeScope: async (selector) => {
+      if (!THEME_CONFIG_SCOPES.includes(selector.scope)) return false;
+      if (get().dirty && !get().serverReady) {
+        set({ themeConfigMessage: "The current theme has unsaved changes; save it first." });
+        return false;
+      }
+      const previous = get();
+      if (previous.dirty && previous.serverReady) {
+        await enqueueScopedSave(previous.themeScope, previous.config, previous.scopeBaseline);
+      }
+      writeScopePreference(selector);
+      set({ themeScope: selector, themeConfigStatus: "loading", themeConfigMessage: null });
+      if (!canManageThemeProfiles() || !get().serverReady) {
+        set({ scopeBaseline: configFromServer(undefined), themeConfigStatus: "local" });
+        return true;
+      }
+      try {
+        applyServerConfig(await fetchThemeConfig(selector), true);
+        return true;
+      } catch (error) {
+        set({
+          themeConfigStatus: "error",
+          themeConfigMessage:
+            error instanceof Error ? error.message : "Could not load the selected theme scope.",
+        });
+        return false;
+      }
+    },
+    saveThemeScope: (expectedVersion) => {
+      const state = get();
+      if (!state.serverReady) {
+        set({ themeConfigMessage: "Theme service unavailable; the local cache was updated." });
+        return Promise.resolve(false);
+      }
+      return enqueueScopedSave(state.themeScope, state.config, state.scopeBaseline, expectedVersion);
+    },
+    resetThemeScope: async () => {
+      if (!canManageThemeProfiles()) {
+        set({ themeConfigStatus: "local", themeConfigMessage: "Theme config needs settings.manage." });
+        return false;
+      }
+      const selector = get().themeScope;
+      set({ themeConfigStatus: "saving", themeConfigMessage: null });
+      try {
+        await resetThemeConfig(selector);
+        applyServerConfig(await fetchThemeConfig(selector), true);
+        set({ themeConfigMessage: `Reset ${selector.scope} theme config.` });
+        return true;
+      } catch (error) {
+        set({
+          themeConfigStatus: "error",
+          themeConfigMessage: error instanceof Error ? error.message : "Could not reset theme config.",
+        });
+        return false;
+      }
+    },
+    reloadThemeScope: () => get().hydrateFromServer(true),
     loadSharedProfile: async () => {
       if (!canManageThemeProfiles()) {
         set({ profileStatus: "local", profileMessage: "Theme profiles need settings.manage." });
@@ -2146,7 +2526,11 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
         dirty: false,
         past: [...state.past, state.config].slice(-HISTORY_LIMIT),
         future: [],
+        editRevision: state.editRevision + 1,
       });
+      if (state.autoSave) {
+        void enqueueScopedSave(state.themeScope, next, state.scopeBaseline);
+      }
     },
     resetField: (path) => {
       const fallback = getThemeBuilderValue(DEFAULT_THEME_BUILDER_CONFIG, path);
@@ -2218,7 +2602,11 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
         past: state.past.slice(0, -1),
         future: [state.config, ...state.future].slice(0, HISTORY_LIMIT),
         dirty: !state.autoSave,
+        editRevision: state.editRevision + 1,
       });
+      if (state.autoSave) {
+        void enqueueScopedSave(state.themeScope, previous, state.scopeBaseline);
+      }
     },
     redo: () => {
       const state = get();
@@ -2230,14 +2618,24 @@ export const useThemeBuilderStore = create<ThemeBuilderState>((set, get) => {
         past: [...state.past, state.config].slice(-HISTORY_LIMIT),
         future: state.future.slice(1),
         dirty: !state.autoSave,
+        editRevision: state.editRevision + 1,
       });
+      if (state.autoSave) {
+        void enqueueScopedSave(state.themeScope, next, state.scopeBaseline);
+      }
     },
     setAutoSave: (value) => {
-      set({ autoSave: value, dirty: value ? false : get().dirty });
-      if (value) writeConfig(get().config);
+      const state = get();
+      set({ autoSave: value, dirty: value ? false : state.dirty });
+      if (value) {
+        writeConfig(state.config);
+        void enqueueScopedSave(state.themeScope, state.config, state.scopeBaseline);
+      }
     },
     persist: () => {
-      writeConfig(get().config);
+      const state = get();
+      writeConfig(state.config);
+      void enqueueScopedSave(state.themeScope, state.config, state.scopeBaseline);
       set({ dirty: false });
     },
     setAppearance: (appearance) => {

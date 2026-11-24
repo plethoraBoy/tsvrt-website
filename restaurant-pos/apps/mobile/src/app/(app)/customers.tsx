@@ -85,7 +85,9 @@ export default function CustomersScreen() {
 
       {(customers.data ?? []).map((customer) => (
         <Card key={customer.id}>
-          <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700" }}>{customer.name}</Text>
+          <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+            {customer.name}
+          </Text>
           <KeyValue label={t("common.labels.phone")} value={customer.phone ?? t("dashboard.none")} />
           <KeyValue label={t("common.labels.email")} value={customer.email ?? t("dashboard.none")} />
           <KeyValue

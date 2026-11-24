@@ -18,6 +18,17 @@ All user-visible strings come from the required `labels: ReceiptLabels` argument
 GST values (`cgst`, `sgst`, `igst`, tax totals and line tax amounts) are supplied
 by the caller from the domain layer; this package never recalculates tax.
 
+## Print branding
+
+`ReceiptSource` accepts optional `brandName`, `logoDataUrl` and `logoPath`
+fields. When omitted, `resolveBranding()` / `resolveBrandName()` use the
+canonical defaults (`Sky View`, `brand/png/logo-dark-print.png`). The thermal
+header prints the resolved restaurant name above the document title. A4 models
+expose a `brand` object, and `renderA4Html()` renders the trimmed dark logo only
+when a valid inline image data URL is supplied; a missing or malformed logo
+never breaks receipt rendering. All image sizing preserves the source aspect
+ratio.
+
 ## GST inputs
 
 Provide decimal strings for every money value and pass the already-calculated GST

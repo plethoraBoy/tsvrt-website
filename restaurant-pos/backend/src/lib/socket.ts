@@ -59,6 +59,12 @@ export async function authorizeSocketRoom(
 
   const roleName = user.role?.name ?? "";
   const isAdmin = ADMIN_ROLES.has(roleName) || ADMIN_ROLES.has(roleName.toUpperCase());
+  // Admins without a branch assignment operate in "all branches" mode. The
+  // special room id lets their clients subscribe to every branch room.
+  if (branchId === "all") {
+    if (!isAdmin) return { ok: false, reason: "FORBIDDEN_BRANCH" };
+    return { ok: true, userId: user.id };
+  }
   if (user.branchId && user.branchId !== branchId) return { ok: false, reason: "FORBIDDEN_BRANCH" };
   if (!user.branchId && !isAdmin) return { ok: false, reason: "FORBIDDEN_BRANCH" };
 
@@ -92,7 +98,15 @@ export function registerSocketHandlers(io: Server): void {
             client.emit("room:error", { event, reason: authorization.reason });
             return;
           }
-          await client.join(`${kind}:${branchId}`);
+          if (branchId === "all") {
+            const branches = await prisma.branch.findMany({
+              where: { deletedAt: null },
+              select: { id: true },
+            });
+            await Promise.all(branches.map((branch) => client.join(`${kind}:${branch.id}`)));
+          } else {
+            await client.join(`${kind}:${branchId}`);
+          }
           client.emit(ack, { branchId });
         } catch {
           client.emit("room:error", { event, reason: "UNAUTHORIZED" });

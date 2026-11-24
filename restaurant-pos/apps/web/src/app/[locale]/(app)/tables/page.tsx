@@ -203,8 +203,8 @@ export default function TablesPage() {
           <h1 className="page-title">{t("tables.title")}</h1>
           <p className="page-subtitle max-w-3xl">{t("tables.subtitle")}</p>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
-          <div className="min-w-0 flex-1 rounded-[var(--radius-lg)] border border-line bg-card px-3 py-2 shadow-sm sm:min-w-[var(--layout-table-search-min-width)]">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">
+          <div className="min-w-0 flex-1 md:min-w-[var(--layout-table-search-min-width)]">
             <div className="mb-2 flex items-center justify-between gap-3">
               <span className="text-xs font-medium uppercase tracking-wide text-muted">
                 {t("tables.editor.floor")}
@@ -238,7 +238,7 @@ export default function TablesPage() {
             type="button"
             disabled={!floors.length || busy}
             onClick={() => setAddTableOpen(true)}
-            className="w-full shrink-0 sm:w-auto"
+            className="w-full sm:w-auto"
           >
             <Plus size={16} aria-hidden="true" />
             {t("tables.addTable")}
@@ -250,7 +250,7 @@ export default function TablesPage() {
       {error ? <ErrorState label={error} /> : null}
 
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_var(--layout-table-detail-medium-width)] 2xl:grid-cols-[minmax(0,1.65fr)_var(--layout-table-detail-wide-width)]">
-        <div className="min-w-0">
+        <div className="min-w-0 tables-dense-controls">
           <FloorEditor
             floor={floor}
             groups={groups}

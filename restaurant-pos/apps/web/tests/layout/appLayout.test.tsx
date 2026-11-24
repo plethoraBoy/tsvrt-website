@@ -87,6 +87,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -101,7 +102,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("@/store/authStore", () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
-    selector({ user: mocks.user, logout: mocks.logout }),
+    selector({ user: mocks.user, logout: mocks.logout, updateUser: vi.fn() }),
 }));
 
 vi.mock("@/hooks/usePermissions", () => ({
@@ -259,7 +260,7 @@ describe("AppLayout navigation chrome", () => {
       ["nav.refundManagement", "/refunds"],
       ["nav.invoiceManagement", "/invoices"],
       ["nav.taxGstManagement", "/taxes"],
-      ["nav.businessSettings", "/business-settings"],
+      ["nav.organizationSettings", "/business-settings"],
       ["nav.auditDashboard", "/audit"],
       ["nav.themeAppearance", "/theme-designer"],
     ] as const) {
@@ -284,6 +285,48 @@ describe("AppLayout navigation chrome", () => {
     expect(shell).toHaveAttribute("data-nav-surface", "transparent");
     expect(shell).toHaveClass("app-shell--compact");
     expect(container.querySelector(".mobile-bottom-nav")).toBeNull();
+  });
+
+  it("gives the active child and its parent distinct structural states", () => {
+    const { container } = renderLayout();
+    const sidebar = container.querySelector("aside.sidebar");
+    expect(sidebar).toBeTruthy();
+
+    const active = sidebar!.querySelector('nav [data-active="true"]');
+    expect(active).toBeTruthy();
+    // Lighter surface + left accent + bright text, not colour-only hierarchy.
+    expect(active!.className).toContain("bg-white/[0.16]");
+    expect(active!.className).toContain("shadow-[inset_3px_0_0_0_rgba(255,255,255,0.9)]");
+    expect(active!.className).toContain("text-white");
+    expect(active!.className).toContain("hover:bg-white/[0.2]");
+    expect(active!.className).toContain("focus-visible:ring-white/70");
+    const inactive = sidebar!.querySelector("nav a[data-nav-entry]:not([data-active])");
+    expect(inactive?.className).toContain("hover:bg-white/[0.12]");
+
+    const parent = sidebar!.querySelector("nav button[data-section-active]");
+    expect(parent).toBeTruthy();
+    expect(parent!.className).toContain("shadow-[inset_3px_0_0_0_rgba(255,255,255,0.55)]");
+    expect(parent!.getAttribute("aria-expanded")).toBe("true");
+    expect(parent!.nextElementSibling?.tagName).toBe("UL");
+    expect(parent!.nextElementSibling?.className).toContain("border-l");
+    expect(parent!.nextElementSibling?.className).toContain("border-white/35");
+
+    // Every parent exposes chevron state and a keyboard focus ring.
+    const parents = sidebar!.querySelectorAll("nav button[aria-expanded]");
+    expect(parents.length).toBeGreaterThan(0);
+    for (const row of parents) {
+      expect(row.className).toContain("focus-visible:ring-white/70");
+      expect(row.querySelector("svg:last-of-type")).toBeTruthy();
+    }
+
+    // The user card is a single control: no overlapping sibling Sign out button.
+    expect(sidebar!.querySelectorAll('[aria-label="auth.signOut"]').length).toBe(0);
+
+    const bottom = container.querySelector(".mobile-bottom-nav");
+    expect(bottom).toBeTruthy();
+    const activeBottom = bottom!.querySelector('a[aria-current="page"]');
+    expect(activeBottom).toBeTruthy();
+    expect(activeBottom!.className).toContain("shadow-[inset_0_3px_0_0_rgba(255,255,255,0.9)]");
   });
 
   it("renders only one theme designer nav entry", () => {

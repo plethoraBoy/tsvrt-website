@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import { cn } from "./cn";
+import { CloseButton } from "./buttons-extra";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -41,7 +41,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "ui-dialog-content fixed left-1/2 top-1/2 z-[var(--z-dialog-foreground)] flex max-h-[90vh] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto focus:outline-none",
+        "ui-dialog-content fixed left-1/2 top-1/2 z-[var(--z-dialog-foreground)] flex max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto focus:outline-none",
         className
       )}
       data-slot="dialog-content"
@@ -49,12 +49,13 @@ export const DialogContent = React.forwardRef<
     >
       {children}
       {showClose ? (
-        <DialogPrimitive.Close
-          type="button"
-          aria-label={closeLabel}
-          className="absolute right-4 top-4 grid size-8 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] transition hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-        >
-          <X size={18} aria-hidden="true" />
+        <DialogPrimitive.Close asChild>
+          <CloseButton
+            label={closeLabel}
+            variant="ghost"
+            size="sm"
+            className="absolute right-4 top-4"
+          />
         </DialogPrimitive.Close>
       ) : null}
     </DialogPrimitive.Content>
@@ -81,7 +82,10 @@ export const DialogFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("ui-dialog-footer ui-modal-footer flex gap-2", className)}
+    className={cn(
+      "ui-dialog-footer ui-modal-footer flex min-w-0 flex-wrap items-center justify-end gap-2",
+      className
+    )}
     data-slot="dialog-footer"
     {...props}
   />

@@ -1,9 +1,22 @@
 "use client";
 
 import { formatMinor, localizedItemName, type PosMenuItemView } from "@restaurant-pos/pos-core";
-import { Badge, Button, Input, InputGroup, Spinner, Tabs, TabsList, TabsTrigger } from "@restaurant-pos/ui";
+import {
+  Badge,
+  Button,
+  Input,
+  InputGroup,
+  Spinner,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  VerticalTabs,
+  VerticalTabsList,
+  VerticalTabsTrigger,
+} from "@restaurant-pos/ui";
 import { Plus, Search, UtensilsCrossed, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { CategoryRecord } from "@/hooks/usePosData";
 
@@ -34,6 +47,15 @@ export default function MenuBrowser({
 }: MenuBrowserProps) {
   const t = useTranslations();
   const locale = useLocale();
+  // The vertical rail is a dedicated component and is only used on desktop;
+  // narrow touch screens keep the horizontal capsule tabs.
+  const [verticalCategories, setVerticalCategories] = useState(false);
+  useEffect(() => {
+    const sync = () => setVerticalCategories(window.innerWidth >= 1024);
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
 
   return (
     <section
@@ -71,28 +93,46 @@ export default function MenuBrowser({
           />
         </InputGroup>
 
-        <Tabs
-          value={categoryId ?? ""}
-          onValueChange={(value) => onCategoryChange(value || undefined)}
-          orientation="vertical"
-          variant="secondary"
-          align="start"
-          className="min-h-0"
-        >
-          <TabsList
-            label={t("pos.categories")}
-            className="min-h-0 gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-y-auto lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        {verticalCategories ? (
+          <VerticalTabs
+            value={categoryId ?? ""}
+            onValueChange={(value) => onCategoryChange(value || undefined)}
+            className="min-h-0"
           >
-            <TabsTrigger value="" className="h-8 shrink-0 justify-start px-3 text-xs">
-              {t("pos.all")}
-            </TabsTrigger>
-            {categories.map((category) => (
-              <TabsTrigger key={category.id} value={category.id} className="h-8 shrink-0 justify-start px-3 text-xs">
-                {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+            <VerticalTabsList label={t("pos.categories")} className="min-h-0 gap-1.5">
+              <VerticalTabsTrigger value="" className="h-8 shrink-0 px-3 text-xs">
+                {t("pos.all")}
+              </VerticalTabsTrigger>
+              {categories.map((category) => (
+                <VerticalTabsTrigger key={category.id} value={category.id} className="h-8 shrink-0 px-3 text-xs">
+                  {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                </VerticalTabsTrigger>
+              ))}
+            </VerticalTabsList>
+          </VerticalTabs>
+        ) : (
+          <Tabs
+            value={categoryId ?? ""}
+            onValueChange={(value) => onCategoryChange(value || undefined)}
+            variant="secondary"
+            align="start"
+            className="min-h-0"
+          >
+            <TabsList
+              label={t("pos.categories")}
+              className="min-h-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <TabsTrigger value="" className="h-8 shrink-0 justify-start px-3 text-xs">
+                {t("pos.all")}
               </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+              {categories.map((category) => (
+                <TabsTrigger key={category.id} value={category.id} className="h-8 shrink-0 justify-start px-3 text-xs">
+                  {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
       </div>
 
       <div className="min-h-0 overflow-y-auto bg-background p-3 sm:p-4">

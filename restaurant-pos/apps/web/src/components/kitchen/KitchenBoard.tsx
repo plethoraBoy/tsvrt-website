@@ -239,8 +239,10 @@ export default function KitchenBoard({ branchId }: KitchenBoardProps) {
         <EmptyState label={t("kitchen.empty")} />
       ) : null}
 
+      {/* Grid stretch (the default) keeps tickets in the same visual row at the
+          same height regardless of how many order lines each ticket has. */}
       <div
-        className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        className="grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3"
         data-testid="kitchen-ticket-list"
       >
         {visibleTickets.map((ticket) => (

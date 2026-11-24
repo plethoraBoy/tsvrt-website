@@ -2,10 +2,8 @@ import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   COMPONENTS,
-  THEME_COMPONENT_GROUPS,
+  COMPONENT_CATEGORIES,
   componentCssVars,
-  getComponentGroup,
-  getGroupCssVariables,
 } from "@/lib/theme/componentRegistry";
 import {
   DEFAULT_THEME_BUILDER_CONFIG,
@@ -25,29 +23,26 @@ beforeEach(() => {
   delete document.documentElement.dataset.builderAppearance;
 });
 
-describe("theme token groups", () => {
-  it("maps every shared preview component type to exactly one designer group", () => {
+describe("theme component token groups", () => {
+  it("maps every shared preview component into exactly one registry category", () => {
     const componentIds = new Set(COMPONENTS.map((component) => component.id));
     const groupedIds = new Set<string>();
 
-    expect(THEME_COMPONENT_GROUPS.length).toBeGreaterThan(0);
-    for (const group of THEME_COMPONENT_GROUPS) {
-      expect(group.components.length).toBeGreaterThan(0);
-      expect(getGroupCssVariables(group.id).length).toBeGreaterThan(0);
-
-      for (const componentId of group.components) {
-        expect(componentIds.has(componentId)).toBe(true);
-        expect(groupedIds.has(componentId)).toBe(false);
-        expect(getComponentGroup(componentId)).toBe(group.id);
-        expect(componentCssVars(componentId).length).toBeGreaterThan(0);
-        groupedIds.add(componentId);
+    for (const category of COMPONENT_CATEGORIES) {
+      const members = COMPONENTS.filter((component) => component.category === category.id);
+      expect(members.length).toBeGreaterThan(0);
+      for (const component of members) {
+        expect(componentIds.has(component.id)).toBe(true);
+        expect(groupedIds.has(component.id)).toBe(false);
+        expect(componentCssVars(component.id).length).toBeGreaterThan(0);
+        groupedIds.add(component.id);
       }
     }
 
     expect([...groupedIds].sort()).toEqual([...componentIds].sort());
   });
 
-  it("keeps group variables scoped to the edited component and mode", () => {
+  it("keeps component variables scoped to the edited component and mode", () => {
     const before = getThemePreviewVariables(useThemeBuilderStore.getState().config, "dark");
 
     act(() => {
@@ -57,12 +52,16 @@ describe("theme token groups", () => {
     });
 
     const after = getThemePreviewVariables(useThemeBuilderStore.getState().config, "dark");
-    const toastVariables = new Set(getGroupCssVariables("feedback"));
+    const feedbackVariables = new Set(
+      COMPONENTS.filter((component) => component.category === "feedback").flatMap((component) =>
+        componentCssVars(component.id)
+      )
+    );
 
     expect(after["--toast-success-bg"]).toBe("#112233");
     expect(after["--button-primary-bg"]).toBe(before["--button-primary-bg"]);
     for (const [key, value] of Object.entries(before)) {
-      if (toastVariables.has(key)) continue;
+      if (feedbackVariables.has(key)) continue;
       expect(after[key]).toBe(value);
     }
 
@@ -113,7 +112,7 @@ describe("theme token groups", () => {
       "--theme-surface-elevation",
       "--theme-vertical-rhythm",
     ]) {
-      expect(style.getPropertyValue(deadKey)).toBe(deadKey === "--theme-dropdown-bg" ? style.getPropertyValue(deadKey) : "");
+      expect(style.getPropertyValue(deadKey)).toBe("");
     }
   });
 });

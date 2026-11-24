@@ -8,6 +8,23 @@ type Orientation = "horizontal" | "vertical";
 type Variant = "primary" | "secondary";
 type Align = "start" | "center" | "end";
 
+/** Production default, kept unchanged when the user has no saved override. */
+const DEFAULT_ALIGN: Align = "center";
+
+/**
+ * The theme engine paints an explicit-only marker on <html>. It must be a
+ * separate attribute: `data-align` is also written with the registry default
+ * ("start") even when the user saved nothing, so reading it would flip every
+ * production Tabs away from the centre default.
+ */
+const ROOT_ALIGN_ATTRIBUTE = "data-tabs-alignment";
+
+function readRootAlign(): Align | undefined {
+  if (typeof document === "undefined") return undefined;
+  const value = document.documentElement.getAttribute(ROOT_ALIGN_ATTRIBUTE);
+  return value === "start" || value === "center" || value === "end" ? value : undefined;
+}
+
 interface TabsContextValue {
   value: string;
   setValue: (value: string) => void;
@@ -48,9 +65,24 @@ export function Tabs({
   onValueChange,
   orientation = "horizontal",
   variant = "primary",
-  align = "center",
+  align: explicitAlign,
   className,
 }: TabsProps) {
+  const [rootAlign, setRootAlign] = React.useState<Align | undefined>(undefined);
+
+  // Read after mount (hydration-safe) and follow runtime theme changes.
+  React.useEffect(() => {
+    const sync = () => setRootAlign(readRootAlign());
+    sync();
+    const root = document.documentElement;
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: [ROOT_ALIGN_ATTRIBUTE] });
+    return () => observer.disconnect();
+  }, []);
+
+  // An explicit prop on one Tabs instance always wins over the global theme.
+  const align = explicitAlign ?? rootAlign ?? DEFAULT_ALIGN;
   const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
   const [panelValues, setPanelValues] = React.useState<readonly string[]>([]);
   const baseId = React.useId();
@@ -81,7 +113,7 @@ export function Tabs({
         data-variant={variant}
         data-align={align}
         className={cn(
-          "tabs",
+          "ui-tabs tabs min-w-0 max-w-full",
           variant === "primary" && "tabs--primary",
           variant === "secondary" && "tabs--secondary",
           className,
@@ -109,8 +141,64 @@ export function TabsList({
 }: TabsListProps) {
   const context = useTabsContext();
   const scrollerRef = React.useRef<HTMLDivElement | null>(null);
+  const indicatorRef = React.useRef<HTMLSpanElement | null>(null);
   const [canScrollPrev, setCanScrollPrev] = React.useState(false);
   const [canScrollNext, setCanScrollNext] = React.useState(false);
+
+  const updateIndicator = React.useCallback(() => {
+    const scroller = scrollerRef.current;
+    const indicator = indicatorRef.current;
+    if (!scroller || !indicator) return;
+
+    const selected = scroller.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!selected) {
+      indicator.removeAttribute("data-ready");
+      return;
+    }
+
+    const scrollerRect = scroller.getBoundingClientRect();
+    const tabRect = selected.getBoundingClientRect();
+    indicator.style.setProperty(
+      "--tabs-indicator-x",
+      `${tabRect.left - scrollerRect.left + scroller.scrollLeft}px`,
+    );
+    indicator.style.setProperty(
+      "--tabs-indicator-y",
+      `${tabRect.top - scrollerRect.top + scroller.scrollTop}px`,
+    );
+    indicator.style.setProperty("--tabs-indicator-width", `${tabRect.width}px`);
+    indicator.style.setProperty("--tabs-indicator-height", `${tabRect.height}px`);
+    indicator.setAttribute("data-ready", "true");
+  }, []);
+
+  // Keep the shared pill aligned through selection, label, sidebar and font
+  // changes. The first frame is measured before paint so it never slides in
+  // from the left edge on mount; animation is enabled one frame later.
+  React.useLayoutEffect(() => {
+    updateIndicator();
+  }, [updateIndicator, context.value, context.orientation, children]);
+
+  React.useEffect(() => {
+    const indicator = indicatorRef.current;
+    if (!indicator) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (indicator.getAttribute("data-ready") === "true") {
+        indicator.setAttribute("data-animate", "true");
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => updateIndicator());
+    observer.observe(scroller);
+    scroller
+      .querySelectorAll<HTMLElement>('[role="tab"]')
+      .forEach((tab) => observer.observe(tab));
+    return () => observer.disconnect();
+  }, [updateIndicator, context.value, children]);
 
   const updateOverflow = React.useCallback(() => {
     const element = scrollerRef.current;
@@ -191,7 +279,7 @@ export function TabsList({
   const NextIcon = context.orientation === "horizontal" ? ChevronRight : ChevronDown;
 
   return (
-    <div className={cn("tabs__list-container", className)} {...props}>
+    <div className={cn("tabs__list-container min-w-0 max-w-full", className)} {...props}>
       {canScrollPrev ? (
         <button
           type="button"
@@ -207,9 +295,15 @@ export function TabsList({
         role="tablist"
         aria-label={label}
         aria-orientation={context.orientation}
-        className="tabs__scroller"
+        className="tabs__scroller min-w-0 max-w-full"
         onKeyDown={onKeyDown}
       >
+        <span
+          ref={indicatorRef}
+          aria-hidden="true"
+          className="tabs__indicator"
+          data-testid="tabs-indicator"
+        />
         {children}
       </div>
       {canScrollNext ? (
@@ -254,7 +348,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         }
         aria-disabled={disabled || undefined}
         tabIndex={selected ? 0 : -1}
-        className={cn("tabs__tab", className)}
+        className={cn("tabs__tab min-w-0", className)}
         onClick={(event) => {
           onClick?.(event);
           if (event.defaultPrevented || disabled) return;
@@ -287,7 +381,7 @@ function MountedTabsPanel({ value, selected, className, children, ...props }: Ta
       data-state={selected ? "active" : "inactive"}
       hidden={!selected}
       tabIndex={0}
-      className={cn("tabs__panel", className)}
+      className={cn("tabs__panel min-w-0 max-w-full", className)}
       {...props}
     >
       {children}

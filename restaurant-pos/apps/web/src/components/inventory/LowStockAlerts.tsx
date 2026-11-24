@@ -12,11 +12,35 @@ import {
 import type { IngredientRecord, InventoryRecord } from "@/lib/inventory/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 
+/** Backend `GET /ingredients/reorder/alerts` response. */
+export interface ReorderAlertRecord {
+  ingredientId: string;
+  name: string;
+  branchId: string;
+  current: number;
+  reorderPoint: number;
+  leadTimeDays: number;
+  suggestedOrderQty: number;
+}
+
 interface LowStockAlertsProps {
   ingredients: readonly IngredientRecord[];
   inventory: readonly InventoryRecord[];
+  alerts?: readonly ReorderAlertRecord[];
   loading?: boolean;
   error?: boolean;
+}
+
+interface DisplayAlert {
+  ingredientId: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  minStock: number;
+  level: StockLevel;
+  hasInventoryRecord: boolean;
+  suggestedOrderQty?: number;
+  leadTimeDays?: number;
 }
 
 const CARD_STATE_CLASS: Record<StockLevel, string> = {
@@ -34,15 +58,33 @@ const BADGE_STATE_TONE: Record<StockLevel, BadgeTone> = {
 export default function LowStockAlerts({
   ingredients,
   inventory,
+  alerts: backendAlerts,
   loading = false,
   error = false,
 }: LowStockAlertsProps) {
   const t = useTranslations();
   const [filter, setFilter] = useState<StockFilter>("all");
-  const alerts = useMemo(
-    () => buildStockAlerts(ingredients, inventory, filter),
-    [ingredients, inventory, filter],
-  );
+
+  const alerts = useMemo<DisplayAlert[]>(() => {
+    if (backendAlerts) {
+      const units = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient.unit]));
+      return backendAlerts
+        .map<DisplayAlert>((alert) => ({
+          ingredientId: alert.ingredientId,
+          name: alert.name,
+          unit: units.get(alert.ingredientId) ?? "",
+          quantity: alert.current,
+          minStock: alert.reorderPoint,
+          level: alert.current <= 0 ? "out" : "low",
+          hasInventoryRecord: true,
+          suggestedOrderQty: alert.suggestedOrderQty,
+          leadTimeDays: alert.leadTimeDays,
+        }))
+        .filter((alert) => filter === "all" || alert.level === filter);
+    }
+
+    return buildStockAlerts(ingredients, inventory, filter);
+  }, [backendAlerts, filter, ingredients, inventory]);
 
   if (loading) return <LoadingState label={t("common.states.loading")} />;
   if (error) return <ErrorState label={t("common.states.error")} />;
@@ -89,8 +131,18 @@ export default function LowStockAlerts({
                   {t("inventory.fields.stock", { quantity: alert.quantity, unit: alert.unit })}
                 </p>
                 <p className="field-help tabular-nums">
-                  {t("common.labels.minStock")}: {alert.minStock}
+                  {t("common.labels.reorderPoint")}: {alert.minStock}
                 </p>
+                {alert.suggestedOrderQty !== undefined && (
+                  <p className="field-help tabular-nums">
+                    {t("common.suggested")}: {alert.suggestedOrderQty} {alert.unit}
+                  </p>
+                )}
+                {alert.leadTimeDays !== undefined && (
+                  <p className="field-help tabular-nums">
+                    {t("common.labels.leadTimeDays")}: {alert.leadTimeDays}
+                  </p>
+                )}
                 {!alert.hasInventoryRecord && (
                   <p className="field-help">{t("inventory.stockAlerts.noStockRecord")}</p>
                 )}

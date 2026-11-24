@@ -2,15 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useSyncExternalStore, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import {
   ArrowLeft,
   ArrowRight,
   ChartNoAxesCombined,
   CheckCircle2,
-  ChefHat,
   ClipboardList,
   CookingPot,
   Eye,
@@ -32,17 +31,31 @@ import {
   type LoginInput,
   type RequestPasswordResetInput,
 } from "@restaurant-pos/validation";
+import { revokeRefreshToken } from "@/components/auth/logout";
+import { getRememberMe, resolveLandingRoute, setRememberMe } from "@/components/auth/session";
 import ThemeToggle from "@/components/layout/ThemeToggle";
+import BrandLogo from "@/components/shared/BrandLogo";
 import api from "@/lib/api";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
 
 type ResetStep = "request" | "verify" | "done";
 
+const subscribeRemember = () => () => {};
+const getRememberServerSnapshot = () => false;
+
 export default function LoginPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const setAuth = useAuthStore((state) => state.setAuth);
+  const storedRemember = useSyncExternalStore(
+    subscribeRemember,
+    getRememberMe,
+    getRememberServerSnapshot,
+  );
+  const [rememberOverride, setRememberOverride] = useState<boolean | null>(null);
+  const remember = rememberOverride ?? storedRemember;
   const [formError, setFormError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -81,6 +94,7 @@ export default function LoginPage() {
 
   const apiError = (error: unknown, fallback: string) => {
     if (!axios.isAxiosError(error)) return fallback;
+    if ((error.response?.status ?? 0) >= 500) return t("auth.serverError");
     const message = (error.response?.data as { message?: unknown } | undefined)?.message;
     if (typeof message !== "string") return fallback;
     if (message.startsWith("validation.")) {
@@ -100,12 +114,19 @@ export default function LoginPage() {
         identifier: values.identifier || values.email,
         password: values.password,
       });
+      const landing = resolveLandingRoute(response.data.user);
+      if (!landing) {
+        await revokeRefreshToken(response.data.refreshToken);
+        setFormError(t("auth.invalid"));
+        return;
+      }
+      setRememberMe(remember);
       setAuth(
         response.data.user,
         response.data.accessToken,
         response.data.refreshToken,
       );
-      router.replace("/");
+      router.replace(landing);
     } catch (error) {
       setFormError(apiError(error, t("auth.invalid")));
     }
@@ -148,6 +169,9 @@ export default function LoginPage() {
   ];
 
   const isReset = resetStep !== null;
+  const rememberLabel = locale.startsWith("ta")
+    ? "என்னை நினைவில் கொள்ளவும்"
+    : "Remember me";
 
   const fieldShell = (invalid: boolean) =>
     `flex h-12 items-center rounded-[var(--radius-md)] border bg-card transition-colors ${
@@ -173,10 +197,12 @@ export default function LoginPage() {
 
       <main className="relative mx-auto grid min-h-dvh w-full max-w-[var(--layout-auth-max-width)] items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:px-12 xl:px-16">
         <section className="hidden flex-col lg:flex">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-primary text-primary-contrast">
-              <ChefHat size={20} aria-hidden />
-            </span>
+          <div className="flex items-center gap-4">
+            <BrandLogo
+              width={104}
+              loading="eager"
+              alt={`${t("app.name")} — ${t("app.shell.tagline")}`}
+            />
             <div className="min-w-0">
               <p className="text-base font-semibold tracking-tight text-foreground">{t("app.name")}</p>
               <p className="text-xs font-medium text-muted">{t("app.shell.tagline")}</p>
@@ -218,9 +244,11 @@ export default function LoginPage() {
         <section role="main" className="w-full">
           <div className="mx-auto w-full max-w-[var(--layout-auth-form-max-width)]">
             <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-primary text-primary-contrast">
-                <ChefHat size={20} aria-hidden />
-              </span>
+              <BrandLogo
+                width={92}
+                loading="eager"
+                alt={`${t("app.name")} — ${t("app.shell.tagline")}`}
+              />
               <div className="min-w-0">
                 <p className="text-base font-semibold tracking-tight text-foreground">{t("app.name")}</p>
                 <p className="text-xs font-medium text-muted">{t("app.shell.tagline")}</p>
@@ -476,7 +504,23 @@ export default function LoginPage() {
                       </InputGroup>
                     </Field>
 
-                    <div className="flex justify-end">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label
+                        htmlFor="remember-me"
+                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-muted"
+                      >
+                        <input
+                          id="remember-me"
+                          type="checkbox"
+                          checked={remember}
+                          onChange={(event) => {
+                            setRememberOverride(event.target.checked);
+                            setRememberMe(event.target.checked);
+                          }}
+                          className="size-4 accent-primary"
+                        />
+                        {rememberLabel}
+                      </label>
                       <button
                         type="button"
                         onClick={() => {

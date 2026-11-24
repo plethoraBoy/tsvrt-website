@@ -35,7 +35,7 @@ The "Forgot password?" flow emails a 6-digit code through Gmail SMTP. Set these 
 ```bash
 GMAIL_USER="your-address@gmail.com"
 GMAIL_PASS="your-16-character-app-password"
-MAIL_FROM="Restaurant POS <your-address@gmail.com>"
+MAIL_FROM="Sky View <your-address@gmail.com>"
 ```
 
 Use a Google **App Password** (not the account password). Without these values the reset endpoint

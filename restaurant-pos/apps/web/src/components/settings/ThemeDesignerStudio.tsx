@@ -1,22 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   AppWindow,
   Bell,
+  Boxes,
   Compass,
   Copy,
   Heart,
+  Layers,
+  LayoutDashboard,
   Monitor,
   MousePointerClick,
+  Palette,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Smartphone,
   Table2,
   Tablet,
   TextCursorInput,
+  Type,
 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ENTERPRISE_NAV_ITEMS, ENTERPRISE_SECTIONS } from "@restaurant-pos/shared";
 import {
   Accordion,
   AccordionItem,
@@ -81,6 +88,10 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  VerticalTabs,
+  VerticalTabsContent,
+  VerticalTabsList,
+  VerticalTabsTrigger,
   Tag,
   TagGroup,
   TextArea,
@@ -89,9 +100,14 @@ import {
   useToast,
   type ToastTone,
 } from "@restaurant-pos/ui";
-import { builderLabel, builderOptionLabel } from "@/components/settings/themeBuilderLabels";
+import {
+  builderLabel,
+  builderOptionLabel,
+  PALETTE_SWATCHES,
+} from "@/components/settings/themeBuilderLabels";
 import {
   COMPONENTS,
+  COMPONENT_IDS,
   COMPONENT_CATEGORIES,
   MISSING_COMPONENTS,
   PROPERTY_SECTIONS,
@@ -101,17 +117,39 @@ import {
   type ComponentPropertyDefinition,
   type StudioMode,
 } from "@/lib/theme/componentRegistry";
-import { THEME_PRESETS, type BuiltInPresetId } from "@/lib/theme/themePresets";
 import {
   getComponentPropertyValue,
+  getThemeBuilderValue,
   getThemePreviewAttributes,
   getThemePreviewVariables,
   hasComponentOverride,
+  setThemeBuilderValue,
   useThemeBuilderStore,
+  type RadiusScale,
+  type ThemeAppearance,
   type ThemeBuilderConfig,
+  type ThemeColorKey,
+  type ThemeMode,
 } from "@/store/themeBuilderStore";
 
-const CATEGORY_ICONS: Record<ComponentCategoryId, typeof MousePointerClick> = {
+/* -------------------------------------------------------------------------- */
+/* Studio vocabulary                                                          */
+/* -------------------------------------------------------------------------- */
+
+type DesignCategoryId =
+  | "general"
+  | "colors"
+  | "typography"
+  | "layout"
+  | "buttons"
+  | "inputs"
+  | "cards"
+  | "tables"
+  | "navigation"
+  | "overlays"
+  | "components";
+
+const CATEGORY_ICONS: Record<ComponentCategoryId, typeof SlidersHorizontal> = {
   actions: MousePointerClick,
   forms: TextCursorInput,
   data: Table2,
@@ -119,6 +157,29 @@ const CATEGORY_ICONS: Record<ComponentCategoryId, typeof MousePointerClick> = {
   overlays: AppWindow,
   navigation: Compass,
 };
+
+const SCOPE_KINDS = ["global", "module", "page", "component"] as const;
+type ScopeKind = (typeof SCOPE_KINDS)[number];
+const SCOPE_OPTIONS = SCOPE_KINDS.map((value) => ({ value, label: value }));
+const DEFAULT_PAGE_KEY = ENTERPRISE_NAV_ITEMS.find((item) => item.key === "posTerminal")?.key
+  ?? ENTERPRISE_NAV_ITEMS[0]?.key
+  ?? "";
+const DEFAULT_MODULE_ID = ENTERPRISE_SECTIONS[0]?.id ?? "overview";
+const DEFAULT_COMPONENT_ID: ComponentId = "button";
+
+const DESIGN_CATEGORIES: Array<{ id: DesignCategoryId; icon: typeof SlidersHorizontal }> = [
+  { id: "general", icon: SlidersHorizontal },
+  { id: "colors", icon: Palette },
+  { id: "typography", icon: Type },
+  { id: "layout", icon: LayoutDashboard },
+  { id: "buttons", icon: MousePointerClick },
+  { id: "inputs", icon: TextCursorInput },
+  { id: "cards", icon: AppWindow },
+  { id: "tables", icon: Table2 },
+  { id: "navigation", icon: Compass },
+  { id: "overlays", icon: Layers },
+  { id: "components", icon: Boxes },
+];
 
 const DEVICES = [
   { id: "desktop", icon: Monitor, width: "100%" },
@@ -129,6 +190,222 @@ const DEVICES = [
 type DeviceKey = (typeof DEVICES)[number]["id"];
 type PreviewStateSetter = (componentId: ComponentId, state: string) => void;
 
+type FieldKind = "text" | "color" | "number" | "select" | "boolean";
+interface GlobalField {
+  key: string;
+  label: string;
+  kind: FieldKind;
+  path?: string;
+  colorKey?: ThemeColorKey;
+  action?: "appearance" | "radiusScale";
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  options?: Array<{ value: string; label: string }>;
+}
+
+const FONT_OPTIONS = [
+  { value: "inter", label: "Inter" },
+  { value: "system", label: "System" },
+  { value: "tamil", label: "Tamil" },
+  { value: "serif", label: "Serif" },
+  { value: "mono", label: "Monospace" },
+];
+const APPEARANCE_OPTIONS = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "System" },
+];
+const DENSITY_OPTIONS = [
+  { value: "compact", label: "Compact" },
+  { value: "comfortable", label: "Comfortable" },
+  { value: "spacious", label: "Spacious" },
+];
+const RADIUS_OPTIONS = ["none", "xs", "sm", "md", "lg", "xl", "custom"].map((value) => ({
+  value,
+  label: value.charAt(0).toUpperCase() + value.slice(1),
+}));
+
+/** Global controls now live in the Designer (one place for the whole theme). */
+const GLOBAL_FIELDS: Record<Exclude<DesignCategoryId, "components">, GlobalField[]> = {
+  general: [
+    { key: "themeName", label: "Theme name", kind: "text", path: "themeName" },
+    { key: "appearance", label: "Mode", kind: "select", action: "appearance", options: APPEARANCE_OPTIONS },
+    { key: "density", label: "Density", kind: "select", path: "density", options: DENSITY_OPTIONS },
+    { key: "showShadows", label: "Card shadows", kind: "boolean", path: "showShadows" },
+    { key: "cardOpacity", label: "Card opacity", kind: "number", path: "cardOpacity", min: 20, max: 100, unit: "%" },
+    { key: "controlHeight", label: "Control height", kind: "number", path: "controlHeight", min: 28, max: 56, unit: "px" },
+  ],
+  colors: [
+    { key: "background", label: "Application background", kind: "color", colorKey: "background" },
+    { key: "foreground", label: "Primary text", kind: "color", colorKey: "foreground" },
+    { key: "card", label: "Card surface", kind: "color", colorKey: "card" },
+    { key: "surface", label: "Muted surface", kind: "color", colorKey: "surface" },
+    { key: "primary", label: "Primary color", kind: "color", colorKey: "primary" },
+    { key: "secondary", label: "Secondary color", kind: "color", colorKey: "secondary" },
+    { key: "accent", label: "Accent color", kind: "color", colorKey: "accent" },
+    { key: "muted", label: "Muted text", kind: "color", colorKey: "muted" },
+    { key: "border", label: "Border", kind: "color", colorKey: "border" },
+    { key: "divider", label: "Divider", kind: "color", colorKey: "divider" },
+    { key: "link", label: "Link", kind: "color", colorKey: "link" },
+  ],
+  typography: [
+    { key: "bodyFont", label: "Body font", kind: "select", path: "typography.bodyFont", options: FONT_OPTIONS },
+    { key: "headingFont", label: "Heading font", kind: "select", path: "typography.headingFont", options: FONT_OPTIONS },
+    { key: "baseSize", label: "Base font size", kind: "number", path: "typography.baseSize", min: 12, max: 20, unit: "px" },
+    { key: "bodySize", label: "Body text size", kind: "number", path: "typography.bodySize", min: 12, max: 20, unit: "px" },
+    { key: "smallSize", label: "Small text size", kind: "number", path: "typography.smallSize", min: 10, max: 16, unit: "px" },
+    { key: "h1", label: "H1 size", kind: "number", path: "typography.h1", min: 24, max: 64, unit: "px" },
+    { key: "h2", label: "H2 size", kind: "number", path: "typography.h2", min: 20, max: 52, unit: "px" },
+    { key: "h3", label: "H3 size", kind: "number", path: "typography.h3", min: 16, max: 40, unit: "px" },
+    { key: "weight", label: "Body font weight", kind: "number", path: "typography.weight", min: 300, max: 800, step: 100 },
+    { key: "headingWeight", label: "Heading font weight", kind: "number", path: "typography.headingWeight", min: 400, max: 900, step: 100 },
+    { key: "lineHeight", label: "Line height", kind: "number", path: "typography.lineHeight", min: 1, max: 2.2, step: 0.1 },
+    { key: "letterSpacing", label: "Letter spacing", kind: "number", path: "typography.letterSpacing", min: -2, max: 4, step: 0.5, unit: "px" },
+    { key: "textTransform", label: "Text transform", kind: "select", path: "typography.textTransform", options: [
+      { value: "none", label: "None" }, { value: "uppercase", label: "Uppercase" }, { value: "capitalize", label: "Capitalize" },
+    ] },
+  ],
+  layout: [
+    { key: "themeRadiusScale", label: "Global radius scale", kind: "select", action: "radiusScale", options: RADIUS_OPTIONS },
+    { key: "pagePadding", label: "Page padding", kind: "number", path: "layout.pagePadding", min: 8, max: 48, unit: "px" },
+    { key: "pagePaddingLg", label: "Large page padding", kind: "number", path: "layout.pagePaddingLg", min: 12, max: 64, unit: "px" },
+    { key: "sectionGap", label: "Section spacing", kind: "number", path: "layout.sectionGap", min: 8, max: 48, unit: "px" },
+    { key: "gridGap", label: "Grid gap", kind: "number", path: "layout.gridGap", min: 4, max: 40, unit: "px" },
+    { key: "componentGap", label: "Component gap", kind: "number", path: "layout.componentGap", min: 4, max: 32, unit: "px" },
+    { key: "contentMaxWidth", label: "Content max width", kind: "number", path: "layout.contentMaxWidth", min: 960, max: 2400, step: 40, unit: "px" },
+    { key: "transitionSpeed", label: "Transition duration", kind: "number", path: "layout.transitionSpeed", min: 0, max: 600, step: 25, unit: "ms" },
+    { key: "focusOffset", label: "Focus offset", kind: "number", path: "designTokens.focusOffset", min: 0, max: 8, unit: "px" },
+    { key: "borderStyle", label: "Border style", kind: "select", path: "designTokens.borderStyle", options: [
+      { value: "solid", label: "Solid" }, { value: "dashed", label: "Dashed" }, { value: "none", label: "None" },
+    ] },
+  ],
+  buttons: [
+    { key: "buttonRadius", label: "Button corner radius", kind: "number", path: "buttonRadius", min: 0, max: 28, unit: "px" },
+    { key: "buttonsHeight", label: "Button height", kind: "number", path: "buttons.height", min: 28, max: 56, unit: "px" },
+    { key: "buttonsPaddingX", label: "Button padding", kind: "number", path: "buttons.paddingX", min: 4, max: 32, unit: "px" },
+    { key: "buttonsFontSize", label: "Button font size", kind: "number", path: "buttons.fontSize", min: 10, max: 20, unit: "px" },
+    { key: "buttonsFontWeight", label: "Button font weight", kind: "number", path: "buttons.fontWeight", min: 400, max: 800, step: 100 },
+    { key: "buttonsIconGap", label: "Icon spacing", kind: "number", path: "buttons.iconGap", min: 0, max: 24, unit: "px" },
+    { key: "buttonsShadow", label: "Button shadow", kind: "boolean", path: "buttons.shadow" },
+    { key: "buttonsUppercase", label: "Uppercase labels", kind: "boolean", path: "buttons.uppercase" },
+  ],
+  inputs: [
+    { key: "inputsRadius", label: "Input corner radius", kind: "number", path: "inputs.radius", min: 0, max: 24, unit: "px" },
+    { key: "inputsHeight", label: "Input height", kind: "number", path: "inputs.height", min: 28, max: 56, unit: "px" },
+    { key: "inputsPaddingX", label: "Input padding", kind: "number", path: "inputs.paddingX", min: 4, max: 28, unit: "px" },
+    { key: "inputsLabelSize", label: "Label size", kind: "number", path: "inputs.labelSize", min: 10, max: 18, unit: "px" },
+    { key: "inputsFocusRingWidth", label: "Focus ring width", kind: "number", path: "inputs.focusRingWidth", min: 0, max: 6, unit: "px" },
+    { key: "inputsDisabledOpacity", label: "Disabled opacity", kind: "number", path: "inputs.disabledOpacity", min: 0.2, max: 1, step: 0.1 },
+    { key: "inputsTextareaMinHeight", label: "Textarea minimum height", kind: "number", path: "inputs.textareaMinHeight", min: 48, max: 320, unit: "px" },
+  ],
+  cards: [
+    { key: "cardRadius", label: "Card corner radius", kind: "number", path: "cardRadius", min: 0, max: 28, unit: "px" },
+    { key: "cardsBorderWidth", label: "Card border width", kind: "number", path: "cards.borderWidth", min: 0, max: 4, unit: "px" },
+    { key: "cardsTitleSize", label: "Card title size", kind: "number", path: "cards.titleSize", min: 12, max: 28, unit: "px" },
+    { key: "cardsDescriptionSize", label: "Card description size", kind: "number", path: "cards.descriptionSize", min: 10, max: 20, unit: "px" },
+    { key: "cardsElevation", label: "Card elevation", kind: "number", path: "cards.elevation", min: 0, max: 4 },
+    { key: "cardsHeaderStyle", label: "Card header style", kind: "select", path: "cards.headerStyle", options: [
+      { value: "plain", label: "Plain" }, { value: "bordered", label: "Bordered" }, { value: "tinted", label: "Tinted" },
+    ] },
+    { key: "cardsHoverEffect", label: "Card hover effect", kind: "select", path: "cards.hoverEffect", options: [
+      { value: "none", label: "None" }, { value: "tint", label: "Tint" }, { value: "border", label: "Border" }, { value: "lift", label: "Elevate" },
+    ] },
+  ],
+  tables: [
+    { key: "tablesRadius", label: "Table corner radius", kind: "number", path: "tables.radius", min: 0, max: 24, unit: "px" },
+    { key: "tablesHeaderSize", label: "Header font size", kind: "number", path: "tables.headerSize", min: 9, max: 18, unit: "px" },
+    { key: "tablesCellPadding", label: "Cell padding", kind: "number", path: "tables.cellPadding", min: 4, max: 28, unit: "px" },
+    { key: "tablesBorderWidth", label: "Border width", kind: "number", path: "tables.borderWidth", min: 0, max: 4, unit: "px" },
+    { key: "tablesPaginationRadius", label: "Pagination radius", kind: "number", path: "tables.paginationRadius", min: 0, max: 24, unit: "px" },
+    { key: "tablesShadow", label: "Table shadow", kind: "boolean", path: "tables.shadow" },
+  ],
+  navigation: [
+    { key: "sidebarPosition", label: "Sidebar position", kind: "select", path: "layout.sidebarPosition", options: [
+      { value: "left", label: "Left" }, { value: "right", label: "Right" },
+    ] },
+    { key: "sidebarWidth", label: "Sidebar width", kind: "number", path: "sidebar.width", min: 180, max: 360, unit: "px" },
+    { key: "sidebarCollapsedWidth", label: "Collapsed width", kind: "number", path: "sidebar.collapsedWidth", min: 48, max: 140, unit: "px" },
+    { key: "sidebarItemHeight", label: "Menu item height", kind: "number", path: "sidebar.itemHeight", min: 28, max: 64, unit: "px" },
+    { key: "sidebarItemGap", label: "Menu item spacing", kind: "number", path: "sidebar.itemGap", min: 0, max: 16, unit: "px" },
+    { key: "headerHeight", label: "Header height", kind: "number", path: "header.height", min: 48, max: 96, unit: "px" },
+    { key: "headerAlignment", label: "Header alignment", kind: "select", path: "header.alignment", options: [
+      { value: "start", label: "Start" }, { value: "center", label: "Center" }, { value: "end", label: "End" },
+    ] },
+    { key: "headerSticky", label: "Sticky header", kind: "boolean", path: "header.sticky" },
+  ],
+  overlays: [
+    { key: "modalWidth", label: "Modal width", kind: "number", path: "overlays.modalWidth", min: 320, max: 960, unit: "px" },
+    { key: "modalRadius", label: "Modal corner radius", kind: "number", path: "overlays.modalRadius", min: 0, max: 32, unit: "px" },
+    { key: "backdropOpacity", label: "Backdrop opacity", kind: "number", path: "overlays.backdropOpacity", min: 0, max: 100, unit: "%" },
+    { key: "popupRadius", label: "Popup radius", kind: "number", path: "overlays.popupRadius", min: 0, max: 24, unit: "px" },
+    { key: "tooltipRadius", label: "Tooltip radius", kind: "number", path: "overlays.tooltipRadius", min: 0, max: 20, unit: "px" },
+    { key: "animationMs", label: "Animation duration", kind: "number", path: "overlays.animationMs", min: 0, max: 800, unit: "ms" },
+    { key: "toastPosition", label: "Toast position", kind: "select", path: "badges.toastPosition", options: [
+      { value: "top-right", label: "Top right" }, { value: "top-center", label: "Top center" },
+      { value: "bottom-right", label: "Bottom right" }, { value: "bottom-left", label: "Bottom left" },
+    ] },
+    { key: "toastAnimation", label: "Toast animation", kind: "select", path: "badges.toastAnimation", options: [
+      { value: "slide", label: "Slide" }, { value: "fade", label: "Fade" }, { value: "none", label: "None" },
+    ] },
+  ],
+};
+
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Preview-only aliases for the runtime token names that `applyThemeBuilder`
+ * writes on <html> for the app's *active* mode. Without these, a dark preview
+ * would inherit light table/input colours from the page while the rest of the
+ * surface is dark. It reuses the same config; it is not a second theme engine.
+ */
+function hexWithAlpha(hex: string, alpha: number): string {
+  const value = hex.replace("#", "");
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function getPreviewRuntimeAliases(config: ThemeBuilderConfig, mode: StudioMode): Record<string, string> {
+  const colors = config.colors[mode];
+  return {
+    "--subtle": hexWithAlpha(colors.muted, 0.75),
+    "--sidebar-muted": colors.sidebarMuted,
+    "--sidebar-border": colors.sidebarBorder,
+    "--theme-input-error": colors.inputError,
+    "--theme-input-success": colors.inputSuccess,
+    "--theme-table-header-bg": colors.tableHeader,
+    "--theme-table-header-fg": colors.tableHeaderText,
+    "--theme-table-body-bg": colors.tableBody,
+    "--theme-table-alt-bg": colors.tableAlt,
+    "--theme-table-hover-bg": colors.tableHover,
+    "--theme-table-border-color": colors.tableBorder,
+    "--theme-input-bg": colors.inputBackground,
+    "--theme-input-fg": colors.inputText,
+    "--theme-input-placeholder": colors.inputPlaceholder,
+    "--theme-input-border-color": colors.inputBorder,
+    "--theme-input-focus-color": colors.inputFocus,
+    "--theme-search-border": colors.searchBorder,
+    "--theme-topbar-color": colors.topbarText,
+    "--theme-header-bg": colors.header,
+    "--theme-navigation-bg": colors.navigation,
+    "--theme-modal-bg": colors.modalBackground,
+    "--theme-dropdown-bg": colors.dropdownBackground,
+    "--theme-tooltip-bg": colors.tooltipBackground,
+    "--theme-tooltip-fg": colors.tooltipText,
+    "--theme-badge-neutral": colors.badgeNeutral,
+    "--theme-card-border-color": colors.cardBorder,
+    "--theme-card-title-color": colors.cardTitle,
+    "--theme-card-description-color": colors.cardDescription,
+    "--theme-sidebar-icon-color": colors.sidebarIcon,
+    "--theme-sidebar-indicator-color": colors.sidebarIndicator,
+  };
+}
+
 function previewStyle(
   config: ThemeBuilderConfig,
   mode: StudioMode,
@@ -136,8 +413,11 @@ function previewStyle(
 ): CSSProperties {
   return {
     ...getThemePreviewVariables(config, mode),
-    width,
-    maxWidth: "100%",
+    ...getPreviewRuntimeAliases(config, mode),
+    width: "100%",
+    // Cap the preview at the selected device width but never exceed its
+    // container, so a 390px preview does not force a horizontal scrollbar.
+    maxWidth: width === "100%" ? "100%" : width,
   } as CSSProperties;
 }
 
@@ -155,6 +435,12 @@ function labelForState(locale: string, state: string): string {
 function labelForSection(locale: string, section: string): string {
   const key = section === "colors" ? "section.colorsProperty" : `section.${section}`;
   return builderLabel(locale, key);
+}
+
+function optionLabel(locale: string, field: GlobalField, value: string): string {
+  const translated = builderOptionLabel(locale, value);
+  if (translated !== value) return translated;
+  return field.options?.find((option) => option.value === value)?.label ?? value;
 }
 
 function InteractiveSwitch({ state }: { state: string }) {
@@ -186,11 +472,16 @@ function InteractiveDropdown({ state, label }: { state: string; label: string })
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* Real shared-component previews                                             */
+/* -------------------------------------------------------------------------- */
+
 function ComponentPreview({
   id,
   state,
   mode,
   locale,
+  config,
   onToast,
   label,
 }: {
@@ -198,6 +489,7 @@ function ComponentPreview({
   state: string;
   mode: StudioMode;
   locale: string;
+  config: ThemeBuilderConfig;
   onToast: (tone: ToastTone) => void;
   label: (key: string) => string;
 }) {
@@ -263,33 +555,50 @@ function ComponentPreview({
         </div>
       );
     case "input": {
+      const inputId = `studio-input-${suffix}-${state}`;
       const shared = {
-        id: `studio-input-${suffix}`,
-        "aria-label": "Table number",
+        id: inputId,
         placeholder: "Enter table number",
         className: "w-full max-w-xs",
       };
-      if (state === "filled") return <Input key={`${suffix}-${state}`} {...shared} defaultValue="A12" />;
-      if (state === "hover") return <Input key={`${suffix}-${state}`} {...shared} data-preview-state="hover" />;
-      if (state === "focus") return <Input key={`${suffix}-${state}`} {...shared} data-preview-state="focus" className="w-full max-w-xs ring-2 ring-[var(--input-focus-border)]" />;
-      if (state === "disabled") return <Input key={`${suffix}-${state}`} {...shared} disabled value="Branch 01" readOnly />;
-      if (state === "readOnly") return <Input key={`${suffix}-${state}`} {...shared} value="A12" readOnly />;
+      const input = (extra: Record<string, unknown> = {}) => (
+        <Input key={`${suffix}-${state}`} {...shared} {...extra} />
+      );
+      if (state === "filled") {
+        return <Field label="Table number" htmlFor={inputId}>{input({ defaultValue: "A12" })}</Field>;
+      }
+      if (state === "hover") {
+        return <Field label="Table number" htmlFor={inputId}>{input({ "data-preview-state": "hover" })}</Field>;
+      }
+      if (state === "focus") {
+        return (
+          <Field label="Table number" htmlFor={inputId}>
+            {input({ "data-preview-state": "focus", className: "w-full max-w-xs ring-2 ring-[var(--input-focus-border)]" })}
+          </Field>
+        );
+      }
+      if (state === "disabled") {
+        return <Field label="Table number" htmlFor={inputId}>{input({ disabled: true, value: "Branch 01", readOnly: true })}</Field>;
+      }
+      if (state === "readOnly") {
+        return <Field label="Table number" htmlFor={inputId}>{input({ value: "A12", readOnly: true })}</Field>;
+      }
       if (state === "error") {
         return (
-          <Field label="Table number" htmlFor={shared.id} error={label("state.error")}>
-            <Input key={`${suffix}-${state}`} {...shared} invalid defaultValue="" />
+          <Field label="Table number" htmlFor={inputId} error={label("state.error")}>
+            {input({ invalid: true, defaultValue: "" })}
           </Field>
         );
       }
       if (state === "success") {
         return (
-          <Field label="Table number" htmlFor={shared.id}>
-            <Input key={`${suffix}-${state}`} {...shared} data-valid="true" defaultValue="A12" />
+          <Field label="Table number" htmlFor={inputId}>
+            {input({ "data-valid": "true", defaultValue: "A12" })}
             <p className="mt-1 text-micro text-success">{label("state.success")}</p>
           </Field>
         );
       }
-      return <Input key={`${suffix}-${state}`} {...shared} />;
+      return <Field label="Table number" htmlFor={inputId}>{input()}</Field>;
     }
     case "select":
       return (
@@ -531,9 +840,19 @@ function ComponentPreview({
           </SheetContent>
         </Sheet>
       );
-    case "tabs":
+    case "tabs": {
+      // Only pass an explicit prop when this mode has a saved override. Without
+      // one, the real Tabs falls back to the global theme marker (or its center
+      // default), so the preview behaves exactly like a production instance.
+      const savedAlignment = hasComponentOverride(config, "tabs", mode, "alignment")
+        ? String(getComponentPropertyValue(config, "tabs", mode, "alignment"))
+        : "";
+      const alignment =
+        savedAlignment === "start" || savedAlignment === "center" || savedAlignment === "end"
+          ? (savedAlignment as "start" | "center" | "end")
+          : undefined;
       return (
-        <Tabs value={tab} onValueChange={setTab} variant="primary">
+        <Tabs value={tab} onValueChange={setTab} variant="primary" align={alignment}>
           <TabsList label="Order sections">
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="items" disabled={state === "disabled"}>Items</TabsTrigger>
@@ -543,6 +862,20 @@ function ComponentPreview({
           <TabsContent value="items" className="mt-3 text-xs text-muted">Order items content</TabsContent>
           <TabsContent value="payment" className="mt-3 text-xs text-muted">Payment content</TabsContent>
         </Tabs>
+      );
+    }
+    case "verticalTabs":
+      return (
+        <VerticalTabs value={tab} onValueChange={setTab}>
+          <VerticalTabsList label="Order sections">
+            <VerticalTabsTrigger value="details">Details</VerticalTabsTrigger>
+            <VerticalTabsTrigger value="items" disabled={state === "disabled"}>Items</VerticalTabsTrigger>
+            <VerticalTabsTrigger value="payment" disabled={state === "disabled"}>Payment</VerticalTabsTrigger>
+          </VerticalTabsList>
+          <VerticalTabsContent value="details" className="mt-3 text-xs text-muted">Order details content</VerticalTabsContent>
+          <VerticalTabsContent value="items" className="mt-3 text-xs text-muted">Order items content</VerticalTabsContent>
+          <VerticalTabsContent value="payment" className="mt-3 text-xs text-muted">Payment content</VerticalTabsContent>
+        </VerticalTabs>
       );
     case "breadcrumbs":
       return (
@@ -560,18 +893,24 @@ function ComponentPreview({
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Controls                                                                   */
+/* -------------------------------------------------------------------------- */
+
 /**
- * Text editor for non-swatch colour values. The caller keys this child by the
- * store value, so external resets remount it instead of synchronising draft
- * state in an effect.
+ * Text editor for colour values. The caller keys this child by the store
+ * value, so external resets remount it instead of synchronising draft state
+ * in an effect. Every input is explicitly labelled for assistive technology.
  */
 function ColorTextInput({
   value,
   label,
+  id,
   onChange,
 }: {
   value: unknown;
   label: string;
+  id: string;
   onChange: (value: string) => void;
 }) {
   const text = String(value);
@@ -591,8 +930,9 @@ function ColorTextInput({
 
   return (
     <input
+      id={id}
       type="text"
-      className="control-input mt-1 w-full min-w-0"
+      className="control-input h-9 w-full min-w-0"
       aria-label={label}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
@@ -635,7 +975,7 @@ function PropertyControl({
   const reset = (
     <button
       type="button"
-      className="theme-reset-button"
+      className="theme-reset-button h-8 w-8 shrink-0"
       aria-label={`${label("studio.resetProperty")}: ${property.label}`}
       title={property.cssVar ?? property.attribute ?? property.key}
       onClick={onReset}
@@ -667,6 +1007,7 @@ function PropertyControl({
         ) : (
           <ColorTextInput
             key={String(value)}
+            id={`component-${componentId}-${mode}-${property.key}`}
             value={value}
             label={property.label}
             onChange={(next) => onChange(next)}
@@ -677,10 +1018,13 @@ function PropertyControl({
           <input
             type="range"
             className="theme-range-input mt-1 w-full accent-primary"
-            min={property.min ?? 0}
-            max={property.max ?? 100}
+            min={property.unit === "px" ? 0 : (property.min ?? 0)}
+            max={property.unit === "px" ? 99 : (property.max ?? 100)}
             step={property.step ?? 1}
-            value={Number(value)}
+            value={Math.min(
+              property.unit === "px" ? 99 : (property.max ?? 100),
+              Math.max(property.unit === "px" ? 0 : (property.min ?? 0), Number(value)),
+            )}
             aria-label={property.label}
             onChange={(event) => onChange(Number(event.target.value))}
           />
@@ -711,17 +1055,160 @@ function PropertyControl({
   );
 }
 
+function GlobalFieldControl({
+  field,
+  config,
+  mode,
+  locale,
+  onChange,
+}: {
+  field: GlobalField;
+  config: ThemeBuilderConfig;
+  mode: ThemeMode;
+  locale: string;
+  onChange: (field: GlobalField, value: string | number | boolean) => void;
+}) {
+  const fieldLabel = builderLabel(locale, `globalField.${field.key}`);
+  const resolvedLabel = fieldLabel.startsWith("globalField.") ? field.label : fieldLabel;
+  const inputId = `global-${field.key}`;
+  const raw = field.colorKey
+    ? config.colors[mode][field.colorKey]
+    : field.action
+      ? undefined
+      : getThemeBuilderValue(config, field.path ?? "");
+
+  if (field.kind === "color") {
+    const value = String(raw ?? "#2563eb");
+    return (
+      <div className="theme-control-row" data-global-setting={field.colorKey}>
+        <span className="field-label mb-1 block">{resolvedLabel}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            id={inputId}
+            type="color"
+            className="theme-swatch h-9 w-12 shrink-0"
+            aria-label={resolvedLabel}
+            value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#2563eb"}
+            onChange={(event) => onChange(field, event.target.value)}
+          />
+          <ColorTextInput
+            key={`${mode}-${field.key}-${value}`}
+            id={`${inputId}-hex`}
+            value={value}
+            label={`${resolvedLabel} (hex)`}
+            onChange={(next) => onChange(field, next)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (field.kind === "number") {
+    const rangeMin = field.unit === "px" ? 0 : (field.min ?? 0);
+    const rangeMax = field.unit === "px" ? 99 : (field.max ?? 100);
+    const value = Math.min(rangeMax, Math.max(rangeMin, Number(raw ?? 0)));
+    return (
+      <div className="theme-control-row" data-global-setting={field.path}>
+        <label htmlFor={inputId} className="field-label mb-1 block">{resolvedLabel}</label>
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            id={inputId}
+            type="range"
+            className="theme-range-input min-w-0 flex-1 accent-primary"
+            min={rangeMin}
+            max={rangeMax}
+            step={field.step ?? 1}
+            value={value}
+            aria-label={resolvedLabel}
+            onChange={(event) => onChange(field, Number(event.target.value))}
+          />
+          <output htmlFor={inputId} className="w-16 shrink-0 text-right font-mono text-micro text-muted">
+            {value}{field.unit ?? ""}
+          </output>
+        </div>
+      </div>
+    );
+  }
+
+  if (field.kind === "boolean") {
+    return (
+      <div className="theme-control-row" data-global-setting={field.path}>
+        <Switch
+          checked={Boolean(raw)}
+          label={resolvedLabel}
+          onCheckedChange={(checked) => onChange(field, checked)}
+        />
+      </div>
+    );
+  }
+
+  if (field.kind === "select") {
+    const value = String(
+      field.action === "appearance"
+        ? (config.appearance as string)
+        : field.action === "radiusScale"
+          ? (config.designTokens.radiusScale as string)
+          : (raw ?? "")
+    );
+    return (
+      <div className="theme-control-row" data-global-setting={field.path ?? field.action}>
+        <Select
+          label={resolvedLabel}
+          options={(field.options ?? []).map((option) => ({
+            id: option.value,
+            label: optionLabel(locale, field, option.value),
+          }))}
+          value={value}
+          onChange={(next) => onChange(field, next)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="theme-control-row" data-global-setting={field.path}>
+      <label htmlFor={inputId} className="field-label mb-1 block">{resolvedLabel}</label>
+      <input
+        id={inputId}
+        type="text"
+        className="control-input h-9 w-full"
+        aria-label={resolvedLabel}
+        value={String(raw ?? "")}
+        onChange={(event) => onChange(field, event.target.value)}
+      />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Main studio                                                                */
+/* -------------------------------------------------------------------------- */
+
 export default function ThemeDesignerStudio() {
   const locale = useLocale();
+  const t = useTranslations();
   const label = (key: string) => builderLabel(locale, key);
   const config = useThemeBuilderStore((state) => state.config);
+  const themeScope = useThemeBuilderStore((state) => state.themeScope);
+  const themeConfigStatus = useThemeBuilderStore((state) => state.themeConfigStatus);
+  const themeConfigMessage = useThemeBuilderStore((state) => state.themeConfigMessage);
+  const serverReady = useThemeBuilderStore((state) => state.serverReady);
+  const setThemeScope = useThemeBuilderStore((state) => state.setThemeScope);
+  const saveThemeScope = useThemeBuilderStore((state) => state.saveThemeScope);
+  const reloadThemeScope = useThemeBuilderStore((state) => state.reloadThemeScope);
+  const resetThemeScope = useThemeBuilderStore((state) => state.resetThemeScope);
+  const update = useThemeBuilderStore((state) => state.update);
+  const setColor = useThemeBuilderStore((state) => state.setColor);
+  const setAppearance = useThemeBuilderStore((state) => state.setAppearance);
+  const applyRadiusScale = useThemeBuilderStore((state) => state.applyRadiusScale);
   const setComponentProperty = useThemeBuilderStore((state) => state.setComponentProperty);
   const resetComponentProperty = useThemeBuilderStore((state) => state.resetComponentProperty);
   const resetComponent = useThemeBuilderStore((state) => state.resetComponent);
   const copyComponentMode = useThemeBuilderStore((state) => state.copyComponentMode);
-  const applyPreset = useThemeBuilderStore((state) => state.applyPreset);
   const { toast } = useToast();
 
+  const [activeCategory, setActiveCategory] = useState<DesignCategoryId>("components");
+  const [categoryOrientation, setCategoryOrientation] = useState<"horizontal" | "vertical">("horizontal");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<ComponentId>("button");
   const [recentIds, setRecentIds] = useState<ComponentId[]>([]);
@@ -732,8 +1219,59 @@ export default function ThemeDesignerStudio() {
   const [stateByComponent, setStateByComponent] = useState<Record<string, string>>({});
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [editMode, setEditMode] = useState<StudioMode>("light");
-  const [expandedSections, setExpandedSections] = useState<string[]>(["appearance", "colors", "dimensions"]);
-  const [presetId, setPresetId] = useState<BuiltInPresetId>("custom-theme");
+  const [globalColorMode, setGlobalColorMode] = useState<ThemeMode>("light");
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
+  const [scopeBusy, setScopeBusy] = useState<"save" | "reload" | "reset" | null>(null);
+
+  const pageOptions = useMemo(
+    () =>
+      ENTERPRISE_NAV_ITEMS.filter((item) => item.surface === "existing").map((item) => ({
+        id: item.key,
+        label: item.label,
+      })),
+    []
+  );
+  const moduleOptions = useMemo(
+    () => ENTERPRISE_SECTIONS.map((section) => ({ id: section.id, label: t(section.labelKey) })),
+    [t]
+  );
+  const componentOptions = useMemo(
+    () =>
+      COMPONENT_IDS.map((id) => ({
+        id,
+        label: labelForComponent(locale, id, getComponentDefinition(id).label),
+      })),
+    [locale]
+  );
+
+  // The store scope is the single source of truth. Every selection change is
+  // applied immediately so all edits and saves target only that scope.
+  const changeScopeKind = (kind: string) => {
+    const scope = kind as ScopeKind;
+    if (scope === "global") void setThemeScope({ scope: "global" });
+    else if (scope === "module") {
+      void setThemeScope({ scope: "module", moduleId: themeScope.moduleId ?? DEFAULT_MODULE_ID });
+    } else if (scope === "page") {
+      void setThemeScope({ scope: "page", pageKey: themeScope.pageKey ?? DEFAULT_PAGE_KEY });
+    } else {
+      void setThemeScope({
+        scope: "component",
+        pageKey: themeScope.pageKey ?? DEFAULT_PAGE_KEY,
+        componentId: themeScope.componentId ?? DEFAULT_COMPONENT_ID,
+      });
+    }
+  };
+
+  const runScopeAction = async (action: "save" | "reload" | "reset") => {
+    setScopeBusy(action);
+    try {
+      if (action === "save") await saveThemeScope();
+      else if (action === "reload") await reloadThemeScope();
+      else await resetThemeScope();
+    } finally {
+      setScopeBusy(null);
+    }
+  };
 
   const definition = getComponentDefinition(selectedId);
   const selectedState = stateByComponent[selectedId] ?? definition.states[0] ?? "default";
@@ -757,9 +1295,32 @@ export default function ThemeDesignerStudio() {
   const sections = useMemo(() => {
     return PROPERTY_SECTIONS.map((section) => ({
       ...section,
-      properties: definition.properties.filter((property) => property.section === section.id),
+      properties: definition.properties.filter(
+        (property) => property.section === section.id && !property.internal
+      ),
     })).filter((section) => section.properties.length > 0);
   }, [definition]);
+
+  const handleGlobalChange = useCallback(
+    (field: GlobalField, value: string | number | boolean) => {
+      if (field.action === "appearance") {
+        setAppearance(value as ThemeAppearance);
+        return;
+      }
+      if (field.action === "radiusScale") {
+        applyRadiusScale(value as RadiusScale | "custom");
+        return;
+      }
+      if (field.colorKey) {
+        setColor(globalColorMode, field.colorKey, String(value));
+        return;
+      }
+      if (field.path) {
+        update((current) => setThemeBuilderValue(current, field.path!, value));
+      }
+    },
+    [applyRadiusScale, globalColorMode, setAppearance, setColor, update]
+  );
 
   const selectComponent = (id: ComponentId) => {
     setSelectedId(id);
@@ -784,6 +1345,8 @@ export default function ThemeDesignerStudio() {
     });
   };
 
+  const isGlobalCategory = activeCategory !== "components";
+
   return (
     <section className="panel overflow-hidden" aria-label={label("studio.title")}>
       <div className="panel-header flex-wrap items-center justify-between gap-3">
@@ -791,282 +1354,483 @@ export default function ThemeDesignerStudio() {
           <h2 className="section-title">{label("studio.title")}</h2>
           <p className="field-help mt-0.5">{label("studio.description")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="neutral" variant="outline">{COMPONENTS.length}</Badge>
-          <Select
-            options={THEME_PRESETS.map((preset) => ({ id: preset.id, label: preset.name }))}
-            value={presetId}
-            onChange={(value) => {
-              setPresetId(value as BuiltInPresetId);
-              applyPreset(value as BuiltInPresetId);
-            }}
-          />
-        </div>
+        <Badge tone="neutral" variant="outline">{COMPONENTS.length}</Badge>
       </div>
 
-      <div className="grid min-w-0 gap-3 border-t border-line p-3 xl:grid-cols-[var(--layout-studio-categories-width)_minmax(0,1fr)_var(--layout-studio-settings-width)]">
-        <aside className="theme-control-grid min-w-0" aria-label={label("studio.explorer")}>
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              type="search"
-              className="control-input w-full min-w-0 pl-9"
-              value={query}
-              placeholder={label("studio.search")}
-              aria-label={label("studio.search")}
-              onChange={(event) => setQuery(event.target.value)}
+      <div className="flex flex-wrap items-end gap-2 border-b border-line p-3" aria-label={label("scope.title")}>
+        <div className="min-w-0 flex-1 basis-40">
+          <Select
+            label={label("scope.kind")}
+            options={SCOPE_OPTIONS.map((option) => ({
+              id: option.value,
+              label: label(`scope.${option.value}`),
+            }))}
+            value={themeScope.scope}
+            onChange={changeScopeKind}
+          />
+        </div>
+        {themeScope.scope === "module" ? (
+          <div className="min-w-0 flex-1 basis-40">
+            <Select
+              label={label("scope.module")}
+              options={moduleOptions}
+              value={themeScope.moduleId ?? ""}
+              onChange={(value) => void setThemeScope({ scope: "module", moduleId: value })}
             />
           </div>
-
-          {recentIds.length > 0 ? (
-            <div>
-              <p className="field-label mb-1">{label("studio.recent")}</p>
-              <div className="flex flex-wrap gap-1">
-                {recentIds.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="chip"
-                    aria-pressed={selectedId === id}
-                    onClick={() => selectComponent(id)}
-                  >
-                    {labelForComponent(locale, id, getComponentDefinition(id).label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {favorites.length > 0 ? (
-            <div>
-              <p className="field-label mb-1">{label("studio.favorites")}</p>
-              <div className="flex flex-wrap gap-1">
-                {favorites.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="chip"
-                    aria-pressed={selectedId === id}
-                    onClick={() => selectComponent(id)}
-                  >
-                    {labelForComponent(locale, id, getComponentDefinition(id).label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="space-y-1.5">
-            {grouped.map((category) => {
-              const Icon = CATEGORY_ICONS[category.id];
-              const open = expandedCategories.includes(category.id);
-              return (
-                <div key={category.id} className="min-w-0 rounded-[var(--radius-md)] border border-line">
-                  <button
-                    type="button"
-                    className="flex min-h-9 w-full items-center gap-2 px-2 text-left text-xs font-semibold"
-                    aria-expanded={open}
-                    onClick={() =>
-                      setExpandedCategories((current) =>
-                        open ? current.filter((entry) => entry !== category.id) : [...current, category.id]
-                      )
-                    }
-                  >
-                    <Icon size={14} aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{builderLabel(locale, `component.${category.id}`).startsWith("component.") ? category.label : builderLabel(locale, `component.${category.id}`)}</span>
-                    <Badge tone="neutral" variant="outline">{category.components.length}</Badge>
-                  </button>
-                  {open ? (
-                    <div className="space-y-0.5 border-t border-line p-1">
-                      {category.components.map((component) => (
-                        <div key={component.id} className="flex min-w-0 items-center gap-1">
-                          <button
-                            type="button"
-                            aria-current={selectedId === component.id ? "true" : undefined}
-                            aria-pressed={selectedId === component.id}
-                            className={`min-h-8 min-w-0 flex-1 truncate rounded-[var(--radius-sm)] px-2 text-left text-xs ${
-                              selectedId === component.id
-                                ? "bg-primary-light font-semibold text-primary"
-                                : "text-muted hover:bg-surface hover:text-foreground"
-                            }`}
-                            onClick={() => selectComponent(component.id)}
-                            title={component.description}
-                          >
-                            {labelForComponent(locale, component.id, component.label)}
-                          </button>
-                          <button
-                            type="button"
-                            className="theme-reset-button"
-                            aria-label={`${label("studio.favorites")}: ${component.label}`}
-                            aria-pressed={favorites.includes(component.id)}
-                            onClick={() =>
-                              setFavorites((current) =>
-                                current.includes(component.id)
-                                  ? current.filter((entry) => entry !== component.id)
-                                  : [...current, component.id]
-                              )
-                            }
-                          >
-                            <Heart
-                              size={12}
-                              aria-hidden
-                              fill={favorites.includes(component.id) ? "currentColor" : "none"}
-                            />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
+        ) : null}
+        {themeScope.scope === "page" || themeScope.scope === "component" ? (
+          <div className="min-w-0 flex-1 basis-40">
+            <Select
+              label={label("scope.page")}
+              options={pageOptions}
+              value={themeScope.pageKey ?? ""}
+              onChange={(value) =>
+                void setThemeScope({ ...themeScope, pageKey: value })
+              }
+            />
           </div>
-
-          <details className="rounded-[var(--radius-md)] border border-dashed border-line p-2">
-            <summary className="cursor-pointer text-xs font-semibold text-muted">
-              {label("studio.unavailable")} ({MISSING_COMPONENTS.length})
-            </summary>
-            <ul className="mt-2 space-y-1">
-              {MISSING_COMPONENTS.map((item) => (
-                <li key={item.name} className="text-micro text-muted">
-                  <span className="font-medium text-foreground">{item.name}</span> — {item.status}
-                </li>
-              ))}
-            </ul>
-          </details>
-        </aside>
-
-        <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="field-label">{label("studio.preview")}</p>
-              <p className="text-micro text-muted">{definition.description}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="theme-mode-switch" role="group" aria-label={label("studio.device")}>
-                {DEVICES.map(({ id, icon: Icon, width }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={device === id}
-                    title={`${width}`}
-                    onClick={() => setDevice(id)}
-                  >
-                    <Icon size={13} aria-hidden />
-                    <span className="sr-only">{builderOptionLabel(locale, id)}</span>
-                  </button>
-                ))}
-              </div>
-              <Select
-                label={label("studio.states")}
-                options={definition.states.map((state) => ({
-                  id: state,
-                  label: labelForState(locale, state),
-                }))}
-                value={selectedState}
-                onChange={(value) => setState(selectedId, value)}
-              />
-            </div>
+        ) : null}
+        {themeScope.scope === "component" ? (
+          <div className="min-w-0 flex-1 basis-40">
+            <Select
+              label={label("scope.component")}
+              options={componentOptions}
+              value={themeScope.componentId ?? ""}
+              onChange={(value) =>
+                void setThemeScope({ scope: "component", pageKey: themeScope.pageKey ?? DEFAULT_PAGE_KEY, componentId: value })
+              }
+            />
           </div>
-
-          <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
-            {(["light", "dark"] as StudioMode[]).map((mode) => {
-              const attributes = getThemePreviewAttributes(config, mode);
-              return (
-                <div key={mode} className="min-w-0">
-                  <p className="mb-1 text-micro font-semibold uppercase tracking-wide text-muted">
-                    {label(`studio.${mode}`)}
-                  </p>
-                  <div
-                    {...attributes}
-                    data-theme={mode}
-                    data-studio-preview={mode}
-                    className="min-w-0 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-[var(--background)] p-3 text-[var(--foreground)]"
-                    style={previewStyle(config, mode, activeWidth)}
-                  >
-                    <div className="min-w-0">
-                      <ComponentPreview
-                        id={selectedId}
-                        state={selectedState}
-                        mode={mode}
-                        locale={locale}
-                        onToast={sendToast}
-                        label={label}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <aside className="theme-control-grid min-w-0" aria-label={label("studio.settings")}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="field-label">{label("studio.settings")}</p>
-              <p className="text-micro text-muted">{labelForComponent(locale, selectedId, definition.label)}</p>
-            </div>
-            <button
-              type="button"
-              className="theme-reset-button"
-              aria-label={label("studio.resetComponent")}
-              title={label("studio.resetComponent")}
-              onClick={() => resetComponent(selectedId)}
-            >
-              <RotateCcw size={13} aria-hidden />
-            </button>
-          </div>
-
-          <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
-            {(["light", "dark"] as StudioMode[]).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={editMode === mode}
-                onClick={() => setEditMode(mode)}
-              >
-                {builderOptionLabel(locale, mode)}
-              </button>
-            ))}
-          </div>
+        ) : null}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Badge tone={themeConfigStatus === "error" ? "danger" : themeConfigStatus === "server" ? "success" : "neutral"} variant="soft">
+            {label(`scope.status.${themeConfigStatus}`)}
+          </Badge>
+          <Button
+            type="button"
+            size="sm"
+            className="min-h-9"
+            disabled={scopeBusy !== null || !serverReady}
+            onClick={() => void runScopeAction("save")}
+          >
+            {scopeBusy === "save" ? <Spinner size={14} label={label("scope.saving")} /> : null}
+            {label("scope.save")}
+          </Button>
           <Button
             type="button"
             size="sm"
             variant="secondary"
-            onClick={() => copyComponentMode(selectedId, editMode, editMode === "light" ? "dark" : "light")}
+            className="min-h-9"
+            disabled={scopeBusy !== null}
+            onClick={() => void runScopeAction("reload")}
           >
-            <Copy size={13} aria-hidden />
-            {label("studio.copyMode")}
+            {scopeBusy === "reload" ? <Spinner size={14} label={label("scope.reloading")} /> : null}
+            {label("scope.reload")}
           </Button>
-
-          <Accordion
-            expandedKeys={expandedSections}
-            onExpandedChange={(keys) => setExpandedSections([...keys])}
-            selectionMode="multiple"
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="min-h-9"
+            disabled={scopeBusy !== null}
+            onClick={() => void runScopeAction("reset")}
           >
-            {sections.map((section) => (
-              <AccordionItem key={section.id} value={section.id} title={labelForSection(locale, section.id)}>
-                <div className="theme-control-grid">
-                  {section.properties.map((property) => (
-                    <PropertyControl
-                      key={`${selectedId}-${editMode}-${property.key}`}
-                      componentId={selectedId}
-                      property={property}
-                      mode={editMode}
-                      config={config}
-                      locale={locale}
-                      label={label}
-                      onChange={(value) => setComponentProperty(selectedId, property.key, editMode, value)}
-                      onReset={() => resetComponentProperty(selectedId, property.key, editMode)}
-                    />
+            {scopeBusy === "reset" ? <Spinner size={14} label={label("scope.resetting")} /> : null}
+            {label("scope.reset")}
+          </Button>
+        </div>
+      </div>
+      {themeConfigStatus === "error" && themeConfigMessage ? (
+        <div className="border-b border-line px-3 py-2">
+          <Alert tone="danger" title={label("scope.errorTitle")} description={themeConfigMessage} />
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 items-start gap-2 border-b border-line p-1.5">
+        {categoryOrientation === "vertical" ? (
+          <VerticalTabs
+            value={activeCategory}
+            onValueChange={(value) => setActiveCategory(value as DesignCategoryId)}
+            className="min-w-0 flex-1"
+          >
+            <VerticalTabsList label={label("studio.categoriesLabel")}>
+              {DESIGN_CATEGORIES.map(({ id, icon: Icon }) => (
+                <VerticalTabsTrigger
+                  key={id}
+                  value={id}
+                  icon={<Icon size={13} />}
+                  className="min-h-9 gap-1.5 px-3 text-xs"
+                >
+                  {label(`category.${id}`)}
+                </VerticalTabsTrigger>
+              ))}
+            </VerticalTabsList>
+          </VerticalTabs>
+        ) : (
+          <Tabs
+            value={activeCategory}
+            onValueChange={(value) => setActiveCategory(value as DesignCategoryId)}
+            className="min-w-0 flex-1"
+          >
+            <TabsList label={label("studio.categoriesLabel")}>
+              {DESIGN_CATEGORIES.map(({ id, icon: Icon }) => (
+                <TabsTrigger key={id} value={id} className="min-h-9 gap-1.5 px-3 text-xs">
+                  <Icon size={13} aria-hidden />
+                  {label(`category.${id}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
+        <button
+          type="button"
+          className="chip min-h-9 shrink-0"
+          aria-label={categoryOrientation === "horizontal" ? "Vertical tabs" : "Horizontal tabs"}
+          title={categoryOrientation === "horizontal" ? "Vertical tabs" : "Horizontal tabs"}
+          aria-pressed={categoryOrientation === "vertical"}
+          onClick={() =>
+            setCategoryOrientation((current) => (current === "horizontal" ? "vertical" : "horizontal"))
+          }
+        >
+          {categoryOrientation === "horizontal" ? (
+            <SlidersHorizontal size={13} aria-hidden />
+          ) : (
+            <LayoutDashboard size={13} aria-hidden />
+          )}
+          <span className="hidden sm:inline">
+            {categoryOrientation === "horizontal" ? "Vertical" : "Horizontal"}
+          </span>
+        </button>
+      </div>
+
+      {isGlobalCategory ? (
+        <div className="border-t border-line p-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="field-label">{label(`category.${activeCategory}`)}</p>
+              <p className="text-micro text-muted">{label(`categoryHint.${activeCategory}`)}</p>
+            </div>
+            {activeCategory === "colors" ? (
+              <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
+                {(["light", "dark"] as ThemeMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className="min-h-9"
+                    aria-pressed={globalColorMode === mode}
+                    onClick={() => setGlobalColorMode(mode)}
+                  >
+                    {builderOptionLabel(locale, mode)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {GLOBAL_FIELDS[activeCategory].map((field) => (
+              <GlobalFieldControl
+                key={`${activeCategory}-${activeCategory === "colors" ? globalColorMode : "global"}-${field.key}`}
+                field={field}
+                config={config}
+                mode={globalColorMode}
+                locale={locale}
+                onChange={handleGlobalChange}
+              />
+            ))}
+          </div>
+          {activeCategory === "colors" ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-line p-2">
+              <span className="field-label">{label("studio.colorSwatches")}</span>
+              {PALETTE_SWATCHES.map((swatch) => (
+                <button
+                  key={swatch}
+                  type="button"
+                  className="h-7 w-7 shrink-0 rounded-[var(--radius-sm)] border border-line"
+                  style={{ background: swatch }}
+                  aria-label={`${label("studio.colorSwatches")}: ${swatch}`}
+                  title={swatch}
+                  onClick={() => setColor(globalColorMode, "primary", swatch)}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="grid min-w-0 items-start gap-2 border-t border-line p-2 lg:grid-cols-[var(--layout-studio-categories-width)_minmax(0,1fr)_var(--layout-studio-settings-width)]">
+          <aside
+            className="theme-control-grid max-h-[20rem] min-w-0 overflow-y-auto pr-1 lg:max-h-[26rem]"
+            aria-label={label("studio.explorer")}
+          >
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                type="search"
+                className="control-input h-9 w-full min-w-0 pl-9"
+                value={query}
+                placeholder={label("studio.search")}
+                aria-label={label("studio.search")}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+
+            {recentIds.length > 0 ? (
+              <div>
+                <p className="field-label mb-1">{label("studio.recent")}</p>
+                <div className="flex flex-wrap gap-1">
+                  {recentIds.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="chip min-h-8"
+                      aria-pressed={selectedId === id}
+                      onClick={() => selectComponent(id)}
+                    >
+                      {labelForComponent(locale, id, getComponentDefinition(id).label)}
+                    </button>
                   ))}
                 </div>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </aside>
-      </div>
+              </div>
+            ) : null}
+
+            {favorites.length > 0 ? (
+              <div>
+                <p className="field-label mb-1">{label("studio.favorites")}</p>
+                <div className="flex flex-wrap gap-1">
+                  {favorites.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="chip min-h-8"
+                      aria-pressed={selectedId === id}
+                      onClick={() => selectComponent(id)}
+                    >
+                      {labelForComponent(locale, id, getComponentDefinition(id).label)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              {grouped.map((category) => {
+                const Icon = CATEGORY_ICONS[category.id];
+                const open = expandedCategories.includes(category.id);
+                return (
+                  <div key={category.id} className="min-w-0 rounded-[var(--radius-md)] border border-line">
+                    <button
+                      type="button"
+                      className="flex min-h-9 w-full items-center gap-2 px-2 text-left text-xs font-semibold"
+                      aria-expanded={open}
+                      onClick={() =>
+                        setExpandedCategories((current) =>
+                          open ? current.filter((entry) => entry !== category.id) : [...current, category.id]
+                        )
+                      }
+                    >
+                      <Icon size={14} aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{builderLabel(locale, `component.${category.id}`).startsWith("component.") ? category.label : builderLabel(locale, `component.${category.id}`)}</span>
+                      <Badge tone="neutral" variant="outline">{category.components.length}</Badge>
+                    </button>
+                    {open ? (
+                      <div className="space-y-0.5 border-t border-line p-1">
+                        {category.components.map((component) => (
+                          <div key={component.id} className="flex min-w-0 items-center gap-1">
+                            <button
+                              type="button"
+                              aria-current={selectedId === component.id ? "true" : undefined}
+                              aria-pressed={selectedId === component.id}
+                              className={`min-h-8 min-w-0 flex-1 truncate rounded-[var(--radius-sm)] px-2 text-left text-xs ${
+                                selectedId === component.id
+                                  ? "bg-primary-light font-semibold text-primary"
+                                  : "text-muted hover:bg-surface hover:text-foreground"
+                              }`}
+                              onClick={() => selectComponent(component.id)}
+                              title={component.description}
+                            >
+                              {labelForComponent(locale, component.id, component.label)}
+                            </button>
+                            <button
+                              type="button"
+                              className="theme-reset-button h-8 w-8 shrink-0"
+                              aria-label={`${label("studio.favorites")}: ${component.label}`}
+                              aria-pressed={favorites.includes(component.id)}
+                              onClick={() =>
+                                setFavorites((current) =>
+                                  current.includes(component.id)
+                                    ? current.filter((entry) => entry !== component.id)
+                                    : [...current, component.id]
+                                )
+                              }
+                            >
+                              <Heart
+                                size={12}
+                                aria-hidden
+                                fill={favorites.includes(component.id) ? "currentColor" : "none"}
+                              />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            <details className="rounded-[var(--radius-md)] border border-dashed border-line p-2">
+              <summary className="cursor-pointer text-xs font-semibold text-muted">
+                {label("studio.unavailable")} ({MISSING_COMPONENTS.length})
+              </summary>
+              <ul className="mt-2 space-y-1">
+                {MISSING_COMPONENTS.map((item) => (
+                  <li key={item.name} className="text-micro text-muted">
+                    <span className="font-medium text-foreground">{item.name}</span> — {item.status}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </aside>
+
+          <div className="min-w-0 self-stretch">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="field-label">{label("studio.preview")}</p>
+                <p className="text-micro text-muted">{definition.description}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="theme-mode-switch" role="group" aria-label={label("studio.device")}>
+                  {DEVICES.map(({ id, icon: Icon, width }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="min-h-9"
+                      aria-pressed={device === id}
+                      title={`${width}`}
+                      onClick={() => setDevice(id)}
+                    >
+                      <Icon size={13} aria-hidden />
+                      <span className="sr-only">{builderOptionLabel(locale, id)}</span>
+                    </button>
+                  ))}
+                </div>
+                <Select
+                  label={label("studio.states")}
+                  options={definition.states.map((state) => ({
+                    id: state,
+                    label: labelForState(locale, state),
+                  }))}
+                  value={selectedState}
+                  onChange={(value) => setState(selectedId, value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+              {(["light", "dark"] as StudioMode[]).map((mode) => {
+                const attributes = getThemePreviewAttributes(config, mode);
+                return (
+                  <div key={mode} className="min-w-0">
+                    <p className="mb-1 text-micro font-semibold uppercase tracking-wide text-muted">
+                      {label(`studio.${mode}`)}
+                    </p>
+                    <div
+                      {...attributes}
+                      data-theme={mode}
+                      data-studio-preview={mode}
+                      className="min-w-0 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-[var(--background)] p-3 text-[var(--foreground)]"
+                      style={previewStyle(config, mode, activeWidth)}
+                    >
+                      <div className="min-w-0 overflow-x-auto">
+                        <ComponentPreview
+                          id={selectedId}
+                          state={selectedState}
+                          mode={mode}
+                          locale={locale}
+                          config={config}
+                          onToast={sendToast}
+                          label={label}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <aside
+            className="theme-control-grid max-h-[20rem] min-w-0 overflow-y-auto pr-1 lg:max-h-[26rem]"
+            aria-label={label("studio.settings")}
+          >
+            <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="field-label">{label("studio.settings")}</p>
+                <p className="text-micro text-muted">{labelForComponent(locale, selectedId, definition.label)}</p>
+              </div>
+              <button
+                type="button"
+                className="theme-reset-button h-9 w-9 shrink-0"
+                aria-label={label("studio.resetComponent")}
+                title={label("studio.resetComponent")}
+                onClick={() => resetComponent(selectedId)}
+              >
+                <RotateCcw size={13} aria-hidden />
+              </button>
+            </div>
+
+            <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
+              {(["light", "dark"] as StudioMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className="min-h-9"
+                  aria-pressed={editMode === mode}
+                  onClick={() => setEditMode(mode)}
+                >
+                  {builderOptionLabel(locale, mode)}
+                </button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className="min-h-9"
+              variant="secondary"
+              onClick={() => copyComponentMode(selectedId, editMode, editMode === "light" ? "dark" : "light")}
+            >
+              <Copy size={13} aria-hidden />
+              {label("studio.copyMode")}
+            </Button>
+
+            <Accordion
+              expandedKeys={expandedSections}
+              onExpandedChange={(keys) => setExpandedSections([...keys])}
+              selectionMode="multiple"
+            >
+              {sections.map((section) => (
+                <AccordionItem key={section.id} value={section.id} title={labelForSection(locale, section.id)}>
+                  <div className="theme-control-grid">
+                    {section.properties.map((property) => (
+                      <PropertyControl
+                        key={`${selectedId}-${editMode}-${property.key}`}
+                        componentId={selectedId}
+                        property={property}
+                        mode={editMode}
+                        config={config}
+                        locale={locale}
+                        label={label}
+                        onChange={(value) => setComponentProperty(selectedId, property.key, editMode, value)}
+                        onReset={() => resetComponentProperty(selectedId, property.key, editMode)}
+                      />
+                    ))}
+                  </div>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </aside>
+        </div>
+      )}
     </section>
   );
 }

@@ -27,8 +27,15 @@ describe("Auth", () => {
     expect(me.body.user).not.toHaveProperty("roleId");
   });
   it("rejects bad password", async () => {
-    const res = await request(app).post("/api/auth/login").send({ email: "admin@pos.com", password: "wrong" });
+    const res = await request(app).post("/api/auth/login").send({ email: "admin@pos.com", password: "wrong-password" });
     expect(res.status).toBe(401);
+    expect(res.body.message).toBe("The email or password is incorrect.");
+  });
+
+  it("rejects a malformed password before credential lookup", async () => {
+    const res = await request(app).post("/api/auth/login").send({ email: "admin@pos.com", password: "wrong" });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe("The email or password is incorrect.");
   });
 });
 

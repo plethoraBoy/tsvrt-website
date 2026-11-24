@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ENTERPRISE_SECTIONS, type EnterpriseNavItem } from "@restaurant-pos/shared";
+import type { EnterpriseNavItem } from "@restaurant-pos/shared";
 import { Badge } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import { BusinessPageHeader } from "@/components/business/BusinessPageHeader";
@@ -42,7 +42,6 @@ export function EnterprisePageShell({
     descriptor.key,
     `${label} · ${humanizeColumn(descriptor.surface)}`,
   );
-  const section = ENTERPRISE_SECTIONS.find((entry) => entry.id === descriptor.section);
 
   return (
     <div
@@ -51,15 +50,8 @@ export function EnterprisePageShell({
       data-enterprise-key={descriptor.key}
       data-enterprise-surface={descriptor.surface}
     >
-      <nav aria-label="Breadcrumb" className="min-w-0" data-testid="enterprise-breadcrumb">
-        <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
-          <li className="truncate">{section?.label ?? humanizeColumn(descriptor.section)}</li>
-          <li aria-hidden="true">/</li>
-          <li className="truncate font-medium text-foreground" aria-current="page">
-            {label}
-          </li>
-        </ol>
-      </nav>
+      {/* Breadcrumb is owned solely by the app shell; the catalog-derived trail
+          already includes the section label for enterprise workspaces. */}
 
       <BusinessPageHeader
         title={label}

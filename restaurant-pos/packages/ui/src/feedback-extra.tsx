@@ -63,7 +63,7 @@ export const Meter = React.forwardRef<HTMLDivElement, MeterProps>(
     return (
       <div
         ref={ref}
-        className={cn("ui-meter flex flex-col gap-1.5", className)}
+        className={cn("ui-meter flex min-w-0 flex-col gap-2", className)}
         {...props}
       >
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -82,7 +82,7 @@ export const Meter = React.forwardRef<HTMLDivElement, MeterProps>(
           aria-valuenow={bounded}
           aria-valuetext={`${Math.round(percent)}%`}
           data-tone={tone}
-          className="ui-meter__track h-2 w-full overflow-hidden rounded-full bg-secondary"
+          className="ui-meter__track h-[var(--progress-height,0.5rem)] w-full overflow-hidden rounded-full bg-[var(--progress-track,var(--secondary))]"
         >
           <div
             className={cn(
@@ -253,7 +253,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
     return (
       <div
         ref={ref}
-        className={cn("ui-progress-bar flex flex-col gap-1.5", className)}
+        className={cn("ui-progress-bar flex min-w-0 flex-col gap-2", className)}
         {...props}
       >
         {hasHeader ? (
@@ -269,7 +269,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
             role="progressbar"
             aria-label={label}
             aria-busy="true"
-            className="ui-progress h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+            className="ui-progress h-[var(--progress-height,0.5rem)] w-full overflow-hidden rounded-full bg-[var(--progress-track,var(--secondary))]"
           >
             <div
               className={cn(

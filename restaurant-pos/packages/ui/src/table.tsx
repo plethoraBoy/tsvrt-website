@@ -17,13 +17,15 @@ export function Table({
     <div
       data-variant={variant}
       className={cn(
-        "ui-table overflow-hidden rounded-[var(--radius-lg)] border border-line",
+        "ui-table min-w-0 max-w-full overflow-hidden rounded-[var(--radius-lg)] border border-line",
         variant === "primary" ? "bg-card shadow-card" : "bg-transparent",
         className
       )}
       {...props}
     >
-      <div className="ui-table__scroll-container w-full overflow-x-auto">{children}</div>
+      <div className="ui-table__scroll-container min-w-0 max-w-full w-full overflow-x-auto overscroll-x-contain">
+        {children}
+      </div>
     </div>
   );
 }
@@ -34,7 +36,7 @@ export const TableContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <table
     ref={ref}
-    className={cn("ui-table__content w-full border-separate border-spacing-0 text-sm", className)}
+    className={cn("ui-table__content min-w-full w-full border-separate border-spacing-0 text-sm", className)}
     {...props}
   />
 ));
@@ -69,7 +71,7 @@ export const TableColumn = React.forwardRef<HTMLTableCellElement, TableColumnPro
       className={cn("ui-table__column", allowsSorting && "cursor-pointer", className)}
       {...props}
     >
-      <span className="inline-flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-2">
         {children}
         {allowsSorting ? (
           <span className="ui-table__sort-indicator text-muted" aria-hidden>
@@ -128,7 +130,7 @@ export const TableFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes
     <div
       ref={ref}
       className={cn(
-        "ui-table__footer flex items-center justify-between gap-3 border-t border-line px-4 py-3",
+        "ui-table__footer flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3",
         className
       )}
       {...props}
@@ -148,7 +150,7 @@ export function SortableColumnHeader({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)}>
+    <span className={cn("inline-flex items-center gap-2", className)}>
       {children}
       {sortDirection === "ascending" ? (
         <ChevronUp size={13} aria-hidden />

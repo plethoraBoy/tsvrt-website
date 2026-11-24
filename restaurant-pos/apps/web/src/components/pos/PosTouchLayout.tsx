@@ -47,12 +47,12 @@ export function TouchLayoutToggle() {
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-2 rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 text-xs font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-        mode === "touch" && "min-h-14 px-4 text-sm",
+        "inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-0 text-xs font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:h-10 sm:w-auto sm:px-3",
+        mode === "touch" && "min-h-14 px-4 text-sm max-sm:min-h-11 max-sm:px-0 max-sm:text-xs",
       )}
     >
       <Hand size={mode === "touch" ? 18 : 16} aria-hidden />
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }

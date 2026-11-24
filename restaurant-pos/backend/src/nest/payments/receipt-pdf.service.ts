@@ -1,9 +1,73 @@
 import { Injectable } from "@nestjs/common";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { readReceiptFont, registerReceiptFontkit } from "./receipt-font";
 import type { InvoiceFormat, ReceiptLabels, ReceiptSource } from "./receipt-export.types";
 
 const MM_TO_PT = 72 / 25.4;
+
+/** Canonical print branding, overridable per source. */
+export const DEFAULT_BRAND_NAME = "Sky View";
+export const DEFAULT_LOGO_PATH = "brand/png/logo-dark-print.png";
+
+/** Optional branding fields; all of them are backward compatible. */
+export interface BrandedReceiptSource extends ReceiptSource {
+  readonly brandName?: string;
+  readonly logoDataUrl?: string;
+  readonly logoPath?: string;
+}
+
+/** Maximum logo box in PDF points; the image is scaled to fit, never stretched. */
+const LOGO_MAX_SIZE: Record<InvoiceFormat, { width: number; height: number }> = {
+  a4: { width: 90, height: 80 },
+  "58mm": { width: 100, height: 36 },
+  "80mm": { width: 130, height: 36 },
+};
+
+const logoCache = new Map<string, Uint8Array>();
+
+function resolveLogoPath(logoPath: string): string | undefined {
+  if (path.isAbsolute(logoPath)) return existsSync(logoPath) ? logoPath : undefined;
+  const publicCopy = path.join("apps", "web", "public", logoPath);
+  const candidates = [
+    path.resolve(process.cwd(), logoPath),
+    path.resolve(process.cwd(), publicCopy),
+    path.resolve(__dirname, "..", "..", "..", logoPath),
+    path.resolve(__dirname, "..", "..", "..", "..", logoPath),
+    path.resolve(__dirname, "..", "..", "..", publicCopy),
+  ];
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
+/** Reads the trimmed dark print logo when explicitly requested by the caller. */
+async function readBrandLogo(source: BrandedReceiptSource): Promise<Uint8Array | undefined> {
+  const dataUrl = source.logoDataUrl?.trim();
+  if (dataUrl) {
+    const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/iu.exec(dataUrl);
+    if (!match?.[1]) return undefined;
+    try {
+      return new Uint8Array(Buffer.from(match[1], "base64"));
+    } catch {
+      return undefined;
+    }
+  }
+
+  const logoPath = source.logoPath?.trim();
+  if (!logoPath) return undefined;
+  const cached = logoCache.get(logoPath);
+  if (cached) return cached;
+  const resolved = resolveLogoPath(logoPath);
+  if (!resolved) return undefined;
+  try {
+    const bytes = new Uint8Array(await readFile(resolved));
+    logoCache.set(logoPath, bytes);
+    return bytes;
+  } catch {
+    return undefined;
+  }
+}
 
 interface PageConfig {
   width: number;
@@ -158,6 +222,19 @@ class PdfLayout {
     });
   }
 
+  /** Centers an embedded image, scaling uniformly to fit the configured box. */
+  async image(bytes: Uint8Array, maxWidth: number, maxHeight: number): Promise<void> {
+    const embedded = await this.document.embedPng(bytes);
+    const scale = Math.min(maxWidth / embedded.width, maxHeight / embedded.height);
+    if (!Number.isFinite(scale) || scale <= 0) return;
+    const width = embedded.width * scale;
+    const height = embedded.height * scale;
+    this.ensureSpace(height + this.config.lineHeight);
+    const x = (this.config.width - width) / 2;
+    this.page.drawImage(embedded, { x, y: this.y - height, width, height });
+    this.y -= height + this.config.lineHeight / 2;
+  }
+
   divider(): void {
     const characterWidth = this.font.widthOfTextAtSize("-", this.config.fontSize);
     const count = Math.max(1, Math.floor((this.config.width - this.config.margin * 2) / characterWidth));
@@ -187,11 +264,12 @@ const NON_DOCUMENT_LABELS: ReadonlySet<keyof ReceiptLabels> = new Set([
   "whatsappMessage",
 ]);
 
-function containsTamilSourceText(source: ReceiptSource): boolean {
+function containsTamilSourceText(source: BrandedReceiptSource): boolean {
   const documentLabels = (Object.entries(source.labels) as Array<[keyof ReceiptLabels, string]>)
     .filter(([key]) => !NON_DOCUMENT_LABELS.has(key))
     .map(([, value]) => value);
   const values: Array<string | undefined> = [
+    source.brandName,
     source.lines.map((line) => line.name).join(" "),
     source.seller.name,
     source.buyer?.name,
@@ -205,7 +283,7 @@ function containsTamilSourceText(source: ReceiptSource): boolean {
 
 @Injectable()
 export class ReceiptPdfService {
-  async render(source: ReceiptSource, format: InvoiceFormat): Promise<Buffer> {
+  async render(source: BrandedReceiptSource, format: InvoiceFormat): Promise<Buffer> {
     const config = PAGE_CONFIG[format];
     const unicode = containsTamilSourceText(source);
     const regularFontBytes = unicode ? readReceiptFont("regular") : undefined;
@@ -225,6 +303,21 @@ export class ReceiptPdfService {
     const writer = new PdfLayout(document, font, boldFont, config, unicode);
     const { labels, totals, meta, payment } = source;
 
+    // Logos are opt-in via the source fields so callers without the asset keep
+    // the exact same output. A missing or malformed logo never fails a receipt.
+    const logoBytes = await readBrandLogo(source);
+    if (logoBytes) {
+      try {
+        await writer.image(logoBytes, LOGO_MAX_SIZE[format].width, LOGO_MAX_SIZE[format].height);
+      } catch {
+        // Ignore undecodable image data and continue with the text header.
+      }
+    }
+    writer.text(source.brandName?.trim() || DEFAULT_BRAND_NAME, {
+      bold: true,
+      size: config.fontSize + 2,
+      align: "center",
+    });
     writer.text(labels.title, { bold: true, size: config.fontSize + 4, align: "center" });
     writer.row(labels.invoiceNumber, source.invoiceNumber);
     writer.row(labels.issuedAt, source.issuedAt);

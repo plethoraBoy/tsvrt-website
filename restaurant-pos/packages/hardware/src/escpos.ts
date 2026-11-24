@@ -1,3 +1,4 @@
+import { brandConfig } from "@restaurant-pos/brand";
 import {
   DEFAULT_TAMIL_CAPABILITY,
   type KitchenTicketRequest,
@@ -11,6 +12,26 @@ import { resolveLocale, translate } from "./locale";
 
 export const ESC = 0x1b;
 export const GS = 0x1d;
+
+/** Canonical restaurant name from the shared brand config. */
+export const DEFAULT_RESTAURANT_NAME = brandConfig.restaurantName;
+
+/** Receipt request with optional per-print branding (backward compatible). */
+export interface BrandedReceiptRequest extends ReceiptRequest {
+  /** Restaurant name printed as the receipt header. Defaults to `Sky View`. */
+  readonly restaurantName?: string;
+}
+
+/** Kitchen ticket request with optional per-print branding (backward compatible). */
+export interface BrandedKitchenTicketRequest extends KitchenTicketRequest {
+  /** Restaurant name printed above the kitchen ticket title. */
+  readonly restaurantName?: string;
+}
+
+function resolveRestaurantName(request: { readonly restaurantName?: string }): string {
+  const name = request.restaurantName?.trim();
+  return name && name.length > 0 ? name : DEFAULT_RESTAURANT_NAME;
+}
 
 /** Character columns for the two supported paper widths (ESC/POS font A). */
 export const RECEIPT_COLUMNS: Readonly<Record<PaperWidth, number>> = {
@@ -118,10 +139,10 @@ export class ReceiptTextFormatter {
     return character.repeat(this.columns);
   }
 
-  formatReceipt(request: ReceiptRequest): string {
+  formatReceipt(request: BrandedReceiptRequest): string {
     const locale = resolveLocale(request.locale);
     const rows: string[] = [
-      this.center(translate(locale, "hardware.receipt.header")),
+      this.center(resolveRestaurantName(request)),
       this.divider(),
       this.line(translate(locale, "hardware.receipt.order", { number: request.orderNumber })),
       this.divider(),
@@ -140,9 +161,10 @@ export class ReceiptTextFormatter {
     return `${rows.join("\n")}\n`;
   }
 
-  formatKitchenTicket(request: KitchenTicketRequest): string {
+  formatKitchenTicket(request: BrandedKitchenTicketRequest): string {
     const locale = resolveLocale(request.locale);
     const rows: string[] = [
+      this.center(resolveRestaurantName(request)),
       this.center(translate(locale, "hardware.kitchen.title")),
       this.line(translate(locale, "hardware.receipt.order", { number: request.orderNumber })),
       this.line(translate(locale, "hardware.kitchen.station", { station: request.station })),
@@ -157,11 +179,11 @@ export class ReceiptTextFormatter {
   }
 }
 
-export function formatReceiptText(request: ReceiptRequest): string {
+export function formatReceiptText(request: BrandedReceiptRequest): string {
   return new ReceiptTextFormatter(request.width).formatReceipt(request);
 }
 
-export function formatKitchenTicketText(request: KitchenTicketRequest): string {
+export function formatKitchenTicketText(request: BrandedKitchenTicketRequest): string {
   return new ReceiptTextFormatter(request.width).formatKitchenTicket(request);
 }
 
@@ -211,14 +233,14 @@ function prepareLines(lines: readonly ReceiptLine[], options: TamilBuildOptions 
   }));
 }
 
-export function prepareReceipt(request: ReceiptRequest, options: ReceiptBuildOptions = {}): PreparedDocument {
+export function prepareReceipt(request: BrandedReceiptRequest, options: ReceiptBuildOptions = {}): PreparedDocument {
   const scan: TamilScan = { containsTamil: false, appliedTo: [] };
   const tamil =
     options.tamil ??
     (request.transliterateTamil
       ? { mode: "transliterate" as const, transliterate: request.transliterateTamil }
       : undefined);
-  const prepared: ReceiptRequest = {
+  const prepared: BrandedReceiptRequest = {
     ...request,
     orderNumber: inspectTamil(request.orderNumber, "orderNumber", tamil, scan),
     lines: prepareLines(request.lines, tamil, scan, "lines"),
@@ -235,14 +257,14 @@ export function prepareReceipt(request: ReceiptRequest, options: ReceiptBuildOpt
   };
 }
 
-export function prepareKitchenTicket(request: KitchenTicketRequest, options: ReceiptBuildOptions = {}): PreparedDocument {
+export function prepareKitchenTicket(request: BrandedKitchenTicketRequest, options: ReceiptBuildOptions = {}): PreparedDocument {
   const scan: TamilScan = { containsTamil: false, appliedTo: [] };
   const tamil =
     options.tamil ??
     (request.transliterateTamil
       ? { mode: "transliterate" as const, transliterate: request.transliterateTamil }
       : undefined);
-  const prepared: KitchenTicketRequest = {
+  const prepared: BrandedKitchenTicketRequest = {
     ...request,
     orderNumber: inspectTamil(request.orderNumber, "orderNumber", tamil, scan),
     station: inspectTamil(request.station, "station", tamil, scan),
@@ -338,7 +360,7 @@ function finishDocument(prepared: PreparedDocument, builder: EscPosBuilder): Esc
   return { ...prepared, bytes: builder.build() };
 }
 
-export function buildReceiptCommand(request: ReceiptRequest, options: ReceiptBuildOptions = {}): EscPosDocument {
+export function buildReceiptCommand(request: BrandedReceiptRequest, options: ReceiptBuildOptions = {}): EscPosDocument {
   const prepared = prepareReceipt(request, options);
   const builder = new EscPosBuilder(request.width);
   const copies = clamp(request.copies ?? 1, 1, 5, 1);
@@ -350,7 +372,7 @@ export function buildReceiptCommand(request: ReceiptRequest, options: ReceiptBui
   return finishDocument(prepared, builder);
 }
 
-export function buildKitchenTicketCommand(request: KitchenTicketRequest, options: ReceiptBuildOptions = {}): EscPosDocument {
+export function buildKitchenTicketCommand(request: BrandedKitchenTicketRequest, options: ReceiptBuildOptions = {}): EscPosDocument {
   const prepared = prepareKitchenTicket(request, options);
   const builder = new EscPosBuilder(request.width);
   builder.text(prepared.text);
@@ -359,7 +381,7 @@ export function buildKitchenTicketCommand(request: KitchenTicketRequest, options
 }
 
 /** Convenience for UI-only receipt previews (no printer required). */
-export function previewReceipt(request: ReceiptRequest): PrintResult {
+export function previewReceipt(request: BrandedReceiptRequest): PrintResult {
   const document = buildReceiptCommand(request, { cutAfterPrint: false });
   return {
     jobId: "preview",

@@ -13,13 +13,14 @@ import { getApiBaseUrl } from "@/lib/api";
 import { useAuth } from "@/providers/AuthProvider";
 import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Alert, Button, Card, Input, Screen } from "@/components/ui";
 
 export default function SignInScreen() {
   const { signIn, signInOffline, authenticated } = useAuth();
   const router = useRouter();
   const t = useT();
-  const { colors, radii } = useAppTheme();
+  const { colors, radii, isDark } = useAppTheme();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -96,15 +97,18 @@ export default function SignInScreen() {
       <View style={styles.outer}>
         <View style={[styles.layout, wideLandscape ? styles.layoutWide : null]}>
           <View style={[styles.hero, wideLandscape ? styles.heroWide : null]}>
-          <View style={[styles.heroMark, { backgroundColor: colors.primary, borderRadius: radii.lg }]}>
-            <MaterialCommunityIcons name="chef-hat" size={28} color={colors.primaryForeground} />
+            <BrandLogo
+              variant="full"
+              theme={isDark ? "dark" : "light"}
+              width={190}
+              accessibilityLabel={t("app.name")}
+              style={styles.brandLogo}
+            />
+            <Text style={[styles.title, { color: colors.foreground }]}>{t("auth.title")}</Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              {t("auth.subtitle")}
+            </Text>
           </View>
-          <Text style={[styles.brand, { color: colors.primary }]}>{t("app.name")}</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>{t("auth.title")}</Text>
-          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            {t("auth.subtitle")}
-          </Text>
-        </View>
 
         <Card
           variant="default"
@@ -249,20 +253,8 @@ const styles = StyleSheet.create({
     flex: 1,
     marginBottom: 0,
   },
-  heroMark: {
-    width: 56,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  brand: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "800",
-    letterSpacing: 1.4,
-    textTransform: "uppercase",
-    marginBottom: 6,
+  brandLogo: {
+    marginBottom: 18,
   },
   title: {
     fontSize: 24,

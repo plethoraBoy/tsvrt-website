@@ -4,7 +4,7 @@ import { cn } from "./cn";
 
 /** Semantic prominence levels for shared cards. */
 export const cardVariants = cva(
-  "ui-card rounded-[var(--card-radius)] border-[length:var(--card-border-width)] border-[var(--card-border)] bg-[var(--card-background)] text-[var(--card-text)]",
+  "ui-card min-w-0 rounded-[var(--card-radius)] border-[length:var(--card-border-width)] border-[var(--card-border)] bg-[var(--card-background)] text-[var(--card-text)]",
   {
     variants: {
       variant: {
@@ -33,7 +33,10 @@ export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("ui-card__header flex flex-col gap-1 p-[var(--card-padding)]", className)}
+      className={cn(
+        "ui-card__header flex min-w-0 flex-col gap-2 p-[var(--card-padding)]",
+        className
+      )}
       {...props}
     />
   )
@@ -73,7 +76,7 @@ export const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("ui-card__content p-[var(--card-padding)] pt-0", className)}
+      className={cn("ui-card__content min-w-0 p-[var(--card-padding)] pt-0", className)}
       {...props}
     />
   )
@@ -85,7 +88,7 @@ export const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
     <div
       ref={ref}
       className={cn(
-        "ui-card__footer flex items-center justify-end gap-2 border-t border-line px-[var(--card-padding)] py-3",
+        "ui-card__footer flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-line px-[var(--card-padding)] py-3",
         className
       )}
       {...props}

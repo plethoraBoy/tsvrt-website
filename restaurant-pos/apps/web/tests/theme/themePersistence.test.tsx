@@ -79,9 +79,11 @@ describe("theme persistence and destructive actions", () => {
     // browser refresh; hydrate must read the same browser storage again.
     act(() => useThemeBuilderStore.setState({ hydrated: false }));
     render(<ThemeBuilder />);
-    expect((screen.getByLabelText("Theme name") as HTMLInputElement).value).toBe(
-      "Persisted studio theme"
-    );
+    // Theme name is owned by the Designer studio; the Builder lifecycle panel
+    // only surfaces the persisted active-theme badge.
+    expect(
+      within(screen.getByTestId("theme-lifecycle")).getByText("Persisted studio theme"),
+    ).not.toBeNull();
   });
 
   it("requires confirmation before resetting all customizations", () => {

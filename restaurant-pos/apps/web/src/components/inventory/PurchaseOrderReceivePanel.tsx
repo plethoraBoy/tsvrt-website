@@ -8,30 +8,49 @@ import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDa
 import api from "@/lib/api";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
-import {
-  addReceiptMarker,
-  buildReceiveLines,
-  defaultReceiveQuantity,
-  receiptMarkerKey,
-  type ReceiveLine,
-  type ReceiveOutcome,
-} from "@/lib/inventory/receiving";
-import type { PurchaseOrderRecord } from "@/lib/inventory/types";
-import { useReceiptMarkers } from "@/components/inventory/useReceiptMarkers";
+import { defaultReceiveQuantity } from "@/lib/inventory/receiving";
+import type { PurchaseOrderItemRecord, PurchaseOrderRecord } from "@/lib/inventory/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 
 interface PurchaseOrderReceivePanelProps {
   orders: readonly PurchaseOrderRecord[];
   branchId?: string;
+  canManage?: boolean;
   loading?: boolean;
   error?: boolean;
 }
 
+interface ReceiveLine {
+  purchaseOrderItemId: string;
+  quantity: number;
+}
+
 interface ReceiveVariables {
   orderId: string;
-  marker: string;
+  sourceRef: string;
   lines: ReceiveLine[];
 }
+
+interface StockReceiptResult {
+  replayed?: boolean;
+  movements: Array<{ quantity: string | number }>;
+}
+
+type ReceiveFailureReason =
+  | "missing-branch"
+  | "no-order"
+  | "no-lines"
+  | "invalid-quantity"
+  | "api-error";
+
+type ReceiveOutcome =
+  | { kind: "success"; lineCount: number; quantity: number }
+  | { kind: "skipped" }
+  | { kind: "failure"; reason: ReceiveFailureReason; detail?: string };
+
+type LineBuildResult =
+  | { ok: true; lines: ReceiveLine[] }
+  | { ok: false; reason: "no-lines" | "invalid-quantity"; detail?: string };
 
 const OUTCOME_TONE = {
   success: "success",
@@ -39,9 +58,56 @@ const OUTCOME_TONE = {
   failure: "danger",
 } as const;
 
+function requestRef(prefix: string): string {
+  const suffix =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}-${suffix}`;
+}
+
+function buildReceiveLines(
+  order: PurchaseOrderRecord,
+  drafts: Readonly<Record<string, string>>,
+): LineBuildResult {
+  const lines: ReceiveLine[] = [];
+
+  for (const item of order.items ?? []) {
+    const remaining = defaultReceiveQuantity(item);
+    const raw = drafts[item.id];
+    const quantity = raw === undefined ? remaining : Number(raw);
+
+    if (!Number.isFinite(quantity) || quantity < 0) {
+      return {
+        ok: false,
+        reason: "invalid-quantity",
+        detail: item.ingredient?.name ?? item.ingredientId,
+      };
+    }
+    if (quantity > remaining) {
+      return {
+        ok: false,
+        reason: "invalid-quantity",
+        detail: item.ingredient?.name ?? item.ingredientId,
+      };
+    }
+    if (quantity > 0) {
+      lines.push({ purchaseOrderItemId: item.id, quantity });
+    }
+  }
+
+  return lines.length > 0 ? { ok: true, lines } : { ok: false, reason: "no-lines" };
+}
+
+function allReceived(order: PurchaseOrderRecord): boolean {
+  const items = order.items ?? [];
+  return items.length > 0 && items.every((item) => defaultReceiveQuantity(item) <= 0);
+}
+
 export default function PurchaseOrderReceivePanel({
   orders,
   branchId,
+  canManage = true,
   loading = false,
   error = false,
 }: PurchaseOrderReceivePanelProps) {
@@ -51,31 +117,30 @@ export default function PurchaseOrderReceivePanel({
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [outcome, setOutcome] = useState<ReceiveOutcome | null>(null);
-  const markers = useReceiptMarkers();
 
   const selectedOrder = useMemo(
     () => orders.find((order) => order.id === selectedOrderId),
     [orders, selectedOrderId],
   );
-  const selectedMarker =
-    branchId && selectedOrder ? receiptMarkerKey(branchId, selectedOrder.id) : "";
-  const alreadyReceived = selectedMarker.length > 0 && markers.has(selectedMarker);
+  const alreadyReceived = Boolean(selectedOrder && (selectedOrder.status === "RECEIVED" || allReceived(selectedOrder)));
 
   const receive = useMutation({
-    mutationFn: async ({ orderId, lines }: ReceiveVariables) => {
-      for (const line of lines) {
-        await api.post("/ingredients/inventory/adjust", {
+    mutationFn: async ({ orderId, sourceRef, lines }: ReceiveVariables) => {
+      return (
+        await api.post<StockReceiptResult>(`/ingredients/purchase-orders/${orderId}/receive`, {
           branchId,
-          ingredientId: line.ingredientId,
-          quantity: line.quantity,
-          type: "RECEIPT",
-          reason: orderId,
-        });
-      }
+          sourceRef,
+          lines,
+        })
+      ).data;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      addReceiptMarker(variables.marker);
+      queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
+      queryClient.invalidateQueries({ queryKey: ["ingredients", "reorder-alerts"] });
+      queryClient.invalidateQueries({ queryKey: ["ingredientBatches"] });
+      queryClient.invalidateQueries({ queryKey: ["expiringBatches"] });
+      setDrafts({});
       setOutcome({
         kind: "success",
         lineCount: variables.lines.length,
@@ -132,7 +197,7 @@ export default function PurchaseOrderReceivePanel({
       return;
     }
     if (alreadyReceived) {
-      setOutcome({ kind: "skipped", reason: "already-received" });
+      setOutcome({ kind: "skipped" });
       return;
     }
 
@@ -145,7 +210,7 @@ export default function PurchaseOrderReceivePanel({
     setOutcome(null);
     receive.mutate({
       orderId: selectedOrder.id,
-      marker: selectedMarker,
+      sourceRef: requestRef("po-receipt"),
       lines: built.lines,
     });
   }
@@ -159,6 +224,10 @@ export default function PurchaseOrderReceivePanel({
         <h2 className="section-title">{t("inventory.sections.purchaseOrders")}</h2>
       </div>
       <div className="panel-body space-y-4">
+        {!canManage && (
+          <Alert tone="warning" title={t("api.errors.forbidden")} className="px-3 py-2" />
+        )}
+
         {orders.length === 0 ? (
           <EmptyState label={t("common.states.empty")} />
         ) : (
@@ -166,10 +235,11 @@ export default function PurchaseOrderReceivePanel({
             <label className="block">
               <span className="field-label">{t("inventory.receiving.selectOrder")}</span>
               <select
-                className="control-input w-full min-w-0 w-full min-w-0"
+                className="control-input w-full min-w-0"
                 value={selectedOrderId}
                 onChange={(event) => {
                   setSelectedOrderId(event.target.value);
+                  setDrafts({});
                   setOutcome(null);
                 }}
               >
@@ -189,13 +259,18 @@ export default function PurchaseOrderReceivePanel({
 
             {selectedOrder && (
               <div className="space-y-3">
-                {alreadyReceived && (
-                  <Badge tone="warning">
-                    {t("inventory.receiving.messages.alreadyReceived")}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={selectedOrder.status === "RECEIVED" ? "success" : "info"}>
+                    {selectedOrder.status ?? "DRAFT"}
                   </Badge>
-                )}
+                  {alreadyReceived && (
+                    <Badge tone="warning">
+                      {t("inventory.receiving.messages.alreadyReceived")}
+                    </Badge>
+                  )}
+                </div>
 
-                <DataTable<NonNullable<PurchaseOrderRecord["items"]>[number]>
+                <DataTable<PurchaseOrderItemRecord>
                   data={selectedOrder.items ?? []}
                   columns={
                     [
@@ -253,6 +328,7 @@ export default function PurchaseOrderReceivePanel({
                               step="any"
                               className="table-input w-24 tabular-nums"
                               value={drafts[item.id] ?? String(remaining)}
+                              disabled={!canManage || alreadyReceived}
                               onChange={(event) =>
                                 setDrafts((current) => ({
                                   ...current,
@@ -267,7 +343,7 @@ export default function PurchaseOrderReceivePanel({
                         },
                         align: "right",
                       },
-                    ] satisfies DataTableColumn<NonNullable<PurchaseOrderRecord["items"]>[number]>[]
+                    ] satisfies DataTableColumn<PurchaseOrderItemRecord>[]
                   }
                   getRowId={(item) => item.id}
                   ariaLabel={t("inventory.sections.purchaseOrders")}
@@ -287,7 +363,7 @@ export default function PurchaseOrderReceivePanel({
                   <Button
                     type="button"
                     onClick={handleReceive}
-                    disabled={!branchId || alreadyReceived || receive.isPending}
+                    disabled={!canManage || alreadyReceived || receive.isPending}
                   >
                     {receive.isPending
                       ? t("common.states.saving")

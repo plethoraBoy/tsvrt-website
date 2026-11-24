@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ClipboardList, LayoutDashboard, Monitor, ShoppingCart, Smartphone, Tablet, UtensilsCrossed } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -19,23 +19,42 @@ import {
   TableHeader,
   TableRow,
 } from "@restaurant-pos/ui";
-import { builderLabel } from "@/components/settings/themeBuilderLabels";
+import { builderLabel, builderOptionLabel } from "@/components/settings/themeBuilderLabels";
+import { getPreviewRuntimeAliases } from "@/components/settings/ThemeDesignerStudio";
+import type { StudioMode } from "@/lib/theme/componentRegistry";
 import { useNavigationStore } from "@/store/navigationStore";
+import {
+  getThemePreviewAttributes,
+  getThemePreviewVariables,
+  useThemeBuilderStore,
+} from "@/store/themeBuilderStore";
 
 type DeviceKey = "desktop" | "tablet" | "mobile";
 
-const DEVICES: Array<{ id: DeviceKey; icon: typeof Monitor; width: number }> = [
-  { id: "desktop", icon: Monitor, width: 960 },
+const DEVICES: Array<{ id: DeviceKey; icon: typeof Monitor; width: string | number }> = [
+  // Aligned with the Component Preview Studio so both previews mean the same thing.
+  { id: "desktop", icon: Monitor, width: "100%" },
   { id: "tablet", icon: Tablet, width: 768 },
   { id: "mobile", icon: Smartphone, width: 390 },
 ];
+
+function previewStyle(config: ReturnType<typeof useThemeBuilderStore.getState>["config"], mode: StudioMode, width: string | number): CSSProperties {
+  return {
+    ...getThemePreviewVariables(config, mode),
+    ...getPreviewRuntimeAliases(config, mode),
+    width: "100%",
+    maxWidth: width === "100%" ? "100%" : width,
+  } as CSSProperties;
+}
 
 export default function ThemeBuilderResponsivePreview() {
   const locale = useLocale();
   const t = useTranslations();
   const label = (key: string) => builderLabel(locale, key);
   const [device, setDevice] = useState<DeviceKey>("desktop");
+  const [mode, setMode] = useState<StudioMode>("light");
 
+  const config = useThemeBuilderStore((state) => state.config);
   const layout = useNavigationStore((state) => state.layout);
   const mobileMode = useNavigationStore((state) => state.mobileMode);
   const surface = useNavigationStore((state) => state.surface);
@@ -45,40 +64,63 @@ export default function ThemeBuilderResponsivePreview() {
     hydrate();
   }, [hydrate]);
 
-  const width = DEVICES.find((item) => item.id === device)?.width ?? 960;
+  const selected = DEVICES.find((item) => item.id === device) ?? DEVICES[0];
+  const width = selected.width;
   const columns = device === "desktop" ? 3 : device === "tablet" ? 2 : 1;
   const showSidebar = device !== "mobile";
   const compactSidebar = device === "tablet" || layout === "compact";
 
   return (
-    <section className="panel overflow-hidden">
+    <section className="panel overflow-hidden" aria-label={label("responsive.title")}>
       <div className="panel-header flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h2 className="section-title">{label("responsive.title")}</h2>
           <p className="field-help mt-0.5">{label("responsive.description")}</p>
         </div>
-        <div className="theme-mode-switch" role="group" aria-label={label("responsive.title")}>
-          {DEVICES.map(({ id, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={device === id}
-              className={device === id ? "is-active" : ""}
-              onClick={() => setDevice(id)}
-            >
-              <Icon size={13} aria-hidden />
-              {label(`responsive.${id}`)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
+            {(["light", "dark"] as StudioMode[]).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="min-h-9"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+              >
+                {builderOptionLabel(locale, value)}
+              </button>
+            ))}
+          </div>
+          <div className="theme-mode-switch" role="group" aria-label={label("responsive.title")}>
+            {DEVICES.map(({ id, icon: Icon, width: deviceWidth }) => (
+              <button
+                key={id}
+                type="button"
+                className="min-h-9"
+                aria-pressed={device === id}
+                title={`${deviceWidth}`}
+                onClick={() => setDevice(id)}
+              >
+                <Icon size={13} aria-hidden />
+                {label(`responsive.${id}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-      <div className="flex justify-center overflow-x-auto border-t border-line bg-secondary p-3">
+      <div
+        className="flex justify-center overflow-x-auto border-t border-line bg-secondary p-3"
+        data-theme={mode}
+      >
         <div
+          {...getThemePreviewAttributes(config, mode)}
           data-device={device}
-          className="min-w-0 shrink-0 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-background text-foreground"
-          style={{ width, maxWidth: "100%" }}
+          data-studio-preview="responsive"
+          className="min-w-0 shrink-0 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-[var(--background)] text-[var(--foreground)]"
+          style={previewStyle(config, mode, width)}
         >
-          <div className="flex min-h-[var(--layout-search-results-max-height)] min-w-0">
+          {/* Fixed min-height instead of the unrelated search-results token. */}
+          <div className="flex min-h-[320px] min-w-0">
             {showSidebar ? (
               <aside
                 className={`${surface === "transparent" ? "bg-transparent" : "bg-card"} min-w-0 border-r border-line p-2`}
@@ -114,7 +156,7 @@ export default function ThemeBuilderResponsivePreview() {
             <div className="min-w-0 flex-1 p-3">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Input aria-label={label("responsive.search")} placeholder={label("responsive.search")} className="min-w-0 flex-1" />
-                <Button size="sm" type="button">{label("preview.ready")}</Button>
+                <Button size="sm" type="button" className="min-h-9">{label("preview.ready")}</Button>
               </div>
 
               <div
@@ -136,7 +178,7 @@ export default function ThemeBuilderResponsivePreview() {
                 ))}
               </div>
 
-              <div className="mt-3 min-w-0">
+              <div className="mt-3 min-w-0 overflow-x-auto">
                 <Table>
                   <TableContent>
                     <TableHeader>

@@ -16,8 +16,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Issue access + rotating refresh token using email or username" })
   login(@Body(new ValidationPipe({ whitelist: true, expectedType: LoginDto })) body: LoginDto, @Req() request: Request) {
-    const identifier = body.identifier?.trim() || body.email?.trim();
-    if (!identifier) throw new BadRequestException("validation.identifier.required");
+    const identifier =
+      typeof body.identifier === "string"
+        ? body.identifier.trim()
+        : typeof body.email === "string"
+          ? body.email.trim()
+          : "";
+    if (!identifier || typeof body.password !== "string") {
+      throw new BadRequestException("validation.identifier.required");
+    }
     return this.auth.login(identifier, body.password, this.context(request));
   }
 
@@ -55,8 +62,8 @@ export class AuthController {
   @Post("logout")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Revoke the whole refresh-token family" })
-  logout(@Body(new ValidationPipe({ whitelist: true, expectedType: RefreshDto })) body: RefreshDto) {
-    return this.auth.logout(body.refreshToken);
+  logout(@Body(new ValidationPipe({ whitelist: true, expectedType: RefreshDto })) body: RefreshDto, @Req() request: Request) {
+    return this.auth.logout(body.refreshToken, this.context(request));
   }
 
   @Get("me")

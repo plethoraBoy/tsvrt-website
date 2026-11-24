@@ -80,7 +80,18 @@ function catalogKeys() {
   const start = source.indexOf('export const ENTERPRISE_NAV_ITEMS');
   const end = source.indexOf('export const ENTERPRISE_NAV_KEYS', start);
   if (start < 0 || end < 0) return [];
-  return [...source.slice(start, end).matchAll(/\bdefine\(\s*"([^"]+)"/g)].map((match) => match[1]);
+  // Include internal, non-navigable resource descriptors (for example
+  // themeProfiles); they are valid EnterpriseRecord keys even though they are
+  // intentionally absent from the visible navigation catalog.
+  const internalStart = source.indexOf('export const INTERNAL_ENTERPRISE_RESOURCE_DESCRIPTORS');
+  const internalEnd = source.indexOf('] as const;', internalStart);
+  const blocks = [source.slice(start, end)];
+  if (internalStart >= 0 && internalEnd > internalStart) {
+    blocks.push(source.slice(internalStart, internalEnd));
+  }
+  return [...new Set(blocks.flatMap((block) =>
+    [...block.matchAll(/\bdefine\(\s*"([^"]+)"/g)].map((match) => match[1]),
+  ))];
 }
 
 function legacyPermissionKeys() {
@@ -95,6 +106,14 @@ function legacyPermissionKeys() {
 const ACTOR_REQUIRED_ACTIONS = [
   'CREATE', 'UPDATE', 'DELETE', 'ARCHIVE', 'RESTORE', 'APPROVE', 'REJECT',
   'REFUND', 'PAYMENT', 'ADJUST', 'LOGIN', 'LOGOUT',
+];
+
+// Failed/blocked authentication is recorded before any session exists. The
+// attempted identifier lives in `details`; requiring a userId would create
+// false positives and would imply a successfully authenticated actor.
+const UNAUTHENTICATED_ACTIONS = [
+  'LOGIN_FAILED', 'LOGIN_BLOCKED', 'LOGIN_INVALID', 'LOGIN_DENIED',
+  'PASSWORD_RESET_REQUEST',
 ];
 
 const database = resolveDatabaseUrl();
@@ -504,7 +523,8 @@ if (prisma) {
     const users = await idsOf('User');
     const needsActor = logs.filter((log) => {
       const action = String(log.action ?? '').toUpperCase();
-      return ACTOR_REQUIRED_ACTIONS.some((token) => action.includes(token));
+      return ACTOR_REQUIRED_ACTIONS.some((token) => action.includes(token))
+        && !UNAUTHENTICATED_ACTIONS.some((token) => action.includes(token));
     });
     const missingActor = needsActor.filter((log) => isBlank(log.userId) || !users.has(log.userId)).map((log) => log.id);
     const danglingActorAll = logs.filter((log) => !isBlank(log.userId) && !users.has(log.userId)).map((log) => log.id);
@@ -513,6 +533,7 @@ if (prisma) {
       sampleIds: missingActor,
       extra: {
         actorRequiredActions: ACTOR_REQUIRED_ACTIONS,
+        unauthenticatedActionsExcluded: UNAUTHENTICATED_ACTIONS,
         missingOrDanglingActorOnRequiredAction: missingActor.length,
         danglingActorOnAnyAction: danglingActorAll.length,
       },
@@ -533,21 +554,141 @@ if (prisma) {
     const catalogSet = new Set(catalog);
     const unknownKey = records.filter((record) => !catalogSet.has(record.key)).map((record) => record.id);
     const danglingBranch = records.filter((record) => !isBlank(record.branchId) && !branches.has(record.branchId)).map((record) => record.id);
+    // A soft-deleted row is expected to stay deleted unless a RESTORE action
+    // actually happens. Require a DELETE audit event for deleted rows; a
+    // RESTORE event is only meaningful after a row has been deleted.
+    const matchesRecord = (log, record) => {
+      const entity = String(log.entity ?? '').toLowerCase();
+      return entity === 'enterpriserecord' || entity === String(record.key ?? '').toLowerCase();
+    };
+    const deletedIds = new Set(logs
+      .filter((log) => String(log.action ?? '').toUpperCase().includes('DELETE')
+        && !isBlank(log.entityId))
+      .filter((log) => records.some((record) => record.id === log.entityId && matchesRecord(log, record)))
+      .map((log) => log.entityId));
     const restoredIds = new Set(logs
       .filter((log) => String(log.action ?? '').toUpperCase().includes('RESTORE')
-        && String(log.entity ?? '').toLowerCase() === 'enterpriserecord'
         && !isBlank(log.entityId))
+      .filter((log) => records.some((record) => record.id === log.entityId && matchesRecord(log, record)))
       .map((log) => log.entityId));
-    const deletedWithoutRestore = records.filter((record) => !isBlank(record.deletedAt) && !restoredIds.has(record.id)).map((record) => record.id);
+    const deletedWithoutDeleteEvent = records
+      .filter((record) => !isBlank(record.deletedAt) && !deletedIds.has(record.id))
+      .map((record) => record.id);
     return {
-      count: unknownKey.length + danglingBranch.length + deletedWithoutRestore.length,
-      sampleIds: [...unknownKey, ...danglingBranch, ...deletedWithoutRestore],
+      count: unknownKey.length + danglingBranch.length + deletedWithoutDeleteEvent.length,
+      sampleIds: [...unknownKey, ...danglingBranch, ...deletedWithoutDeleteEvent],
       extra: {
         unknownCatalogKey: unknownKey.length,
         danglingBranch: danglingBranch.length,
-        deletedWithoutAuditRestoreEvent: deletedWithoutRestore.length,
+        deletedWithoutAuditDeleteEvent: deletedWithoutDeleteEvent.length,
+        restoreEventsObserved: restoredIds.size,
         catalogKeyCount: catalog.length,
       },
+    };
+  });
+
+  await runCheck('e4.newForeignKeyIntegrity', {
+    models: ['Refund', 'StockAdjustment', 'PurchaseOrder', 'Feedback', 'LoyaltyTransaction', 'AuditLog', 'Setting'],
+    fields: [
+      ['Refund', 'id'], ['Refund', 'orderId'], ['Refund', 'userId'],
+      ['StockAdjustment', 'id'], ['StockAdjustment', 'branchId'], ['StockAdjustment', 'userId'],
+      ['PurchaseOrder', 'id'], ['PurchaseOrder', 'branchId'],
+      ['Feedback', 'id'], ['Feedback', 'orderId'],
+      ['LoyaltyTransaction', 'id'], ['LoyaltyTransaction', 'orderId'],
+      ['AuditLog', 'id'], ['AuditLog', 'branchId'],
+      ['Setting', 'id'], ['Setting', 'createdById'], ['Setting', 'updatedById'],
+    ],
+  }, async () => {
+    const [refunds, adjustments, purchaseOrders, feedback, loyalty, logs, settings] = await Promise.all([
+      findAll('Refund', { id: true, orderId: true, userId: true }),
+      findAll('StockAdjustment', { id: true, branchId: true, userId: true }),
+      findAll('PurchaseOrder', { id: true, branchId: true }),
+      findAll('Feedback', { id: true, orderId: true }),
+      findAll('LoyaltyTransaction', { id: true, orderId: true }),
+      findAll('AuditLog', { id: true, branchId: true }),
+      findAll('Setting', { id: true, createdById: true, updatedById: true }),
+    ]);
+    const [orders, users, branches] = await Promise.all([idsOf('Order'), idsOf('User'), idsOf('Branch')]);
+    const dangling = [];
+    const check = (label, row, value, ids, required) => {
+      if (isBlank(value)) {
+        if (required) dangling.push(`${label}:${row.id}:blank`);
+        return;
+      }
+      if (!ids.has(value)) dangling.push(`${label}:${row.id}`);
+    };
+
+    for (const row of refunds) {
+      check('Refund.orderId', row, row.orderId, orders, true);
+      check('Refund.userId', row, row.userId, users, false);
+    }
+    for (const row of adjustments) {
+      check('StockAdjustment.branchId', row, row.branchId, branches, true);
+      check('StockAdjustment.userId', row, row.userId, users, false);
+    }
+    for (const row of purchaseOrders) check('PurchaseOrder.branchId', row, row.branchId, branches, true);
+    for (const row of feedback) check('Feedback.orderId', row, row.orderId, orders, false);
+    for (const row of loyalty) check('LoyaltyTransaction.orderId', row, row.orderId, orders, false);
+    for (const row of logs) check('AuditLog.branchId', row, row.branchId, branches, false);
+    for (const row of settings) {
+      check('Setting.createdById', row, row.createdById, users, false);
+      check('Setting.updatedById', row, row.updatedById, users, false);
+    }
+    return {
+      count: dangling.length,
+      sampleIds: dangling,
+      detail: 'new E4 relations; requires the integrity_constraints migration to be deployed',
+    };
+  });
+
+  await runCheck('enterpriseRecords.duplicateActive', {
+    models: ['EnterpriseRecord'],
+    fields: [
+      ['EnterpriseRecord', 'id'], ['EnterpriseRecord', 'key'],
+      ['EnterpriseRecord', 'name'], ['EnterpriseRecord', 'branchId'],
+      ['EnterpriseRecord', 'deletedAt'],
+    ],
+  }, async () => {
+    const rows = await findAll('EnterpriseRecord', { id: true, key: true, name: true, branchId: true, deletedAt: true });
+    const groups = new Map();
+    for (const row of rows.filter((entry) => isBlank(entry.deletedAt))) {
+      const identity = `${row.key}|${row.branchId || '<global>'}|${row.name}`;
+      if (!groups.has(identity)) groups.set(identity, []);
+      groups.get(identity).push(row.id);
+    }
+    const duplicates = [...groups].filter(([, ids]) => ids.length > 1);
+    return {
+      count: duplicates.length,
+      sampleIds: duplicates.flatMap(([identity]) => [identity]),
+      detail: 'active rows grouped by key + branchId + name; the new index supports duplicate lookup',
+      extra: {
+        duplicateGroups: duplicates.length,
+        duplicateRows: duplicates.reduce((sum, [, ids]) => sum + ids.length, 0),
+      },
+    };
+  });
+
+  await runCheck('auditLogs.sensitivePayloads', {
+    models: ['AuditLog'],
+    fields: [['AuditLog', 'id'], ['AuditLog', 'details'], ['AuditLog', 'before'], ['AuditLog', 'after']],
+  }, async () => {
+    const logs = await findAll('AuditLog', { id: true, details: true, before: true, after: true });
+    const patterns = [
+      /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/,
+      /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/i,
+      /(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\//i,
+      /\b(?:password|passwd|token|secret|api[_-]?key|authorization|otp|cvv|cvc)\b\s*[:=]\s*[^\s,;"']+/i,
+      /(?<!\d)(?:\d{15,19}|\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4})(?!\d)/,
+    ];
+    const matches = logs.filter((log) =>
+      ['details', 'before', 'after'].some((field) =>
+        typeof log[field] === 'string' && patterns.some((pattern) => pattern.test(log[field]))
+      )
+    );
+    return {
+      count: matches.length,
+      sampleIds: matches.map((log) => log.id),
+      detail: 'possible credentials in historical audit payloads; new writes are redacted by AuditService',
     };
   });
 

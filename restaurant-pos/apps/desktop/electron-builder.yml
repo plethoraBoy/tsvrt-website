@@ -1,6 +1,10 @@
 appId: com.restaurantpos.desktop
-productName: Restaurant POS
-copyright: Copyright © 2026 Restaurant POS
+productName: Skyview POS
+copyright: Copyright © 2026 Sky View
+
+# 512px source is converted by electron-builder for macOS/Linux; Windows uses
+# the supplied multi-size ICO explicitly below.
+icon: assets/app-icon-512.png
 
 directories:
   output: dist-installers
@@ -16,16 +20,21 @@ extraResources:
       - "**/*"
   - from: resources/error.html
     to: error.html
+  - from: assets
+    to: assets
+    filter:
+      - "**/*"
 
 asar: true
 
 win:
+  icon: assets/app-icon.ico
   target:
     - target: nsis
       arch:
         - x64
         - arm64
-  artifactName: Restaurant-POS-Setup-${version}-${arch}.${ext}
+  artifactName: Skyview-POS-Setup-${version}-${arch}.${ext}
 
 nsis:
   oneClick: false
@@ -33,6 +42,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  shortcutName: Skyview POS
+  installerIcon: assets/app-icon.ico
+  uninstallerIcon: assets/app-icon.ico
   deleteAppDataOnUninstall: false
 
 mac:
@@ -45,7 +57,7 @@ mac:
     - target: zip
       arch:
         - universal
-  artifactName: Restaurant-POS-${version}-${arch}.${ext}
+  artifactName: Skyview-POS-${version}-${arch}.${ext}
 
 linux:
   category: Office
@@ -58,7 +70,7 @@ linux:
       arch:
         - x64
         - arm64
-  artifactName: Restaurant-POS-${version}-${arch}.${ext}
+  artifactName: Skyview-POS-${version}-${arch}.${ext}
 
 publish:
   - provider: generic

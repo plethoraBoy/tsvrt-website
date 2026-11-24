@@ -30,7 +30,9 @@ import { SummaryCard } from "@/components/common/SummaryCard";
 import type { CustomerSummary } from "@/lib/customers/types";
 
 const emptyForm = { name: "", phone: "", email: "", address: "" };
-const cardActionsClass = "toolbar pt-3";
+// Keep the three card actions on one alignment baseline at every width;
+// narrow cards scroll the row instead of stacking buttons at different Ys.
+const cardActionsClass = "toolbar flex-nowrap overflow-x-auto pt-3";
 const fieldLabelClass = "field-label";
 
 export default function CustomersPage() {
@@ -93,7 +95,7 @@ export default function CustomersPage() {
         {customers.map((customer) => (
           <SummaryCard key={customer.id} className="space-y-3">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="truncate text-sm font-semibold text-foreground">{customer.name}</h2>
+              <h2 className="line-clamp-2 text-sm font-semibold text-foreground">{customer.name}</h2>
               <Badge tone="info" className="tabular-nums">
                 {t("customers.loyalty", { points: customer.loyaltyPoints || 0 })}
               </Badge>

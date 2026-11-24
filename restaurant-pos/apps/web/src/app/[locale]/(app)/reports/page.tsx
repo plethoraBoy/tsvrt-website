@@ -174,7 +174,7 @@ export default function ReportsPage() {
     <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-5">
       <div className="page-header">
         <h1 className="page-title">{t("reports.title")}</h1>
-        <div className="toolbar">
+        <div className="toolbar flex-nowrap overflow-x-auto">
           <Button type="button" className="text-xs sm:text-sm" onClick={() => void downloadReport("sales", "csv")}>
             <Download size={14} aria-hidden="true" /> {t("reports.actions.exportCsv")}
           </Button>
@@ -188,8 +188,11 @@ export default function ReportsPage() {
       </div>
 
       <section className="card p-4">
-        <div className="toolbar">
-          <div className="min-w-48 flex-1 sm:max-w-64">
+        {/* Bottom-align the labelled field with the bare buttons: otherwise
+            items-center centres the whole label+control stack, dropping the
+            trigger ~11px below its neighbours. Never wrap the action row. */}
+        <div className="toolbar flex-nowrap items-end overflow-x-auto">
+          <div className="flex min-w-48 flex-1 flex-col justify-end sm:max-w-64">
             <span className="field-label">{t("reports.fields.reportType")}</span>
             <Dropdown
               selectionMode="single"

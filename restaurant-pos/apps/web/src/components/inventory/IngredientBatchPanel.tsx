@@ -32,6 +32,7 @@ import { ErrorState, LoadingState } from "@/components/common/PageStates";
 
 interface IngredientBatchPanelProps {
   branchId?: string;
+  canManage?: boolean;
   ingredients: readonly IngredientRecord[];
   suppliers: readonly SupplierRecord[];
   purchaseOrders: readonly PurchaseOrderRecord[];
@@ -66,6 +67,7 @@ const OUTCOME_TONE: Record<Outcome["kind"], "success" | "danger" | "warning"> = 
 
 export default function IngredientBatchPanel({
   branchId,
+  canManage = true,
   ingredients,
   suppliers,
   purchaseOrders,
@@ -103,6 +105,9 @@ export default function IngredientBatchPanel({
   const invalidateBatches = () => {
     void queryClient.invalidateQueries({ queryKey: ["ingredientBatches"] });
     void queryClient.invalidateQueries({ queryKey: ["expiringBatches"] });
+    void queryClient.invalidateQueries({ queryKey: ["inventory"] });
+    void queryClient.invalidateQueries({ queryKey: ["ingredients", "reorder-alerts"] });
+    void queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
   };
 
   const createBatch = useMutation({
@@ -208,6 +213,9 @@ export default function IngredientBatchPanel({
 
   return (
     <section className="space-y-4">
+      {!canManage && (
+        <Alert tone="warning" title={t("api.errors.forbidden")} className="px-3 py-2" />
+      )}
       <div className="panel">
         <div className="panel-header">
           <h2 className="section-title">{t("inventory.batches.actions.create")}</h2>
@@ -303,7 +311,7 @@ export default function IngredientBatchPanel({
             <Button
               type="button"
               onClick={handleCreate}
-              disabled={createBatch.isPending}
+              disabled={!canManage || createBatch.isPending}
             >
               {createBatch.isPending ? t("common.states.saving") : t("inventory.batches.actions.create")}
             </Button>
@@ -427,7 +435,7 @@ export default function IngredientBatchPanel({
                       variant="outline"
                       size="sm"
                       onClick={() => handleUsage(batch)}
-                      disabled={recordUsage.isPending}
+                      disabled={!canManage || recordUsage.isPending}
                     >
                       {t("inventory.batches.actions.recordUsage")}
                     </Button>

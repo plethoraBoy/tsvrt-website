@@ -174,7 +174,11 @@ export default function KitchenScreen() {
               {(ticket.order?.items ?? []).map((item, index) => {
                 const menuItem = item.menuItem as { name?: string } | undefined;
                 return (
-                  <Text key={String(item.id ?? index)} style={{ color: colors.foreground, marginBottom: 4 }}>
+                  <Text
+                    key={String(item.id ?? index)}
+                    style={{ color: colors.foreground, marginBottom: 4, minWidth: 0 }}
+                    numberOfLines={2}
+                  >
                     {formatQuantity(Number(item.quantity ?? 0), locale)} × {menuItem?.name ?? String(item.menuItemId ?? "")}
                   </Text>
                 );

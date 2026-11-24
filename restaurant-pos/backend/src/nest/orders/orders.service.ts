@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { D, calculateOrderTotals, str } from "../common/money";
+import { D, calculateOrderTotals, str, toMinor } from "../common/money";
 import { PrismaService } from "../prisma/prisma.service";
 import { IdempotencyService } from "../common/idempotency.service";
 import { AuditService, AuditContext } from "../audit/audit.service";
@@ -126,7 +126,9 @@ export class OrdersService {
 
       const menuIds = [...new Set(input.items.map((item) => item.menuItemId))];
       const menuItems = await this.prisma.menuItem.findMany({
-        where: { id: { in: menuIds } },
+        // Soft-deleted rows must never be orderable. Availability is checked
+        // explicitly below so the client receives a meaningful validation error.
+        where: { id: { in: menuIds }, deletedAt: null },
         include: {
           variants: true,
           recipes: { include: { items: true } },
@@ -140,12 +142,15 @@ export class OrdersService {
       const resolvedAddons = input.items.map((item) => {
         const menuItem = byId.get(item.menuItemId);
         if (!menuItem) throw new NotFoundException(`Menu item ${item.menuItemId} not found`);
+        if (!menuItem.available) throw new BadRequestException(`Menu item ${menuItem.name} is not available`);
         const allowed = menuItem.addonGroups.flatMap((group) => group.addonGroup.addons);
         return (item.addons ?? []).flatMap((requested) => {
           const quantity = Math.max(1, Math.floor(Number(requested.quantity) || 1));
           if (requested.addonId) {
             const match = allowed.find((addon) => addon.id === requested.addonId);
-            if (!match) throw new BadRequestException(`Add-on ${requested.addonId} is not available for this menu item`);
+            if (!match || !match.available) {
+              throw new BadRequestException(`Add-on ${requested.addonId} is not available for this menu item`);
+            }
             return [{ addonName: match.name, price: D(match.price), quantity }];
           }
           const names = String(requested.name ?? requested.addonName ?? "")
@@ -153,7 +158,7 @@ export class OrdersService {
             .map((name) => name.trim())
             .filter(Boolean);
           if (!names.length) throw new BadRequestException("Add-on name or addonId is required");
-          const matches = allowed.filter((addon) => names.includes(addon.name));
+          const matches = allowed.filter((addon) => names.includes(addon.name) && addon.available);
           if (matches.length !== names.length) {
             throw new BadRequestException("Add-on is not available for this menu item");
           }
@@ -166,7 +171,14 @@ export class OrdersService {
         let unitPrice = D(menuItem.price);
         if (item.variantName) {
           const variant = menuItem.variants.find((candidate) => candidate.name === item.variantName);
-          if (variant) unitPrice = unitPrice.plus(variant.priceDelta);
+          // A variant changes the selling price. Silently falling back to the
+          // base price would under-charge and corrupt the order ledger.
+          if (!variant || !variant.available) {
+            throw new BadRequestException(`Variant ${item.variantName} is not available for this menu item`);
+          }
+          unitPrice = unitPrice.plus(variant.priceDelta);
+        } else if (menuItem.hasVariants && menuItem.variants.some((candidate) => candidate.available)) {
+          throw new BadRequestException(`Variant is required for ${menuItem.name}`);
         }
         const addonTotal = resolvedAddons[index].reduce(
           (sum, addon) => sum.plus(addon.price.times(addon.quantity)),
@@ -351,6 +363,22 @@ export class OrdersService {
 
     const shouldReverseStock = status === "CANCELLED" && order.status !== "CANCELLED";
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (shouldReverseStock) {
+        // Lock the row before checking the ledger: a concurrent payment must
+        // not slip in between the check and the cancellation write.
+        await tx.order.update({ where: { id }, data: { updatedAt: new Date() } });
+        // Cancelling returns stock but does not move money. Block the path
+        // while a successful payment is still unrefunded so a cancelled order
+        // can never keep the cash and the ingredients.
+        const payments = await tx.payment.findMany({ where: { orderId: id } });
+        const paid = payments
+          .filter((payment) => payment.status === "SUCCESS")
+          .reduce((sum, payment) => sum.plus(payment.amount), D(0));
+        const refunded = await tx.refund.aggregate({ where: { orderId: id }, _sum: { amount: true } });
+        if (paid.gt(D(refunded._sum.amount ?? 0).plus("0.01"))) {
+          throw new ConflictException("Refund all payments before cancelling this order");
+        }
+      }
       const result = await tx.order.update({ where: { id }, data: { status } });
       if (shouldReverseStock) await reverseOrderStock(tx, order, context.userId);
       if ((status === "COMPLETED" || status === "CANCELLED") && order.tableId) {
@@ -475,7 +503,7 @@ export class OrdersService {
       throw new BadRequestException("Order already has payments; cannot create a new split plan");
     }
 
-    const totalMinor = Math.round(Number(order.total) * 100);
+    const totalMinor = toMinor(order.total);
     if (totalMinor <= 0) throw new BadRequestException("Order total must be greater than zero");
 
     let allocations: number[];
@@ -521,7 +549,7 @@ export class OrdersService {
     const emptyTimestamp = new Date(0).toISOString();
     return {
       orderId,
-      totalMinor: Math.round(Number(order.total) * 100),
+      totalMinor: toMinor(order.total),
       splits: [],
       createdAt: emptyTimestamp,
       updatedAt: emptyTimestamp,
@@ -556,8 +584,11 @@ export class OrdersService {
 
           const order = await tx.order.findFirst({ where: { id: orderId, deletedAt: null } });
           if (!order) throw new NotFoundException(`Order ${orderId} not found`);
+          if (order.status === "CANCELLED" || order.status === "COMPLETED") {
+            throw new BadRequestException("Cannot settle splits for a completed or cancelled order");
+          }
 
-          const currentTotalMinor = Math.round(Number(order.total) * 100);
+          const currentTotalMinor = toMinor(order.total);
           if (currentTotalMinor !== plan.totalMinor) {
             throw new BadRequestException("Order total changed since splits were created; recreate the split plan");
           }

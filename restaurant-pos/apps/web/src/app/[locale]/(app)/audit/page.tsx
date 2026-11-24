@@ -374,7 +374,9 @@ export default function AuditPage() {
                 onChange={(event) => setDraft({ ...draft, to: event.target.value })}
               />
             </Field>
-            <div className="flex flex-col justify-end gap-2 sm:flex-row xl:col-span-4">
+            {/* The two filter actions need a full row at sm/md: keeping them in
+                one 4-column grid cell overflowed the row to the left at 768px. */}
+            <div className="flex flex-col justify-end gap-2 sm:col-span-2 sm:flex-row xl:col-span-4">
               <Button type="submit" variant="outline" className="flex-1 sm:flex-none">
                 <Search size={15} aria-hidden /> {common("actions.filter")}
               </Button>

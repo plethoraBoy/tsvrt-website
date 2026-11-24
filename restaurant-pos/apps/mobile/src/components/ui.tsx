@@ -31,6 +31,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useAppTheme } from "@/providers/ThemeProvider";
 
 /** Turns a #RRGGBB theme token into a translucent surface for soft tones. */
@@ -76,11 +77,11 @@ export function Screen({
   keyboardAvoiding = false,
   safeAreaEdges = ["top"],
 }: ScreenProps) {
-  const { colors } = useAppTheme();
+  const { colors, spacing } = useAppTheme();
   const body = (
     <View
       className="flex-1 p-page"
-      style={[{ flex: 1, padding: 16, backgroundColor: colors.background }, style]}
+      style={[{ flex: 1, padding: spacing.page, backgroundColor: colors.background }, style]}
     >
       {children}
     </View>
@@ -201,7 +202,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderWidth: 1, marginBottom: 16 },
   titleIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   titleRail: { width: 4, alignSelf: "stretch", minHeight: 36 },
-  titleEyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
   title: { fontSize: 20, lineHeight: 25, fontWeight: "700" },
   subtitle: { fontSize: 12, lineHeight: 17 },
 });
@@ -312,7 +312,7 @@ export function ScreenTitle({
   eyebrow?: string;
   icon?: ReactNode;
 }) {
-  const { colors, radii } = useAppTheme();
+  const { colors, radii, isDark } = useAppTheme();
   return (
     <View
       style={[
@@ -336,14 +336,25 @@ export function ScreenTitle({
       ) : (
         <View style={[styles.titleRail, { backgroundColor: colors.primary, borderRadius: radii.sm }]} />
       )}
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         {eyebrow ? (
-          <Text style={[styles.titleEyebrow, { color: colors.primary }]}>{eyebrow}</Text>
+          <BrandLogo
+            variant="symbol"
+            theme={isDark ? "dark" : "light"}
+            width={30}
+            accessibilityLabel={eyebrow}
+          />
         ) : null}
-        <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{subtitle}</Text> : null}
+        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[styles.subtitle, { color: colors.mutedForeground }]} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
-      {action}
+      {action ? <View style={{ flexShrink: 0 }}>{action}</View> : null}
     </View>
   );
 }
@@ -353,8 +364,10 @@ export function SectionTitle({ title, action }: { title: string; action?: ReactN
   return (
     <View style={sectionStyles.row}>
       <View style={[sectionStyles.marker, { backgroundColor: colors.primary }]} />
-      <Text style={[sectionStyles.text, { color: colors.foreground }]}>{title}</Text>
-      {action ? <View style={{ marginLeft: "auto" }}>{action}</View> : null}
+      <Text style={[sectionStyles.text, { color: colors.foreground, flexShrink: 1 }]} numberOfLines={1}>
+        {title}
+      </Text>
+      {action ? <View style={{ marginLeft: "auto", flexShrink: 0 }}>{action}</View> : null}
     </View>
   );
 }
@@ -484,7 +497,7 @@ export function Button({
           backgroundColor: background,
           borderColor: focused ? colors.ring : borderColor,
           borderRadius: radii.md,
-          opacity: disabled ? 0.45 : pressed && !inactive ? 0.82 : 1,
+          opacity: inactive ? 0.45 : pressed ? 0.82 : 1,
         },
         fullWidth ? { alignSelf: "stretch", width: "100%" } : null,
         style,
@@ -497,7 +510,11 @@ export function Button({
       ) : (
         <View className="flex-row items-center gap-2" style={buttonStyles.content}>
           {iconPosition === "start" ? iconNode : null}
-          <Text className="text-body font-semibold" style={[labelStyle, { color: foreground }, textStyle]}>
+          <Text
+            className="text-body font-semibold"
+            style={[labelStyle, { color: foreground, flexShrink: 1 }, textStyle]}
+            numberOfLines={1}
+          >
             {label}
           </Text>
           {iconPosition === "end" ? iconNode : null}
@@ -519,7 +536,7 @@ const buttonStyles = StyleSheet.create({
   md: { minHeight: 44, paddingHorizontal: 16 },
   lg: { minHeight: 48, paddingHorizontal: 20 },
   icon: { width: 44, height: 44, minHeight: 44, paddingHorizontal: 0 },
-  content: { flexDirection: "row", alignItems: "center", gap: 8 },
+  content: { flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
   iconWrap: { alignItems: "center", justifyContent: "center" },
   label: { fontSize: 14, fontWeight: "600" },
   labelSm: { fontSize: 13, fontWeight: "600" },
@@ -658,7 +675,8 @@ export function Badge({
       ) : null}
       <Text
         className="text-micro font-bold"
-        style={{ color: foreground, fontSize: size === "md" ? 12 : 11, fontWeight: "700" }}
+        style={{ color: foreground, fontSize: size === "md" ? 12 : 11, fontWeight: "700", flexShrink: 1 }}
+        numberOfLines={1}
       >
         {label}
       </Text>
@@ -719,13 +737,15 @@ export function Alert({ title, description, tone = "info", action, style }: Aler
       <View style={[alertStyles.icon, { backgroundColor: accent }]}>
         <Text style={{ color: colors.primaryForeground, fontSize: 12, fontWeight: "700" }}>{glyph}</Text>
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[alertStyles.title, { color: colors.foreground }]}>{title}</Text>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[alertStyles.title, { color: colors.foreground }]} numberOfLines={2}>
+          {title}
+        </Text>
         {description ? (
           <Text style={[alertStyles.description, { color: colors.mutedForeground }]}>{description}</Text>
         ) : null}
       </View>
-      {action}
+      {action ? <View style={{ flexShrink: 0 }}>{action}</View> : null}
     </View>
   );
 }
@@ -1123,7 +1143,7 @@ export function Checkbox({
         ) : null}
       </View>
       {label ? (
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           {typeof label === "string" ? (
             <Text style={{ color: checked ? colors.primary : colors.foreground, fontSize: 14 }}>
               {label}
@@ -1213,7 +1233,7 @@ export function Switch({
         />
       </View>
       {label ? (
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           {typeof label === "string" ? (
             <Text style={{ color: colors.foreground, fontSize: 14 }}>{label}</Text>
           ) : (
@@ -1424,7 +1444,7 @@ export function TableRow({
   const [focused, setFocused] = useState(false);
   const content = (
     <>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {typeof title === "string" ? (
           <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }} numberOfLines={1}>
             {title}
@@ -1434,13 +1454,15 @@ export function TableRow({
         )}
         {description ? (
           typeof description === "string" ? (
-            <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{description}</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: 12 }} numberOfLines={1}>
+              {description}
+            </Text>
           ) : (
             description
           )
         ) : null}
       </View>
-      <View style={{ alignItems: "flex-end", gap: 4 }}>
+      <View style={{ alignItems: "flex-end", gap: 4, minWidth: 0, flexShrink: 0 }}>
         {trailing}
         {accessory}
       </View>
@@ -1668,6 +1690,7 @@ export function Segmented<T extends string>({
                     fontWeight: selected ? "700" : "500",
                   },
                 ]}
+                numberOfLines={1}
               >
                 {option.label}
               </Text>
@@ -1758,9 +1781,18 @@ const emptyStyles = StyleSheet.create({
 });
 
 export function LoadingState({ label }: { label?: string }) {
-  const { colors } = useAppTheme();
+  const { colors, radii, isDark } = useAppTheme();
   return (
     <View style={emptyStyles.wrap}>
+      <View
+        className="items-center justify-center"
+        style={[
+          emptyStyles.icon,
+          { backgroundColor: withAlpha(colors.primary, 0.1), borderRadius: radii.xl },
+        ]}
+      >
+        <BrandLogo variant="symbol" theme={isDark ? "dark" : "light"} width={34} />
+      </View>
       <Spinner color={colors.primary} />
       {label ? <Text style={[emptyStyles.text, { color: colors.mutedForeground }]}>{label}</Text> : null}
     </View>
@@ -1771,8 +1803,23 @@ export function KeyValue({ label, value }: { label: string; value: string }) {
   const { colors } = useAppTheme();
   return (
     <View style={keyValueStyles.row}>
-      <Text style={{ color: colors.mutedForeground, fontSize: 13, flexShrink: 1 }}>{label}</Text>
-      <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>
+      <Text
+        style={{ color: colors.mutedForeground, fontSize: 13, flexShrink: 1, minWidth: 0 }}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+      <Text
+        style={{
+          color: colors.foreground,
+          fontSize: 13,
+          fontWeight: "600",
+          flexShrink: 1,
+          minWidth: 0,
+          textAlign: "right",
+        }}
+        numberOfLines={1}
+      >
         {value}
       </Text>
     </View>
@@ -1805,8 +1852,14 @@ export function StatCard({ label, value, tone }: { label: string; value: string;
         borderRadius: radii.lg,
       }}
     >
-      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: "500" }}>{label}</Text>
-      <Text style={{ color: colors.foreground, fontSize: 20, lineHeight: 25, fontWeight: "700", marginTop: 6 }}>
+      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: "500" }} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text
+        style={{ color: colors.foreground, fontSize: 20, lineHeight: 25, fontWeight: "700", marginTop: 6 }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
       </Text>
     </Card>

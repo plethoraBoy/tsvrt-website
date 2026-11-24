@@ -33,6 +33,9 @@ import {
   validateThemeBundle,
 } from "@/store/themeBuilderStore";
 
+type FeedbackTone = "success" | "danger" | "info";
+
+/** Theme lifecycle only: presets, saved themes, import/export/reset and the shared server profile. */
 export default function ThemePresetLibrary() {
   const t = useTranslations();
   const locale = useLocale();
@@ -69,11 +72,50 @@ export default function ThemePresetLibrary() {
   const [importText, setImportText] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
   const [status, setStatus] = useState("");
+  const [statusTone, setStatusTone] = useState<FeedbackTone>("success");
+  const [busy, setBusy] = useState(false);
   const [importError, setImportError] = useState("");
 
   const sortedThemes = useMemo(
     () => [...library.themes].sort((left, right) => Number(right.favorite) - Number(left.favorite)),
     [library.themes]
+  );
+
+  const showSuccess = useCallback((message: string) => {
+    setStatusTone("success");
+    setStatus(message);
+  }, []);
+
+  const showError = useCallback((message: string) => {
+    setStatusTone("danger");
+    setStatus(message);
+  }, []);
+
+  /**
+   * The store defaults to the global scope, so preset/lifecycle actions write
+   * globally unless the designer has explicitly selected a page/component scope.
+   * The builder never calls setThemeScope: that is the designer's responsibility
+   * and switching here would fight the user's explicit choice.
+   */
+
+  const runAsync = useCallback(
+    async (task: () => Promise<boolean>, success: string, failure: string) => {
+      setBusy(true);
+      setStatus("");
+      try {
+        const ok = await task();
+        if (ok) {
+          showSuccess(success);
+        } else {
+          showError(useThemeBuilderStore.getState().themeConfigMessage ?? failure);
+        }
+      } catch (error) {
+        showError(error instanceof Error ? error.message : failure);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [showError, showSuccess]
   );
 
   const handleExport = useCallback(() => {
@@ -86,7 +128,8 @@ export default function ThemePresetLibrary() {
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-  }, [config.themeName, exportConfig]);
+    showSuccess("Theme exported.");
+  }, [config.themeName, exportConfig, showSuccess]);
 
   const handleImport = useCallback(() => {
     try {
@@ -99,45 +142,76 @@ export default function ThemePresetLibrary() {
       setImportOpen(false);
       setImportText("");
       setImportError("");
-      setStatus(label("status.importSuccess"));
+      showSuccess(label("status.importSuccess"));
     } catch {
       setImportError(label("status.importError"));
     }
-  }, [beginPreview, importText, label]);
+  }, [beginPreview, importText, label, showSuccess]);
 
   const applyPreview = useCallback(() => {
     if (!previewConfig) return;
     const bundle = createThemeBundle(previewConfig, previewLibrary ?? library);
     if (importConfig(JSON.stringify(bundle))) {
-      setStatus(label("status.importSuccess"));
+      showSuccess(label("status.importSuccess"));
+    } else {
+      showError(label("status.importError"));
     }
-  }, [importConfig, label, library, previewConfig, previewLibrary]);
+  }, [importConfig, label, library, previewConfig, previewLibrary, showError, showSuccess]);
+
+  const handlePresetApply = useCallback(
+    (presetId: Parameters<typeof applyPreset>[0]) => {
+      applyPreset(presetId);
+      showSuccess("Theme applied.");
+    },
+    [applyPreset, showSuccess]
+  );
+
+  const handleSavedApply = useCallback(
+    (themeId: string) => {
+      applySavedTheme(themeId);
+      showSuccess("Theme applied.");
+    },
+    [applySavedTheme, showSuccess]
+  );
+
+  const handleReset = useCallback(() => {
+    reset();
+    setResetOpen(false);
+    showSuccess("Theme reset.");
+  }, [reset, showSuccess]);
 
   return (
-    <details className="panel mt-3 overflow-hidden" data-testid="theme-preset-library">
-      <summary className="panel-header cursor-pointer list-none">
+    <section className="panel overflow-hidden" data-testid="theme-preset-library" aria-label={label("studio.presetsLibrary")}>
+      <div className="panel-header">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="section-title">{label("studio.presetsLibrary")}</h3>
+            <h2 className="section-title">{label("studio.presetsLibrary")}</h2>
             <p className="field-help mt-0.5">{label("studio.libraryDescription")}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {previewConfig ? (
               <Badge tone="warning" variant="dot">{label("action.previewMode")}</Badge>
             ) : null}
             <Badge tone="info" variant="outline">{THEME_PRESETS.length}</Badge>
           </div>
         </div>
-      </summary>
+      </div>
 
       <div className="panel-body space-y-5">
-        {status ? <p className="text-xs font-medium text-success" role="status">{status}</p> : null}
+        {status ? (
+          <p
+            className={`text-xs font-medium ${statusTone === "danger" ? "text-danger" : "text-success"}`}
+            role={statusTone === "danger" ? "alert" : "status"}
+          >
+            {status}
+          </p>
+        ) : null}
 
         <div
           className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3"
           data-testid="theme-shared-profile"
         >
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-full sm:basis-auto">
             <p className="text-xs font-semibold">Shared theme profile</p>
             <p className="text-micro text-muted" role="status">
               {profileMessage ??
@@ -149,30 +223,44 @@ export default function ThemePresetLibrary() {
           <Badge tone={profileStatus === "error" ? "danger" : profileStatus === "server" ? "success" : "info"} variant="outline">
             {profileStatus}
           </Badge>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={!canManageProfiles || profileStatus === "loading" || profileStatus === "saving"}
-            onClick={() => void loadSharedProfile()}
-          >
-            Load shared profile
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={!canManageProfiles || profileStatus === "loading" || profileStatus === "saving"}
-            onClick={() => void saveSharedProfile()}
-          >
-            Save shared profile
-          </Button>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy || !canManageProfiles || profileStatus === "loading" || profileStatus === "saving"}
+              onClick={() =>
+                void runAsync(
+                  loadSharedProfile,
+                  "Shared profile loaded.",
+                  "Could not load the shared theme profile."
+                )
+              }
+            >
+              Load shared profile
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy || !canManageProfiles || profileStatus === "loading" || profileStatus === "saving"}
+              onClick={() =>
+                void runAsync(
+                  saveSharedProfile,
+                  "Shared profile saved.",
+                  "Could not save the shared theme profile."
+                )
+              }
+            >
+              Save shared profile
+            </Button>
+          </div>
         </div>
 
         {previewConfig ? (
           <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-warning bg-[var(--warning-bg)] p-3">
-            <span className="min-w-0 flex-1 text-xs font-medium">{previewConfig.themeName}</span>
-            <Button type="button" size="sm" onClick={applyPreview}>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium">{previewConfig.themeName}</span>
+            <Button type="button" size="sm" disabled={busy} onClick={applyPreview}>
               <Check size={13} aria-hidden />
               {label("action.previewApply")}
             </Button>
@@ -184,21 +272,27 @@ export default function ThemePresetLibrary() {
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="section-title">{label("studio.presets")}</h4>
+            <h3 className="section-title">{label("studio.presets")}</h3>
             <Badge tone="neutral" variant="outline">{THEME_PRESETS.length}</Badge>
           </div>
-          <div className="grid gap-2 lg:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {THEME_PRESETS.map((preset) => (
-              <div key={preset.id} className="theme-library-item">
+              <div key={preset.id} className="theme-library-item flex h-full min-w-0 flex-col justify-between gap-2">
                 <span className="block min-w-0 truncate text-xs font-semibold" title={preset.description}>
                   {preset.name}
                 </span>
-                <div className="mt-2 flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1">
                   <Button type="button" size="sm" variant="secondary" onClick={() => beginPreview(preset.create(config))}>
                     <Eye size={12} aria-hidden />
                     {label("action.previewMode")}
                   </Button>
-                  <Button type="button" size="sm" variant="tertiary" onClick={() => applyPreset(preset.id)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    disabled={busy}
+                    onClick={() => handlePresetApply(preset.id)}
+                  >
                     {label("action.restore")}
                   </Button>
                   <Button
@@ -219,10 +313,10 @@ export default function ThemePresetLibrary() {
 
         <div className="space-y-3 border-t border-line pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="section-title">{label("section.library")}</h4>
+            <h3 className="section-title">{label("section.library")}</h3>
             <Badge tone="neutral" variant="outline">{library.themes.length}</Badge>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               className="control-input h-9 w-full min-w-0 flex-1"
               value={saveName}
@@ -232,8 +326,15 @@ export default function ThemePresetLibrary() {
             />
             <Button
               type="button"
+              className="shrink-0"
+              disabled={busy}
               onClick={() => {
-                if (saveTheme(saveName)) setSaveName("");
+                if (saveTheme(saveName)) {
+                  setSaveName("");
+                  showSuccess("Theme saved.");
+                } else {
+                  showError("Enter a theme name before saving.");
+                }
               }}
             >
               {label("action.saveTheme")}
@@ -247,7 +348,7 @@ export default function ThemePresetLibrary() {
           ) : (
             <ul className="space-y-2">
               {sortedThemes.map((theme) => (
-                <li key={theme.id} className="theme-library-item">
+                <li key={theme.id} className="theme-library-item flex min-w-0 flex-col justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <button
                       type="button"
@@ -269,12 +370,18 @@ export default function ThemePresetLibrary() {
                       <span className="min-w-0 flex-1 truncate text-xs font-semibold">{theme.name}</span>
                     )}
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1">
                     <Button type="button" size="sm" variant="secondary" onClick={() => beginPreview(theme.config)}>
                       <Eye size={12} aria-hidden />
                       {label("action.previewMode")}
                     </Button>
-                    <Button type="button" size="sm" variant="tertiary" onClick={() => applySavedTheme(theme.id)}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      disabled={busy}
+                      onClick={() => handleSavedApply(theme.id)}
+                    >
                       {label("action.restore")}
                     </Button>
                     <Button
@@ -295,6 +402,7 @@ export default function ThemePresetLibrary() {
                         if (renameId === theme.id) {
                           renameTheme(theme.id, renameValue);
                           setRenameId(null);
+                          showSuccess("Theme renamed.");
                           return;
                         }
                         setRenameId(theme.id);
@@ -347,14 +455,7 @@ export default function ThemePresetLibrary() {
             <Button type="button" variant="secondary" onClick={() => setResetOpen(false)}>
               {t("common.actions.cancel")}
             </Button>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => {
-                reset();
-                setResetOpen(false);
-              }}
-            >
+            <Button type="button" variant="danger" disabled={busy} onClick={handleReset}>
               {label("action.resetAll")}
             </Button>
           </DialogFooter>
@@ -377,6 +478,7 @@ export default function ThemePresetLibrary() {
               onClick={() => {
                 if (deleteId) deleteTheme(deleteId);
                 setDeleteId(null);
+                showSuccess("Theme deleted.");
               }}
             >
               {t("common.actions.delete")}
@@ -428,6 +530,6 @@ export default function ThemePresetLibrary() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </details>
+    </section>
   );
 }

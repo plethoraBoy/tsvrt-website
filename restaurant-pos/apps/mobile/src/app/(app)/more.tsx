@@ -136,7 +136,7 @@ export default function MoreScreen() {
         <MaterialCommunityIcons name="chevron-right" size={20} color={colors.destructive} />
       </Card>
 
-      <Text style={[styles.footer, { color: colors.mutedForeground }]}>
+      <Text style={[styles.footer, { color: colors.mutedForeground }]} numberOfLines={2}>
         {localeDisplayName} · {t("app.tagline")}
       </Text>
     </Screen>

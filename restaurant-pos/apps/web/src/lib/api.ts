@@ -87,3 +87,100 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+/* -------------------------------------------------------------------------- */
+/* Scoped theme configuration (backed by the existing Settings API)            */
+/* -------------------------------------------------------------------------- */
+
+export type ThemeConfigScope = "global" | "module" | "page" | "component";
+
+export interface ThemeConfigSelector {
+  scope: ThemeConfigScope;
+  moduleId?: string;
+  pageKey?: string;
+  componentId?: string;
+}
+
+export interface ThemeConfigEnvelope {
+  key: string;
+  scope: ThemeConfigScope;
+  value: Record<string, unknown>;
+  version: number;
+  updatedAt: string;
+}
+
+export interface ThemeConfigLayers {
+  global: ThemeConfigEnvelope | null;
+  module: ThemeConfigEnvelope | null;
+  page: ThemeConfigEnvelope | null;
+  component: ThemeConfigEnvelope | null;
+  /** Effective config with the selected scope excluded (the edit baseline). */
+  inherited: Record<string, unknown>;
+  /** `dot.path -> scope` for the effective config. */
+  sources: Record<string, string>;
+  keys: Record<ThemeConfigScope, string>;
+}
+
+export interface ThemeConfigResult {
+  effective: Record<string, unknown>;
+  layers: ThemeConfigLayers;
+}
+
+export interface ThemeConfigWriteInput extends ThemeConfigSelector {
+  /** Partial config patch; `null` values delete keys. */
+  value: Record<string, unknown>;
+  /** Reject the write when the stored version differs (optimistic concurrency). */
+  expectedVersion?: number;
+}
+
+/** Mirrors the backend namespace builder exactly. */
+export function themeConfigScopeKey(selector: ThemeConfigSelector): string {
+  switch (selector.scope) {
+    case "global":
+      return "theme:global";
+    case "module":
+      return `theme:module:${selector.moduleId}`;
+    case "page":
+      return `theme:page:${selector.pageKey}`;
+    case "component":
+      return `theme:component:${selector.pageKey}:${selector.componentId}`;
+  }
+}
+
+function themeConfigParams(selector: ThemeConfigSelector): Record<string, string> {
+  const params: Record<string, string> = { scope: selector.scope };
+  if (selector.moduleId) params.moduleId = selector.moduleId;
+  if (selector.pageKey) params.pageKey = selector.pageKey;
+  if (selector.componentId) params.componentId = selector.componentId;
+  return params;
+}
+
+/** GET /api/settings/theme-config — effective config plus its source layers. */
+export async function fetchThemeConfig(selector: ThemeConfigSelector): Promise<ThemeConfigResult> {
+  const response = await api.get<ThemeConfigResult>("/settings/theme-config", {
+    params: themeConfigParams(selector),
+  });
+  return response.data;
+}
+
+/** PUT /api/settings/theme-config — write only the selected scope's row. */
+export async function saveThemeConfig(input: ThemeConfigWriteInput): Promise<ThemeConfigEnvelope> {
+  const { scope, moduleId, pageKey, componentId, value, expectedVersion } = input;
+  const body: Record<string, unknown> = { scope, value };
+  if (moduleId) body.moduleId = moduleId;
+  if (pageKey) body.pageKey = pageKey;
+  if (componentId) body.componentId = componentId;
+  if (expectedVersion !== undefined) body.expectedVersion = expectedVersion;
+  const response = await api.put<ThemeConfigEnvelope>("/settings/theme-config", body);
+  return response.data;
+}
+
+/** DELETE /api/settings/theme-config — remove only the selected scope's row. */
+export async function resetThemeConfig(
+  selector: ThemeConfigSelector,
+): Promise<{ key: string; removed: boolean }> {
+  const response = await api.delete<{ key: string; removed: boolean }>("/settings/theme-config", {
+    params: themeConfigParams(selector),
+  });
+  return response.data;
+}

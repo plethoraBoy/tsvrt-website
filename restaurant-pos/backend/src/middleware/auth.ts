@@ -2,6 +2,13 @@ import type { Request, Response, NextFunction } from "express";
 import { codeForStatus, resolveRequestLocale, translate, type LocaleRequest } from "../nest/common/i18n.js";
 import { verifyAccess } from "../utils/jwt.js";
 import { prisma } from "../lib/prisma.js";
+import {
+  ADMIN_ONLY_PERMISSIONS,
+  hasPermission,
+  isSuperAdminRole,
+  LEGACY_PERMISSION_MAP,
+} from "../nest/common/permissions.js";
+import { resolveEffectivePermissions } from "../nest/common/effective-permissions.js";
 
 export interface AuthRequest extends Request {
   user?: any;
@@ -18,8 +25,11 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
   if (!token) return reject(res, 401, "api.errors.unauthorized", locale);
   try {
     const payload = verifyAccess(token);
-    const user = await prisma.user.findUnique({ where: { id: payload.sub }, include: { role: true, branch: true } });
-    if (!user || !user.active) return reject(res, 401, "api.errors.unauthorized", locale);
+    const user = await prisma.user.findFirst({
+      where: { id: payload.sub, active: true, deletedAt: null },
+      include: { role: true, branch: true },
+    });
+    if (!user) return reject(res, 401, "api.errors.unauthorized", locale);
     req.user = user;
     next();
   } catch {
@@ -27,19 +37,29 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
   }
 }
 
+/**
+ * Express-side RBAC check. It uses the same Role/Permission/RolePermission
+ * rows and effective-permission helper as the Nest guards; no second role
+ * system or role-name-only shortcut is permitted.
+ */
 export function requirePermission(key: string) {
-  return (req: AuthRequest, res: Response, next: NextFunction) => {
+  return async (req: AuthRequest, res: Response, next: NextFunction) => {
     const locale = resolveRequestLocale(req as unknown as LocaleRequest);
     const user = req.user;
     if (!user) return reject(res, 401, "api.errors.unauthorized", locale);
-    if (user.role?.name === "Super Admin" || user.role?.name === "Restaurant Owner") return next();
-    // check permission via rolePerms
-    prisma.rolePermission
-      .findFirst({ where: { roleId: user.roleId, permission: { key } } })
-      .then((rp) => {
-        if (!rp) return reject(res, 403, "api.errors.forbidden", locale);
-        next();
-      })
-      .catch(() => reject(res, 500, "api.errors.internal", locale));
+
+    const roleName: string = user.role?.name ?? "";
+    if (ADMIN_ONLY_PERMISSIONS.has(key) && !isSuperAdminRole(roleName)) {
+      return reject(res, 403, "api.errors.forbidden", locale);
+    }
+
+    try {
+      const grants = await resolveEffectivePermissions(prisma as never, user.roleId, roleName);
+      const canonicalKey = LEGACY_PERMISSION_MAP[key] ?? key;
+      if (!hasPermission(grants, canonicalKey)) return reject(res, 403, "api.errors.forbidden", locale);
+      next();
+    } catch {
+      return reject(res, 500, "api.errors.internal", locale);
+    }
   };
 }
