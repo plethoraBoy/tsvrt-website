@@ -16,6 +16,9 @@ export interface StartupConfigOptions {
   userDataPath: string;
 }
 
+/** Packaged builds use the deployed Render API; development stays local. */
+const DEPLOYED_API_BASE_URL = "https://skyview-all-api.onrender.com/api";
+
 const defaults: StartupConfig = {
   apiBaseUrl: "http://localhost:4000/api",
   theme: DEFAULT_APPEARANCE,
@@ -79,7 +82,9 @@ export function resolveStartupConfig(options: StartupConfigOptions): StartupConf
   const env = options.env;
   const webUrl =
     httpUrl(env.POS_WEB_URL ?? file.webUrl, true) ?? (options.isPackaged ? undefined : "http://localhost:3000/");
-  const apiBaseUrl = httpUrl(env.POS_API_URL ?? env.POS_API_BASE_URL ?? file.apiBaseUrl) ?? defaults.apiBaseUrl;
+  const apiBaseUrl =
+    httpUrl(env.POS_API_URL ?? env.POS_API_BASE_URL ?? file.apiBaseUrl) ??
+    (options.isPackaged ? DEPLOYED_API_BASE_URL : defaults.apiBaseUrl);
   const updateFeedUrl = httpUrl(env.POS_UPDATE_URL ?? env.POS_UPDATE_FEED_URL ?? file.updateFeedUrl);
   const appearance = env.POS_THEME ?? file.theme;
   const locale = env.POS_LOCALE ?? file.locale;

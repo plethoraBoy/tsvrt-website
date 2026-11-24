@@ -36,7 +36,7 @@ Useful values:
 | Android emulator | `http://10.0.2.2:4000/api` |
 | iOS simulator | `http://localhost:4000/api` |
 | Physical device | `http://<host-machine-ip>:4000/api` |
-| Deployed backend | `https://api.example.com/api` |
+| Deployed backend | `https://skyview-all-api.onrender.com/api` |
 
 ## Run locally
 
@@ -58,7 +58,7 @@ Initialize EAS once from this directory:
 
 ```bash
 yarn dlx eas-cli init
-yarn dlx eas-cli secret:create --scope project --name EXPO_PUBLIC_API_BASE_URL --value https://api.example.com/api
+yarn dlx eas-cli secret:create --scope project --name EXPO_PUBLIC_API_BASE_URL --value https://skyview-all-api.onrender.com/api
 ```
 
 Then use the provided scripts:

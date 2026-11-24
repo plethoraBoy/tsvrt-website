@@ -119,6 +119,16 @@ EXPO_PUBLIC_API_BASE_URL=https://skyview-all-api.onrender.com/api
 EXPO_PUBLIC_SOCKET_URL=wss://skyview-all-api.onrender.com
 ```
 
+### Live URL summary (`https://skyview-all-api.onrender.com`)
+
+| Client | Configured in | Value |
+| --- | --- | --- |
+| Web (Vercel) | `apps/web/next.config.ts` + `proxy.ts` production default, or `BACKEND_ORIGIN` | `https://skyview-all-api.onrender.com` |
+| Mobile (EAS) | `EXPO_PUBLIC_API_BASE_URL` | `https://skyview-all-api.onrender.com/api` |
+| Desktop (packaged) | `apps/desktop/src/config/startup.ts` | `https://skyview-all-api.onrender.com/api` |
+
+Development builds continue to use `http://localhost:4000`.
+
 ## 5. Post-deploy checklist
 
 - [ ] All five `/health` endpoints return `{"status":"ok"}`
