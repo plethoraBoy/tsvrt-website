@@ -77,13 +77,14 @@
   --layout-content-wide-max-width: 112.5rem;
   --layout-sidebar-mobile-width: 18rem;
   --layout-sidebar-mobile-viewport-max: 86vw;
-  --layout-menu-tile-min-width: 10rem;
+  --layout-menu-tile-min-width: 8rem;
   --layout-table-detail-min-width: 20rem;
-  --layout-pos-cart-width-sm: 23rem;
-  --layout-pos-cart-width-md: 25rem;
-  --layout-pos-cart-width-lg: 27rem;
-  --layout-pos-menu-rail-width-md: 12rem;
-  --layout-pos-menu-rail-width-lg: 14rem;
+  --layout-pos-setup-width: 15rem;
+  --layout-pos-cart-width-sm: 21rem;
+  --layout-pos-cart-width-md: 22rem;
+  --layout-pos-cart-width-lg: 23rem;
+  --layout-pos-menu-rail-width-md: 10rem;
+  --layout-pos-menu-rail-width-lg: 11rem;
   --layout-pos-badge-min-width-sm: 5.5rem;
   --layout-pos-badge-min-width-lg: 7rem;
   --layout-toast-max-width: min(30rem, calc(100vw - 2.5rem));
@@ -116,7 +117,13 @@
   --z-dialog-foreground: 10001;
   --z-dropdown: 10002;
 
-  /* Runtime overrides written by the in-app theme builder. */
+  /* Theme-builder chrome shares the sheet layer. It stays below toasts,
+     tooltips and dialogs so confirming a theme is never trapped underneath. */
+  --z-theme-overlay: calc(var(--z-sheet) - 1);
+  --z-theme-drawer: var(--z-sheet);
+
+  /* Runtime overrides written by the in-app theme builder. Defaults live here
+     so the theme works before hydration; inline values written on <html> win. */
   --theme-card-padding: 1.25rem;
   --theme-card-radius: 0.875rem;
   --theme-button-radius: 0.625rem;
@@ -125,6 +132,9 @@
   --theme-page-padding: 1rem;
   --theme-page-padding-lg: 1.5rem;
   --theme-section-gap: 1.25rem;
+  --theme-grid-gap: 1rem;
+  --theme-component-gap: 0.75rem;
+  --theme-content-max-width: var(--layout-content-max-width);
   --theme-modal-width: 32rem;
   --theme-button-height: 2.5rem;
   --theme-icon-size: 1.125rem;
@@ -350,13 +360,28 @@
   --drawer-width: 26.25rem;
   --drawer-radius: 0;
 
-  --tabs-background: var(--secondary-surface);
+  /* Segmented capsule tabs: recessed rail, raised selected pill. */
+  --tabs-background: var(--surface);
   --tabs-text: var(--muted);
   --tabs-active-bg: var(--card);
-  --tabs-active-text: var(--primary);
+  --tabs-active-text: var(--foreground);
+  --tabs-active-border: var(--border);
+  --tabs-active-shadow: 0 1px 2px rgb(15 23 42 / 10%);
   --tabs-border: var(--border);
-  --tabs-radius: var(--radius-md);
+  --tabs-shadow: inset 0 1px 2px rgb(15 23 42 / 6%);
+  --tabs-radius: 999px;
+  --tabs-tab-radius: 999px;
+  --tabs-height: 2.5rem;
+  --tabs-padding: 0.25rem;
   --tabs-alignment: start;
+
+  /* Animated selection pill. It is positioned by the component and themed here
+     so the Theme Designer controls the same surface users see. */
+  --tabs-indicator-background: var(--tabs-active-bg);
+  --tabs-indicator-border: var(--tabs-active-border);
+  --tabs-indicator-shadow: var(--tabs-active-shadow);
+  --tabs-indicator-duration: 280ms;
+  --tabs-indicator-easing: cubic-bezier(0.22, 1, 0.36, 1);
 
   --breadcrumbs-text: var(--muted);
   --breadcrumbs-current: var(--foreground);
@@ -374,7 +399,9 @@
   /* Compatibility aliases consumed by @restaurant-pos/ui. */
   --card-foreground: var(--foreground);
   --primary-foreground: var(--primary-contrast);
-  --secondary: var(--surface);
+  /* The designer's `secondary` colour is written as --theme-secondary. Keep
+     the old surface fallback so unthemed builds look identical. */
+  --secondary: var(--theme-secondary, var(--surface));
   --muted-foreground: var(--muted);
   --destructive: var(--danger);
   --input: var(--border);
@@ -418,6 +445,11 @@
 
   --secondary-surface: #1e293b;
   --divider: #1e293b;
+  --tabs-background: #1e293b;
+  --tabs-active-bg: color-mix(in srgb, var(--surface) 78%, var(--foreground));
+  --tabs-active-border: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --tabs-active-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  --tabs-shadow: inset 0 1px 2px rgb(0 0 0 / 24%);
   --muted: #94a3b8;
   --subtle: #64748b;
   --accent: #1e293b;
@@ -438,7 +470,9 @@
 
   --card-foreground: var(--foreground);
   --primary-foreground: var(--primary-contrast);
-  --secondary: var(--surface);
+  /* The designer's `secondary` colour is written as --theme-secondary. Keep
+     the old surface fallback so unthemed builds look identical. */
+  --secondary: var(--theme-secondary, var(--surface));
   --muted-foreground: var(--muted);
   --destructive: var(--danger);
   --input: var(--border);
@@ -577,11 +611,15 @@
   }
 
   .page-title {
-    @apply text-[26px] font-semibold leading-tight tracking-[-0.02em] text-foreground;
+    @apply font-semibold leading-tight tracking-[-0.02em] text-foreground;
+    /* Follow the designer's H1 scale; the fallback preserves the old 26px. */
+    font-size: var(--theme-font-size-h1, 1.625rem);
   }
 
   .section-title {
-    @apply text-base font-semibold tracking-[-0.01em] text-foreground;
+    @apply font-semibold tracking-[-0.01em] text-foreground;
+    /* Section headings follow the configured section scale, not a fixed 16px. */
+    font-size: var(--theme-section-title-size, 1rem);
   }
 
   .muted {
@@ -606,25 +644,25 @@
 
   .btn-primary {
     @apply inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-primary px-4 text-sm font-semibold text-primary-contrast outline-none transition-colors hover:bg-primary-hover active:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50;
-    height: var(--theme-control-height);
+    height: var(--button-height);
     border-radius: var(--button-primary-radius, var(--radius-md));
   }
 
   .btn-secondary {
     @apply inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line bg-card px-4 text-sm font-semibold text-foreground outline-none transition-colors hover:bg-surface active:bg-secondary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50;
-    height: var(--theme-control-height);
+    height: var(--button-height);
     border-radius: var(--button-primary-radius, var(--radius-md));
   }
 
   .btn-ghost {
     @apply inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-medium text-muted outline-none transition-colors hover:bg-surface hover:text-foreground active:bg-secondary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50;
-    height: calc(var(--theme-control-height) - 0.25rem);
+    height: calc(var(--button-height) - 0.25rem);
     border-radius: var(--button-primary-radius, var(--radius-md));
   }
 
   .btn-danger {
     @apply inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-danger px-4 text-sm font-semibold text-white outline-none transition-colors hover:bg-danger/90 active:bg-danger/90 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:pointer-events-none disabled:opacity-50;
-    height: var(--theme-control-height);
+    height: var(--button-height);
     border-radius: var(--button-primary-radius, var(--radius-md));
   }
 
@@ -892,68 +930,149 @@
     @apply flex w-full flex-col gap-3;
   }
 
-  .tabs[data-orientation="vertical"] {
-    @apply flex-row items-stretch gap-4;
-  }
-
   .tabs__list-container {
-    @apply relative flex min-w-0 items-center;
+    @apply relative flex min-w-0 items-center justify-center;
   }
 
-  .tabs[data-orientation="vertical"] > .tabs__list-container {
-    @apply flex-col;
+  /* The segmented rail is the only visible container. It hugs its tabs so it
+     reads as one control instead of a full-width background strip. */
+  .tabs[data-orientation="horizontal"] .tabs__list-container {
+    @apply w-fit max-w-full flex-none gap-1 border p-1;
+    border-color: var(--tabs-border);
+    border-radius: var(--tabs-radius);
+    background: var(--tabs-background);
+    box-shadow: var(--tabs-shadow);
+  }
+
+  .tabs[data-align="start"] .tabs__list-container {
+    @apply mr-auto ml-0 justify-start;
+  }
+
+  .tabs[data-align="center"] .tabs__list-container {
+    @apply mx-auto justify-center;
+  }
+
+  .tabs[data-align="end"] .tabs__list-container {
+    @apply mr-0 ml-auto justify-end;
   }
 
   .tabs__scroller {
-    @apply flex min-w-0 flex-1 items-center gap-1 overflow-x-auto outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+    @apply relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
   }
 
-  .tabs[data-orientation="vertical"] > .tabs__list-container > .tabs__scroller {
-    @apply flex-col items-stretch overflow-x-visible overflow-y-auto;
+  /* One shared pill glides between tabs instead of each tab cross-fading its
+     own background. Width and position both animate so pills of different
+     widths stay visually continuous. */
+  .tabs__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: var(--tabs-indicator-width, 0px);
+    height: var(--tabs-indicator-height, 0px);
+    transform: translate3d(var(--tabs-indicator-x, 0px), var(--tabs-indicator-y, 0px), 0);
+    border: 1px solid var(--tabs-indicator-border);
+    border-radius: var(--tabs-tab-radius);
+    background: var(--tabs-indicator-background);
+    box-shadow: var(--tabs-indicator-shadow);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, width, height;
   }
 
-  .tabs--primary > .tabs__list-container > .tabs__scroller {
-    @apply gap-1 rounded-[var(--radius-lg)] border border-line bg-surface p-1;
+  .tabs__indicator[data-ready="true"] {
+    opacity: 1;
   }
 
-  .tabs[data-align="start"] > .tabs__list-container > .tabs__scroller {
-    @apply justify-start;
-  }
-
-  .tabs[data-align="center"] > .tabs__list-container > .tabs__scroller {
-    @apply justify-center;
-  }
-
-  .tabs[data-align="end"] > .tabs__list-container > .tabs__scroller {
-    @apply justify-end;
-  }
-
-  .tabs--secondary > .tabs__list-container > .tabs__scroller {
-    @apply gap-4 border-b border-line;
+  .tabs__indicator[data-animate="true"] {
+    transition:
+      transform var(--tabs-indicator-duration) var(--tabs-indicator-easing),
+      width var(--tabs-indicator-duration) var(--tabs-indicator-easing),
+      height var(--tabs-indicator-duration) var(--tabs-indicator-easing);
   }
 
   .tabs__tab {
-    @apply relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 py-2 text-xs font-semibold text-muted outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20;
+    @apply relative z-[1] inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap border border-transparent bg-transparent px-4 text-xs font-semibold outline-none transition-[color] duration-150 focus-visible:ring-2 focus-visible:ring-primary/30;
+    min-height: var(--tabs-height);
+    border-radius: var(--tabs-tab-radius);
+    color: var(--tabs-text);
   }
 
-  .tabs--primary .tabs__tab[data-selected="true"] {
-    @apply bg-card text-foreground shadow-sm;
+  .tabs__tab:hover:not([aria-disabled="true"]):not([data-selected="true"]) {
+    background: color-mix(in srgb, var(--tabs-active-bg) 48%, transparent);
+    color: var(--foreground);
   }
 
-  .tabs--secondary .tabs__tab {
-    @apply rounded-none border-b-2 border-transparent px-1 py-2.5;
-  }
-
+  .tabs--primary .tabs__tab[data-selected="true"],
   .tabs--secondary .tabs__tab[data-selected="true"] {
-    @apply border-primary text-primary;
+    border-color: transparent;
+    color: var(--tabs-active-text);
   }
 
   .tabs__tab[aria-disabled="true"] {
     @apply pointer-events-none opacity-40;
   }
 
+  /* Dedicated vertical tabs component. The horizontal capsule above is a
+     different control and is deliberately untouched by these rules. */
+  .vertical-tabs {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .vertical-tabs__list {
+    @apply min-w-0 border p-1.5;
+    width: min(100%, 14rem);
+    border-radius: var(--vertical-tabs-radius, var(--radius-lg));
+    border-color: var(--vertical-tabs-border, var(--tabs-border, var(--border)));
+    background: var(--vertical-tabs-background, var(--tabs-background, var(--secondary-surface)));
+  }
+
+  .vertical-tabs__scroller {
+    @apply flex max-h-[14rem] min-w-0 flex-col gap-1 overflow-y-auto outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+  }
+
+  .vertical-tabs__tab {
+    @apply relative flex h-9 w-full shrink-0 items-center gap-2 px-2.5 text-xs font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary/30;
+    border-radius: var(--vertical-tabs-row-radius, var(--radius-md));
+    color: var(--vertical-tabs-text, var(--tabs-text, var(--muted)));
+    text-align: left;
+    white-space: normal;
+  }
+
+  .vertical-tabs__tab:hover:not([aria-disabled="true"]):not([data-selected]) {
+    background: color-mix(in srgb, var(--vertical-tabs-active-bg, var(--tabs-active-bg, var(--card))) 48%, transparent);
+    color: var(--foreground);
+  }
+
+  .vertical-tabs__tab[data-selected] {
+    border: 1px solid var(--vertical-tabs-border, var(--tabs-border, var(--border)));
+    background: var(--vertical-tabs-active-bg, var(--tabs-active-bg, var(--card)));
+    color: var(--vertical-tabs-active-text, var(--tabs-active-text, var(--primary)));
+    font-weight: 600;
+  }
+
+  .vertical-tabs__tab[aria-disabled="true"] {
+    @apply pointer-events-none opacity-40;
+  }
+
+  /* One short structural marker. The active row is legible by shape, not by
+     colour alone, without adding a spine, node rail or trailing chevron. */
+  .vertical-tabs__indicator {
+    @apply absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full opacity-0;
+    background: var(--vertical-tabs-active-text, var(--tabs-active-text, var(--primary)));
+    transition: opacity 150ms ease;
+  }
+
+  .vertical-tabs__tab[data-selected] .vertical-tabs__indicator {
+    opacity: 1;
+  }
+
+  .vertical-tabs__panel {
+    @apply min-w-0 outline-none;
+  }
+
   .tabs__scroll-button {
-    @apply grid size-7 shrink-0 place-items-center rounded-[var(--radius-md)] text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20;
+    @apply z-[1] grid size-7 shrink-0 place-items-center rounded-[var(--radius-md)] text-muted outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20;
   }
 
   .tabs__panel {
@@ -1235,18 +1354,20 @@
     animation: fadeIn 0.18s ease-out;
   }
 
+  /* Theme rhythm is a default, not a hard override: page-level responsive
+     padding/margin utilities live in a later cascade layer and win. */
   .app-shell main {
-    padding: var(--theme-page-padding) !important;
+    padding: var(--theme-page-padding);
   }
 
   @media (min-width: 1024px) {
     .app-shell main {
-      padding: var(--theme-page-padding-lg) !important;
+      padding: var(--theme-page-padding-lg);
     }
   }
 
   .app-shell main > div.space-y-5 > :not(:last-child) {
-    margin-block-start: var(--theme-section-gap) !important;
+    margin-block-start: var(--theme-section-gap);
   }
 
   /* Application-wide theme builder tokens. Every expanded builder control
@@ -1793,22 +1914,39 @@
 
   [role="switch"],
   .ui-switch {
-    width: var(--switch-width);
-    height: var(--switch-height);
-    min-height: var(--theme-control-min-hit-area, 1.5rem);
-    background: var(--switch-track);
+    width: var(--switch-width, 2.25rem);
+    height: var(--switch-height, 1.25rem);
+    min-height: 0;
+    padding: 3px;
+    border: 1px solid var(--switch-track-border, transparent);
+    background: var(--switch-track, var(--border));
+    transition: background-color 150ms ease, border-color 150ms ease;
   }
 
   [role="switch"][data-state="checked"],
   [role="switch"][aria-checked="true"],
   .ui-switch[data-state="checked"] {
-    background: var(--switch-active-track);
+    border-color: color-mix(in srgb, var(--switch-active-track, var(--primary)) 70%, transparent);
+    background: var(--switch-active-track, var(--primary));
   }
 
-  [role="switch"] span,
-  .ui-switch span,
-  .ui-switch__thumb {
-    background: var(--switch-thumb);
+  [role="switch"] .ui-switch__thumb,
+  .ui-switch .ui-switch__thumb {
+    display: block;
+    width: calc(var(--switch-height, 1.25rem) - 8px);
+    height: calc(var(--switch-height, 1.25rem) - 8px);
+    min-width: 8px;
+    border-radius: 999px;
+    background: var(--switch-thumb, var(--card));
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.22);
+    transform: translateX(0);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [role="switch"][data-state="checked"] .ui-switch__thumb,
+  [role="switch"][aria-checked="true"] .ui-switch__thumb,
+  .ui-switch[data-state="checked"] .ui-switch__thumb {
+    transform: translateX(calc(var(--switch-width, 2.25rem) - var(--switch-height, 1.25rem)));
   }
 
   .table-wrap {
@@ -2017,19 +2155,15 @@
   .ui-tabs,
   .tabs,
   [data-slot="tabs"] {
-    background: var(--tabs-background, var(--secondary-surface));
     color: var(--tabs-text, var(--muted));
-    border-color: var(--tabs-border, var(--border));
-    border-radius: var(--tabs-radius, var(--radius-md));
   }
 
   .ui-tabs [role="tablist"],
   .tabs [role="tablist"],
   .tabs .tabs__list-container .tabs__scroller,
   [data-slot="tabs"] [role="tablist"] {
-    background: var(--tabs-background, var(--secondary-surface));
     border-color: var(--tabs-border, var(--border));
-    border-radius: var(--tabs-radius, var(--radius-md));
+    border-radius: var(--tabs-radius);
   }
 
   .ui-tabs [role="tab"],
@@ -2051,9 +2185,17 @@
   .tabs .tabs__tab[data-selected="true"],
   [data-slot="tabs"] [role="tab"][aria-selected="true"],
   [data-slot="tab"][aria-selected="true"] {
-    background: var(--tabs-active-bg, var(--card));
-    color: var(--tabs-active-text, var(--primary));
+    color: var(--tabs-active-text);
   }
+
+  /* The shared pill supplies the selected surface; a second background on the
+     tab itself would hide it and break the sliding animation. */
+  .ui-tabs-trigger[aria-selected="true"],
+  .ui-tabs-trigger[data-state="active"] {
+    background: var(--tabs-active-bg);
+  }
+
+
 
   .ui-breadcrumbs {
     gap: var(--breadcrumbs-gap);
@@ -2263,14 +2405,16 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   }
 
+  /* Same layering rule as page padding: these tokens style grids/stacks that
+     do not carry their own gap utilities, and never beat page utilities. */
   .app-shell main .grid {
-    gap: var(--theme-grid-gap, 1rem) !important;
+    gap: var(--theme-grid-gap, 1rem);
   }
 
   .app-shell main .space-y-2 > :not(:last-child),
   .app-shell main .space-y-3 > :not(:last-child),
   .app-shell main .space-y-4 > :not(:last-child) {
-    margin-block-start: var(--theme-component-gap, 0.75rem) !important;
+    margin-block-start: var(--theme-component-gap, 0.75rem);
   }
 
   html[data-background-texture="soft"] body {
@@ -2336,11 +2480,14 @@
       min-height: max(2.75rem, 44px) !important;
     }
 
+    /* A dense, arrow-key-equivalent cluster (e.g. the floor-plan move pad)
+       opts out of the standalone 44px width via a scoped token. Height stays
+       at the WCAG target so the cluster remains comfortably tappable. */
     button,
     a[href],
     [role="button"],
     [role="tab"] {
-      min-width: max(2.75rem, 44px) !important;
+      min-width: var(--control-min-target-width, max(2.75rem, 44px)) !important;
     }
   }
 
@@ -2350,7 +2497,7 @@
      theme page-padding rule so the safe-area inset is never removed. */
   @media (max-width: 767.98px) {
     .app-shell main {
-      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
 
     /* Bottom-anchored toasts must clear the fixed mobile navigation.
@@ -2358,6 +2505,19 @@
     html:not([data-toast-position="top-right"]):not([data-toast-position="top-center"]) .ui-toast-viewport {
       bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)) !important;
     }
+  }
+}
+
+/* Shared inputs carry a fixed `h-10` utility. Pin design-system inputs to the
+   designer's height token in the same cascade layer; the doubled class keeps
+   this ahead of that default without using `!important`. */
+@layer utilities {
+  .ui-input.ui-input {
+    height: var(--input-height);
+  }
+
+  .ui-select-trigger.ui-select-trigger {
+    height: var(--select-height, var(--input-height));
   }
 }
 

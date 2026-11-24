@@ -20,6 +20,7 @@ import { Image, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensio
 import {
   Alert,
   Badge,
+  BottomSheet,
   Button,
   Card,
   Checkbox,
@@ -95,7 +96,9 @@ function ChargeInput({
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
-      <Text style={{ color: colors.mutedForeground, fontSize: 13, flex: 1 }}>{label}</Text>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13, flex: 1, minWidth: 0 }} numberOfLines={2}>
+        {label}
+      </Text>
       <TextInput
         value={value}
         onFocus={() => {
@@ -141,7 +144,7 @@ function ChargeInput({
 export default function PosScreen() {
   const t = useT();
   const { locale } = useLocale();
-  const { colors, radii } = useAppTheme();
+  const { colors, radii, spacing } = useAppTheme();
   const { can } = useAccess();
   const { user } = useAuth();
   const canCreateOrder = can(ACTION_PERMISSIONS.createOrder);
@@ -160,6 +163,7 @@ export default function PosScreen() {
 
   const [categoryId, setCategoryId] = useState("all");
   const [search, setSearch] = useState("");
+  const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customizing, setCustomizing] = useState<PosMenuItemView | null>(null);
   const [variantId, setVariantId] = useState<string | undefined>();
@@ -187,6 +191,15 @@ export default function PosScreen() {
       return `${item.name} ${item.nameTa ?? ""}`.toLowerCase().includes(query);
     });
   }, [items, categoryId, search]);
+  const selectedCategory = categories.data?.find((entry) => entry.id === categoryId);
+  const selectedCategoryLabel =
+    categoryId === "all"
+      ? t("pos.all")
+      : selectedCategory
+        ? locale.startsWith("ta") && selectedCategory.nameTa
+          ? selectedCategory.nameTa
+          : selectedCategory.name
+        : t("pos.all");
   const totals = useMemo(
     () => tryCartTotals(cart.lines, cart.charges, taxRule),
     [cart.lines, cart.charges, taxRule],
@@ -208,6 +221,29 @@ export default function PosScreen() {
     setAddonIds([]);
     setQuantity(1);
     setLineNotes("");
+  }
+
+  function needsCustomization(item: PosMenuItemView) {
+    return (
+      item.variants.some((variant) => variant.available) ||
+      item.addonGroups.some((group) => group.required || group.minSelect > 0)
+    );
+  }
+
+  function categoryLabel(item: PosMenuItemView) {
+    const category = categories.data?.find((entry) => entry.id === item.categoryId);
+    if (!category) return t("pos.all");
+    return locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name;
+  }
+
+  function addFromSheet(item: PosMenuItemView) {
+    setSearchSheetOpen(false);
+    if (needsCustomization(item)) {
+      openCustomize(item);
+      return;
+    }
+    void cart.addLine(buildCartLine(item, { quantity: 1, addonIds: [] }));
+    showNotice(t("pos.messages.added", { name: localizedItemName(item, locale) }));
   }
 
   function toggleAddon(addon: PosAddonView) {
@@ -347,7 +383,11 @@ export default function PosScreen() {
   }
 
   return (
-    <Screen scroll={false} keyboardAvoiding style={{ paddingHorizontal: 12, paddingTop: 12 }}>
+    <Screen
+      scroll={false}
+      keyboardAvoiding
+      style={{ paddingHorizontal: spacing.panel, paddingTop: spacing.panel }}
+    >
       <ScreenTitle
         title={t("pos.title")}
         subtitle={t("app.tagline")}
@@ -385,91 +425,112 @@ export default function PosScreen() {
         }}
       >
         {/* Menu pane */}
-        <View style={{ flex: stacked ? 1 : 3, minWidth: 0, minHeight: 0, flexShrink: 1 }}>
-          <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
-          <TagGroup
-            label={t("pos.categories")}
-            options={[
-              { label: t("pos.all"), value: "all" },
-              ...(categories.data ?? []).map((category) => ({
-                label: locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name,
-                value: category.id,
-              })),
-            ]}
-            selectedValues={[categoryId]}
-            onSelectionChange={(values) => setCategoryId(values[0] ?? "all")}
-            selectionMode="single"
-            style={{ marginBottom: 12 }}
-          />
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {menu.isError ? (
-              <Alert tone="danger" title={t("common.states.error")} />
-            ) : null}
-            {menu.isLoading ? <LoadingState /> : null}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 12 }}>
-              {visibleItems.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => openCustomize(item)}
-                  disabled={!item.available}
-                  style={({ pressed }) => ({
-                    flexBasis: "46%",
-                    flexGrow: 1,
-                    padding: 10,
-                    backgroundColor: colors.card,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    borderRadius: radii.lg,
-                    opacity: !item.available ? 0.5 : pressed ? 0.85 : 1,
-                  })}
-                >
-                  {item.imageUrl ? (
-                    <Image
-                      source={{ uri: item.imageUrl }}
-                      resizeMode="cover"
-                      style={{ width: "100%", height: 92, borderRadius: radii.md, marginBottom: 8, backgroundColor: colors.muted }}
-                    />
-                  ) : null}
-                  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
-                    <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 14, flexShrink: 1 }} numberOfLines={2}>
-                      {localizedItemName(item, locale)}
-                    </Text>
-                    {item.isBestseller ? <Badge label={t("pos.item.bestseller")} tone="warning" /> : null}
-                  </View>
-                  {item.description ? (
-                    <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 4 }} numberOfLines={2}>
-                      {item.description}
-                    </Text>
-                  ) : null}
-                  <NumberValue
-                    minor={item.priceMinor}
-                    locale={locale}
-                    tone="primary"
-                    style={{ marginTop: 8 }}
-                  />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 }}>
-                    <View
-                      style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: 5,
+        <View style={{ flex: stacked ? 0 : 3, minWidth: 0, minHeight: 0, flexShrink: 1 }}>
+          {stacked ? (
+            <Card style={{ marginBottom: 10, padding: 12, gap: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 15 }}>
+                    {t("pos.title")}
+                  </Text>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+                    {selectedCategoryLabel}{search.trim() ? ` · ${search.trim()}` : ""}
+                  </Text>
+                </View>
+                <Badge label={`${visibleItems.length}`} tone="info" />
+              </View>
+              <Button
+                label={t("pos.searchPlaceholder")}
+                variant="secondary"
+                onPress={() => setSearchSheetOpen(true)}
+                icon={<MaterialCommunityIcons name="magnify" size={18} color={colors.foreground} />}
+              />
+            </Card>
+          ) : (
+            <>
+              <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
+              <TagGroup
+                label={t("pos.categories")}
+                options={[
+                  { label: t("pos.all"), value: "all" },
+                  ...(categories.data ?? []).map((category) => ({
+                    label: locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name,
+                    value: category.id,
+                  })),
+                ]}
+                selectedValues={[categoryId]}
+                onSelectionChange={(values) => setCategoryId(values[0] ?? "all")}
+                selectionMode="single"
+                style={{ marginBottom: 12 }}
+              />
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                {menu.isError ? <Alert tone="danger" title={t("common.states.error")} /> : null}
+                {menu.isLoading ? <LoadingState /> : null}
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 12 }}>
+                  {visibleItems.map((item) => (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => openCustomize(item)}
+                      disabled={!item.available}
+                      accessibilityRole="button"
+                      accessibilityLabel={localizedItemName(item, locale)}
+                      accessibilityState={{ disabled: !item.available }}
+                      style={({ pressed }) => ({
+                        flexBasis: "46%",
+                        flexGrow: 1,
+                        minWidth: 0,
+                        padding: 10,
+                        backgroundColor: colors.card,
                         borderWidth: 1,
-                        borderColor: item.isVeg ? colors.success : colors.destructive,
-                        backgroundColor: item.isVeg ? colors.success : colors.destructive,
-                      }}
-                    />
-                    <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>
-                      {item.isVeg ? t("pos.item.veg") : t("pos.item.nonVeg")}
-                    </Text>
-                  </View>
-                  {!item.available ? <View style={{ marginTop: 6 }}><Badge label={t("pos.item.unavailable")} tone="danger" /></View> : null}
-                </Pressable>
-              ))}
-              {!menu.isError && !menu.isLoading && visibleItems.length === 0 ? (
-                <EmptyState message={t("common.states.noResults")} />
-              ) : null}
-            </View>
-          </ScrollView>
+                        borderColor: colors.border,
+                        borderRadius: radii.lg,
+                        opacity: !item.available ? 0.5 : pressed ? 0.85 : 1,
+                      })}
+                    >
+                      {item.imageUrl ? (
+                        <Image
+                          source={{ uri: item.imageUrl }}
+                          resizeMode="cover"
+                          style={{ width: "100%", height: 92, borderRadius: radii.md, marginBottom: 8, backgroundColor: colors.muted }}
+                        />
+                      ) : null}
+                      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
+                        <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 14, flexShrink: 1 }} numberOfLines={2}>
+                          {localizedItemName(item, locale)}
+                        </Text>
+                        {item.isBestseller ? <Badge label={t("pos.item.bestseller")} tone="warning" /> : null}
+                      </View>
+                      {item.description ? (
+                        <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 4 }} numberOfLines={2}>
+                          {item.description}
+                        </Text>
+                      ) : null}
+                      <NumberValue minor={item.priceMinor} locale={locale} tone="primary" style={{ marginTop: 8 }} />
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 }}>
+                        <View
+                          style={{
+                            width: 9,
+                            height: 9,
+                            borderRadius: 5,
+                            borderWidth: 1,
+                            borderColor: item.isVeg ? colors.success : colors.destructive,
+                            backgroundColor: item.isVeg ? colors.success : colors.destructive,
+                          }}
+                        />
+                        <Text style={{ color: colors.mutedForeground, fontSize: 11 }}>
+                          {item.isVeg ? t("pos.item.veg") : t("pos.item.nonVeg")}
+                        </Text>
+                      </View>
+                      {!item.available ? <View style={{ marginTop: 6 }}><Badge label={t("pos.item.unavailable")} tone="danger" /></View> : null}
+                    </Pressable>
+                  ))}
+                  {!menu.isError && !menu.isLoading && visibleItems.length === 0 ? (
+                    <EmptyState message={t("common.states.noResults")} />
+                  ) : null}
+                </View>
+              </ScrollView>
+            </>
+          )}
         </View>
 
         {/* Cart pane */}
@@ -578,7 +639,10 @@ export default function PosScreen() {
             {cart.lines.map((line) => (
               <View key={line.key} style={{ marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-                  <Text style={{ color: colors.foreground, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
+                  <Text
+                    style={{ color: colors.foreground, fontWeight: "600", flexShrink: 1, minWidth: 0 }}
+                    numberOfLines={1}
+                  >
                     {localizedItemName(line, locale)}
                   </Text>
                   <NumberValue
@@ -593,7 +657,7 @@ export default function PosScreen() {
                   </Text>
                 ) : null}
                 {line.notes ? (
-                  <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 3 }}>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 3 }} numberOfLines={2}>
                     {t("pos.cart.itemNotes")}: {line.notes}
                   </Text>
                 ) : null}
@@ -696,6 +760,107 @@ export default function PosScreen() {
           </View>
         </View>
       </View>
+
+      <BottomSheet
+        visible={searchSheetOpen}
+        onClose={() => setSearchSheetOpen(false)}
+        title={t("pos.allItems")}
+        accessibilityLabel={t("pos.allItems")}
+        contentStyle={{ paddingBottom: 24 }}
+      >
+        <SearchField
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t("pos.searchPlaceholder")}
+        />
+        <TagGroup
+          label={t("pos.categories")}
+          options={[
+            { label: t("pos.all"), value: "all" },
+            ...(categories.data ?? []).map((category) => ({
+              label: locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name,
+              value: category.id,
+            })),
+          ]}
+          selectedValues={[categoryId]}
+          onSelectionChange={(values) => setCategoryId(values[0] ?? "all")}
+          selectionMode="single"
+          style={{ marginBottom: 12 }}
+        />
+        {menu.isError ? <Alert tone="danger" title={t("common.states.error")} /> : null}
+        {menu.isLoading ? <LoadingState /> : null}
+        <View style={{ gap: 8 }}>
+          {visibleItems.map((item) => (
+            <Pressable
+              key={item.id}
+              onPress={() => addFromSheet(item)}
+              disabled={!item.available}
+              accessibilityRole="button"
+              accessibilityLabel={localizedItemName(item, locale)}
+              accessibilityState={{ disabled: !item.available }}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                padding: 10,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: radii.md,
+                opacity: !item.available ? 0.5 : pressed ? 0.85 : 1,
+              })}
+            >
+              {item.imageUrl ? (
+                <Image
+                  source={{ uri: item.imageUrl }}
+                  resizeMode="cover"
+                  style={{ width: 56, height: 56, borderRadius: radii.sm, backgroundColor: colors.muted }}
+                />
+              ) : (
+                <View
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: radii.sm,
+                    backgroundColor: colors.muted,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <MaterialCommunityIcons name="silverware-fork-knife" size={20} color={colors.mutedForeground} />
+                </View>
+              )}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 14, flex: 1 }} numberOfLines={1}>
+                    {localizedItemName(item, locale)}
+                  </Text>
+                  {item.isBestseller ? <Badge label={t("pos.best")} tone="warning" /> : null}
+                </View>
+                <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
+                  {categoryLabel(item)}
+                </Text>
+                <NumberValue minor={item.priceMinor} locale={locale} tone="primary" size="sm" style={{ marginTop: 4 }} />
+              </View>
+              <View
+                style={{
+                  minWidth: 44,
+                  minHeight: 44,
+                  borderRadius: radii.sm,
+                  backgroundColor: colors.primary,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <MaterialCommunityIcons name="plus" size={20} color={colors.primaryForeground} />
+              </View>
+            </Pressable>
+          ))}
+          {!menu.isError && !menu.isLoading && visibleItems.length === 0 ? (
+            <EmptyState message={t("common.states.noResults")} />
+          ) : null}
+        </View>
+      </BottomSheet>
 
       <Modal
         visible={Boolean(customizing)}

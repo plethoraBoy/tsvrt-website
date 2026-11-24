@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  buildCartLine,
   buildOrderDraft,
   formatMinor,
   localizedItemName,
@@ -10,7 +11,8 @@ import {
   type PosMenuItemView,
 } from "@restaurant-pos/pos-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleDot, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@restaurant-pos/ui";
+import { ArrowLeft, CircleDot, ClipboardList, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -18,6 +20,9 @@ import api from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { enqueue, syncQueue } from "@/lib/offlineQueue";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
+import { useConnectivity } from "@/hooks/useConnectivity";
+import { usePosHardwareStatus } from "@/hooks/usePosHardwareStatus";
+import { usePosLiveSync } from "@/hooks/usePosLiveSync";
 import {
   createHeldDraft,
   deleteHeldDraft,
@@ -25,6 +30,12 @@ import {
   updateHeldDraft,
   type HeldOrderDraft,
 } from "@/lib/pos/heldDrafts";
+import {
+  buildNativeKitchenTicketRequest,
+  buildNativeReceiptRequest,
+  getPosHardwareBridge,
+  resolvePrinterStatus,
+} from "@/lib/pos/hardware";
 import { usePosLayoutStore } from "@/lib/pos/layoutStore";
 import { usePosData } from "@/hooks/usePosData";
 import { useAuthStore } from "@/store/authStore";
@@ -33,12 +44,31 @@ import CustomizationEditor from "./CustomizationEditor";
 import HeldDraftsPanel from "./HeldDraftsPanel";
 import PosCartPanel from "./PosCartPanel";
 import PosMenuGrid from "./PosMenuGrid";
+import PosOrderSetupCard from "./PosOrderSetupCard";
+import {
+  buildKitchenTicketText,
+  printTextDocument,
+  type PrintableTicket,
+} from "./PosPrintActions";
 import PosToast, { type PosToastMessage, type PosToastTone } from "./PosToast";
 import { PosTouchLayoutFrame, TouchLayoutToggle } from "./PosTouchLayout";
 
 interface BackendOrderResponse {
   id: string;
   orderNumber: string;
+  subtotal?: string;
+  tax?: string;
+  total?: string;
+}
+
+interface InvoiceResponse {
+  id: string;
+  order?: { subtotal?: string; tax?: string; total?: string };
+}
+
+interface LastCheckout {
+  order: BackendOrderResponse;
+  ticket: PrintableTicket;
 }
 
 interface BranchOption {
@@ -51,6 +81,31 @@ type OrderDraft = Extract<ReturnType<typeof buildOrderDraft>, { ok: true }>;
 interface SubmitVariables {
   draft: OrderDraft;
   heldDraft: HeldOrderDraft | null;
+  ticket: PrintableTicket;
+}
+
+const LAST_CHECKOUT_KEY = "pos_last_checkout_v2";
+
+function loadLastCheckout(): LastCheckout | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(LAST_CHECKOUT_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as LastCheckout;
+    if (!value?.order?.id || !value.order.orderNumber || !Array.isArray(value.ticket?.lines)) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastCheckout(value: LastCheckout): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(LAST_CHECKOUT_KEY, JSON.stringify(value));
+  } catch {
+    // Session storage is a reprint convenience, not an order source of truth.
+  }
 }
 
 export default function PosTerminalEnhanced() {
@@ -71,8 +126,17 @@ export default function PosTerminalEnhanced() {
   const layoutMode = usePosLayoutStore((state) => state.mode);
   const hydrateLayout = usePosLayoutStore((state) => state.hydrate);
   const largeControls = layoutMode === "touch";
+  const socketSyncState = usePosLiveSync(resolvedBranchId);
+  const connectivity = useConnectivity();
+  const syncState =
+    connectivity.state === "syncing"
+      ? "syncing"
+      : socketSyncState === "offline" || connectivity.state === "offline" || connectivity.state === "sync-failed"
+        ? "offline"
+        : socketSyncState;
+  const hardware = usePosHardwareStatus();
 
-  const { categories, menuItems, floors, customers, taxRule } = usePosData(branchId);
+  const { categories, menuItems, floors, customers, taxRule } = usePosData(resolvedBranchId ?? branchId);
   const dataError = categories.isError || menuItems.isError || floors.isError || customers.isError;
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [search, setSearch] = useState("");
@@ -80,7 +144,9 @@ export default function PosTerminalEnhanced() {
   const [mobileView, setMobileView] = useState<"menu" | "cart">("menu");
   const [toast, setToast] = useState<PosToastMessage | null>(null);
   const [heldDrafts, setHeldDrafts] = useState<HeldOrderDraft[]>([]);
+  const [heldSheetOpen, setHeldSheetOpen] = useState(false);
   const [activeDraft, setActiveDraft] = useState<HeldOrderDraft | null>(null);
+  const [lastCheckout, setLastCheckout] = useState<LastCheckout | null>(null);
   const submittingRef = useRef(false);
 
   const hydrate = useCartStore((state) => state.hydrate);
@@ -117,6 +183,15 @@ export default function PosTerminalEnhanced() {
   }, [hydrate, hydrateLayout]);
 
   useEffect(() => setTaxRule(taxRule), [setTaxRule, taxRule]);
+
+  useEffect(() => {
+    // Defer the session-only reprint cache until after hydration.
+    queueMicrotask(() => setLastCheckout(loadLastCheckout()));
+  }, []);
+
+  useEffect(() => {
+    if (lastCheckout) saveLastCheckout(lastCheckout);
+  }, [lastCheckout]);
 
   useEffect(() => {
     if (!toast) return;
@@ -158,6 +233,12 @@ export default function PosTerminalEnhanced() {
   );
 
   const activeCount = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const lastOrder = lastCheckout?.order;
+  const lastTicket = lastCheckout?.ticket;
+  const mobileViewLabel =
+    mobileView === "menu"
+      ? `${t("pos.cart.title")} (${activeCount}) · ${formatMinor(totals?.totalMinor ?? 0, locale)}`
+      : t("pos.allItems");
   const activeDraftLabel = useMemo(() => {
     const firstLine = activeDraft?.snapshot.lines[0];
     return firstLine ? localizedItemName(firstLine, locale) : undefined;
@@ -171,6 +252,12 @@ export default function PosTerminalEnhanced() {
       return response.data;
     },
     onSuccess: async (response, variables) => {
+      const checkout: LastCheckout = {
+        order: response,
+        ticket: { ...variables.ticket, orderNumber: response.orderNumber },
+      };
+      setLastCheckout(checkout);
+      saveLastCheckout(checkout);
       if (variables.heldDraft) {
         await deleteHeldDraft(variables.heldDraft.id).catch(() => undefined);
       }
@@ -228,8 +315,18 @@ export default function PosTerminalEnhanced() {
       notify(t(draft.message), "error");
       return;
     }
+    const table = floors.data
+      ?.flatMap((floor) => floor.tables ?? [])
+      .find((candidate) => candidate.id === cart.tableId);
+    const ticket: PrintableTicket = {
+      lines: cart.lines,
+      orderType: cart.orderType,
+      tableName: table
+        ? `Table ${table.number}`
+        : undefined,
+    };
     submittingRef.current = true;
-    placeOrder.mutate({ draft, heldDraft: activeDraft });
+    placeOrder.mutate({ draft, heldDraft: activeDraft, ticket });
   };
 
   const handleHold = async () => {
@@ -301,27 +398,177 @@ export default function PosTerminalEnhanced() {
     notify(t("pos.cart.clear"), "info");
   };
 
-  const handleAddLine = (line: PosCartLine) => cart.addLine(line);
+  const showAdded = (name: string) => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024) setMobileView("cart");
+    notify(t("pos.messages.added", { name, defaultValue: "{name} added to the order" }), "success");
+  };
+
+  /** Simple items add on the first tap; choices still open the customizer. */
+  const handleTileActivate = (item: PosMenuItemView) => {
+    const needsCustomization =
+      item.variants.some((variant) => variant.available) ||
+      item.addonGroups.some((group) => group.required || group.minSelect > 0);
+    if (needsCustomization) {
+      setCustomizing(item);
+      return;
+    }
+    cart.addLine(buildCartLine(item, { quantity: 1, addonIds: [] }));
+    showAdded(localizedItemName(item, locale));
+  };
+
+  const handleAddLine = (line: PosCartLine) => {
+    cart.addLine(line);
+    showAdded(localizedItemName(line, locale));
+  };
+
+  const printFallback = (title: string, body: string) => {
+    if (printTextDocument(title, body)) {
+      if (hardware.bridgeAvailable) {
+        notify(
+          t("pos.messages.printerOffline", {
+            defaultValue: "Printer offline; browser print dialog opened",
+          }),
+          "info",
+        );
+      }
+      return;
+    }
+    notify(
+      t("common.states.error", { defaultValue: "Printing is unavailable in this browser" }),
+      "error",
+    );
+  };
+
+  const emitKitchenTicket = async (
+    source: PrintableTicket,
+    order?: { id?: string; orderNumber?: string },
+  ) => {
+    if (source.lines.length === 0) return;
+    const bridge = getPosHardwareBridge();
+    if (bridge && hardware.printer === "online") {
+      try {
+        const status = await bridge.printKitchenTicket(
+          buildNativeKitchenTicketRequest({
+            locale,
+            orderId: order?.id,
+            orderNumber: order?.orderNumber ?? source.orderNumber,
+            lines: source.lines,
+          }),
+        );
+        await hardware.refresh();
+        if (resolvePrinterStatus(status) !== "online") throw new Error("Printer unavailable");
+        notify(t("pos.messages.printed", { defaultValue: "Sent to printer" }), "success");
+        return;
+      } catch {
+        notify(t("common.states.error", { defaultValue: "Kitchen ticket could not be printed" }), "error");
+        return;
+      }
+    }
+    printFallback(
+      `KOT ${source.orderNumber ?? "draft"}`,
+      buildKitchenTicketText({ ...source, locale }),
+    );
+  };
+
+  const handlePrintKot = () => {
+    const source = lastTicket ?? {
+      lines: cart.lines,
+      orderNumber: undefined,
+      tableName: undefined,
+      orderType: cart.orderType,
+    };
+    void emitKitchenTicket(source, lastOrder);
+  };
+
+  /** Saves the current order as a held draft and prints its kitchen ticket. */
+  const handleSaveAndPrint = async () => {
+    if (cart.lines.length === 0) return;
+    const table = floors.data
+      ?.flatMap((floor) => floor.tables ?? [])
+      .find((candidate) => candidate.id === cart.tableId);
+    const source: PrintableTicket = {
+      lines: cart.lines,
+      orderNumber: undefined,
+      tableName: table ? `Table ${table.number}` : undefined,
+      orderType: cart.orderType,
+    };
+    await emitKitchenTicket(source);
+    await handleHold();
+  };
+
+  // Bills are only printed from the authoritative invoice rendered by the
+  // backend. No receipt totals are reconstructed in the browser.
+  const handlePrintBill = async () => {
+    if (!lastOrder || !lastTicket) return;
+    try {
+      const invoice = await api.get<InvoiceResponse>(`/invoices/order/${lastOrder.id}`);
+      if (!invoice.data?.id) throw new Error("Invoice not available");
+      const receipt = await api.get<string>(
+        `/invoices/${invoice.data.id}/receipt?format=80mm&locale=${encodeURIComponent(locale)}`,
+        { responseType: "text", transformResponse: [(value: unknown) => String(value)] },
+      );
+      const bridge = getPosHardwareBridge();
+      if (bridge && hardware.printer === "online") {
+        const status = await bridge.printReceipt(
+          buildNativeReceiptRequest({
+            locale,
+            orderId: lastOrder.id,
+            orderNumber: lastOrder.orderNumber,
+            lines: lastTicket.lines,
+            subtotal: lastOrder.subtotal ?? invoice.data.order?.subtotal,
+            tax: lastOrder.tax ?? invoice.data.order?.tax,
+            total: lastOrder.total ?? invoice.data.order?.total,
+          }),
+        );
+        await hardware.refresh();
+        if (resolvePrinterStatus(status) !== "online") throw new Error("Printer unavailable");
+        notify(t("pos.messages.printed", { defaultValue: "Sent to printer" }), "success");
+        return;
+      }
+      printFallback(`${lastOrder.orderNumber} receipt`, receipt.data);
+    } catch {
+      notify(t("pos.print.invoicePending", { defaultValue: "Record payment to enable the customer receipt" }), "error");
+    }
+  };
 
   return (
     <PosTouchLayoutFrame>
-      <header className="pos-header p-4">
+      <header className="pos-header gap-2 p-4 sm:gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active text-sidebar-foreground">
             <UtensilsCrossed size={18} aria-hidden />
           </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <h1 className="truncate text-lg font-semibold tracking-tight">{t("pos.title")}</h1>
-              <span className="status-badge status-success gap-1.5 px-2 py-0.5 text-micro font-semibold uppercase tracking-wide">
-                <CircleDot size={12} aria-hidden /> {t("common.states.online")}
+              <span
+                data-pos-sync={syncState}
+                className={cn(
+                  "status-badge gap-1.5 px-2 py-0.5 text-micro font-semibold uppercase tracking-wide",
+                  syncState === "online"
+                    ? "status-success"
+                    : syncState === "offline"
+                      ? "status-danger"
+                      : "status-warning",
+                )}
+              >
+                <CircleDot size={12} aria-hidden />
+                <span>
+                  {syncState === "online"
+                    ? t("pos.sync.online", { defaultValue: "Live" })
+                    : syncState === "offline"
+                      ? t("pos.sync.offline", { defaultValue: "Offline" })
+                      : syncState === "syncing"
+                        ? t("pos.sync.syncing", { defaultValue: "Syncing" })
+                        : t("pos.sync.connecting", { defaultValue: "Connecting" })}
+                </span>
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-sidebar-muted">{t("app.tagline")}</p>
+            <p className="mt-0.5 truncate text-xs text-sidebar-muted">{t("app.tagline")}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <div className="hidden min-w-[var(--layout-pos-badge-min-width-sm)] flex-col items-end rounded-[var(--radius-md)] border border-sidebar-border bg-sidebar-active px-3 py-1.5 lg:flex">
             <strong className="text-base font-semibold tabular-nums text-sidebar-foreground">{activeCount}</strong>
             <span className="text-micro font-semibold uppercase tracking-wide text-sidebar-muted">
@@ -340,37 +587,62 @@ export default function PosTerminalEnhanced() {
             href="/"
             aria-label={t("nav.dashboard")}
             title={t("nav.dashboard")}
-            className="btn-secondary h-10 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            className="btn-secondary size-11 shrink-0 px-0 sm:h-10 sm:w-auto sm:px-3 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           >
             <ArrowLeft size={16} aria-hidden />
             <span className="hidden sm:inline">{t("nav.dashboard")}</span>
           </Link>
+          <button
+            type="button"
+            data-pos-held-orders
+            aria-label={`${t("pos.held.title", { defaultValue: "Held orders" })} (${heldDrafts.length})`}
+            title={`${t("pos.held.title", { defaultValue: "Held orders" })} (${heldDrafts.length})`}
+            className="btn-secondary size-11 shrink-0 gap-1.5 px-0 sm:h-10 sm:w-auto sm:px-2.5 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            onClick={() => setHeldSheetOpen(true)}
+          >
+            <ClipboardList size={16} aria-hidden />
+            <span className="hidden sm:inline">{t("pos.held.title", { defaultValue: "Held orders" })}</span>
+            <span className="status-badge status-info px-1.5 py-0 text-micro tabular-nums">{heldDrafts.length}</span>
+          </button>
           <TouchLayoutToggle />
           <button
             type="button"
-            className="btn-secondary h-10 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 lg:hidden"
+            aria-label={mobileViewLabel}
+            title={mobileViewLabel}
+            className="btn-secondary size-11 shrink-0 px-0 sm:h-10 sm:w-auto sm:px-3 border-sidebar-border bg-sidebar-active text-sidebar-foreground hover:bg-sidebar-active/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 lg:hidden"
             onClick={() => setMobileView((view) => (view === "menu" ? "cart" : "menu"))}
           >
             {mobileView === "menu" ? (
-              <><ShoppingBag size={16} aria-hidden /> {t("pos.cart.title")} ({activeCount})</>
+              <ShoppingBag size={16} aria-hidden />
             ) : (
-              <><UtensilsCrossed size={16} aria-hidden /> {t("pos.allItems")}</>
+              <UtensilsCrossed size={16} aria-hidden />
             )}
+            <span className="hidden sm:inline">{mobileViewLabel}</span>
           </button>
         </div>
       </header>
 
       <div
         className={cn(
-          "grid min-h-0 flex-1 gap-3",
+          "grid min-h-0 flex-1 gap-2",
+          "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-sm)] lg:grid-rows-[auto_minmax(0,1fr)]",
           largeControls
-            ? "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-lg)]"
-            : "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-sm)] xl:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-md)]",
+            ? "lg:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-lg)]"
+            : "xl:grid-cols-[minmax(0,1fr)_var(--layout-pos-cart-width-md)]",
         )}
       >
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <PosOrderSetupCard
+            className="h-auto"
+            floors={floors.data ?? []}
+            customers={customers.data ?? []}
+            largeControls={largeControls}
+            activeDraftLabel={activeDraftLabel}
+          />
+        </div>
         <div
           className={cn(
-            "flex min-h-0 flex-col gap-3",
+            "flex min-h-0 min-w-0 flex-col lg:col-start-1 lg:row-start-2",
             mobileView === "cart" ? "hidden lg:flex" : "flex",
           )}
         >
@@ -385,36 +657,62 @@ export default function PosTerminalEnhanced() {
             loading={menuItems.isLoading}
             error={dataError}
             onSelect={setCustomizing}
+            onQuickAdd={handleTileActivate}
             cartCounts={cartCounts}
             largeControls={largeControls}
           />
-          <HeldDraftsPanel
-            className={cn(
-              "shrink-0",
-              largeControls ? "max-h-72" : "max-h-56",
-              mobileView === "cart" && "hidden lg:flex",
-            )}
-            drafts={heldDrafts}
-            locale={locale}
-            largeControls={largeControls}
-            onResume={(draft) => void handleResume(draft)}
-            onRemove={(draft) => void handleRemoveDraft(draft)}
-          />
         </div>
         <PosCartPanel
-          className={cn("min-h-0", mobileView === "menu" ? "hidden lg:flex" : "flex")}
+          className={cn(
+            "min-h-0 lg:col-start-2 lg:row-span-2 lg:row-start-1",
+            mobileView === "menu" ? "hidden lg:flex" : "flex",
+          )}
           locale={locale}
           floors={floors.data ?? []}
-          customers={customers.data ?? []}
           totals={totals}
           placing={placeOrder.isPending}
           onPlaceOrder={submitOrder}
           onHold={() => void handleHold()}
+          onSaveAndPrint={() => void handleSaveAndPrint()}
           onClear={() => void handleClear()}
           largeControls={largeControls}
           activeDraftLabel={activeDraftLabel}
+          orderNumber={lastOrder?.orderNumber}
+          lastTicket={lastTicket ?? undefined}
+          billReady={Boolean(lastOrder)}
+          onPrintBill={() => void handlePrintBill()}
+          printer={hardware.printer}
+          printerMessage={hardware.message}
+          onPrintKot={() => void handlePrintKot()}
         />
       </div>
+
+      <Sheet open={heldSheetOpen} onOpenChange={setHeldSheetOpen}>
+        <SheetContent
+          side="right"
+          closeLabel={t("common.actions.close")}
+          className="w-[min(26rem,100vw)] p-3 sm:p-4"
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>{t("pos.held.title", { defaultValue: "Held orders" })}</SheetTitle>
+          </SheetHeader>
+          <HeldDraftsPanel
+            className="border-0 bg-transparent shadow-none"
+            hideHeader
+            drafts={heldDrafts}
+            locale={locale}
+            largeControls={largeControls}
+            onResume={(draft) => {
+              setHeldSheetOpen(false);
+              void handleResume(draft);
+            }}
+            onRemove={(draft) => {
+              setHeldSheetOpen(false);
+              void handleRemoveDraft(draft);
+            }}
+          />
+        </SheetContent>
+      </Sheet>
 
       <CustomizationEditor
         key={customizing?.id ?? "none"}

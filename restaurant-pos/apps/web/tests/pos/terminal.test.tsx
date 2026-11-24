@@ -83,6 +83,22 @@ vi.mock("@/store/authStore", () => ({
   ) => selector({ user: { branchId: "branch-1" } }),
 }));
 
+// Submission tests own neither transport connectivity nor desktop hardware.
+vi.mock("@/hooks/useConnectivity", () => ({
+  useConnectivity: () => ({ state: "online", snapshot: { online: true } }),
+}));
+
+vi.mock("@/hooks/usePosLiveSync", () => ({
+  usePosLiveSync: () => "online",
+}));
+
+vi.mock("@/lib/pos/hardware", () => ({
+  getPosHardwareBridge: () => null,
+  resolvePrinterStatus: () => "unavailable",
+  buildNativeKitchenTicketRequest: vi.fn(),
+  buildNativeReceiptRequest: vi.fn(),
+}));
+
 function renderTerminal(): void {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -96,7 +112,10 @@ function renderTerminal(): void {
 
 async function addMasalaDosa(): Promise<void> {
   fireEvent.click(await screen.findByRole("button", { name: /Masala Dosa/ }));
-  fireEvent.click(await screen.findByRole("button", { name: /pos\.item\.add/ }));
+  // Simple items are added on the first tap. If the item had choices, the
+  // customizer would still require its explicit add action.
+  const addButton = screen.queryByRole("button", { name: /pos\.item\.add/ });
+  if (addButton) fireEvent.click(addButton);
 }
 
 function postedHeaders(callIndex = 0): Record<string, string> {
@@ -149,6 +168,7 @@ describe("enhanced POS terminal submission", () => {
     await addMasalaDosa();
 
     fireEvent.click(screen.getByRole("button", { name: "pos.cart.hold" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Held orders/i }));
     await screen.findByRole("button", { name: /Resume Masala Dosa/ });
 
     const drafts = await listHeldDrafts();
@@ -176,6 +196,7 @@ describe("enhanced POS terminal submission", () => {
     await addMasalaDosa();
 
     fireEvent.click(screen.getByRole("button", { name: "pos.cart.hold" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Held orders/i }));
     await screen.findByRole("button", { name: /Resume Masala Dosa/ });
     const removeButton = screen.getByRole("button", { name: /Remove Masala Dosa/ });
     fireEvent.click(removeButton);
@@ -185,17 +206,21 @@ describe("enhanced POS terminal submission", () => {
     fireEvent.click(within(cancelDialog).getByRole("button", { name: "common.actions.cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await listHeldDrafts()).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /Resume Masala Dosa/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Held orders/i }));
+    expect(await screen.findByRole("button", { name: /Resume Masala Dosa/ })).toBeInTheDocument();
 
     // Confirm actually removes it.
     fireEvent.click(screen.getByRole("button", { name: /Remove Masala Dosa/ }));
     const confirmDialog = await screen.findByRole("dialog");
     fireEvent.click(within(confirmDialog).getByRole("button", { name: "common.actions.delete" }));
 
+    await waitFor(async () => {
+      expect(await listHeldDrafts()).toEqual([]);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Held orders/i }));
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /Resume Masala Dosa/ })).not.toBeInTheDocument(),
     );
-    expect(await listHeldDrafts()).toEqual([]);
   });
 
   it("queues an offline order once using the submitted idempotency key", async () => {

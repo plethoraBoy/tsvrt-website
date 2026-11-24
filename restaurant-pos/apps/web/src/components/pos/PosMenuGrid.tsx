@@ -1,9 +1,17 @@
 "use client";
 
 import { formatMinor, localizedItemName, type PosMenuItemView } from "@restaurant-pos/pos-core";
-import { Tabs, TabsList, TabsTrigger } from "@restaurant-pos/ui";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  VerticalTabs,
+  VerticalTabsList,
+  VerticalTabsTrigger,
+} from "@restaurant-pos/ui";
 import { AlertCircle, LoaderCircle, Plus, Search, UtensilsCrossed, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { CategoryRecord } from "@/hooks/usePosData";
 
@@ -17,6 +25,8 @@ export interface PosMenuGridProps {
   loading: boolean;
   error?: boolean;
   onSelect: (item: PosMenuItemView) => void;
+  /** Immediate add for items that need no choices; falls back to onSelect. */
+  onQuickAdd?: (item: PosMenuItemView) => void;
   cartCounts: Record<string, number>;
   largeControls?: boolean;
   className?: string;
@@ -32,12 +42,23 @@ export default function PosMenuGrid({
   loading,
   error = false,
   onSelect,
+  onQuickAdd,
   cartCounts,
   largeControls = false,
   className,
 }: PosMenuGridProps) {
   const t = useTranslations();
   const locale = useLocale();
+  // Horizontal Tabs and the dedicated VerticalTabs component are separate
+  // controls. A vertical rail on a narrow touch screen eats the whole menu
+  // viewport, so only use the vertical component at the desktop breakpoint.
+  const [verticalCategories, setVerticalCategories] = useState(false);
+  useEffect(() => {
+    const sync = () => setVerticalCategories(window.innerWidth >= 1024);
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
 
   return (
     <section
@@ -72,44 +93,69 @@ export default function PosMenuGrid({
           )}
         </div>
 
-        <Tabs
-          value={categoryId ?? ""}
-          onValueChange={(value) => onCategoryChange(value || undefined)}
-          orientation="vertical"
-          variant="secondary"
-          align="start"
-          className="min-h-0"
-        >
-          <TabsList
-            label={t("pos.categories")}
-            className="min-h-0 gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-y-auto lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        {verticalCategories ? (
+          <VerticalTabs
+            value={categoryId ?? ""}
+            onValueChange={(value) => onCategoryChange(value || undefined)}
+            className="min-h-0"
           >
-            <TabsTrigger
-              value=""
-              className={cn(
-                "shrink-0 justify-start",
-                largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs",
-              )}
+            <VerticalTabsList label={t("pos.categories")} className="min-h-0 gap-1.5">
+              <VerticalTabsTrigger
+                value=""
+                className={cn("shrink-0", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
+              >
+                {t("pos.all")}
+              </VerticalTabsTrigger>
+              {categories.map((category) => (
+                <VerticalTabsTrigger
+                  key={category.id}
+                  value={category.id}
+                  className={cn("shrink-0", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
+                >
+                  {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                </VerticalTabsTrigger>
+              ))}
+            </VerticalTabsList>
+          </VerticalTabs>
+        ) : (
+          <Tabs
+            value={categoryId ?? ""}
+            onValueChange={(value) => onCategoryChange(value || undefined)}
+            variant="secondary"
+            align="start"
+            className="min-h-0"
+          >
+            <TabsList
+              label={t("pos.categories")}
+              className="min-h-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {t("pos.all")}
-            </TabsTrigger>
-            {categories.map((category) => (
               <TabsTrigger
-                key={category.id}
-                value={category.id}
+                value=""
                 className={cn(
                   "shrink-0 justify-start",
                   largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs",
                 )}
               >
-                {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                {t("pos.all")}
               </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+              {categories.map((category) => (
+                <TabsTrigger
+                  key={category.id}
+                  value={category.id}
+                  className={cn(
+                    "shrink-0 justify-start",
+                    largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs",
+                  )}
+                >
+                  {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
       </div>
 
-      <div className="min-h-0 overflow-y-auto bg-background p-3 sm:p-4">
+      <div className="min-h-0 overflow-y-auto bg-background p-2 sm:p-3">
         {error ? (
           <div
             className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-danger bg-danger-bg p-6 text-center text-danger"
@@ -139,9 +185,9 @@ export default function PosMenuGrid({
         ) : (
           <div
             className={cn(
-              "grid gap-2.5",
+              "grid gap-1.5",
               largeControls
-                ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+                ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
                 : "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(var(--layout-menu-tile-min-width),1fr))]",
             )}
           >
@@ -153,7 +199,9 @@ export default function PosMenuGrid({
                   type="button"
                   key={item.id}
                   disabled={!item.available}
-                  onClick={() => onSelect(item)}
+                  onClick={() => (onQuickAdd ?? onSelect)(item)}
+                  data-pos-action={onQuickAdd ? "quick-add" : "customize"}
+                  aria-label={`${name}, ${formatMinor(item.priceMinor, locale)}, ${t("pos.item.add")}`}
                   className={cn(
                     "pos-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50",
                     largeControls && "p-0.5",
@@ -162,7 +210,7 @@ export default function PosMenuGrid({
                   <div
                     className={cn(
                       "theme-readable-media relative shrink-0 overflow-hidden bg-surface",
-                      largeControls ? "h-24" : "h-16",
+                      largeControls ? "h-20" : "h-12",
                     )}
                   >
                     {item.imageUrl ? (
@@ -198,7 +246,7 @@ export default function PosMenuGrid({
                     )}
                   </div>
 
-                  <div className={cn("flex flex-1 flex-col gap-1", largeControls ? "p-3" : "p-2.5")}>
+                  <div className={cn("flex flex-1 flex-col gap-0.5", largeControls ? "p-2" : "p-1.5")}>
                     <div className="flex items-start gap-1.5">
                       <span
                         className={cn(
@@ -211,21 +259,24 @@ export default function PosMenuGrid({
                       </span>
                       <h3
                         title={name}
-                        className="line-clamp-2 min-w-0 text-xs font-semibold leading-tight text-foreground"
+                        className={cn(
+                          "line-clamp-2 min-w-0 font-semibold leading-tight text-foreground",
+                          largeControls ? "text-xs" : "text-[11px]",
+                        )}
                       >
                         {name}
                       </h3>
                     </div>
                     {item.description && (
-                      <p className="line-clamp-1 text-caption leading-snug text-muted">
+                      <p className="line-clamp-1 text-[10px] leading-snug text-muted">
                         {item.description}
                       </p>
                     )}
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-1">
                       <strong
                         className={cn(
                           "font-semibold tabular-nums text-foreground",
-                          largeControls ? "text-base" : "text-sm",
+                          largeControls ? "text-sm" : "text-xs",
                         )}
                       >
                         {formatMinor(item.priceMinor, locale)}
@@ -234,7 +285,7 @@ export default function PosMenuGrid({
                         aria-hidden
                         className={cn(
                           "grid shrink-0 place-items-center rounded-[var(--radius-sm)] bg-primary text-primary-contrast",
-                          largeControls ? "size-10" : "size-8",
+                          largeControls ? "size-9" : "size-7",
                         )}
                       >
                         <Plus size={largeControls ? 18 : 16} aria-hidden />

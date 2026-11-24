@@ -14,6 +14,7 @@ export interface HeldDraftsPanelProps {
   largeControls?: boolean;
   onResume: (draft: HeldOrderDraft) => void;
   onRemove: (draft: HeldOrderDraft) => void;
+  hideHeader?: boolean;
   className?: string;
 }
 
@@ -23,6 +24,7 @@ export default function HeldDraftsPanel({
   largeControls = false,
   onResume,
   onRemove,
+  hideHeader = false,
   className,
 }: HeldDraftsPanelProps) {
   const t = useTranslations();
@@ -39,17 +41,19 @@ export default function HeldDraftsPanel({
         aria-label={t("pos.held.title", { defaultValue: "Held orders" })}
       className={cn("card flex min-h-0 flex-col", className)}
     >
-      <header className="panel-header shrink-0 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
-            <ClipboardList size={largeControls ? 18 : 16} aria-hidden />
-          </span>
-          <h2 className="section-title text-sm">
-            {t("pos.held.title", { defaultValue: "Held orders" })}
-          </h2>
-        </div>
-        <span className="status-badge status-info tabular-nums">{drafts.length}</span>
-      </header>
+      {!hideHeader && (
+        <header className="panel-header shrink-0 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
+              <ClipboardList size={largeControls ? 18 : 16} aria-hidden />
+            </span>
+            <h2 className="section-title text-sm">
+              {t("pos.held.title", { defaultValue: "Held orders" })}
+            </h2>
+          </div>
+          <span className="status-badge status-info tabular-nums">{drafts.length}</span>
+        </header>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface p-3">
         {drafts.length === 0 ? (
