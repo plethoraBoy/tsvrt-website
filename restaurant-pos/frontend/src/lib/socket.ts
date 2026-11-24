@@ -10,7 +10,9 @@ function getAccessToken(): string | undefined {
 
 let activeBranchId: string | undefined;
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "/";
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (import.meta.env.DEV ? "/" : "wss://skyview-all-api.onrender.com");
 
 export const socket = io(SOCKET_URL, {
   autoConnect: false,

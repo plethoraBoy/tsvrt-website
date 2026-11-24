@@ -1,9 +1,11 @@
 import axios from "axios";
 
-// Vite's dev server proxies "/api" to localhost, but a static production build
-// has no such proxy. Deployments set VITE_API_BASE to the Render API origin so
-// the browser talks to the backend directly.
-const API_BASE = (import.meta.env.VITE_API_BASE || "/api").replace(/\/$/, "");
+// Vite's dev server proxies "/api" to the local gateway. A static production
+// build has no proxy, so it talks to the deployed Render API directly.
+const DEFAULT_API_BASE = import.meta.env.DEV
+  ? "/api"
+  : "https://skyview-all-api.onrender.com/api";
+const API_BASE = (import.meta.env.VITE_API_BASE || DEFAULT_API_BASE).replace(/\/$/, "");
 
 const api = axios.create({ baseURL: API_BASE });
 
