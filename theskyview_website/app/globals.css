@@ -18,6 +18,16 @@
     --brass-soft: 224 194 122;
     --on-brass: 26 23 19;
 
+    /* Luxury hospitality tokens — champagne gold ramp and warm ivory ink. */
+    --luxury-ivory: 245 239 230;
+    --luxury-ink: 12 11 9;
+    --luxury-gold: 201 169 106;
+    --luxury-gold-bright: 240 220 170;
+    --luxury-gold-deep: 197 145 53;
+    --luxury-gold-soft: 224 194 122;
+    --luxury-line: 24 21 18;
+    --luxury-gold-gradient: linear-gradient(135deg, #c9a96a 0%, #f0dcaa 100%);
+
     --background: 36 30% 95%;
     --foreground: 30 12% 9%;
     --card: 36 40% 98%;
@@ -56,6 +66,16 @@
     --brass-bright: 212 168 83;
     --brass-soft: 224 194 122;
     --on-brass: 18 16 13;
+
+    /* Luxury hospitality tokens — champagne gold ramp and warm ivory ink. */
+    --luxury-ivory: 245 239 230;
+    --luxury-ink: 12 11 9;
+    --luxury-gold: 201 169 106;
+    --luxury-gold-bright: 240 220 170;
+    --luxury-gold-deep: 197 145 53;
+    --luxury-gold-soft: 224 194 122;
+    --luxury-line: 24 21 18;
+    --luxury-gold-gradient: linear-gradient(135deg, #c9a96a 0%, #f0dcaa 100%);
 
     --background: 30 14% 4%;
     --foreground: 36 30% 93%;
@@ -98,6 +118,18 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-rendering: optimizeLegibility;
     overflow-x: clip;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    mix-blend-mode: overlay;
   }
 
   section[id] {
@@ -153,6 +185,7 @@
   .display {
     font-family: var(--font-display), Georgia, Cambria, serif;
     font-weight: 400;
+    font-size: clamp(3rem, 7vw, 6rem);
     letter-spacing: -0.025em;
     line-height: 0.98;
   }
@@ -228,6 +261,20 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
     mix-blend-mode: overlay;
+  }
+
+  /* Luxury hospitality utilities. */
+  .luxury-text {
+    @apply bg-clip-text text-transparent;
+    background-image: var(--luxury-gold-gradient);
+  }
+
+  .glass-card {
+    @apply rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-2xl;
+  }
+
+  .luxury-glow {
+    box-shadow: 0 0 40px rgba(201, 169, 106, 0.12);
   }
 
   .no-scrollbar {

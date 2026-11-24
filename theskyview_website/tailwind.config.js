@@ -39,6 +39,12 @@ module.exports = {
           bright: "rgb(var(--brass-bright) / <alpha-value>)",
           soft: "rgb(var(--brass-soft) / <alpha-value>)",
         },
+        luxury: {
+          DEFAULT: "rgb(var(--luxury-gold) / <alpha-value>)",
+          bright: "rgb(var(--luxury-gold-bright) / <alpha-value>)",
+          deep: "rgb(var(--luxury-gold-deep) / <alpha-value>)",
+          soft: "rgb(var(--luxury-gold-soft) / <alpha-value>)",
+        },
 
         // Legacy tokens kept for shadcn-style primitives.
         border: "hsl(var(--border))",

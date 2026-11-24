@@ -44,6 +44,9 @@ const mobileItems = [
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
+  const hideLockUntilRef = useRef(0);
   const [activeSection, setActiveSection] = useState("#home");
   const { open: openPalette } = useCommandPalette();
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -58,10 +61,28 @@ export default function Navbar() {
   });
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 24);
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      // Conditionally hide the bar while travelling down, reveal while travelling up.
+      // Anchor-driven programmatic scrolls briefly defer the hide state so menu
+      // links remain tappable during smooth navigation.
+      if (Date.now() >= hideLockUntilRef.current) {
+        setHidden(y > lastScrollY.current && y > 140);
+      }
+      lastScrollY.current = y;
+    };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const releaseHideLock = () => {
+      hideLockUntilRef.current = Date.now() + 1600;
+    };
+    window.addEventListener("skyview:anchor-scroll", releaseHideLock);
+    return () => window.removeEventListener("skyview:anchor-scroll", releaseHideLock);
   }, []);
 
   useEffect(() => {
@@ -165,13 +186,17 @@ export default function Navbar() {
   const mutedColor = scrolled ? "text-muted" : "text-white/80";
 
   return (
-    <header
+    <motion.header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-500",
+        "fixed inset-x-0 top-0 z-50 will-change-transform",
+        "transition-[background-color,border-color,box-shadow,backdrop-filter] duration-500",
         scrolled
           ? "border-b border-line/10 bg-canvas/80 shadow-[0_10px_40px_-24px_rgba(0,0,0,0.45)] backdrop-blur-xl"
           : "border-b border-transparent bg-transparent",
       )}
+      initial={false}
+      animate={{ y: hidden && !isOpen ? "-100%" : "0%" }}
+      transition={{ type: "spring", stiffness: 220, damping: 30 }}
     >
       <div className="container-x flex h-[72px] items-center justify-between gap-4">
         <MotionLink
@@ -474,6 +499,6 @@ export default function Navbar() {
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 }

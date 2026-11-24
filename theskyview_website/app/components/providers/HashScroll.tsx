@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { gsap, registerGsap, ScrollToPlugin, ScrollTrigger } from "@/lib/gsap";
+import { useSmoothScroll } from "./SmoothScrollProvider";
 
 const HEADER_GAP = 12;
 
@@ -26,6 +27,8 @@ function targetTop(element: HTMLElement) {
  * because it fights scripted scroll positioning and ScrollTrigger refreshes.
  */
 export function HashScroll() {
+  const lenis = useSmoothScroll();
+
   useEffect(() => {
     registerGsap();
     if (typeof window === "undefined") return;
@@ -46,14 +49,18 @@ export function HashScroll() {
 
       gsap.killTweensOf(window);
 
-      if (behavior === "instant" || reduceMotion) {
-        window.scrollTo({ top, behavior: "auto" });
-        return true;
-      }
+      const scrollTo = (top: number) => {
+        if (reduceMotion || !lenis) {
+          window.scrollTo({ top, behavior: "auto" });
+          return;
+        }
+        lenis.scrollTo(top, {
+          immediate: behavior === "instant",
+          duration: behavior === "instant" ? 0 : Math.min(1.2, Math.max(0.5, Math.abs(top - window.scrollY) / 1400)),
+        });
+      };
 
-      // Native programmatic smooth scroll is reliable even when GSAP's rAF
-      // ticker is throttled by browser backgrounding/focus state.
-      window.scrollTo({ top, behavior: "smooth" });
+      scrollTo(top);
       return true;
     };
 
@@ -92,6 +99,7 @@ export function HashScroll() {
       }
 
       scrollToHash(url.hash, "smooth");
+      window.dispatchEvent(new Event("skyview:anchor-scroll"));
     };
 
     const onHashChange = () => {
