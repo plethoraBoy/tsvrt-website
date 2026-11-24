@@ -190,12 +190,12 @@ export default function LoginPage() {
     "h-11 w-full rounded-[var(--radius-md)] text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary/25";
 
   return (
-    <div className="relative min-h-dvh bg-background text-foreground">
+    <div className="relative grid min-h-dvh place-items-center bg-background text-foreground">
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
 
-      <main className="relative mx-auto grid min-h-dvh w-full max-w-[var(--layout-auth-max-width)] items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:px-12 xl:px-16">
+      <main className="relative mx-auto grid w-full max-w-[var(--layout-auth-max-width)] items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:px-12 xl:px-16">
         <section className="hidden flex-col lg:flex">
           <div className="flex items-center gap-4">
             <BrandLogo
