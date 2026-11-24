@@ -49,7 +49,7 @@ export default function HeroSection() {
         <div className="container-x flex flex-1 flex-col justify-center py-14 sm:py-16">
           <p className="eyebrow text-[#C59135]" data-gsap="hero-eyebrow">
             <span className="eyebrow-line bg-[#C59135]/60" aria-hidden="true" />
-            <span>The SkyView Rooftop</span>
+            <span>The SkyView Rooftop Multicuisine Restaurant</span>
             <span className="text-white/75">/</span>
             <span className="text-white/70">Chennai</span>
           </p>

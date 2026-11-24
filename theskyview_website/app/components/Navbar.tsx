@@ -215,7 +215,7 @@ export default function Navbar() {
                 textColor,
               )}
             >
-              SkyView
+              The SkyView
             </span>
             <span
               className={cn(
@@ -373,7 +373,7 @@ export default function Navbar() {
                   </span>
                   <span className="flex flex-col leading-none">
                     <span className="signature text-[24px] leading-none text-ink">
-                      SkyView
+                      The SkyView
                     </span>
                     <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.26em] text-muted">
                       Rooftop · Chennai
