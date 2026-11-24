@@ -46,41 +46,57 @@ function SystemRows({ section, index }: { section: EnterpriseSystemSection; inde
   const columns = [...new Set(section.rows.flatMap((row) => Object.keys(row)))].filter(isSafeKey);
   if (section.rows.length && columns.length) {
     return (
-      <Table data-testid={`enterprise-system-table-${index}`}>
-        <TableContent>
-          <TableHeader>
-            <TableRow>
-              {columns.map((column) => (
-                <TableColumn key={column}>{humanizeColumn(column)}</TableColumn>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {section.rows.map((row, rowIndex) => (
-              <TableRow key={String(row.id ?? rowIndex)} data-testid={`enterprise-system-row-${index}-${rowIndex}`}>
+      <div className="overflow-x-auto">
+        <Table data-testid={`enterprise-system-table-${index}`}>
+          <TableContent>
+            <TableHeader>
+              <TableRow>
                 {columns.map((column) => (
-                  <TableCell key={column} className="max-w-xs truncate">
-                    {displayValue(row[column])}
-                  </TableCell>
+                  <TableColumn key={column} className="whitespace-nowrap">
+                    {humanizeColumn(column)}
+                  </TableColumn>
                 ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </TableContent>
-      </Table>
+            </TableHeader>
+            <TableBody>
+              {section.rows.map((row, rowIndex) => (
+                <TableRow key={String(row.id ?? rowIndex)} data-testid={`enterprise-system-row-${index}-${rowIndex}`}>
+                  {columns.map((column) => (
+                    <TableCell key={column} className="max-w-[20rem] truncate" title={displayValue(row[column])}>
+                      {displayValue(row[column])}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </TableContent>
+        </Table>
+      </div>
     );
   }
 
   if (!section.values.length) return null;
   return (
-    <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid={`enterprise-system-values-${index}`}>
-      {section.values.map((entry) => (
-        <div key={entry.label} className="min-w-0 rounded-[var(--radius-md)] border border-line p-2">
-          <dt className="eyebrow truncate">{entry.label}</dt>
-          <dd className="break-words text-sm">{displayValue(entry.value)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="overflow-x-auto" data-testid={`enterprise-system-values-${index}`}>
+      <Table>
+        <TableContent>
+          <TableHeader>
+            <TableRow>
+              <TableColumn className="w-[min(22rem,40%)]">Field</TableColumn>
+              <TableColumn>Value</TableColumn>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {section.values.map((entry) => (
+              <TableRow key={entry.label}>
+                <TableCell className="whitespace-nowrap font-medium text-foreground">{entry.label}</TableCell>
+                <TableCell className="break-words text-muted">{displayValue(entry.value)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableContent>
+      </Table>
+    </div>
   );
 }
 
@@ -138,14 +154,25 @@ export function EnterpriseSystemWorkspace({ descriptor }: EnterpriseSystemWorksp
             <span data-testid="enterprise-system-key">{system.key}</span>
           </div>
 
-          <div className="grid gap-3 xl:grid-cols-2" data-testid="enterprise-system-sections">
+          <div className="space-y-4" data-testid="enterprise-system-sections">
             {sections.map((section, index) => (
-              <article key={`${section.key}-${index}`} className="card min-w-0 space-y-3 p-4" data-testid={`enterprise-system-section-${index}`}>
-                <h2 className="section-title truncate" data-testid={`enterprise-system-section-title-${index}`}>
-                  {section.title}
-                </h2>
-                <SystemRows section={section} index={index} />
-              </article>
+              <section
+                key={`${section.key}-${index}`}
+                className="panel min-w-0"
+                data-testid={`enterprise-system-section-${index}`}
+              >
+                <div className="panel-header">
+                  <h2 className="section-title truncate" data-testid={`enterprise-system-section-title-${index}`}>
+                    {section.title}
+                  </h2>
+                  <span className="tabular-nums text-xs text-muted">
+                    {section.rows.length > 0 ? section.rows.length : section.values.length}
+                  </span>
+                </div>
+                <div className="panel-body">
+                  <SystemRows section={section} index={index} />
+                </div>
+              </section>
             ))}
           </div>
         </section>

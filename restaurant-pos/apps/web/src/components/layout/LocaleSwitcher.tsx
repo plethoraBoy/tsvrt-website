@@ -6,14 +6,20 @@ import {
   DropdownItem,
   DropdownTrigger,
 } from "@restaurant-pos/ui";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
 import { applyWebLocale } from "@/lib/locale";
 
-export default function LocaleSwitcher({ className = "control-input w-full min-w-0 sm:w-44" }: { className?: string }) {
+export default function LocaleSwitcher({
+  className = "control-input w-full min-w-0 sm:w-44",
+  iconOnly = false,
+}: {
+  className?: string;
+  iconOnly?: boolean;
+}) {
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -36,10 +42,23 @@ export default function LocaleSwitcher({ className = "control-input w-full min-w
     >
       <DropdownTrigger
         aria-label={`${t("label")}: ${t(locale)}`}
-        className={cn("inline-flex w-full min-w-0 items-center justify-between gap-2 sm:w-44", className)}
+        title={t(locale)}
+        className={cn(
+          "inline-flex items-center justify-center gap-2",
+          iconOnly
+            ? "btn-ghost size-11 shrink-0 px-0"
+            : "control-input w-full min-w-0 justify-between sm:w-44",
+          className,
+        )}
       >
-        <span className="min-w-0 truncate">{t(locale)}</span>
-        <ChevronDown size={14} aria-hidden className="shrink-0" />
+        {iconOnly ? (
+          <Languages size={18} aria-hidden />
+        ) : (
+          <>
+            <span className="min-w-0 truncate">{t(locale)}</span>
+            <ChevronDown size={14} aria-hidden className="shrink-0" />
+          </>
+        )}
       </DropdownTrigger>
       <DropdownContent label={t("label")}>
         {routing.locales.map((option) => (

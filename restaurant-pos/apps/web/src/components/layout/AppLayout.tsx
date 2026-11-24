@@ -424,16 +424,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     // Hierarchy comes from the parent chevron + indented guide line on the
     // child <ul>, not from colour. Active only marks the current route.
     const className = cn(
-      "nav-link gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-[13px] leading-snug text-white/75 outline-none transition-colors duration-150 hover:bg-white/[0.12] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
+      "nav-link gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-[13px] leading-5 text-white/75 outline-none transition-colors duration-150 hover:bg-white/[0.1] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
       active &&
-        "bg-white/[0.16] text-white shadow-[inset_3px_0_0_0_rgba(255,255,255,0.9)] hover:bg-white/[0.2] hover:text-white",
-      collapsed && "justify-center px-2",
+        "bg-white/[0.14] text-white shadow-[inset_3px_0_0_0_rgba(255,255,255,0.9)] hover:bg-white/[0.18] hover:text-white",
+      collapsed && "justify-center px-2 py-2.5",
     );
     const content = (
       <>
         <Icon
-          size={16}
-          className={cn("shrink-0 text-white/70", active && "text-white")}
+          size={17}
+          className={cn("shrink-0 text-white/65", active && "text-white")}
           aria-hidden
         />
         {!collapsed ? (
@@ -526,8 +526,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* Brand + workspace switcher. Same behaviour as BranchSelector. */}
         <div
           className={cn(
-            "flex shrink-0 items-center gap-2 border-b border-white/15 px-3 py-3",
-            collapsed && "justify-center px-1.5",
+            "flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-4",
+            collapsed && "justify-center px-2 py-3",
           )}
         >
           <div className="min-w-0 flex-1">
@@ -556,7 +556,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
           aria-label={t("app.shell.primaryNavigation")}
         >
           {visibleSections.map((section) => {
@@ -566,7 +566,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             // brighter label/chevron and guide line) — never by colour alone.
             const sectionHasActive = section.items.some((item) => isActive(item));
             return (
-              <div key={section.id} className="mb-1.5 last:mb-0">
+              <div key={section.id} className="mb-2.5 last:mb-0">
                 {!collapsed ? (
                   <>
                     {/* Parent row: right chevron rotates down when expanded. */}
@@ -575,35 +575,35 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       onClick={() => toggleSection(section.id)}
                       data-section-active={sectionHasActive ? "true" : undefined}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-left text-white outline-none transition-colors duration-150 hover:bg-white/[0.12] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
+                        "flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-left text-white outline-none transition-colors duration-150 hover:bg-white/[0.1] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
                         sectionHasActive &&
-                          "bg-white/[0.07] shadow-[inset_3px_0_0_0_rgba(255,255,255,0.55)]",
+                          "bg-white/[0.06] shadow-[inset_3px_0_0_0_rgba(255,255,255,0.45)]",
                       )}
                       aria-expanded={groupOpen}
                       title={section.label}
                     >
                       <GroupIcon
-                        size={15}
+                        size={16}
                         className={cn(
-                          "shrink-0 text-white/70",
-                          sectionHasActive && "text-white",
+                          "shrink-0 text-white/60",
+                          sectionHasActive && "text-white/90",
                         )}
                         aria-hidden
                       />
                       <span
                         className={cn(
-                          "min-w-0 flex-1 text-[11px] font-semibold uppercase leading-snug tracking-[0.1em] text-white/70 [overflow-wrap:anywhere]",
+                          "min-w-0 flex-1 text-[12px] font-medium leading-5 tracking-[0.01em] text-white/80 [overflow-wrap:anywhere]",
                           sectionHasActive && "text-white",
                         )}
                       >
                         {section.label}
                       </span>
                       <ChevronRight
-                        size={14}
+                        size={15}
                         className={cn(
-                          "shrink-0 text-white/70 transition-transform duration-200",
+                          "shrink-0 text-white/55 transition-transform duration-200",
                           groupOpen && "rotate-90",
-                          sectionHasActive && "text-white",
+                          sectionHasActive && "text-white/85",
                         )}
                         aria-hidden
                       />
@@ -612,8 +612,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     {groupOpen && section.items.length > 0 ? (
                       <ul
                         className={cn(
-                          "ml-[19px] space-y-0.5 border-l py-1 pl-3",
-                          sectionHasActive ? "border-white/35" : "border-white/15",
+                          "ml-[20px] mt-1 space-y-1 border-l py-1 pl-3.5",
+                          sectionHasActive ? "border-white/30" : "border-white/12",
                         )}
                       >
                         {section.items.map(renderNavItem)}
@@ -632,7 +632,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* User card opens a menu containing sign out; no sibling overlap. */}
-        <div className={cn("shrink-0 border-t border-white/15 p-3", collapsed && "px-1.5")}>
+        <div className={cn("shrink-0 border-t border-white/10 p-4", collapsed && "px-2 py-3")}>
           <Dropdown placement="top-start">
             {(() => {
               const userLabel = `${user?.name ?? t("app.name")}${user?.role ? ` · ${user.role}` : ""}`;
@@ -645,7 +645,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   aria-label={userLabel}
                   title={userLabel}
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-semibold text-white">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/12 text-xs font-semibold text-white">
                     {(user?.name ?? "?")
                       .split(" ")
                       .map((part) => part[0])
@@ -734,17 +734,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           <nav
             aria-label={t("app.shell.breadcrumb")}
-            className="topbar-breadcrumb hidden min-w-0 flex-1 rounded-[var(--radius-md)] border border-line/70 bg-surface/50 px-2.5 py-1.5 text-xs text-muted lg:flex"
+            className="topbar-breadcrumb hidden min-w-0 flex-1 items-center lg:flex"
           >
-            <ol className="flex min-w-0 items-center gap-1.5">
+            <ol className="flex min-w-0 items-center gap-1 text-sm text-muted">
               {breadcrumb.map((crumb, index) => {
                 const last = index === breadcrumb.length - 1;
                 const label = crumb.label ?? (crumb.labelKey ? t(crumb.labelKey) : "");
                 return (
-                  <li key={`${label}-${index}`} className="flex min-w-0 items-center gap-1.5">
+                  <li key={`${label}-${index}`} className="flex min-w-0 items-center gap-1">
                     {index > 0 ? (
                       <ChevronRight
-                        size={12}
+                        size={14}
                         className="topbar-breadcrumb__chevron shrink-0 text-subtle"
                         aria-hidden
                       />
@@ -752,14 +752,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     {crumb.href && !last ? (
                       <Link
                         href={crumb.href}
-                        className="truncate rounded-[var(--radius-sm)] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
+                        className="truncate rounded-[var(--radius-sm)] px-1 py-0.5 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/20"
                       >
                         {label}
                       </Link>
                     ) : (
                       <span
                         aria-current={last ? "page" : undefined}
-                        className={cn("truncate", last && "font-semibold text-foreground")}
+                        className={cn("truncate px-1 py-0.5", last && "font-medium text-foreground")}
                       >
                         {label}
                       </span>
@@ -772,14 +772,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           {/* Context blocks stay outside the actions row so sibling buttons
               keep a single gap utility (no measured 250px+ spread). */}
-          <div
-            className="topbar-branch hidden items-center gap-2 rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2 text-xs text-muted shadow-sm 2xl:flex"
-            title={branchLabel}
-          >
-            <span className="live-dot" aria-hidden />
-            <MapPin size={14} className="topbar-branch__icon shrink-0 text-muted" aria-hidden />
-            <span className="max-w-32 truncate font-medium text-foreground">{branchLabel}</span>
-          </div>
 
           <div className="hidden text-right text-xs text-muted 2xl:block">
             <span className="block truncate font-medium text-foreground">{currentLabel}</span>
@@ -826,9 +818,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <Bell size={18} />
             </button>
 
-            <ThemeToggle className="hidden sm:inline-flex" />
-            <LocaleSwitcher className="hidden w-40 text-xs xl:flex" />
-            <ThemeSwitcher className="hidden w-36 text-xs xl:flex" />
+            <ThemeSwitcher iconOnly className="hidden sm:inline-flex" />
+            <LocaleSwitcher iconOnly className="hidden sm:inline-flex" />
 
             <Dropdown placement="bottom-end">
               <DropdownTrigger
