@@ -1,6 +1,11 @@
 import axios from "axios";
 
-const api = axios.create({ baseURL: "/api" });
+// Vite's dev server proxies "/api" to localhost, but a static production build
+// has no such proxy. Deployments set VITE_API_BASE to the Render API origin so
+// the browser talks to the backend directly.
+const API_BASE = (import.meta.env.VITE_API_BASE || "/api").replace(/\/$/, "");
+
+const api = axios.create({ baseURL: API_BASE });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("accessToken");
@@ -16,7 +21,7 @@ api.interceptors.response.use(
       const rt = localStorage.getItem("refreshToken");
       if (rt) {
         try {
-          const res = await axios.post("/api/auth/refresh", { refreshToken: rt });
+          const res = await axios.post(`${API_BASE}/auth/refresh`, { refreshToken: rt });
           localStorage.setItem("accessToken", res.data.accessToken);
           localStorage.setItem("refreshToken", res.data.refreshToken);
           err.config.headers.Authorization = `Bearer ${res.data.accessToken}`;

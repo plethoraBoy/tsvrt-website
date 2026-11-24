@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "yarn install --immutable",
+  "buildCommand": "yarn build",
+  "outputDirectory": "dist",
+  "env": {
+    "VITE_API_BASE": "https://skyview-all-api.onrender.com/api",
+    "VITE_SOCKET_URL": "wss://skyview-all-api.onrender.com"
+  }
+}
