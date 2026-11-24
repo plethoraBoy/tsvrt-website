@@ -8,7 +8,13 @@ const workspaceRoot = fileURLToPath(new URL("../../", import.meta.url));
 // path ("/api") and cannot be used as a rewrite destination, so deployments
 // must provide the backend origins explicitly. Localhost remains the dev default
 // and every per-service origin falls back to BACKEND_ORIGIN when not set.
-const backendOrigin = (process.env.BACKEND_ORIGIN ?? "http://localhost:4000").replace(/\/+$/, "");
+// Production builds default to the deployed Render API; local dev keeps the
+// local gateway. An explicit BACKEND_ORIGIN always wins.
+const defaultBackendOrigin =
+  process.env.NODE_ENV === "production"
+    ? "https://skyview-all-api.onrender.com"
+    : "http://localhost:4000";
+const backendOrigin = (process.env.BACKEND_ORIGIN ?? defaultBackendOrigin).replace(/\/+$/, "");
 
 const normalizeOrigin = (value: string | undefined, fallback: string) =>
   (value?.trim() || fallback).replace(/\/+$/, "");
