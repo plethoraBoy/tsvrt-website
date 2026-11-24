@@ -6,6 +6,8 @@ export const site = {
     "A rooftop multicuisine restaurant above Ambattur, Chennai — five cuisines, skyline views, live music and private celebrations.",
   phone: "+91 9080 226 632",
   phoneHref: "tel:+919080226632",
+  whatsapp: "+91 9080 226 632",
+  whatsappHref: "https://wa.me/919080226632",
   email: "info@skyviewrestaurant.com",
   emailHref: "mailto:info@skyviewrestaurant.com",
   address: {

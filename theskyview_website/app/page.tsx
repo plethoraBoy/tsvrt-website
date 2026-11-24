@@ -7,6 +7,7 @@ import Footer from "./section/Footer";
 import MenuSection from "./section/Menu";
 import HeroSection from "./section/Hero";
 import { ScrollToTop } from "./components/ui/ScrollToTop";
+import { WhatsAppFloat } from "./components/ui/WhatsAppFloat";
 import { EventsSection } from "./section/Events";
 import BanquetSection from "./section/Banquet";
 import { Ticker } from "./components/ui/Ticker";
@@ -89,6 +90,7 @@ export default function Home() {
         <ContactSection />
       </main>
       <Footer />
+      <WhatsAppFloat />
       <ScrollToTop />
       <script
         type="application/ld+json"
