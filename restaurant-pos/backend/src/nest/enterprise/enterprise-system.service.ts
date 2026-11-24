@@ -125,13 +125,17 @@ export class EnterpriseSystemService {
       : "sqlite";
     let tableNames: string[] = [];
     try {
-      const tables = await this.prisma.$queryRaw<Array<{ name: string }>>`
-        SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`;
-      tableNames = tables.map((table) => String(table.name)).filter((name) => /^[A-Za-z0-9_]+$/.test(name));
+      if (provider === "postgresql") {
+        const tables = await this.prisma.$queryRaw<Array<{ table_name: string }>>`
+          SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name`;
+        tableNames = tables.map((table) => String(table.table_name)).filter((name) => /^[A-Za-z0-9_]+$/.test(name));
+      } else {
+        const tables = await this.prisma.$queryRaw<Array<{ name: string }>>`
+          SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`;
+        tableNames = tables.map((table) => String(table.name)).filter((name) => /^[A-Za-z0-9_]+$/.test(name));
+      }
     } catch {
-      const tables = await this.prisma.$queryRaw<Array<{ table_name: string }>>`
-        SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`;
-      tableNames = tables.map((table) => String(table.table_name)).filter((name) => /^[A-Za-z0-9_]+$/.test(name));
+      tableNames = [];
     }
 
     const counts: Row[] = [];
