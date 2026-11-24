@@ -10,8 +10,9 @@ export const useSmoothScroll = () => useContext(SmoothScrollContext);
 
 /**
  * Global buttery smooth scroll (Lenis) that stays in sync with GSAP ScrollTrigger.
- * Lenis owns the native scroll driver; GSAP receives scrubbed/scroll-driven tweens
- * through the shared ticker. Reduced motion falls back to native instant scrolling.
+ * Lenis runs its own rAF loop (`autoRaf`). Reduced motion falls back to native
+ * instant scrolling, and users who prefer reduced motion never get a Lenis
+ * instance at all.
  */
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const [lenis, setLenis] = useState<Lenis | null>(null);
@@ -26,18 +27,14 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       smoothWheel: true,
       wheelMultiplier: 1,
       touchMultiplier: 2,
-      autoRaf: false,
+      autoRaf: true,
     });
     setLenis(instance);
 
-    const ticker = (time: number) => instance.raf(time);
-    gsap.ticker.add(ticker);
-    gsap.ticker.lagSmoothing(0);
     instance.on("scroll", ScrollTrigger.update);
     ScrollTrigger.refresh();
 
     return () => {
-      gsap.ticker.remove(ticker);
       instance.off("scroll", ScrollTrigger.update);
       instance.destroy();
       setLenis(null);
