@@ -13,10 +13,10 @@
     --ink-soft: 61 55 47;
     --muted: 108 99 86;
     --line: 26 23 19;
-    --brass: 143 108 40;
-    --brass-bright: 176 136 55;
-    --brass-soft: 214 179 106;
-    --on-brass: 255 252 246;
+    --brass: 197 145 53;
+    --brass-bright: 212 168 83;
+    --brass-soft: 224 194 122;
+    --on-brass: 26 23 19;
 
     --background: 36 30% 95%;
     --foreground: 30 12% 9%;
@@ -24,8 +24,8 @@
     --card-foreground: 30 12% 9%;
     --popover: 36 40% 98%;
     --popover-foreground: 30 12% 9%;
-    --primary: 38 52% 36%;
-    --primary-foreground: 36 40% 98%;
+    --primary: 38 58% 49%;
+    --primary-foreground: 30 12% 9%;
     --secondary: 36 24% 91%;
     --secondary-foreground: 30 12% 9%;
     --muted-legacy: 36 24% 91%;
@@ -36,7 +36,7 @@
     --destructive-foreground: 36 40% 98%;
     --border: 30 12% 9% / 0.12;
     --input: 30 12% 9% / 0.16;
-    --ring: 38 52% 36%;
+    --ring: 38 58% 49%;
     --radius: 1rem;
 
     color-scheme: light;
@@ -52,9 +52,9 @@
     --ink-soft: 214 207 194;
     --muted: 160 151 137;
     --line: 244 239 228;
-    --brass: 214 179 106;
-    --brass-bright: 232 203 140;
-    --brass-soft: 214 179 106;
+    --brass: 197 145 53;
+    --brass-bright: 212 168 83;
+    --brass-soft: 224 194 122;
     --on-brass: 18 16 13;
 
     --background: 30 14% 4%;
@@ -63,7 +63,7 @@
     --card-foreground: 36 30% 93%;
     --popover: 30 12% 7%;
     --popover-foreground: 36 30% 93%;
-    --primary: 40 55% 62%;
+    --primary: 38 58% 49%;
     --primary-foreground: 30 14% 4%;
     --secondary: 30 10% 12%;
     --secondary-foreground: 36 30% 93%;
@@ -75,7 +75,7 @@
     --destructive-foreground: 36 30% 93%;
     --border: 36 30% 93% / 0.12;
     --input: 36 30% 93% / 0.16;
-    --ring: 40 55% 62%;
+    --ring: 38 58% 49%;
 
     color-scheme: dark;
   }
@@ -86,8 +86,9 @@
 
   html {
     overflow-x: clip;
-    scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    /* Anchor motion is owned by GSAP ScrollToPlugin. Native smooth scrolling
+       here would animate every ScrollToPlugin tick and break exact landings.
+       The section offset lives on `scroll-margin-top` only, never both. */
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -100,7 +101,7 @@
   }
 
   section[id] {
-    scroll-margin-top: 5.5rem;
+    scroll-margin-top: calc(72px + 0.75rem);
   }
 
   h1,
@@ -146,7 +147,7 @@
   }
 
   .section-y {
-    @apply py-20 sm:py-24 lg:py-32;
+    @apply py-12 sm:py-16 lg:py-20;
   }
 
   .display {
@@ -270,5 +271,22 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer utilities {
+  .gsap-hover-lift {
+    transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .gsap-hover-lift:hover {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gsap-hover-lift,
+  .gsap-hover-lift:hover {
+    transition: none !important;
+    transform: none !important;
   }
 }

@@ -11,7 +11,8 @@ import {
   Phone,
 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Reveal, Stagger } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
+import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Modal } from "../components/ui/Modal";
 import { navItems, site } from "@/lib/site";
@@ -72,30 +73,30 @@ export default function Footer() {
   return (
     <footer className="relative overflow-hidden border-t border-line/10 bg-canvas">
       <div className="container-x pt-16 sm:pt-20">
-        <Reveal
+        <GsapReveal
           className="relative overflow-hidden rounded-[2.5rem] bg-[#14120e] px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
-          amount={0.15}
+          variant="fade-up"
         >
           <div
-            className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#d6b36a]/15 blur-3xl"
+            className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#C59135]/15 blur-3xl"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-[#8f6c28]/20 blur-3xl"
+            className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-[#C59135]/20 blur-3xl"
             aria-hidden="true"
           />
           <div className="grain pointer-events-none absolute inset-0" aria-hidden="true" />
 
           <div className="relative z-10 flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="eyebrow text-[#e8cb8c]">
-                <span className="text-[#e8cb8c]/60">09</span>
-                <span className="eyebrow-line bg-[#e8cb8c]/50" aria-hidden="true" />
+              <p className="eyebrow text-[#C59135]">
+                <span className="text-[#C59135]/60">09</span>
+                <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
                 One last thing
               </p>
               <h2 className="display mt-5 max-w-2xl text-4xl leading-[0.98] text-[#f4efe4] sm:text-5xl lg:text-6xl">
                 Stay for one{" "}
-                <em className="signature not-italic text-[#e8cb8c]">more.</em>
+                <em className="signature not-italic text-[#C59135]">more.</em>
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
                 The skyline is better with a table, a long dinner and nowhere
@@ -128,7 +129,7 @@ export default function Footer() {
           >
             SkyView
           </p>
-        </Reveal>
+        </GsapReveal>
 
         <div className="grid gap-12 py-14 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
@@ -181,7 +182,7 @@ export default function Footer() {
             <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
               Explore
             </h3>
-            <Stagger className="mt-4 flex flex-col" stagger={0.05} amount={0.1}>
+            <GsapStagger className="mt-4 flex flex-col" stagger={0.05}>
               {footerLinks.map((item) => (
                 <motion.a
                   key={item.href}
@@ -201,7 +202,7 @@ export default function Footer() {
                   />
                 </motion.a>
               ))}
-            </Stagger>
+            </GsapStagger>
           </nav>
 
           <div className="lg:col-span-2">

@@ -9,7 +9,8 @@ import {
   Sparkles,
   UtensilsCrossed,
 } from "lucide-react";
-import { Reveal } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
+import { GsapParallax } from "../components/motion/GsapParallax";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { requestBooking } from "@/lib/booking";
 import { springs } from "@/lib/motion";
@@ -37,27 +38,30 @@ export default function WhyUsSection() {
             description="The food is the reason you come. The rooftop, the music and the people are the reason you stay."
             className="max-w-2xl"
           />
-          <Reveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
+          <GsapReveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
             <Sparkles className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
             Rooftop · Live music · Private dining
-          </Reveal>
+          </GsapReveal>
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[210px]">
-          <Reveal
+          <GsapReveal
             className="relative min-h-[360px] overflow-hidden rounded-[2rem] bg-surface2 md:col-span-2 md:row-span-2 lg:min-h-0"
-            amount={0.15}
+            variant="scale"
           >
-            <Image
-              src="/assets/img/gallerysection/rootop5.jpg"
-              alt="Evening on the SkyView rooftop"
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover transition-transform duration-[1.2s] ease-out hover:scale-[1.03]"
-            />
+            <GsapParallax className="absolute inset-[-8%] h-[116%] w-full" y={36}>
+              <Image
+                data-gsap="media"
+                src="/assets/img/gallerysection/rootop5.jpg"
+                alt="Evening on the SkyView rooftop"
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover transition-transform duration-[1.2s] ease-out hover:scale-[1.03]"
+              />
+            </GsapParallax>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10" />
             <div className="absolute inset-x-6 bottom-6 text-white sm:inset-x-8 sm:bottom-8">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e8cb8c]">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
                 The view
               </span>
               <h3 className="display mt-3 max-w-md text-4xl leading-[0.98] sm:text-5xl">
@@ -69,17 +73,17 @@ export default function WhyUsSection() {
               </p>
               <a
                 href="#gallery"
-                className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-[#e8cb8c]"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-[#C59135]"
               >
                 See the gallery
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
-          </Reveal>
+          </GsapReveal>
 
-          <Reveal
+          <GsapReveal
             className="rounded-[2rem] border border-line/10 bg-surface p-6 md:col-span-1 lg:row-span-1"
-            amount={0.15}
+           
           >
             <div className="flex items-start justify-between">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
@@ -106,11 +110,11 @@ export default function WhyUsSection() {
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Some evenings deserve a soundtrack. Ours arrives after sunset.
             </p>
-          </Reveal>
+          </GsapReveal>
 
-          <Reveal
+          <GsapReveal
             className="rounded-[2rem] border border-line/10 bg-surface p-6 md:col-span-1 lg:row-span-1"
-            amount={0.15}
+           
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
               <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
@@ -120,7 +124,7 @@ export default function WhyUsSection() {
               Continental, Chinese, Italian, Mexican and Indian — one kitchen,
               no compromises.
             </p>
-          </Reveal>
+          </GsapReveal>
 
           <motion.a
             href="#book"
@@ -143,7 +147,7 @@ export default function WhyUsSection() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
             <div className="absolute inset-x-5 bottom-5 text-white">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#e8cb8c]">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#C59135]">
                 Celebrations
               </span>
               <h3 className="display mt-2 text-2xl leading-tight">
@@ -156,9 +160,9 @@ export default function WhyUsSection() {
             </div>
           </motion.a>
 
-          <Reveal
+          <GsapReveal
             className="rounded-[2rem] border border-line/10 bg-surface p-6 md:col-span-1 lg:row-span-1"
-            amount={0.15}
+           
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
               <HeartHandshake className="h-5 w-5" aria-hidden="true" />
@@ -168,7 +172,7 @@ export default function WhyUsSection() {
               A team that remembers how you like your evening — and makes sure
               the table feels like yours.
             </p>
-          </Reveal>
+          </GsapReveal>
         </div>
       </div>
     </section>

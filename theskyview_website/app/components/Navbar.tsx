@@ -66,21 +66,54 @@ export default function Navbar() {
 
   useEffect(() => {
     const sections = sectionIds
-      .map((id) => document.querySelector(id))
-      .filter((element): element is Element => element !== null);
+      .map((id) => document.querySelector<HTMLElement>(id))
+      .filter((element): element is HTMLElement => element !== null);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActiveSection(`#${visible.target.id}`);
-      },
-      { rootMargin: "-28% 0px -58% 0px", threshold: [0, 0.15, 0.4] },
-    );
+    if (!sections.length) return;
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    let frame = 0;
+
+    const updateActiveSection = () => {
+      frame = 0;
+      const header = document.querySelector("header");
+      const probe = window.scrollY + (header?.offsetHeight ?? 72) + 24;
+
+      let current = `#${sections[0].id}`;
+      for (const section of sections) {
+        const top = section.getBoundingClientRect().top + window.scrollY;
+        if (top <= probe) current = `#${section.id}`;
+      }
+      setActiveSection(current);
+    };
+
+    const scheduleUpdate = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+
+    // Fonts, images and the GSAP entry animations can move section tops after
+    // the first paint. Re-check once everything has settled.
+    const settleTimer = window.setTimeout(updateActiveSection, 450);
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(updateActiveSection).catch(() => {});
+    }
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("load", scheduleUpdate);
+    window.addEventListener("hashchange", scheduleUpdate);
+
+    return () => {
+      window.clearTimeout(settleTimer);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("load", scheduleUpdate);
+      window.removeEventListener("hashchange", scheduleUpdate);
+    };
   }, []);
 
   useEffect(() => {
@@ -221,7 +254,7 @@ export default function Navbar() {
                     layoutId="nav-active-indicator"
                     className={cn(
                       "absolute inset-x-3 bottom-1 h-px rounded-full",
-                      scrolled ? "bg-brass" : "bg-[#e8cb8c]",
+                      scrolled ? "bg-brass" : "bg-[#C59135]",
                     )}
                     transition={springs.snappy}
                   />

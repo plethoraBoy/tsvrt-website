@@ -7,6 +7,8 @@ import { MotionProvider } from "./components/motion/MotionProvider";
 import { ThemeProvider } from "./components/providers/ThemeProvider";
 import { ToastProvider } from "./components/providers/ToastProvider";
 import { CommandPaletteProvider } from "./components/providers/CommandPalette";
+import { HashScroll } from "./components/providers/HashScroll";
+import { GsapExperience } from "./components/motion/GsapExperience";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -141,6 +143,8 @@ export default function RootLayout({
           <MotionProvider>
             <ToastProvider>
               <CommandPaletteProvider>
+                <HashScroll />
+                <GsapExperience />
                 <a
                   href="#main-content"
                   className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brass focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-onbrass"

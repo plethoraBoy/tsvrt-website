@@ -20,7 +20,7 @@ import {
   type FocusEvent,
   type FormEvent,
 } from "react";
-import { Reveal } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
 import { Button } from "../components/ui/ButtonLink";
 import { useToast } from "../components/providers/ToastProvider";
 import { site } from "@/lib/site";
@@ -247,7 +247,7 @@ export default function BookingSection() {
   return (
     <section
       id="book"
-      className="relative overflow-hidden bg-[#0c0b09] py-20 text-white sm:py-24 lg:py-32"
+      className="relative overflow-hidden bg-[#0c0b09] py-12 text-white sm:py-16 lg:py-20"
     >
       <Image
         src="/assets/restuarant-img/night_view.jpg"
@@ -261,16 +261,16 @@ export default function BookingSection() {
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
       <div className="grain pointer-events-none absolute inset-0 z-[1] opacity-50" aria-hidden="true" />
 
-      <div className="container-x relative z-10 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
-        <Reveal variant="slideFromLeft" amount={0.2}>
-          <p className="eyebrow text-[#e8cb8c]">
-            <span className="text-[#e8cb8c]/60">07</span>
-            <span className="eyebrow-line bg-[#e8cb8c]/50" aria-hidden="true" />
+      <div className="container-x relative z-10 grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12">
+        <GsapReveal variant="slide-left">
+          <p className="eyebrow text-[#C59135]">
+            <span className="text-[#C59135]/60">07</span>
+            <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
             Reservations
           </p>
           <h2 className="display mt-5 max-w-xl text-[2.8rem] leading-[0.98] text-white sm:text-5xl lg:text-6xl">
             Your table above the city is{" "}
-            <em className="signature not-italic text-[#e8cb8c]">waiting.</em>
+            <em className="signature not-italic text-[#C59135]">waiting.</em>
           </h2>
           <p className="mt-5 max-w-md text-base leading-relaxed text-white/70">
             Tell us when you are coming and how many you are bringing. We will
@@ -287,7 +287,7 @@ export default function BookingSection() {
                 key={label}
                 className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm"
               >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#e8cb8c]" aria-hidden="true" />
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#C59135]" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/75">
                     {label}
@@ -311,13 +311,13 @@ export default function BookingSection() {
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             Large groups and celebrations welcome.
           </p>
-        </Reveal>
+        </GsapReveal>
 
-        <Reveal
-          variant="zoomIn"
+        <GsapReveal
+          variant="scale"
           className="rounded-[2rem] border border-white/15 bg-white/[0.07] p-5 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-8"
           delay={0.1}
-          amount={0.15}
+         
         >
           <AnimatePresence mode="wait" initial={false}>
             {status === "sent" && submitted ? (
@@ -386,7 +386,7 @@ export default function BookingSection() {
               >
                 <div className="sm:col-span-2 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e8cb8c]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C59135]">
                       Reservation request
                     </p>
                     <p className="mt-1 text-xs text-white/75">
@@ -619,7 +619,7 @@ export default function BookingSection() {
               </motion.form>
             )}
           </AnimatePresence>
-        </Reveal>
+        </GsapReveal>
       </div>
     </section>
   );

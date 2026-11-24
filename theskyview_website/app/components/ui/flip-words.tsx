@@ -16,31 +16,37 @@ export const FlipWords = ({
 }) => {
   const [index, setIndex] = useState(0);
   const reduceMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
   const currentWord = words[index] ?? words[0] ?? "";
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // One interval, cleaned up on unmount and whenever inputs change.
   useEffect(() => {
-    if (reduceMotion || words.length < 2) return;
+    if (!mounted || reduceMotion || words.length < 2) return;
     const timer = window.setInterval(
       () => setIndex((current) => (current + 1) % words.length),
       duration,
     );
     return () => window.clearInterval(timer);
-  }, [duration, reduceMotion, words]);
+  }, [duration, mounted, reduceMotion, words]);
+
+  const animate = mounted && !reduceMotion;
 
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.span
         key={currentWord}
-        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+        initial={animate ? { opacity: 0, y: 10 } : false}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -10 }}
+        exit={animate ? { opacity: 0, y: -10 } : undefined}
         transition={eases.smooth}
         className={cn("relative inline-block px-2 text-left", className)}
       >
-        {reduceMotion
-          ? currentWord
-          : currentWord.split("").map((letter, letterIndex) => (
+        {animate
+          ? currentWord.split("").map((letter, letterIndex) => (
               <motion.span
                 key={`${currentWord}-${letterIndex}`}
                 initial={{ opacity: 0, y: 6 }}
@@ -53,7 +59,8 @@ export const FlipWords = ({
               >
                 {letter === " " ? "\u00A0" : letter}
               </motion.span>
-            ))}
+            ))
+          : currentWord}
       </motion.span>
     </AnimatePresence>
   );

@@ -9,7 +9,8 @@ import {
 } from "motion/react";
 import { ArrowLeft, ArrowRight, Expand, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Reveal, Stagger } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
+import { GsapStagger } from "../components/motion/GsapStagger";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { galleryItems } from "@/lib/site";
 import { fadeUp, overlayVariants, springs } from "@/lib/motion";
@@ -124,13 +125,13 @@ export default function GallerySection() {
             description="Sunset, dinner, the city after dark. A few frames from the rooftop."
             className="max-w-2xl"
           />
-          <Reveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
+          <GsapReveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
             <Expand className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
             Tap any frame to open
-          </Reveal>
+          </GsapReveal>
         </div>
 
-        <Stagger
+        <GsapStagger
           className="mt-10 columns-2 gap-3 sm:gap-4 lg:columns-3"
           stagger={0.07}
         >
@@ -170,7 +171,7 @@ export default function GallerySection() {
               </motion.a>
             </motion.div>
           ))}
-        </Stagger>
+        </GsapStagger>
       </div>
 
       <AnimatePresence>

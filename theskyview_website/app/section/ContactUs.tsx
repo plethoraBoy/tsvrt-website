@@ -17,7 +17,7 @@ import {
   type FocusEvent,
   type FormEvent,
 } from "react";
-import { Reveal } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
 import { Button } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { useToast } from "../components/providers/ToastProvider";
@@ -155,7 +155,7 @@ export default function ContactSection() {
 
         <div className="mt-10 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="grid gap-4">
-            <Reveal className="rounded-[2rem] border border-line/10 bg-surface p-6" amount={0.15}>
+            <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
                 <MapPin className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -176,19 +176,19 @@ export default function ContactSection() {
                 Get directions
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-            </Reveal>
+            </GsapReveal>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Reveal className="rounded-[2rem] border border-line/10 bg-surface p-6" amount={0.15}>
+              <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-5 text-lg font-semibold text-ink">Hours</h3>
                 <p className="mt-2 text-sm text-muted">{site.hoursLabel}</p>
                 <p className="mt-1 text-sm font-medium text-ink">{site.hours}</p>
-              </Reveal>
+              </GsapReveal>
 
-              <Reveal className="rounded-[2rem] border border-line/10 bg-surface p-6" amount={0.15}>
+              <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
                   <Phone className="h-5 w-5" aria-hidden="true" />
                 </span>
@@ -199,10 +199,10 @@ export default function ContactSection() {
                 <a href={site.emailHref} className="link-underline mt-1 block truncate text-sm text-muted hover:text-ink">
                   {site.email}
                 </a>
-              </Reveal>
+              </GsapReveal>
             </div>
 
-            <Reveal className="overflow-hidden rounded-[2rem] border border-line/10 bg-surface" amount={0.1}>
+            <GsapReveal className="overflow-hidden rounded-[2rem] border border-line/10 bg-surface">
               <iframe
                 src={site.mapEmbed}
                 title="The SkyView Rooftop location on Google Maps"
@@ -211,13 +211,12 @@ export default function ContactSection() {
                 referrerPolicy="no-referrer-when-downgrade"
                 className="h-64 w-full grayscale-[35%] contrast-[0.95] transition-all duration-500 hover:grayscale-0 sm:h-72"
               />
-            </Reveal>
+            </GsapReveal>
           </div>
 
-          <Reveal
+          <GsapReveal
             className="rounded-[2rem] border border-line/10 bg-surface p-5 shadow-sm sm:p-8"
             delay={0.08}
-            amount={0.1}
           >
             <AnimatePresence mode="wait" initial={false}>
               {status === "sent" ? (
@@ -412,7 +411,7 @@ export default function ContactSection() {
                 </motion.form>
               )}
             </AnimatePresence>
-          </Reveal>
+          </GsapReveal>
         </div>
       </div>
     </section>

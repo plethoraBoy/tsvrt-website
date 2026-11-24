@@ -29,7 +29,10 @@ function TickerRow({ hidden = false }: { hidden?: boolean }) {
 
 export function Ticker() {
   return (
-    <div className="relative overflow-hidden border-y border-line/10 bg-ink text-canvas">
+    <div
+      data-gsap="ticker"
+      className="relative overflow-hidden border-y border-line/10 bg-ink text-canvas"
+    >
       <div
         className="flex w-max animate-marquee motion-reduce:animate-none"
         style={{ "--duration": "42s" } as CSSProperties}

@@ -13,7 +13,8 @@ import {
   UserRound,
   UtensilsCrossed,
 } from "lucide-react";
-import { Reveal, Stagger } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
+import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { requestBooking } from "@/lib/booking";
@@ -67,11 +68,12 @@ export default function BanquetSection() {
         />
 
         <div className="mt-10 grid gap-4 lg:grid-cols-12">
-          <Reveal
+          <GsapReveal
             className="relative min-h-[420px] overflow-hidden rounded-[2rem] bg-surface2 lg:col-span-7 lg:min-h-[560px]"
-            amount={0.15}
+           
           >
             <Image
+              data-gsap="media"
               src="/assets/img/banquet/Banhall.jpg"
               alt="The SkyView banquet floor set for an event"
               fill
@@ -80,7 +82,7 @@ export default function BanquetSection() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/5" />
             <div className="absolute inset-x-6 bottom-6 text-white sm:inset-x-8 sm:bottom-8">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e8cb8c]">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
                 Private events
               </span>
               <h3 className="display mt-3 max-w-lg text-4xl leading-[0.98] sm:text-5xl">
@@ -107,9 +109,9 @@ export default function BanquetSection() {
                 </ButtonLink>
               </div>
             </div>
-          </Reveal>
+          </GsapReveal>
 
-          <Stagger className="grid gap-4 sm:grid-cols-2 lg:col-span-5" stagger={0.08}>
+          <GsapStagger className="grid gap-4 sm:grid-cols-2 lg:col-span-5" stagger={0.08}>
             {eventTypes.map(({ title, copy, icon: Icon }) => (
               <motion.a
                 key={title}
@@ -123,7 +125,7 @@ export default function BanquetSection() {
                   requestBooking({ occasion: title });
                 }}
                 aria-label={`Plan a ${title.toLowerCase()}`}
-                className="group flex min-h-[180px] flex-col justify-between rounded-[2rem] border border-line/10 bg-surface p-5 text-left transition-colors hover:border-brass/30"
+                className="group gsap-hover-lift flex min-h-[180px] flex-col justify-between rounded-[2rem] border border-line/10 bg-surface p-5 text-left transition-colors hover:border-brass/30"
               >
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass transition-transform duration-300 group-hover:rotate-6">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -138,13 +140,12 @@ export default function BanquetSection() {
                 </div>
               </motion.a>
             ))}
-          </Stagger>
+          </GsapStagger>
         </div>
 
-        <Reveal
+        <GsapReveal
           className="mt-4 grid gap-3 rounded-[2rem] border border-line/10 bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
           delay={0.1}
-          amount={0.2}
         >
           {amenities.map(({ icon: Icon, label }) => (
             <div key={label} className="flex items-center gap-3 px-2 py-3">
@@ -154,7 +155,7 @@ export default function BanquetSection() {
               <span className="text-sm font-medium text-ink">{label}</span>
             </div>
           ))}
-        </Reveal>
+        </GsapReveal>
       </div>
     </section>
   );

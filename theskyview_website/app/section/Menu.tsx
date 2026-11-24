@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Search, SearchX, Sparkles, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Reveal } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { menuCategories, menuItems, type MenuCategory } from "@/lib/site";
@@ -63,7 +64,7 @@ export default function MenuSection() {
             className="max-w-2xl"
           />
 
-          <Reveal delay={0.1} className="w-full shrink-0 lg:max-w-xs">
+          <GsapReveal delay={0.1} className="w-full shrink-0 lg:max-w-xs">
             <label className="relative block">
               <span className="sr-only">Search the menu</span>
               <Search
@@ -88,10 +89,11 @@ export default function MenuSection() {
                 </button>
               ) : null}
             </label>
-          </Reveal>
+          </GsapReveal>
         </div>
 
         <div
+          data-gsap="chips"
           className="mt-8 flex flex-wrap gap-2"
           role="group"
           aria-label="Filter menu by cuisine"
@@ -183,7 +185,7 @@ export default function MenuSection() {
                     {item.category}
                   </span>
                   {item.signature ? (
-                    <span className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-[#e8cb8c]/30 bg-black/40 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#e8cb8c] backdrop-blur-md">
+                    <span className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-[#C59135]/30 bg-black/40 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#C59135] backdrop-blur-md">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       Signature
                     </span>
@@ -257,13 +259,13 @@ export default function MenuSection() {
           ) : null}
         </AnimatePresence>
 
-        <Reveal
+        <GsapReveal
           className="mt-14 overflow-hidden rounded-[2rem] border border-line/10 bg-[#14120e] px-6 py-9 text-[#f4efe4] sm:px-10 sm:py-10"
-          amount={0.2}
+          variant="fade-up"
         >
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e8cb8c]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
                 The chef&apos;s table
               </p>
               <h3 className="display mt-3 text-3xl leading-tight text-[#f4efe4] sm:text-4xl">
@@ -279,7 +281,7 @@ export default function MenuSection() {
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </ButtonLink>
           </div>
-        </Reveal>
+        </GsapReveal>
       </div>
     </section>
   );

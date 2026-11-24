@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Reveal } from "../motion/Reveal";
 import { cn } from "@/utils/utils";
 
 type SectionHeadingProps = {
@@ -13,6 +12,10 @@ type SectionHeadingProps = {
   descriptionClassName?: string;
 };
 
+/**
+ * The markup is intentionally plain. `GsapExperience` animates the eyebrow,
+ * split title words and description with one coordinated timeline.
+ */
 export function SectionHeading({
   index,
   label,
@@ -24,19 +27,17 @@ export function SectionHeading({
   descriptionClassName,
 }: SectionHeadingProps) {
   return (
-    <Reveal
+    <div
       className={cn(
         "max-w-3xl",
         align === "center" && "mx-auto text-center",
         className,
       )}
-      amount={0.25}
+      data-gsap="heading"
     >
       <p
-        className={cn(
-          "eyebrow",
-          align === "center" && "justify-center",
-        )}
+        className={cn("eyebrow", align === "center" && "justify-center")}
+        data-gsap="heading-eyebrow"
       >
         <span className="text-brass">{index}</span>
         <span className="eyebrow-line" aria-hidden="true" />
@@ -47,6 +48,7 @@ export function SectionHeading({
           "display mt-5 text-[2.65rem] leading-[0.98] text-ink sm:text-5xl lg:text-6xl",
           titleClassName,
         )}
+        data-gsap="heading-title"
       >
         {title}
       </h2>
@@ -57,10 +59,11 @@ export function SectionHeading({
             align === "center" && "mx-auto",
             descriptionClassName,
           )}
+          data-gsap="heading-copy"
         >
           {description}
         </p>
       ) : null}
-    </Reveal>
+    </div>
   );
 }

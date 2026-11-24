@@ -1,8 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
-import { springs } from "@/lib/motion";
 import { cn } from "@/utils/utils";
 
 type Variant = "primary" | "secondary" | "light" | "solidLight";
@@ -14,11 +12,16 @@ const variants: Record<Variant, string> = {
   solidLight: "btn-solid-light",
 };
 
-type ButtonLinkProps = ComponentProps<typeof motion.a> & {
+type ButtonLinkProps = ComponentProps<"a"> & {
   variant?: Variant;
   children: ReactNode;
 };
 
+/**
+ * Plain anchors keep native navigation semantics. The shared GSAP controller
+ * adds the magnetic pull and press feedback, so Motion and GSAP never fight
+ * over the same transform.
+ */
 export function ButtonLink({
   variant = "primary",
   className,
@@ -26,19 +29,13 @@ export function ButtonLink({
   ...props
 }: ButtonLinkProps) {
   return (
-    <motion.a
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.98 }}
-      transition={springs.snappy}
-      className={cn(variants[variant], className)}
-      {...props}
-    >
+    <a className={cn(variants[variant], className)} {...props}>
       {children}
-    </motion.a>
+    </a>
   );
 }
 
-type ButtonProps = ComponentProps<typeof motion.button> & {
+type ButtonProps = ComponentProps<"button"> & {
   variant?: Variant;
   children: ReactNode;
 };
@@ -50,14 +47,8 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <motion.button
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.98 }}
-      transition={springs.snappy}
-      className={cn(variants[variant], className)}
-      {...props}
-    >
+    <button className={cn(variants[variant], className)} {...props}>
       {children}
-    </motion.button>
+    </button>
   );
 }

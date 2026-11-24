@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
   const text = details.map(([label, value]) => `${label}: ${value}`).join("\n");
   const html = `
     <div style="font-family:Inter,Arial,sans-serif;line-height:1.6;color:#1a1713;max-width:560px;margin:0 auto">
-      <p style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8f6c28;margin:0 0 8px">The SkyView Rooftop</p>
+      <p style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#C59135;margin:0 0 8px">The SkyView Rooftop</p>
       <h1 style="font-size:22px;margin:0 0 20px">New website enquiry</h1>
       <table style="width:100%;border-collapse:collapse">
         ${details

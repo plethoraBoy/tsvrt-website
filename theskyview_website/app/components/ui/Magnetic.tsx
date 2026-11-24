@@ -27,6 +27,7 @@ export function Magnetic({ children, className, strength = 8 }: MagneticProps) {
   return (
     <motion.div
       ref={ref}
+      data-gsap-magnetic-ignore
       className={cn("inline-flex", className)}
       style={{ x: springX, y: springY }}
       onMouseMove={(event) => {

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useRef, useState, type UIEvent } from "react";
-import { Reveal } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { occasions } from "@/lib/site";
 import { requestBooking } from "@/lib/booking";
@@ -47,7 +47,7 @@ export function EventsSection() {
             className="max-w-2xl"
           />
 
-          <Reveal delay={0.1} className="flex shrink-0 gap-2">
+          <GsapReveal delay={0.1} className="flex shrink-0 gap-2">
             <button
               type="button"
               onClick={() => scrollRail(-1)}
@@ -64,18 +64,18 @@ export function EventsSection() {
             >
               <ArrowRight className="h-4 w-4" />
             </button>
-          </Reveal>
+          </GsapReveal>
         </div>
       </div>
 
-      <Reveal className="mt-9" amount={0.1}>
-        <div
-          ref={railRef}
-          onScroll={handleScroll}
-          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 lg:px-10"
-        >
-          {occasions.map((item, index) => (
-            <motion.a
+      <div
+        ref={railRef}
+        data-gsap="rail"
+        onScroll={handleScroll}
+        className="no-scrollbar mt-9 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 lg:px-10"
+      >
+        {occasions.map((item, index) => (
+          <motion.a
               key={item.title}
               href="#book"
               onClick={(event) => {
@@ -111,16 +111,15 @@ export function EventsSection() {
                   <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/70">
                     {item.description}
                   </p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e8cb8c]">
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C59135]">
                     Plan this occasion
                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>
                 </div>
               </div>
             </motion.a>
-          ))}
-        </div>
-      </Reveal>
+        ))}
+      </div>
 
       <div className="container-x mt-5 flex items-center justify-between gap-4">
         <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">

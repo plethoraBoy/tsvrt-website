@@ -4,7 +4,9 @@ import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import { Compass, Leaf, Sparkles } from "lucide-react";
-import { Reveal, Stagger } from "../components/motion/Reveal";
+import { GsapReveal } from "../components/motion/GsapReveal";
+import { GsapParallax } from "../components/motion/GsapParallax";
+import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Counter } from "../components/ui/Counter";
 import { SectionHeading } from "../components/ui/SectionHeading";
@@ -50,10 +52,13 @@ export default function AboutUsSection() {
         aria-hidden="true"
       />
       <div className="container-x">
-        <div className="grid gap-16 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-20">
-          <Reveal variant="slideFromLeft" className="relative" amount={0.15}>
+        <div className="grid gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16">
+          <GsapReveal variant="slide-left" className="relative">
             <div className="relative">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface2">
+              <div
+                data-gsap="media"
+                className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface2"
+              >
                 <motion.div
                   className="absolute inset-[-8%]"
                   style={reduceMotion ? undefined : { y: mainY }}
@@ -95,7 +100,7 @@ export default function AboutUsSection() {
                 Rooftop dining
               </div>
             </div>
-          </Reveal>
+          </GsapReveal>
 
           <div>
             <SectionHeading
@@ -110,15 +115,15 @@ export default function AboutUsSection() {
               description="SkyView was built around a simple idea: the best evenings are the ones that take their time. A long dinner, a changing skyline and a kitchen that can move from Chennai to Mexico without missing a beat."
             />
 
-            <Reveal delay={0.12} className="mt-6 max-w-xl space-y-4 text-base leading-relaxed text-muted">
+            <GsapReveal delay={0.12} className="mt-6 max-w-xl space-y-4 text-base leading-relaxed text-muted">
               <p>
                 Come for the view, stay for the food. Our kitchen cooks across
                 five cuisines, our bar keeps the evening moving, and our team
                 makes sure the table feels like yours.
               </p>
-            </Reveal>
+            </GsapReveal>
 
-            <Stagger className="mt-8 grid gap-3 sm:grid-cols-3" stagger={0.08}>
+            <GsapStagger className="mt-8 grid gap-3 sm:grid-cols-3" stagger={0.08}>
               {notes.map(({ icon: Icon, title, copy }) => (
                 <motion.div
                   key={title}
@@ -132,16 +137,16 @@ export default function AboutUsSection() {
                   <p className="mt-1 text-xs leading-relaxed text-muted">{copy}</p>
                 </motion.div>
               ))}
-            </Stagger>
+            </GsapStagger>
 
-            <Reveal delay={0.18} className="mt-8 flex flex-wrap gap-3">
+            <GsapReveal delay={0.18} className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="#book">Reserve a table</ButtonLink>
               <ButtonLink href="#menu" variant="secondary">
                 See the menu
               </ButtonLink>
-            </Reveal>
+            </GsapReveal>
 
-            <Reveal delay={0.22} className="mt-10 grid grid-cols-3 gap-4 border-t border-line/10 pt-6">
+            <GsapReveal delay={0.22} className="mt-10 grid grid-cols-3 gap-4 border-t border-line/10 pt-6">
               {stats.map((stat) => (
                 <div key={stat.label}>
                   <p className="display text-4xl leading-none text-ink sm:text-5xl">
@@ -152,7 +157,7 @@ export default function AboutUsSection() {
                   </p>
                 </div>
               ))}
-            </Reveal>
+            </GsapReveal>
           </div>
         </div>
       </div>
