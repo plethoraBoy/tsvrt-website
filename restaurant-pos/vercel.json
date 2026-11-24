@@ -3,5 +3,10 @@
   "framework": "nextjs",
   "installCommand": "yarn install --immutable",
   "buildCommand": "yarn build:web",
-  "outputDirectory": "apps/web/.next"
+  "outputDirectory": "apps/web/.next",
+  "env": {
+    "BACKEND_ORIGIN": "https://skyview-all-api.onrender.com",
+    "NEXT_PUBLIC_API_BASE_URL": "/api",
+    "NEXT_PUBLIC_SOCKET_URL": "wss://skyview-all-api.onrender.com"
+  }
 }
