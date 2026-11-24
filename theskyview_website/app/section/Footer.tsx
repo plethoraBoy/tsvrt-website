@@ -127,7 +127,7 @@ export default function Footer() {
             className="signature pointer-events-none absolute -bottom-8 right-2 select-none text-[7rem] leading-none text-[#f4efe4]/[0.045] sm:-bottom-12 sm:text-[11rem]"
             aria-hidden="true"
           >
-            SkyView
+            The SkyView
           </p>
         </GsapReveal>
 
@@ -156,7 +156,7 @@ export default function Footer() {
               </span>
               <span className="flex flex-col leading-none">
                 <span className="signature text-[28px] leading-none text-ink">
-                  SkyView
+                  The SkyView
                 </span>
                 <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.26em] text-muted">
                   Rooftop · Chennai
