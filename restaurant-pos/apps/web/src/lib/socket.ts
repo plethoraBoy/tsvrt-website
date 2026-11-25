@@ -1,11 +1,8 @@
 import { io } from "socket.io-client";
+import { useAuthStore } from "@/store/authStore";
 
 function getAccessToken(): string | undefined {
-  try {
-    return localStorage.getItem("accessToken") ?? undefined;
-  } catch {
-    return undefined;
-  }
+  return useAuthStore.getState().accessToken ?? undefined;
 }
 
 let activeBranchId: string | undefined;
@@ -13,7 +10,9 @@ let activeBranchId: string | undefined;
 export const socket = io("/", {
   autoConnect: false,
   transports: ["websocket", "polling"],
-  auth: { token: getAccessToken() },
+  // The token is attached in connectSocket()/refreshSocketAuth() to avoid a
+  // circular import during module initialisation.
+  auth: { token: undefined },
 });
 
 function joinActiveBranch() {

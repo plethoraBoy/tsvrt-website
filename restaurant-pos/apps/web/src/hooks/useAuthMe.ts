@@ -17,8 +17,7 @@ type AuthMeUser = AuthMeResponse["user"];
 let authMeInFlight: { token: string | null; promise: Promise<AuthMeUser> } | null = null;
 
 function requestAuthMe(): Promise<AuthMeUser> {
-  const token =
-    typeof localStorage === "undefined" ? null : localStorage.getItem("accessToken");
+  const token = useAuthStore.getState().accessToken;
   if (authMeInFlight?.token === token) return authMeInFlight.promise;
 
   const promise = api.get<AuthMeResponse>("/auth/me").then(({ data }) => data.user);

@@ -55,15 +55,14 @@ describe("web API session handling", () => {
   });
 
   it("adds the current access token to protected requests", () => {
-    localStorage.setItem("accessToken", "token-1");
+    useAuthStore.setState({ accessToken: "token-1" });
     const config: TestRequestConfig = { headers: {} };
     handleRequest(config);
     expect(config.headers.Authorization).toBe("Bearer token-1");
   });
 
   it("single-flights refresh and retries every concurrent 401 with the rotated token", async () => {
-    localStorage.setItem("accessToken", "expired");
-    localStorage.setItem("refreshToken", "refresh-old");
+    useAuthStore.setState({ accessToken: "expired", refreshToken: "refresh-old" });
     localStorage.setItem("user", JSON.stringify({ id: "u1", name: "User", email: "u@x.test", role: "Cashier" }));
     const post = vi.spyOn(axios, "post").mockResolvedValue({
       data: { accessToken: "access-new", refreshToken: "refresh-new" },
@@ -78,23 +77,22 @@ describe("web API session handling", () => {
     expect(post).toHaveBeenCalledWith("/api/auth/refresh", { refreshToken: "refresh-old" });
     expect(first.config.headers.Authorization).toBe("Bearer access-new");
     expect(second.config.headers.Authorization).toBe("Bearer access-new");
-    expect(localStorage.getItem("accessToken")).toBe("access-new");
-    expect(localStorage.getItem("refreshToken")).toBe("refresh-new");
+    expect(useAuthStore.getState().accessToken).toBe("access-new");
+    expect(useAuthStore.getState().refreshToken).toBe("refresh-new");
     expect(useAuthStore.getState().accessToken).toBe("access-new");
     expect(adapter).toHaveBeenCalledTimes(2);
   });
 
   it("does not refresh or clear the session on public login failures", async () => {
-    localStorage.setItem("refreshToken", "stale-refresh");
-    localStorage.setItem("accessToken", "stale-access");
+    useAuthStore.setState({ accessToken: "stale-access", refreshToken: "stale-refresh" });
     const post = vi.spyOn(axios, "post");
     const error = unauthorized("/auth/login");
 
     await expect(handleUnauthorized(error)).rejects.toBe(error);
 
     expect(post).not.toHaveBeenCalled();
-    expect(localStorage.getItem("accessToken")).toBe("stale-access");
-    expect(localStorage.getItem("refreshToken")).toBe("stale-refresh");
+    expect(useAuthStore.getState().accessToken).toBe("stale-access");
+    expect(useAuthStore.getState().refreshToken).toBe("stale-refresh");
     expect(adapter).not.toHaveBeenCalled();
   });
 
@@ -105,13 +103,13 @@ describe("web API session handling", () => {
       configurable: true,
       value: { pathname: "/en/orders", replace },
     });
-    localStorage.setItem("accessToken", "expired");
+    useAuthStore.setState({ accessToken: "expired" });
     const error = unauthorized("/orders");
 
     try {
       await expect(handleUnauthorized(error)).rejects.toBe(error);
 
-      expect(localStorage.getItem("accessToken")).toBeNull();
+      expect(useAuthStore.getState().accessToken).toBeNull();
       expect(replace).toHaveBeenCalledWith("/en/login");
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
@@ -125,8 +123,7 @@ describe("web API session handling", () => {
       configurable: true,
       value: { pathname: "/en/orders", replace },
     });
-    localStorage.setItem("accessToken", "expired");
-    localStorage.setItem("refreshToken", "refresh-old");
+    useAuthStore.setState({ accessToken: "expired", refreshToken: "refresh-old" });
     const post = vi.spyOn(axios, "post").mockRejectedValue(new Error("refresh rejected"));
     const error = unauthorized("/orders");
 
@@ -134,8 +131,8 @@ describe("web API session handling", () => {
       await expect(handleUnauthorized(error)).rejects.toBe(error);
 
       expect(post).toHaveBeenCalledTimes(1);
-      expect(localStorage.getItem("accessToken")).toBeNull();
-      expect(localStorage.getItem("refreshToken")).toBeNull();
+      expect(useAuthStore.getState().accessToken).toBeNull();
+      expect(useAuthStore.getState().refreshToken).toBeNull();
       expect(useAuthStore.getState().user).toBeNull();
       expect(adapter).not.toHaveBeenCalled();
       expect(replace).toHaveBeenCalledTimes(1);

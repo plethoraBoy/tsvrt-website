@@ -6,6 +6,7 @@ import { translate, type Locale } from "@restaurant-pos/shared";
 import { Check, ChevronDown, Copy, Play, RefreshCw, Server, Square, Terminal } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
+import { useAuthStore } from "@/store/authStore";
 import {
   buildRequestUrl,
   endpointsFromSpec,
@@ -197,7 +198,7 @@ export default function BackendPage() {
 
   const runEndpoint = useCallback(
     async (endpoint: ApiEndpoint, sampleOverride: ApiSamples = samples): Promise<CallResult> => {
-      const token = localStorage.getItem("accessToken");
+      const token = useAuthStore.getState().accessToken;
       const effectiveSamples: ApiSamples = {
         ...sampleOverride,
         refreshToken: refreshTokenRef.current ?? sampleOverride.refreshToken,

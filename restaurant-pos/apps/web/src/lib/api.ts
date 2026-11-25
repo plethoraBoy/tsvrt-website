@@ -28,7 +28,7 @@ function isPublicAuthPath(url: string | undefined): boolean {
 function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
-      const refreshToken = localStorage.getItem("refreshToken");
+      const refreshToken = useAuthStore.getState().refreshToken;
       if (!refreshToken) throw new Error("Missing refresh token");
       const response = await axios.post("/api/auth/refresh", { refreshToken });
       const accessToken = response.data.accessToken as string | undefined;
@@ -59,7 +59,7 @@ function signOutAndRedirect(): void {
 }
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
+  const token = useAuthStore.getState().accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -69,7 +69,7 @@ api.interceptors.response.use(
   async (error) => {
     const config = error.config as RetryableConfig | undefined;
     if (error.response?.status === 401 && config && !config._retry && !isPublicAuthPath(config.url)) {
-      if (!localStorage.getItem("refreshToken")) {
+      if (!useAuthStore.getState().refreshToken) {
         signOutAndRedirect();
       } else {
         try {

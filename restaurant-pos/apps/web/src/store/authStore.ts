@@ -32,19 +32,36 @@ function readStoredUser(): AuthUser | null {
   }
 }
 
+/**
+ * Tokens live in memory only. Any legacy localStorage tokens are adopted once
+ * and immediately erased so existing sessions are not dropped abruptly.
+ */
+function takeLegacyTokens(): { accessToken: string | null; refreshToken: string | null } {
+  if (typeof window === "undefined") return { accessToken: null, refreshToken: null };
+  try {
+    const accessToken = localStorage.getItem("accessToken");
+    const refreshToken = localStorage.getItem("refreshToken");
+    if (accessToken || refreshToken) {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+    }
+    return { accessToken, refreshToken };
+  } catch {
+    return { accessToken: null, refreshToken: null };
+  }
+}
+
+const legacyTokens = takeLegacyTokens();
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: readStoredUser(),
-  accessToken: typeof window !== "undefined" ? localStorage.getItem("accessToken") : null,
-  refreshToken: typeof window !== "undefined" ? localStorage.getItem("refreshToken") : null,
+  accessToken: legacyTokens.accessToken,
+  refreshToken: legacyTokens.refreshToken,
   setAuth: (user, at, rt) => {
     localStorage.setItem("user", JSON.stringify(user));
-    localStorage.setItem("accessToken", at);
-    localStorage.setItem("refreshToken", rt);
     set({ user, accessToken: at, refreshToken: rt });
   },
   setTokens: (at, rt) => {
-    localStorage.setItem("accessToken", at);
-    localStorage.setItem("refreshToken", rt);
     set({ accessToken: at, refreshToken: rt });
   },
   updateUser: (user) => {
