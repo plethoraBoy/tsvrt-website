@@ -1,7 +1,8 @@
 import { createUuid } from "@restaurant-pos/business-logic";
 import type { BackendOrderBody } from "@restaurant-pos/pos-core";
 import type { ConflictResolution } from "@restaurant-pos/types";
-import { createIndexedCollection, type IndexedCollection } from "./idb";
+import type { IndexedCollection } from "./idb";
+import { dexieCollection, offlineDb } from "./offline/db";
 
 /** The legacy localStorage key, kept only for one-time migration. */
 export const LEGACY_QUEUE_KEY = "pos_offline_queue";
@@ -170,17 +171,10 @@ function readNumberOrUndefined(value: unknown): number | undefined {
 
 function collection(): Promise<IndexedCollection<QueueEntry>> {
   if (!collectionPromise) {
-    collectionPromise = createIndexedCollection<QueueEntry>({
-      databaseName: QUEUE_DATABASE_NAME,
-      version: QUEUE_DATABASE_VERSION,
-      storeName: QUEUE_STORE_NAME,
-      keyPath: "id",
-      indexes: [
-        { name: "byIdempotencyKey", keyPath: "idempotencyKey", options: { unique: true } },
-        { name: "byStatus", keyPath: "status" },
-        { name: "byQueuedAt", keyPath: "queuedAt" },
-      ],
-    }).catch((error: unknown) => {
+    collectionPromise = (async () => {
+      if (!offlineDb.isOpen()) await offlineDb.open();
+      return dexieCollection<QueueEntry>(offlineDb.table<QueueEntry, string>(QUEUE_STORE_NAME));
+    })().catch((error: unknown) => {
       collectionPromise = undefined;
       throw error;
     });

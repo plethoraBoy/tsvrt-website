@@ -4550,6 +4550,7 @@ __metadata:
     axios: "npm:^1.21.1"
     class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
+    dexie: "npm:^4.4.7"
     eslint: "npm:^9"
     eslint-config-next: "npm:16.4.6"
     fake-indexeddb: "npm:^6.2.8"
@@ -8197,6 +8198,13 @@ __metadata:
   version: 2.1.0
   resolution: "detect-node@npm:2.1.0"
   checksum: 10c0/f039f601790f2e9d4654e499913259a798b1f5246ae24f86ab5e8bd4aaf3bce50484234c494f11fb00aecb0c6e2733aa7b1cf3f530865640b65fbbd65b2c4e09
+  languageName: node
+  linkType: hard
+
+"dexie@npm:^4.4.7":
+  version: 4.4.7
+  resolution: "dexie@npm:4.4.7"
+  checksum: 10c0/5de6b45d928d61f8fd77dbb92ff206928007392c92c5500486655d2bed918eefb2c00ec07a932488bc09948463f91e7679607b241e2cd51930721a6e294da06c
   languageName: node
   linkType: hard
 
