@@ -29,7 +29,7 @@ describePos("critical POS workflow", () => {
     page.on("pageerror", (error) => consoleErrors.push(error.message));
 
     await page.goto(`${trimTrailingSlash(webBaseUrl)}/${locale}/login`, {
-      waitUntil: "domcontentloaded",
+      waitUntil: "networkidle",
     });
     await page.locator('input[name="identifier"]').first().fill(email);
     await page.locator('input[name="password"]').fill(password);

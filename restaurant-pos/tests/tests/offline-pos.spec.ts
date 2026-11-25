@@ -43,7 +43,9 @@ async function readOutbox(page: import("@playwright/test").Page): Promise<Outbox
 }
 
 async function login(page: import("@playwright/test").Page): Promise<string> {
-  await page.goto(`${trim(webBaseUrl!)}/${locale}/login`, { waitUntil: "domcontentloaded" });
+  // Wait for hydration: on later tabs in the same context the login form can
+  // remount once the remembered-session store settles, clearing early fills.
+  await page.goto(`${trim(webBaseUrl!)}/${locale}/login`, { waitUntil: "networkidle" });
   await page.locator('input[name="identifier"]').first().fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -120,5 +122,113 @@ describeOffline("offline POS workflow", () => {
     await expect.poll(async () => orderCount(token), { timeout: 20_000 }).toBe(before + 1);
     await page.waitForTimeout(2_000);
     expect(await orderCount(token)).toBe(before + 1);
+  });
+
+  test("double-submitting places exactly one order", async ({ page }) => {
+    const token = await login(page);
+    const before = await orderCount(token);
+    await page.getByRole("link", { name: /POS Terminal/ }).first().click();
+    await page.waitForURL(`**/${locale}/pos`, { timeout: 20_000 });
+
+    const tile = page.locator('.pos-tile[data-pos-action="quick-add"]:not([disabled])').first();
+    await expect(tile).toBeVisible({ timeout: 20_000 });
+    await tile.click();
+    const dialog = page.getByRole("dialog");
+    const hasDialog = await dialog
+      .waitFor({ state: "visible", timeout: 1_500 })
+      .then(() => true, () => false);
+    if (hasDialog) {
+      for (const group of await dialog.locator("fieldset").all()) {
+        const checkbox = group.locator('input[type="checkbox"]:not([disabled])').first();
+        if (await checkbox.count()) await checkbox.check({ force: true });
+      }
+      await dialog.getByRole("button", { name: /Add item/ }).click();
+      await expect(dialog).toBeHidden({ timeout: 10_000 });
+    }
+
+    const statuses: number[] = [];
+    page.on("response", (response) => {
+      if (
+        response.url().includes("/api/orders") &&
+        response.request().method() === "POST"
+      ) {
+        statuses.push(response.status());
+      }
+    });
+
+    await page.evaluate(() => {
+      const button = Array.from(document.querySelectorAll("button")).find((candidate) =>
+        candidate.textContent?.includes("Place order"),
+      );
+      button?.click();
+      button?.click();
+    });
+
+    await expect.poll(() => statuses.length, { timeout: 20_000 }).toBe(1);
+    expect(statuses[0]).toBe(201);
+    await expect.poll(async () => orderCount(token), { timeout: 20_000 }).toBe(before + 1);
+  });
+
+  test("two tabs queue offline and sync without duplicates", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const token = await login(await context.newPage());
+      const before = await orderCount(token);
+      const pages = [await context.newPage(), await context.newPage()];
+
+      for (const page of pages) {
+        await login(page);
+        await page.getByRole("link", { name: /POS Terminal/ }).first().click();
+        await page.waitForURL(`**/${locale}/pos`, { timeout: 20_000 });
+        const tile = page.locator('.pos-tile[data-pos-action="quick-add"]:not([disabled])').first();
+        await expect(tile).toBeVisible({ timeout: 20_000 });
+        await tile.click();
+        const dialog = page.getByRole("dialog");
+        const hasDialog = await dialog
+          .waitFor({ state: "visible", timeout: 1_500 })
+          .then(() => true, () => false);
+        if (hasDialog) {
+          for (const group of await dialog.locator("fieldset").all()) {
+            const checkbox = group.locator('input[type="checkbox"]:not([disabled])').first();
+            if (await checkbox.count()) await checkbox.check({ force: true });
+          }
+          await dialog.getByRole("button", { name: /Add item/ }).click();
+          await expect(dialog).toBeHidden({ timeout: 10_000 });
+        }
+      }
+
+      for (const page of pages) {
+        await page.route("**/api/orders", (route) => route.abort("failed"));
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+        });
+        await page.getByRole("button", { name: /Place order/ }).click();
+        await expect(
+          page.getByRole("complementary", { name: "Current order" }).locator("article"),
+        ).toHaveCount(0, { timeout: 15_000 });
+      }
+
+      const queued = await readOutbox(pages[0]);
+      expect(queued.filter((row) => row.status === "pending").length).toBe(2);
+
+      for (const page of pages) {
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true });
+          window.dispatchEvent(new Event("online"));
+        });
+        await page.unroute("**/api/orders");
+      }
+
+      await expect
+        .poll(async () => (await readOutbox(pages[0])).filter((row) => row.status === "synced").length, {
+          timeout: 30_000,
+        })
+        .toBe(2);
+      await expect.poll(async () => orderCount(token), { timeout: 20_000 }).toBe(before + 2);
+      await pages[0].waitForTimeout(2_000);
+      expect(await orderCount(token)).toBe(before + 2);
+    } finally {
+      await context.close();
+    }
   });
 });
