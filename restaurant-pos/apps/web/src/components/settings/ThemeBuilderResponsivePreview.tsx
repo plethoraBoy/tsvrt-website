@@ -18,6 +18,9 @@ import {
   TableContent,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from "@restaurant-pos/ui";
 import { builderLabel, builderOptionLabel } from "@/components/settings/themeBuilderLabels";
 import { getPreviewRuntimeAliases } from "@/components/settings/ThemeDesignerStudio";
@@ -78,19 +81,15 @@ export default function ThemeBuilderResponsivePreview() {
           <p className="field-help mt-0.5">{label("responsive.description")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
-            {(["light", "dark"] as StudioMode[]).map((value) => (
-              <button
-                key={value}
-                type="button"
-                className="min-h-9"
-                aria-pressed={mode === value}
-                onClick={() => setMode(value)}
-              >
-                {builderOptionLabel(locale, value)}
-              </button>
-            ))}
-          </div>
+          <Tabs value={mode} onValueChange={(value) => setMode(value as StudioMode)} className="min-w-0">
+            <TabsList label={label("studio.editMode")}>
+              {(["light", "dark"] as StudioMode[]).map((value) => (
+                <TabsTrigger key={value} value={value} className="min-h-9">
+                  {builderOptionLabel(locale, value)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <div className="theme-mode-switch" role="group" aria-label={label("responsive.title")}>
             {DEVICES.map(({ id, icon: Icon, width: deviceWidth }) => (
               <button

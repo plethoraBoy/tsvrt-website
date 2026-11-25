@@ -2368,12 +2368,25 @@
     animation: none;
   }
 
-  .ui-button svg,
   .nav-link svg,
   .topbar svg,
   [data-slot="icon"] {
     stroke-width: var(--theme-icon-stroke, 1.8);
     color: var(--theme-icon-color, currentColor);
+  }
+
+  /*
+   * Button icons must follow the button's own text colour. The global theme
+   * icon colour can be dark while a solid button's label is white, which makes
+   * the icon invisible. Inheriting keeps every button variant legible.
+   */
+  .ui-button svg,
+  .btn-primary svg,
+  .btn-secondary svg,
+  .btn-danger svg,
+  .btn-ghost svg {
+    stroke-width: var(--theme-icon-stroke, 1.8);
+    color: inherit;
   }
 
   .ui-button svg,
@@ -2382,14 +2395,24 @@
     height: var(--theme-icon-size, 1.125rem);
   }
 
-  .ui-button:hover svg,
   [data-slot="icon"]:hover {
     color: var(--theme-icon-hover-color, currentColor);
   }
 
-  [data-active="true"] [data-slot="icon"],
-  .ui-button[data-active="true"] svg {
+  .ui-button:hover svg,
+  .btn-primary:hover svg,
+  .btn-secondary:hover svg,
+  .btn-danger:hover svg,
+  .btn-ghost:hover svg {
+    color: inherit;
+  }
+
+  [data-active="true"] [data-slot="icon"] {
     color: var(--theme-icon-active-color, currentColor);
+  }
+
+  .ui-button[data-active="true"] svg {
+    color: inherit;
   }
 
   .app-shell main > div {

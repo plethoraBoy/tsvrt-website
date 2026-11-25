@@ -1512,19 +1512,19 @@ export default function ThemeDesignerStudio() {
               <p className="text-micro text-muted">{label(`categoryHint.${activeCategory}`)}</p>
             </div>
             {activeCategory === "colors" ? (
-              <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
-                {(["light", "dark"] as ThemeMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className="min-h-9"
-                    aria-pressed={globalColorMode === mode}
-                    onClick={() => setGlobalColorMode(mode)}
-                  >
-                    {builderOptionLabel(locale, mode)}
-                  </button>
-                ))}
-              </div>
+              <Tabs
+                value={globalColorMode}
+                onValueChange={(value) => setGlobalColorMode(value as ThemeMode)}
+                className="min-w-0"
+              >
+                <TabsList label={label("studio.editMode")}>
+                  {(["light", "dark"] as ThemeMode[]).map((mode) => (
+                    <TabsTrigger key={mode} value={mode} className="min-h-9">
+                      {builderOptionLabel(locale, mode)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             ) : null}
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -1779,19 +1779,19 @@ export default function ThemeDesignerStudio() {
               </button>
             </div>
 
-            <div className="theme-mode-switch" role="group" aria-label={label("studio.editMode")}>
-              {(["light", "dark"] as StudioMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="min-h-9"
-                  aria-pressed={editMode === mode}
-                  onClick={() => setEditMode(mode)}
-                >
-                  {builderOptionLabel(locale, mode)}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              value={editMode}
+              onValueChange={(value) => setEditMode(value as StudioMode)}
+              className="min-w-0"
+            >
+              <TabsList label={label("studio.editMode")}>
+                {(["light", "dark"] as StudioMode[]).map((mode) => (
+                  <TabsTrigger key={mode} value={mode} className="min-h-9">
+                    {builderOptionLabel(locale, mode)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
             <Button
               type="button"
               size="sm"
