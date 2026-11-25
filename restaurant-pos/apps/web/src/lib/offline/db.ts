@@ -7,13 +7,29 @@ import type { QueueEntry } from "@/lib/queueStore";
  * `operations` outbox store; later versions add cache tables without touching
  * the queue API. The server database remains authoritative.
  */
+export interface CachedRecord<T> {
+  key: string;
+  value: T;
+  updatedAt: number;
+  version: number;
+}
+
 export class PosOfflineDatabase extends Dexie {
   operations!: Table<QueueEntry, string>;
+  cachedMenu!: Table<CachedRecord<unknown>, string>;
+  cachedTables!: Table<CachedRecord<unknown>, string>;
+  cachedSettings!: Table<CachedRecord<unknown>, string>;
 
   constructor() {
     super("pos-offline-queue");
     this.version(1).stores({
       operations: "id, &idempotencyKey, status, queuedAt",
+    });
+    this.version(2).stores({
+      operations: "id, &idempotencyKey, status, queuedAt",
+      cachedMenu: "key, updatedAt",
+      cachedTables: "key, updatedAt",
+      cachedSettings: "key, updatedAt",
     });
   }
 }

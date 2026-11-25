@@ -457,11 +457,36 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   const engine: SyncEngine = {
     sync(syncOptions = {}) {
+      const run: () => Promise<SyncReport> = () => performSync(syncOptions);
+      // Web Locks serialise syncs across tabs; the module-level guard still
+      // coalesces callers within this tab when locks are unavailable.
+      const nav =
+        typeof navigator === "undefined"
+          ? undefined
+          : (navigator as unknown as {
+              locks?: {
+                request(name: string, callback: () => Promise<SyncReport>): Promise<SyncReport>;
+              };
+            });
+      if (nav?.locks?.request) {
+        const pending: Promise<SyncReport> = nav.locks.request("skyview-pos-sync", run);
+        activeSync = pending;
+        void pending.then(
+          () => {
+            if (activeSync === pending) activeSync = undefined;
+          },
+          () => {
+            if (activeSync === pending) activeSync = undefined;
+          },
+        );
+        return pending;
+      }
       if (activeSync) return activeSync;
-      activeSync = performSync(syncOptions).finally(() => {
+      const pending = run().finally(() => {
         activeSync = undefined;
       });
-      return activeSync;
+      activeSync = pending;
+      return pending;
     },
 
     async retry(retryOptions = {}) {
@@ -512,14 +537,21 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         });
       };
       const onOnline = () => run();
+      const onVisible = () => {
+        if (typeof document !== "undefined" && !document.hidden) run();
+      };
       const intervalMs = startOptions.intervalMs ?? 15_000;
       const timer = typeof setInterval === "function" ? setInterval(run, intervalMs) : undefined;
       if (typeof window !== "undefined") {
         window.addEventListener("online", onOnline);
+        document.addEventListener("visibilitychange", onVisible);
       }
       if (startOptions.syncImmediately) run();
       stopControls = () => {
-        if (typeof window !== "undefined") window.removeEventListener("online", onOnline);
+        if (typeof window !== "undefined") {
+          window.removeEventListener("online", onOnline);
+          document.removeEventListener("visibilitychange", onVisible);
+        }
         if (timer !== undefined) clearInterval(timer);
         stopControls = undefined;
       };

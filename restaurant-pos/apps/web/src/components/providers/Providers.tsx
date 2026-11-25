@@ -5,6 +5,7 @@ import { ToastProvider } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { createQueryClient } from "@/lib/query/client";
+import { requestPersistentStorage } from "@/lib/offline/cache";
 import { applyThemeBuilder, useThemeBuilderStore } from "@/store/themeBuilderStore";
 import { resolveTheme, useThemeModeAuthority, useThemeStore } from "@/store/themeStore";
 
@@ -20,6 +21,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     hydrateTheme();
     hydrateThemeBuilder();
+    void requestPersistentStorage();
   }, [hydrateTheme, hydrateThemeBuilder]);
 
   useEffect(() => {
