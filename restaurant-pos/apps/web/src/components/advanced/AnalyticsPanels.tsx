@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -50,10 +51,11 @@ export default function AnalyticsPanels() {
     enabled: canView,
   });
   const alertsQuery = useQuery({
-    queryKey: ["advanced", "inventory", "reorder", "alerts"],
+    queryKey: queryKeys.inventory.reorderAlerts(),
     queryFn: async () =>
       (await api.get("/inventory/reorder/alerts")).data as unknown,
     enabled: canView,
+    ...queryOptionsFor("inventory"),
   });
 
   if (!canView) return <AccessDenied />;

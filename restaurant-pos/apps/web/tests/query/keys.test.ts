@@ -33,6 +33,15 @@ describe("query key factories", () => {
     expect(queryKeys.tables.splits("o1")[0]).toBe("tables");
   });
 
+  it("shares an inventory prefix so one invalidation refreshes every inventory query", () => {
+    expect(queryKeys.inventory.ingredients()[0]).toBe("inventory");
+    expect(queryKeys.inventory.stock("b1")[0]).toBe("inventory");
+    expect(queryKeys.inventory.batches()[0]).toBe("inventory");
+    expect(queryKeys.inventory.expiringBatches()[0]).toBe("inventory");
+    expect(queryKeys.inventory.purchaseOrders()[0]).toBe("inventory");
+    expect(queryKeys.inventory.waste()[0]).toBe("inventory");
+  });
+
   it("shares an orders prefix so one invalidation refreshes every order query", () => {
     expect(queryKeys.orders.detail("o1")[0]).toBe("orders");
     expect(queryKeys.orders.forInvoices()[0]).toBe("orders");

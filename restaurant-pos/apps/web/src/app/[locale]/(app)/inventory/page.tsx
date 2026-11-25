@@ -16,6 +16,7 @@ import {
   TabsTrigger,
 } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useMoney } from "@/lib/format";
@@ -82,27 +83,32 @@ export default function InventoryPage() {
   const [adjustErrors, setAdjustErrors] = useState<Record<string, string>>({});
 
   const ingredientsQuery = useQuery({
-    queryKey: ["ingredients"],
+    queryKey: queryKeys.inventory.ingredients(),
     queryFn: async () => (await api.get<IngredientRecord[]>("/ingredients")).data,
+    ...queryOptionsFor("inventory"),
   });
   const inventoryQuery = useQuery({
-    queryKey: ["inventory", branchId],
+    queryKey: queryKeys.inventory.stock(branchId),
     queryFn: async () =>
       (await api.get<InventoryRecord[]>("/ingredients/inventory", { params: { branchId } })).data,
+    ...queryOptionsFor("inventory"),
   });
   const reorderAlertsQuery = useQuery({
-    queryKey: ["ingredients", "reorder-alerts", branchId],
+    queryKey: queryKeys.inventory.reorderAlerts(branchId),
     queryFn: async () =>
       (await api.get<ReorderAlertRecord[]>("/ingredients/reorder/alerts", { params: { branchId } })).data,
+    ...queryOptionsFor("inventory"),
   });
   const suppliersQuery = useQuery({
-    queryKey: ["suppliers"],
+    queryKey: queryKeys.inventory.suppliers(),
     queryFn: async () => (await api.get<SupplierRecord[]>("/ingredients/suppliers")).data,
+    ...queryOptionsFor("inventory"),
   });
   const purchaseOrdersQuery = useQuery({
-    queryKey: ["purchaseOrders", branchId],
+    queryKey: queryKeys.inventory.purchaseOrders(),
     queryFn: async () =>
       (await api.get<PurchaseOrderRecord[]>("/ingredients/purchase-orders", { params: { branchId } })).data,
+    ...queryOptionsFor("inventory"),
   });
 
   const ingredients = ingredientsQuery.data ?? [];
@@ -112,17 +118,12 @@ export default function InventoryPage() {
   const purchaseOrders = purchaseOrdersQuery.data ?? [];
 
   const invalidateStockViews = () => {
-    queryClient.invalidateQueries({ queryKey: ["inventory"] });
-    queryClient.invalidateQueries({ queryKey: ["ingredients", "reorder-alerts"] });
-    queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
-    queryClient.invalidateQueries({ queryKey: ["ingredientBatches"] });
-    queryClient.invalidateQueries({ queryKey: ["expiringBatches"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
   };
 
   const saveIngredient = useMutation({
     mutationFn: async () => (await api.post<IngredientRecord>("/ingredients", ingredientForm)).data,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ingredients"] });
       invalidateStockViews();
       setIngredientError("");
       setShowIngredient(false);

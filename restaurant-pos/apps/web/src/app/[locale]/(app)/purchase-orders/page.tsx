@@ -7,6 +7,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button, Field, Input, type DataTableColumn } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useDateTime, useMoney } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
@@ -50,14 +51,16 @@ export default function PurchaseOrdersPage() {
   const [error, setError] = useState("");
 
   const suppliersQuery = useQuery({
-    queryKey: ["suppliers"],
+    queryKey: queryKeys.inventory.suppliers(),
     queryFn: async () => (await api.get<SupplierRecord[]>("/ingredients/suppliers")).data,
     enabled: canManage,
+    ...queryOptionsFor("inventory"),
   });
   const ingredientsQuery = useQuery({
-    queryKey: ["ingredients"],
+    queryKey: queryKeys.inventory.ingredients(),
     queryFn: async () => (await api.get<IngredientRecord[]>("/ingredients")).data,
     enabled: canManage,
+    ...queryOptionsFor("inventory"),
   });
   const branchesQuery = useQuery({
     queryKey: ["branches"],
@@ -65,9 +68,10 @@ export default function PurchaseOrdersPage() {
     enabled: canManage,
   });
   const ordersQuery = useQuery({
-    queryKey: ["purchaseOrders"],
+    queryKey: queryKeys.inventory.purchaseOrders(),
     queryFn: async () => (await api.get<PurchaseOrderRecord[]>("/ingredients/purchase-orders")).data,
     enabled: canManage,
+    ...queryOptionsFor("inventory"),
   });
 
   const suppliers = suppliersQuery.data ?? [];
@@ -83,12 +87,7 @@ export default function PurchaseOrdersPage() {
     mutationFn: async (payload: PurchaseOrderPayload) =>
       (await api.post<PurchaseOrderRecord>("/ingredients/purchase-orders", payload)).data,
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] }),
-        queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
-        queryClient.invalidateQueries({ queryKey: ["ingredients"] }),
-        queryClient.invalidateQueries({ queryKey: ["inventory"] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       setShow(false);
       setForm({ supplierId: "", branchId: "", status: "DRAFT", items: [emptyItem()] });
       setError("");

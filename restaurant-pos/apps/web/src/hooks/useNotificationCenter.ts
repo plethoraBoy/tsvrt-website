@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useConnectivity } from "@/hooks/useConnectivity";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import type { ExpiringBatchRecord } from "@/lib/inventory/types";
 import type { KitchenTicket } from "@/lib/kitchen/types";
 import type { DashboardReport } from "@/lib/reports/types";
@@ -186,10 +187,11 @@ export function useNotificationCenter(can: NotificationCenterCan): UseNotificati
     staleTime: 30_000,
   });
   const expiringQuery = useQuery<unknown>({
-    queryKey: ["shell", "notifications", "expiring-batches"],
+    queryKey: queryKeys.inventory.expiringBatches(),
     queryFn: async () =>
       (await api.get<ExpiringBatchRecord[]>("/ingredients/batches/expiring")).data,
     enabled: canViewInventory,
+    ...queryOptionsFor("inventory"),
     retry: false,
     staleTime: 60_000,
   });

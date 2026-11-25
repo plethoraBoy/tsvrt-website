@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Alert, Badge, Button, type DataTableColumn } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import { defaultReceiveQuantity } from "@/lib/inventory/receiving";
@@ -135,11 +136,7 @@ export default function PurchaseOrderReceivePanel({
       ).data;
     },
     onSuccess: (_result, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
-      queryClient.invalidateQueries({ queryKey: ["ingredients", "reorder-alerts"] });
-      queryClient.invalidateQueries({ queryKey: ["ingredientBatches"] });
-      queryClient.invalidateQueries({ queryKey: ["expiringBatches"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       setDrafts({});
       setOutcome({
         kind: "success",

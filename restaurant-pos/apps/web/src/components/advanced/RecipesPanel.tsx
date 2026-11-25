@@ -67,9 +67,10 @@ export default function RecipesPanel() {
     ...queryOptionsFor("menu"),
   });
   const ingredientsQuery = useQuery({
-    queryKey: ["ingredients"],
+    queryKey: queryKeys.inventory.ingredients(),
     queryFn: async () => (await api.get<IngredientRecord[]>("/ingredients")).data,
     enabled: canView,
+    ...queryOptionsFor("inventory"),
   });
 
   const recipes = useMemo(() => recipesQuery.data ?? [], [recipesQuery.data]);

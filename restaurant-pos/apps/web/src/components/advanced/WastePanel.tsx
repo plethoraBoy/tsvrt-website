@@ -18,6 +18,7 @@ import {
   useToast,
 } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import type { IngredientRecord } from "@/lib/inventory/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -33,8 +34,6 @@ import {
 } from "./wasteHelpers";
 import { dateText, toText } from "./utils";
 import AccessDenied from "./AccessDenied";
-
-const WASTE_KEY = ["advanced", "waste"] as const;
 
 interface BranchOption {
   id: string;
@@ -63,9 +62,10 @@ export default function WastePanel() {
   );
 
   const wasteQuery = useQuery({
-    queryKey: [...WASTE_KEY, queryParams],
+    queryKey: queryKeys.inventory.waste(queryParams),
     queryFn: async () => normalizeWasteRecords((await api.get("/waste", { params: queryParams })).data),
     enabled: canView,
+    ...queryOptionsFor("inventory"),
   });
   const branchesQuery = useQuery({
     queryKey: ["branches"],
@@ -73,9 +73,10 @@ export default function WastePanel() {
     enabled: canView,
   });
   const ingredientsQuery = useQuery({
-    queryKey: ["ingredients"],
+    queryKey: queryKeys.inventory.ingredients(),
     queryFn: async () => (await api.get<IngredientRecord[]>("/ingredients")).data,
     enabled: canView,
+    ...queryOptionsFor("inventory"),
   });
   const batchParams = useMemo(
     () => ({
@@ -85,13 +86,14 @@ export default function WastePanel() {
     [form.branchId, form.ingredientId],
   );
   const batchesQuery = useQuery({
-    queryKey: [...WASTE_KEY, "batches", batchParams],
+    queryKey: queryKeys.inventory.batches(batchParams),
     queryFn: async () =>
       ((await api.get("/ingredients/batches", { params: batchParams })).data ?? []) as Array<{
         id: string;
         batchCode: string;
       }>,
     enabled: canView && canCreate,
+    ...queryOptionsFor("inventory"),
   });
 
   const records = (wasteQuery.data ?? []).filter((record) => matchesWasteFilters(record, filters));
@@ -107,7 +109,7 @@ export default function WastePanel() {
       return (await api.post("/waste", payload)).data;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: WASTE_KEY });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
       setForm(EMPTY_WASTE_FORM);
       toast({ title: tCommon("states.success"), tone: "success" });
     },

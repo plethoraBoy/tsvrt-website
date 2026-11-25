@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { Alert, Badge, Button, type BadgeTone } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { toDecimalNumber } from "@/lib/inventory/decimal";
 import { useMoney } from "@/lib/format";
@@ -86,13 +87,14 @@ export default function IngredientBatchPanel({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const batchesQuery = useQuery({
-    queryKey: ["ingredientBatches", branchId],
+    queryKey: queryKeys.inventory.batches({ branchId }),
     queryFn: async () =>
       (await api.get<IngredientBatchRecord[]>("/ingredients/batches", { params: { branchId } })).data,
     enabled: Boolean(branchId),
+    ...queryOptionsFor("inventory"),
   });
   const expiringQuery = useQuery({
-    queryKey: ["expiringBatches", branchId, days],
+    queryKey: queryKeys.inventory.expiringBatches({ branchId, days }),
     queryFn: async () =>
       (
         await api.get<ExpiringBatchRecord[]>("/ingredients/batches/expiring", {
@@ -100,14 +102,11 @@ export default function IngredientBatchPanel({
         })
       ).data,
     enabled: Boolean(branchId),
+    ...queryOptionsFor("inventory"),
   });
 
   const invalidateBatches = () => {
-    void queryClient.invalidateQueries({ queryKey: ["ingredientBatches"] });
-    void queryClient.invalidateQueries({ queryKey: ["expiringBatches"] });
-    void queryClient.invalidateQueries({ queryKey: ["inventory"] });
-    void queryClient.invalidateQueries({ queryKey: ["ingredients", "reorder-alerts"] });
-    void queryClient.invalidateQueries({ queryKey: ["purchaseOrders"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() });
   };
 
   const createBatch = useMutation({
