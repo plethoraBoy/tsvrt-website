@@ -38,11 +38,13 @@ export const queryKeys = {
   },
   orders: {
     all: () => ["orders"] as const,
-    list: (filters?: Filters) => list("orders", filters),
-    detail: (id: string) => ["order", id] as const,
-    forInvoices: () => ["invoice-orders"] as const,
-    forRefunds: () => ["refund-orders"] as const,
-    search: (needle: string) => ["nav-search", "orders", needle] as const,
+    list: (filters?: Filters) => ["orders", filters ?? {}] as const,
+    detail: (id: string) => ["orders", "detail", id] as const,
+    invoice: (id: string) => ["orders", "invoice", id] as const,
+    forInvoices: () => ["orders", "invoices"] as const,
+    forRefunds: () => ["orders", "refunds"] as const,
+    refundHistory: () => ["orders", "refund-history"] as const,
+    search: (needle: string) => ["orders", "search", needle] as const,
   },
   kitchen: {
     all: () => ["kitchen"] as const,

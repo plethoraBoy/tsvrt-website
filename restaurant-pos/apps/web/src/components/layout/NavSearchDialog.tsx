@@ -197,9 +197,10 @@ export default function NavSearchDialog({
   const entityReady = needle.length > 0 && needle === entityNeedle;
 
   const ordersQuery = useQuery({
-    queryKey: ["nav-search", "orders"],
+    queryKey: queryKeys.orders.search(entityNeedle),
     queryFn: async () => (await api.get<unknown>("/orders")).data,
     enabled: can(PERMISSIONS.orders.view) && entityReady,
+    ...queryOptionsFor("orders"),
     staleTime: 60_000,
     retry: false,
   });

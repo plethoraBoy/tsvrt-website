@@ -18,6 +18,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/cn";
 import { enqueue, syncQueue } from "@/lib/offlineQueue";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
@@ -272,7 +273,7 @@ export default function PosTerminalEnhanced() {
       cart.clear();
       setActiveDraft(null);
       notify(t("pos.messages.orderPlaced") + ` · ${response.orderNumber}`, "success");
-      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       await refreshDrafts();
     },

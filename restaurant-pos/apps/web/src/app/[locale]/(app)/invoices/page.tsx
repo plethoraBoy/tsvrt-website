@@ -7,6 +7,7 @@ import { FileText, MessageCircle, Printer } from "lucide-react";
 import { Button, type DataTableColumn } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useDateTime, useMoney } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
@@ -51,9 +52,10 @@ export default function InvoicesPage() {
   const [pending, setPending] = useState<Record<string, InvoiceAction | undefined>>({});
 
   const ordersQuery = useQuery({
-    queryKey: ["invoice-orders"],
+    queryKey: queryKeys.orders.forInvoices(),
     queryFn: async () => (await api.get<OrderWithInvoiceRecord[]>("/orders")).data,
     enabled: canView,
+    ...queryOptionsFor("orders"),
   });
 
   const rows = useMemo<InvoiceRow[]>(

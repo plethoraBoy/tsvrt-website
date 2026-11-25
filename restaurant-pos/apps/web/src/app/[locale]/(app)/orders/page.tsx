@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { createUuid } from "@restaurant-pos/business-logic";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useTranslations } from "next-intl";
 import { ChevronDown, CircleX, Printer } from "lucide-react";
 import {
@@ -103,16 +104,18 @@ export default function OrdersPage() {
   const [cancelOrder, setCancelOrder] = useState<OrderRecord | null>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["orders", branchId, status],
+    queryKey: queryKeys.orders.list({ branchId, status }),
     queryFn: async () =>
       (await api.get<OrderRecord[]>("/orders", { params: { branchId, status: status || undefined } })).data,
+    ...queryOptionsFor("orders"),
+    placeholderData: keepPreviousData,
   });
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status: nextStatus }: { id: string; status: string }) =>
       (await api.patch(`/orders/${id}/status`, { status: nextStatus })).data,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
       toast({ title: t("common.states.success"), tone: "success" });
       setCancelOrder(null);
     },
@@ -135,9 +138,13 @@ export default function OrdersPage() {
     },
     onSuccess: async () => {
       if (!payOrder) return;
-      await queryClient.invalidateQueries({ queryKey: ["orders"] });
-      const response = await api.get<{ invoice?: InvoiceRecord | null }>(`/orders/${payOrder.id}`);
-      setInvoice(response.data.invoice ?? null);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
+      const detail = await queryClient.fetchQuery({
+        queryKey: queryKeys.orders.invoice(payOrder.id),
+        queryFn: async () =>
+          (await api.get<{ invoice?: InvoiceRecord | null }>(`/orders/${payOrder.id}`)).data,
+      });
+      setInvoice(detail.invoice ?? null);
       toast({ title: t("orders.paymentRecorded"), tone: "success" });
       closePaymentDialog();
     },

@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import api from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
 import { enqueue, syncQueue } from "@/lib/offlineQueue";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { usePosData } from "@/hooks/usePosData";
@@ -102,7 +103,7 @@ export default function PosTerminal() {
     onSuccess: (response) => {
       cart.clear();
       notify(t("pos.messages.orderPlaced") + ` · ${response.orderNumber}`, "success");
-      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
     onError: (error: Error, draft) => {

@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { connectSocket, socket } from "@/lib/socket";
+import { queryKeys } from "@/lib/query/keys";
 
 export type PosSyncState = "connecting" | "online" | "offline";
 
@@ -20,7 +21,7 @@ export function usePosLiveSync(branchId?: string): PosSyncState {
       setState(navigator.onLine && socket.connected ? "online" : "offline");
     };
     const refreshOperations = () => {
-      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
       update();

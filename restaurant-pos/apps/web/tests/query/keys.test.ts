@@ -3,7 +3,7 @@ import { queryKeys, queryOptionsFor, queryPolicy } from "../../src/lib/query/key
 
 describe("query key factories", () => {
   it("produces stable, hierarchical keys", () => {
-    expect(queryKeys.orders.detail("o1")).toEqual(["order", "o1"]);
+    expect(queryKeys.orders.detail("o1")).toEqual(["orders", "detail", "o1"]);
     expect(queryKeys.orders.list({ branchId: "b1", status: "PENDING" })).toEqual([
       "orders",
       { branchId: "b1", status: "PENDING" },
@@ -31,6 +31,14 @@ describe("query key factories", () => {
     expect(queryKeys.tables.floors("b1")[0]).toBe("tables");
     expect(queryKeys.tables.mergeGroups("f1")[0]).toBe("tables");
     expect(queryKeys.tables.splits("o1")[0]).toBe("tables");
+  });
+
+  it("shares an orders prefix so one invalidation refreshes every order query", () => {
+    expect(queryKeys.orders.detail("o1")[0]).toBe("orders");
+    expect(queryKeys.orders.forInvoices()[0]).toBe("orders");
+    expect(queryKeys.orders.forRefunds()[0]).toBe("orders");
+    expect(queryKeys.orders.refundHistory()[0]).toBe("orders");
+    expect(queryKeys.orders.search("x")[0]).toBe("orders");
   });
 
   it("shares a customers prefix so one invalidation refreshes every customer query", () => {

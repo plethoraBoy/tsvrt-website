@@ -32,8 +32,9 @@ function TableOrderCard({ order }: { order: OrderSummary }) {
   const t = useTranslations();
   const money = useMoney();
   const detail = useQuery({
-    queryKey: ["order", order.id],
+    queryKey: queryKeys.orders.detail(order.id),
     queryFn: async () => (await api.get<OrderWithItems>(`/orders/${order.id}`)).data,
+    ...queryOptionsFor("orders"),
   });
   const items = detail.data?.items ?? [];
 

@@ -8,6 +8,7 @@ import { RotateCcw } from "lucide-react";
 import { Button, Field, Input, TextArea, type DataTableColumn } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useDateTime, useMoney } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
@@ -57,16 +58,17 @@ export default function RefundsPage() {
   const [localHistory, setLocalHistory] = useState<RefundRecord[]>([]);
 
   const ordersQuery = useQuery({
-    queryKey: ["refund-orders"],
+    queryKey: queryKeys.orders.forRefunds(),
     queryFn: async () => (await api.get<OrderWithInvoiceRecord[]>("/orders")).data,
     enabled: canRefund,
+    ...queryOptionsFor("orders"),
   });
   const orders = (ordersQuery.data ?? []).filter((order) => paidTotal(order) > 0);
 
   // Refund history is optional: the endpoint is not exposed by every backend
   // version, so a missing/unavailable endpoint simply hides that section.
   const historyQuery = useQuery({
-    queryKey: ["refund-history"],
+    queryKey: queryKeys.orders.refundHistory(),
     queryFn: async (): Promise<RefundRecord[]> => {
       try {
         return (await api.get<RefundRecord[]>("/payments/refunds")).data ?? [];
@@ -75,6 +77,7 @@ export default function RefundsPage() {
       }
     },
     enabled: canRefund,
+    ...queryOptionsFor("orders"),
     retry: false,
   });
 
@@ -95,11 +98,7 @@ export default function RefundsPage() {
       ).data,
     onSuccess: async (created) => {
       setLocalHistory((current) => [created, ...current]);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["refund-orders"] }),
-        queryClient.invalidateQueries({ queryKey: ["orders"] }),
-        queryClient.invalidateQueries({ queryKey: ["refund-history"] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
       setShow(false);
       setForm(emptyForm);
       setError("");
