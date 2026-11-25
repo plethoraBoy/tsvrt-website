@@ -136,6 +136,15 @@
   }
 }
 
+@keyframes loginProgress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
 @media (max-width: 1023.98px) {
   .theme-builder-sheet {
     width: min(var(--theme-drawer-width, 23.75rem), 23.75rem, 100vw);

@@ -671,6 +671,7 @@
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
+    "openingWorkspace": "Opening your workspace…",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "forgotPassword": "Forgot password?",

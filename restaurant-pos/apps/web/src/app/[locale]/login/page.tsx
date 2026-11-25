@@ -57,6 +57,7 @@ export default function LoginPage() {
   const [rememberOverride, setRememberOverride] = useState<boolean | null>(null);
   const remember = rememberOverride ?? storedRemember;
   const [formError, setFormError] = useState("");
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [resetStep, setResetStep] = useState<ResetStep | null>(null);
@@ -72,6 +73,10 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
     defaultValues: { identifier: "", password: "" },
   });
+  // react-hook-form clears isSubmitting as soon as the async handler resolves,
+  // which can happen before the post-login navigation finishes. Keep the busy
+  // state until the route actually changes so the user always sees progress.
+  const signInBusy = isSubmitting || isSigningIn;
 
   const {
     register: registerRequest,
@@ -109,6 +114,7 @@ export default function LoginPage() {
 
   const onSubmit = async (values: LoginInput) => {
     setFormError("");
+    setIsSigningIn(true);
     try {
       const response = await api.post("/auth/login", {
         identifier: values.identifier || values.email,
@@ -118,6 +124,7 @@ export default function LoginPage() {
       if (!landing) {
         await revokeRefreshToken(response.data.refreshToken);
         setFormError(t("auth.invalid"));
+        setIsSigningIn(false);
         return;
       }
       setRememberMe(remember);
@@ -126,9 +133,11 @@ export default function LoginPage() {
         response.data.accessToken,
         response.data.refreshToken,
       );
+      // Leave the busy state on: the destination route will unmount this page.
       router.replace(landing);
     } catch (error) {
       setFormError(apiError(error, t("auth.invalid")));
+      setIsSigningIn(false);
     }
   };
 
@@ -267,7 +276,12 @@ export default function LoginPage() {
               </p>
             </header>
 
-            <div className="rounded-[var(--radius-lg)] border border-line bg-card shadow-card">
+            <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-card">
+              {signInBusy ? (
+                <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-primary/10" aria-hidden="true">
+                  <div className="h-full w-1/3 rounded-full bg-primary motion-safe:animate-[loginProgress_1.2s_ease-in-out_infinite] motion-reduce:w-full" />
+                </div>
+              ) : null}
 
               {resetStep === "done" ? (
                 <div className="p-6 sm:p-8">
@@ -534,19 +548,32 @@ export default function LoginPage() {
                       </button>
                     </div>
 
-                    <Button type="submit" disabled={isSubmitting} className={primaryButton}>
-                      {isSubmitting ? (
-                        <>
-                          <LoaderCircle size={17} className="animate-spin" aria-hidden />
-                          {t("auth.signingIn")}
-                        </>
-                      ) : (
-                        <>
-                          <LogIn size={17} aria-hidden />
-                          {t("auth.signIn")}
-                        </>
-                      )}
+                    <Button
+                      type="submit"
+                      disabled={signInBusy}
+                      loading={signInBusy}
+                      className={primaryButton}
+                    >
+                      {signInBusy
+                        ? t("auth.signingIn")
+                        : (
+                          <>
+                            <LogIn size={17} aria-hidden />
+                            {t("auth.signIn")}
+                          </>
+                        )}
                     </Button>
+                    {signInBusy ? (
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className="text-center text-xs font-semibold text-muted"
+                      >
+                        {isSigningIn && !isSubmitting
+                          ? t("auth.openingWorkspace")
+                          : t("auth.signingIn")}
+                      </p>
+                    ) : null}
                   </div>
                 </form>
               )}
