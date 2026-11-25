@@ -22,6 +22,7 @@ import {
   useToast,
 } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import FeedbackDialog from "@/components/customers/FeedbackDialog";
 import LoyaltyRedemptionDialog from "@/components/customers/LoyaltyRedemptionDialog";
 import { DialogActions } from "@/components/common/DialogActions";
@@ -29,6 +30,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageSt
 import { SummaryCard } from "@/components/common/SummaryCard";
 import type { CustomerSummary } from "@/lib/customers/types";
 
+const EMPTY_CUSTOMERS: CustomerSummary[] = [];
 const emptyForm = { name: "", phone: "", email: "", address: "" };
 // Keep the three card actions on one alignment baseline at every width;
 // narrow cards scroll the row instead of stacking buttons at different Ys.
@@ -47,16 +49,18 @@ export default function CustomersPage() {
   const [detailsFor, setDetailsFor] = useState<CustomerSummary | null>(null);
 
   const { data, isPending, isError } = useQuery({
-    queryKey: ["customers", search],
+    queryKey: queryKeys.customers.list(search),
     queryFn: async () => (await api.get<CustomerSummary[]>("/customers", { params: { search } })).data,
+    select: (rows) => rows ?? EMPTY_CUSTOMERS,
+    ...queryOptionsFor("customers"),
   });
 
-  const customers = data ?? [];
+  const customers = data ?? EMPTY_CUSTOMERS;
 
   const save = useMutation({
     mutationFn: async () => (await api.post<CustomerSummary>("/customers", form)).data,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
       setShow(false);
       setForm(emptyForm);
       toast({ title: t("common.states.success"), tone: "success" });

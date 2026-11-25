@@ -33,6 +33,12 @@ describe("query key factories", () => {
     expect(queryKeys.tables.splits("o1")[0]).toBe("tables");
   });
 
+  it("shares a customers prefix so one invalidation refreshes every customer query", () => {
+    expect(queryKeys.customers.list("ann")[0]).toBe("customers");
+    expect(queryKeys.customers.detail("c1")[0]).toBe("customers");
+    expect(queryKeys.customers.search("ann")[0]).toBe("customers");
+  });
+
   it("defines a policy for every domain", () => {
     for (const domain of Object.keys(queryKeys) as Array<keyof typeof queryKeys>) {
       const resource = queryPolicy[domain];

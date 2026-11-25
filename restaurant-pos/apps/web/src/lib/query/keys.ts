@@ -53,8 +53,9 @@ export const queryKeys = {
   customers: {
     all: () => ["customers"] as const,
     list: (search?: string) => ["customers", search ?? ""] as const,
+    detail: (id: string) => ["customers", "detail", id] as const,
     pos: () => ["customers", "pos"] as const,
-    search: (needle: string) => ["nav-search", "customers", needle] as const,
+    search: (needle: string) => ["customers", "search", needle] as const,
   },
   inventory: {
     all: () => ["inventory"] as const,

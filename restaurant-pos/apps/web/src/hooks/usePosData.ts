@@ -10,6 +10,7 @@ import { DEFAULT_TAX_RULE, type PosCustomer } from "@/store/cartStore";
 
 const EMPTY_MENU: LooseMenuRecord[] = [];
 const EMPTY_FLOORS: FloorRecord[] = [];
+const EMPTY_CUSTOMERS: PosCustomer[] = [];
 
 export interface CategoryRecord {
   id: string;
@@ -63,8 +64,10 @@ export function usePosData(branchId?: string) {
   });
 
   const customers = useQuery({
-    queryKey: ["customers", "pos"],
+    queryKey: queryKeys.customers.pos(),
     queryFn: async () => (await api.get<PosCustomer[]>("/customers")).data,
+    select: (rows) => rows ?? EMPTY_CUSTOMERS,
+    ...queryOptionsFor("customers"),
   });
 
   const taxConfigs = useQuery({

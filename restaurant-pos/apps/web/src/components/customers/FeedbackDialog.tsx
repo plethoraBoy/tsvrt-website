@@ -15,6 +15,7 @@ import {
 } from "@restaurant-pos/ui";
 import { DialogActions } from "@/components/common/DialogActions";
 import api from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
 import { MAX_FEEDBACK_COMMENT_LENGTH, validateFeedback, type FeedbackError } from "@/lib/customers/feedback";
 import type { CustomerFeedbackPayload, CustomerSummary } from "@/lib/customers/types";
 
@@ -52,7 +53,7 @@ export default function FeedbackDialog({
     mutationFn: async (payload: CustomerFeedbackPayload) =>
       (await api.post<{ id: string }>("/customers/feedback", payload)).data,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["customers", customerId] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
       onSuccess();
       onClose();
     },

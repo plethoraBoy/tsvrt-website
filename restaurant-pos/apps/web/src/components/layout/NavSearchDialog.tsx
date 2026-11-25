@@ -204,10 +204,11 @@ export default function NavSearchDialog({
     retry: false,
   });
   const customersQuery = useQuery({
-    queryKey: ["nav-search", "customers", entityNeedle],
+    queryKey: queryKeys.customers.search(entityNeedle),
     queryFn: async () =>
       (await api.get<unknown>("/customers", { params: { search: entityNeedle } })).data,
     enabled: can(PERMISSIONS.customers.view) && entityReady && entityNeedle.length >= 2,
+    ...queryOptionsFor("customers"),
     staleTime: 30_000,
     retry: false,
   });

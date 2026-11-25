@@ -14,6 +14,7 @@ import {
 } from "@restaurant-pos/ui";
 import { DialogActions } from "@/components/common/DialogActions";
 import api from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
 import {
   availablePoints,
   validateRedemption,
@@ -56,10 +57,7 @@ export default function LoyaltyRedemptionDialog({
         type: "REDEEM",
       })).data,
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["customers"] }),
-        queryClient.invalidateQueries({ queryKey: ["customers", customerId] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() });
       onSuccess();
       onClose();
     },
