@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { queryKeys, queryPolicy } from "../../src/lib/query/keys";
+
+describe("query key factories", () => {
+  it("produces stable, hierarchical keys", () => {
+    expect(queryKeys.orders.detail("o1")).toEqual(["order", "o1"]);
+    expect(queryKeys.orders.list({ branchId: "b1", status: "PENDING" })).toEqual([
+      "orders",
+      { branchId: "b1", status: "PENDING" },
+    ]);
+    expect(queryKeys.tables.byTables(["t1", "t2"])).toEqual(["table-orders", ["t1", "t2"]]);
+  });
+
+  it("normalizes absent filters without changing identity", () => {
+    expect(queryKeys.orders.list()).toEqual(queryKeys.orders.list({}));
+    expect(queryKeys.menu.categories()).toEqual(["menu", "categories"]);
+  });
+
+  it("defines a policy for every domain", () => {
+    for (const domain of Object.keys(queryKeys) as Array<keyof typeof queryKeys>) {
+      const resource = queryPolicy[domain];
+      expect(resource, domain).toBeDefined();
+      expect(resource.staleTime).toBeGreaterThan(0);
+      expect(typeof resource.refetchOnWindowFocus).toBe("boolean");
+    }
+  });
+});

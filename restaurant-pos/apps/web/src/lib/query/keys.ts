@@ -1,0 +1,146 @@
+/**
+ * Typed query-key factories for the web app.
+ *
+ * Phase 2 only introduces the factories; existing queries keep their current
+ * keys until their domain is migrated in Phase 3. This avoids changing cache
+ * behaviour before each domain is verified.
+ */
+type Filters = Record<string, unknown>;
+
+const list = (root: string, filters?: Filters) => [root, filters ?? {}] as const;
+
+export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    me: () => ["auth", "me"] as const,
+    roles: () => ["auth", "roles"] as const,
+    permissions: () => ["auth", "permissions"] as const,
+  },
+  branches: {
+    all: () => ["branches"] as const,
+  },
+  menu: {
+    all: () => ["menu"] as const,
+    categories: () => ["menu", "categories"] as const,
+    items: (filters?: Filters) => list("menu-items", filters),
+    item: (id: string) => ["menu", "item", id] as const,
+    recipes: () => ["menu", "recipes"] as const,
+    addonGroups: () => ["menu", "addon-groups"] as const,
+    branchPrices: (itemId: string) => ["menu", "branch-prices", itemId] as const,
+    schedules: (itemId: string) => ["menu", "schedules", itemId] as const,
+  },
+  tables: {
+    all: () => ["tables"] as const,
+    floors: (branchId?: string | null) => ["floors", branchId ?? null] as const,
+    mergeGroups: (floorId?: string | null) => ["table-merge-groups", floorId ?? null] as const,
+    byTables: (tableIds: readonly string[]) => ["table-orders", [...tableIds]] as const,
+    splits: (orderId: string) => ["order-splits", orderId] as const,
+  },
+  orders: {
+    all: () => ["orders"] as const,
+    list: (filters?: Filters) => list("orders", filters),
+    detail: (id: string) => ["order", id] as const,
+    forInvoices: () => ["invoice-orders"] as const,
+    forRefunds: () => ["refund-orders"] as const,
+    search: (needle: string) => ["nav-search", "orders", needle] as const,
+  },
+  kitchen: {
+    all: () => ["kitchen"] as const,
+    tickets: (branchId?: string | null) => ["kitchen", branchId ?? null] as const,
+    stations: () => ["kitchen", "stations"] as const,
+    dashboard: (branchId?: string | null) => ["kitchen", "dashboard", branchId ?? null] as const,
+  },
+  customers: {
+    all: () => ["customers"] as const,
+    list: (search?: string) => ["customers", search ?? ""] as const,
+    pos: () => ["customers", "pos"] as const,
+    search: (needle: string) => ["nav-search", "customers", needle] as const,
+  },
+  inventory: {
+    all: () => ["inventory"] as const,
+    ingredients: () => ["ingredients"] as const,
+    stock: (branchId?: string | null) => ["inventory", branchId ?? null] as const,
+    reorderAlerts: (branchId?: string | null) => ["ingredients", "reorder-alerts", branchId ?? null] as const,
+    batches: (filters?: Filters) => list("ingredientBatches", filters),
+    expiringBatches: () => ["expiringBatches"] as const,
+    suppliers: () => ["suppliers"] as const,
+    purchaseOrders: () => ["purchaseOrders"] as const,
+    waste: () => ["waste"] as const,
+  },
+  payments: {
+    all: () => ["payments"] as const,
+    discounts: () => ["payments", "discounts"] as const,
+    taxConfigs: () => ["payments", "tax-configs"] as const,
+    refunds: (filters?: Filters) => list("refunds", filters),
+  },
+  reports: {
+    all: () => ["reports"] as const,
+    dashboard: (filters?: Filters) => list("dashboard", filters),
+    sales: (filters?: Filters) => list("reports", { report: "sales", ...filters }),
+    pagedSales: (filters?: Filters) => list("reports", { report: "sales/paged", ...filters }),
+    summary: (filters?: Filters) => list("reports", { report: "summary", ...filters }),
+    inventory: (filters?: Filters) => list("reports", { report: "inventory", ...filters }),
+    staff: (filters?: Filters) => list("reports", { report: "staff", ...filters }),
+    analytics: () => ["advanced", "reports", "analytics"] as const,
+  },
+  settings: {
+    all: () => ["settings"] as const,
+    business: () => ["advanced", "settings"] as const,
+    themeConfig: () => ["settings", "theme-config"] as const,
+    themeProfiles: () => ["enterprise", "resources", "themeProfiles"] as const,
+  },
+  receipts: {
+    order: (id: string) => ["invoice", id] as const,
+  },
+  drafts: {
+    all: () => ["pos-drafts"] as const,
+  },
+  audit: {
+    list: (filters?: Filters) => list("audit", filters),
+  },
+  notifications: {
+    all: () => ["shell", "notifications"] as const,
+    kitchenTickets: () => ["shell", "notifications", "kitchen-tickets"] as const,
+    expiringBatches: () => ["shell", "notifications", "expiring-batches"] as const,
+    reportsDashboard: () => ["shell", "notifications", "reports-dashboard"] as const,
+  },
+  enterprise: {
+    resource: (key: string, filters?: Filters) => list(`enterprise/resource/${key}`, filters),
+    report: (key: string, filters?: Filters) => list(`enterprise/report/${key}`, filters),
+    system: (key: string) => ["enterprise", "system", key] as const,
+  },
+} as const;
+
+export interface QueryResourcePolicy {
+  /** Milliseconds; overrides the client default when the query is migrated. */
+  staleTime: number;
+  /** Window focus refetch is opt-in per domain, never a global default. */
+  refetchOnWindowFocus: boolean;
+  refetchOnReconnect: boolean;
+}
+
+const policy = (
+  staleTime: number,
+  refetchOnWindowFocus = false,
+  refetchOnReconnect = true,
+): QueryResourcePolicy => ({ staleTime, refetchOnWindowFocus, refetchOnReconnect });
+
+/** Policies are declarative only until the matching domain is migrated. */
+export const queryPolicy: Record<keyof typeof queryKeys, QueryResourcePolicy> = {
+  auth: policy(60_000),
+  branches: policy(5 * 60_000),
+  menu: policy(5 * 60_000),
+  tables: policy(30_000, true),
+  orders: policy(15_000, true),
+  kitchen: policy(10_000, true),
+  customers: policy(60_000),
+  inventory: policy(60_000),
+  payments: policy(2 * 60_000),
+  reports: policy(60_000),
+  settings: policy(5 * 60_000),
+  receipts: policy(5 * 60_000),
+  drafts: policy(30_000),
+  audit: policy(60_000),
+  notifications: policy(30_000, true),
+  enterprise: policy(60_000),
+};
