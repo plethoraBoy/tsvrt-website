@@ -38,6 +38,7 @@ import ThemeSwitcher from "@/components/layout/ThemeSwitcher";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import BrandLogo from "@/components/shared/BrandLogo";
 import BrandMark from "@/components/shared/BrandMark";
+import { performLogout } from "@/components/auth/logout";
 import type { BranchRecord } from "@/components/business/types";
 import api from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -253,7 +254,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
   const user = useAuthStore((state) => state.user);
   const { can } = usePermissions();
-  const logout = useAuthStore((state) => state.logout);
+  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const hash = useHash();
@@ -409,7 +410,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const handleLogout = () => {
-    logout();
+    void performLogout(queryClient);
     router.replace("/login");
   };
 

@@ -7,10 +7,9 @@ import { useAuthStore } from "@/store/authStore";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import api from "@/lib/api";
+import { useAuthMe } from "@/hooks/useAuthMe";
 import { usePermissions } from "@/hooks/usePermissions";
 import { findNavEntryForPath, navigationSections } from "@/config/navigation";
-import type { AuthUser } from "@/store/authStore";
 
 const subscribeNoop = () => () => {};
 const getClientSnapshot = () => true;
@@ -24,12 +23,11 @@ export default function AppGroupLayout({
   const t = useTranslations("common");
   const nav = useTranslations();
   const user = useAuthStore((state) => state.user);
-  const userId = user?.id;
-  const updateUser = useAuthStore((state) => state.updateUser);
   const router = useRouter();
   const pathname = usePathname();
   const { can, isSuperAdmin } = usePermissions();
   const mounted = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
+  useAuthMe();
 
   // Client-side parity with the API permission guards: a mapped deep link must
   // not render for a role that cannot reach its screen.
@@ -60,30 +58,6 @@ export default function AppGroupLayout({
     if (!user || !redirectDeniedLanding) return;
     router.replace(fallback.to);
   }, [fallback.to, redirectDeniedLanding, router, user]);
-
-  // Role/permission changes take effect on the next page load without waiting
-  // for the access token to expire or forcing a manual logout.
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    api
-      .get<{ user: AuthUser & { branchId?: string | null; branchName?: string | null } }>("/auth/me")
-      .then(({ data }) => {
-        if (!cancelled && data?.user) {
-          updateUser({
-            ...data.user,
-            branchId: data.user.branchId ?? undefined,
-            branchName: data.user.branchName ?? undefined,
-          });
-        }
-      })
-      .catch(() => {
-        // The axios interceptor signs out on 401; other errors keep cached RBAC.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, updateUser]);
 
   if (!mounted || !user || redirectDeniedLanding) {
     return (

@@ -21,14 +21,15 @@ export async function revokeRefreshToken(refreshToken: string | null | undefined
  */
 export async function performLogout(queryClient?: Pick<QueryClient, "clear">): Promise<void> {
   const refreshToken = useAuthStore.getState().refreshToken;
-  await revokeRefreshToken(refreshToken);
-
   try {
     socket.disconnect();
   } catch {
     // Realtime cleanup is best-effort and must not retain the local session.
   }
 
+  // Clear the local session before awaiting the network: a slow/offline
+  // revocation must never leave a signed-in shell behind.
   useAuthStore.getState().logout();
   queryClient?.clear();
+  await revokeRefreshToken(refreshToken);
 }
