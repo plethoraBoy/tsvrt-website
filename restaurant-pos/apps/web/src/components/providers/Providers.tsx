@@ -1,15 +1,16 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { createQueryClient } from "@/lib/query/client";
 import { applyThemeBuilder, useThemeBuilderStore } from "@/store/themeBuilderStore";
 import { resolveTheme, useThemeModeAuthority, useThemeStore } from "@/store/themeStore";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => createQueryClient());
   const { preference, resolvedMode, applyPreference } = useThemeModeAuthority();
   const hydrateTheme = useThemeStore((state) => state.hydrate);
   const themeBuilderConfig = useThemeBuilderStore((state) => state.config);
