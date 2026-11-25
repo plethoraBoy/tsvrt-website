@@ -2,6 +2,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { socket } from "@/lib/socket";
 import { useAuthStore } from "@/store/authStore";
+import { useCartStore } from "@/store/cartStore";
+import { useNavigationStore } from "@/store/navigationStore";
+import { usePosLayoutStore } from "@/lib/pos/layoutStore";
 
 /** Invalidate the server-side refresh family; failures never block local cleanup. */
 export async function revokeRefreshToken(refreshToken: string | null | undefined): Promise<void> {
@@ -29,7 +32,10 @@ export async function performLogout(queryClient?: Pick<QueryClient, "clear">): P
 
   // Clear the local session before awaiting the network: a slow/offline
   // revocation must never leave a signed-in shell behind.
-  useAuthStore.getState().logout();
+  useAuthStore.getState().reset();
+  useCartStore.getState().reset();
+  useNavigationStore.getState().reset();
+  usePosLayoutStore.getState().reset();
   queryClient?.clear();
   await revokeRefreshToken(refreshToken);
 }

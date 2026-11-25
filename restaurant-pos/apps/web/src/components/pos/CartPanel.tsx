@@ -36,7 +36,7 @@ import { useMemo, useState } from "react";
 import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { cn } from "@/lib/cn";
 import type { FloorRecord } from "@/hooks/usePosData";
-import { useCartStore, type ChargeAmountKey, type PosCustomer } from "@/store/cartStore";
+import { selectCart, useCartSelector, type ChargeAmountKey, type PosCustomer } from "@/store/cartStore";
 import { Stepper } from "./ui";
 
 const ORDER_TYPE_KEYS: Record<OrderType, string> = {
@@ -73,7 +73,7 @@ export default function CartPanel({
   className,
 }: CartPanelProps) {
   const t = useTranslations();
-  const cart = useCartStore();
+  const cart = useCartSelector(selectCart);
   const [customerSearch, setCustomerSearch] = useState("");
   const [showCustomers, setShowCustomers] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);

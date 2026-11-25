@@ -38,6 +38,7 @@ export interface NavigationState {
   togglePinned: (id: string) => void;
   recordVisit: (id: string) => void;
   resetPersonal: () => void;
+  reset: () => void;
 }
 
 interface PersistedState {
@@ -188,6 +189,10 @@ export const useNavigationStore = create<NavigationState>((set, get) => ({
   },
   resetPersonal: () => {
     set({ favorites: [], pinned: [], recent: [] });
+    persist(get());
+  },
+  reset: () => {
+    set({ ...DEFAULT_STATE, hydrated: get().hydrated });
     persist(get());
   },
 }));

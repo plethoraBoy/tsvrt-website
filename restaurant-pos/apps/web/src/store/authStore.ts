@@ -20,6 +20,7 @@ interface AuthState {
   setTokens: (at: string, rt: string) => void;
   updateUser: (user: AuthUser) => void;
   logout: () => void;
+  reset: () => void;
 }
 
 function readStoredUser(): AuthUser | null {
@@ -55,5 +56,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
     set({ user: null, accessToken: null, refreshToken: null });
+  },
+  reset: () => {
+    useAuthStore.getState().logout();
   },
 }));

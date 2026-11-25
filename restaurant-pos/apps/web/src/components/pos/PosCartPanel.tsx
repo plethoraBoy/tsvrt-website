@@ -23,7 +23,7 @@ import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { cn } from "@/lib/cn";
 import type { FloorRecord } from "@/hooks/usePosData";
 import type { PrinterStatus } from "@/lib/pos/hardware";
-import { useCartStore, type ChargeAmountKey } from "@/store/cartStore";
+import { selectCart, useCartSelector, type ChargeAmountKey } from "@/store/cartStore";
 import PosPrintActions, { type PrintableTicket } from "./PosPrintActions";
 import PosStepper from "./PosStepper";
 
@@ -69,7 +69,7 @@ export default function PosCartPanel({
   className,
 }: PosCartPanelProps) {
   const t = useTranslations();
-  const cart = useCartStore();
+  const cart = useCartSelector(selectCart);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const itemCount = cart.lines.reduce((sum, line) => sum + line.quantity, 0);

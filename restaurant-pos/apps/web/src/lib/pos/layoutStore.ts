@@ -9,6 +9,7 @@ interface PosLayoutState {
   hydrate: () => void;
   setMode: (mode: PosLayoutMode) => void;
   toggle: () => void;
+  reset: () => void;
 }
 
 function readStoredMode(): PosLayoutMode {
@@ -40,5 +41,15 @@ export const usePosLayoutStore = create<PosLayoutState>((set, get) => ({
     const next: PosLayoutMode = get().mode === "touch" ? "standard" : "touch";
     persistMode(next);
     set({ mode: next });
+  },
+  reset: () => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(POS_LAYOUT_STORAGE_KEY);
+      } catch {
+        // Storage may be unavailable; in-memory mode is still reset.
+      }
+    }
+    set({ mode: "standard" });
   },
 }));

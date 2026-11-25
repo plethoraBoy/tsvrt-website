@@ -18,7 +18,7 @@ import { enqueue, syncQueue } from "@/lib/offlineQueue";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import { usePosData } from "@/hooks/usePosData";
 import { useAuthStore } from "@/store/authStore";
-import { useCartStore } from "@/store/cartStore";
+import { selectCart, useCartSelector, useCartStore } from "@/store/cartStore";
 import CartPanel from "./CartPanel";
 import ItemCustomizer from "./ItemCustomizer";
 import MenuBrowser from "./MenuBrowser";
@@ -37,7 +37,7 @@ export default function PosTerminal() {
   const apiError = useApiErrorMessage();
   const queryClient = useQueryClient();
   const branchId = useAuthStore((state) => state.user?.branchId);
-  const cart = useCartStore();
+  const cart = useCartSelector(selectCart);
 
   const { categories, menuItems, floors, customers, taxRule } = usePosData(branchId);
   const [categoryId, setCategoryId] = useState<string | undefined>();

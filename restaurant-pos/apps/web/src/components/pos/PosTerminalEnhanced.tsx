@@ -41,7 +41,7 @@ import {
 import { usePosLayoutStore } from "@/lib/pos/layoutStore";
 import { usePosData } from "@/hooks/usePosData";
 import { useAuthStore } from "@/store/authStore";
-import { useCartStore, type PosCartSnapshot } from "@/store/cartStore";
+import { selectCart, useCartSelector, useCartStore, type PosCartSnapshot } from "@/store/cartStore";
 import CustomizationEditor from "./CustomizationEditor";
 import HeldDraftsPanel from "./HeldDraftsPanel";
 import PosCartPanel from "./PosCartPanel";
@@ -124,7 +124,7 @@ export default function PosTerminalEnhanced() {
   // Super Admin accounts may have no branch assignment. Never send a placeholder
   // branch id: it violates the order foreign key and returns a 500.
   const resolvedBranchId = branchId ?? branches.data?.[0]?.id;
-  const cart = useCartStore();
+  const cart = useCartSelector(selectCart);
   const setTableId = useCartStore((state) => state.setTableId);
   const tableFromUrl = useSearchParams()?.get("table") ?? null;
 

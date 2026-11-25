@@ -8,6 +8,7 @@ import {
 } from "@restaurant-pos/pos-core";
 import type { OrderType, TaxRule } from "@restaurant-pos/types";
 import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 
 const STORAGE_KEY = "pos_cart_v2";
 
@@ -61,7 +62,45 @@ interface CartState extends PersistedCart {
   setIdempotencyKey: (key?: string) => void;
   hold: () => boolean;
   resume: () => boolean;
+  /** Full wipe: cart draft, held draft, charges and persisted snapshot. */
+  reset: () => void;
 }
+
+/** Multi-field selector hook; keeps components off whole-store subscriptions. */
+export function useCartSelector<T>(selector: (state: CartState) => T): T {
+  return useCartStore(useShallow(selector));
+}
+
+/** The full cart view used by POS components, without a whole-store subscription. */
+export const selectCart = (state: CartState) => ({
+  lines: state.lines,
+  notes: state.notes,
+  orderType: state.orderType,
+  tableId: state.tableId,
+  customerId: state.customerId,
+  customerName: state.customerName,
+  charges: state.charges,
+  held: state.held,
+  taxRule: state.taxRule,
+  idempotencyKey: state.idempotencyKey,
+  hydrated: state.hydrated,
+  hydrate: state.hydrate,
+  addLine: state.addLine,
+  changeQuantity: state.changeQuantity,
+  removeLine: state.removeLine,
+  clear: state.clear,
+  setNotes: state.setNotes,
+  setOrderType: state.setOrderType,
+  setTableId: state.setTableId,
+  setCustomer: state.setCustomer,
+  setCharges: state.setCharges,
+  setCharge: state.setCharge,
+  setTaxRule: state.setTaxRule,
+  setIdempotencyKey: state.setIdempotencyKey,
+  hold: state.hold,
+  resume: state.resume,
+  reset: state.reset,
+});
 
 const emptySnapshot: PosCartSnapshot = {
   lines: [],
@@ -185,6 +224,21 @@ export const useCartStore = create<CartState>((set, get) => {
       if (!held || held.lines.length === 0) return false;
       commit({ ...held, held: null });
       return true;
+    },
+
+    reset: () => {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Storage may be unavailable; in-memory state is still cleared.
+      }
+      set({
+        ...emptySnapshot,
+        held: null,
+        taxRule: DEFAULT_TAX_RULE,
+        idempotencyKey: undefined,
+        hydrated: get().hydrated,
+      });
     },
   };
 });

@@ -14,6 +14,7 @@ import api from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { connectSocket } from "@/lib/socket";
 import { useAuthStore } from "@/store/authStore";
+import { useCartStore } from "@/store/cartStore";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { BranchRecord } from "@/components/business/types";
 import ConnectivityBadge from "@/components/layout/ConnectivityBadge";
@@ -54,6 +55,7 @@ export default function BranchSelector({
   const clearBranch = () => {
     if (!user) return;
     updateUser({ ...user, branchId: undefined, branchName: undefined });
+    useCartStore.getState().reset();
     void queryClient.invalidateQueries();
   };
 
@@ -69,6 +71,7 @@ export default function BranchSelector({
       branchName: branch.name,
     });
     connectSocket(branch.id);
+    useCartStore.getState().reset();
     void queryClient.invalidateQueries();
   };
 

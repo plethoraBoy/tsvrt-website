@@ -71,9 +71,10 @@ interface ThemeState {
   theme: Theme;
   hydrate: () => void;
   setTheme: (theme: Theme) => void;
+  reset: () => void;
 }
 
-export const useThemeStore = create<ThemeState>((set) => ({
+export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: "light",
   hydrate: () => {
     const theme = readThemePreference();
@@ -88,6 +89,9 @@ export const useThemeStore = create<ThemeState>((set) => ({
     }
     applyTheme(theme);
     set({ theme });
+  },
+  reset: () => {
+    get().setTheme("light");
   },
 }));
 

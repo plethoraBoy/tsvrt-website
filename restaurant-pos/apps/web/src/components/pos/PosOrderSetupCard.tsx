@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { FloorRecord } from "@/hooks/usePosData";
-import { useCartStore, type PosCustomer } from "@/store/cartStore";
+import { selectCart, useCartSelector, type PosCustomer } from "@/store/cartStore";
 
 const ORDER_TYPE_KEYS: Record<OrderType, string> = {
   DINE_IN: "dineIn",
@@ -47,7 +47,7 @@ export default function PosOrderSetupCard({
   className,
 }: PosOrderSetupCardProps) {
   const t = useTranslations();
-  const cart = useCartStore();
+  const cart = useCartSelector(selectCart);
   const [customerSearch, setCustomerSearch] = useState("");
   const [showCustomers, setShowCustomers] = useState(false);
 
