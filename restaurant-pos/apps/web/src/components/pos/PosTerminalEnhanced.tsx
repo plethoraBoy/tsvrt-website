@@ -274,7 +274,7 @@ export default function PosTerminalEnhanced() {
       setActiveDraft(null);
       notify(t("pos.messages.orderPlaced") + ` · ${response.orderNumber}`, "success");
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
-      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.all() });
       await refreshDrafts();
     },
     onError: async (error: Error, variables) => {

@@ -98,21 +98,24 @@ export default function DashboardPage() {
   }, [branches.data, user?.branchName, userBranchId]);
 
   const dashboard = useQuery({
-    queryKey: ["dashboard", filterParams],
+    queryKey: queryKeys.reports.dashboard(filterParams),
     queryFn: async () => (await api.get<DashboardReport>("/reports/dashboard", { params: filterParams })).data,
+    ...queryOptionsFor("reports"),
   });
   const sales = useQuery({
-    queryKey: ["reports", "sales", filterParams],
+    queryKey: queryKeys.reports.sales(filterParams),
     queryFn: async () => (await api.get<SalesReport>("/reports/sales", { params: filterParams })).data,
+    ...queryOptionsFor("reports"),
   });
   const previousSales = useQuery({
-    queryKey: ["reports", "sales", previousParams],
+    queryKey: queryKeys.reports.sales(previousParams),
     queryFn: async () => (await api.get<SalesReport>("/reports/sales", { params: previousParams })).data,
+    ...queryOptionsFor("reports"),
   });
 
   // Kitchen Order Tickets (KOT) are created per station when an order is placed.
   const kitchenTickets = useQuery({
-    queryKey: ["kitchen", "dashboard", effectiveBranchId],
+    queryKey: queryKeys.kitchen.dashboard(effectiveBranchId),
     queryFn: async () =>
       parseKitchenTickets(
         (

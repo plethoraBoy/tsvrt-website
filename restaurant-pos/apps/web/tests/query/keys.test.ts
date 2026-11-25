@@ -22,6 +22,19 @@ describe("query key factories", () => {
     expect(queryKeys.menu.all()).toEqual(["menu"]);
   });
 
+  it("shares a reports prefix so one invalidation refreshes every report query", () => {
+    expect(queryKeys.reports.dashboard()[0]).toBe("reports");
+    expect(queryKeys.reports.sales()[0]).toBe("reports");
+    expect(queryKeys.reports.pagedSales()[0]).toBe("reports");
+    expect(queryKeys.reports.analytics()[0]).toBe("reports");
+  });
+
+  it("shares settings and payments prefixes", () => {
+    expect(queryKeys.settings.business()[0]).toBe("settings");
+    expect(queryKeys.payments.discounts()[0]).toBe("payments");
+    expect(queryKeys.payments.taxConfigs()[0]).toBe("payments");
+  });
+
   it("exposes per-resource options", () => {
     expect(queryOptionsFor("menu").staleTime).toBe(queryPolicy.menu.staleTime);
     expect(queryOptionsFor("menu").refetchOnWindowFocus).toBe(false);

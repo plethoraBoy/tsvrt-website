@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type DataTableColumn } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { splitDurationMinutes } from "@/lib/staff/attendance";
 import { summarizeStaffPerformance, type StaffMemberSummary } from "@/lib/staff/performance";
 import type { AttendanceRecord, StaffUserRecord } from "@/lib/staff/types";
@@ -16,9 +17,10 @@ export default function StaffPerformanceReport() {
   const branchId = useAuthStore((state) => state.user?.branchId);
 
   const staffQuery = useQuery({
-    queryKey: ["staffReport", branchId],
+    queryKey: queryKeys.reports.staff({ branchId }),
     queryFn: async () =>
       (await api.get<StaffUserRecord[]>("/reports/staff", { params: { branchId } })).data,
+    ...queryOptionsFor("reports"),
   });
 
   const attendanceQuery = useQuery({

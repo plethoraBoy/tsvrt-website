@@ -6,6 +6,7 @@ import { Radio } from "lucide-react";
 import { Badge } from "@restaurant-pos/ui";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
 import {
   filterTicketsByStation,
   getStatusKey,
@@ -58,7 +59,7 @@ export default function KitchenBoard({ branchId }: KitchenBoardProps) {
   const { playAlert } = useKitchenAudio(!muted);
 
   const { data, isPending, isError } = useQuery({
-    queryKey: ["kitchen", branchId],
+    queryKey: queryKeys.kitchen.tickets(branchId),
     queryFn: async () =>
       parseKitchenTickets(
         (await api.get("/kitchen/tickets", { params: { branchId } })).data,
@@ -77,7 +78,7 @@ export default function KitchenBoard({ branchId }: KitchenBoardProps) {
       await api.patch(`/kitchen/tickets/${id}`, { status });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.kitchen.all() });
     },
   });
   const {

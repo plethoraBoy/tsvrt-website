@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Field, Input, TextArea, useToast } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -17,8 +18,6 @@ import {
 } from "./settingsHelpers";
 import type { SettingRecord } from "./types";
 import AccessDenied from "./AccessDenied";
-
-const SETTINGS_KEY = ["advanced", "settings"] as const;
 
 function toDraftMap(settings: SettingRecord[]): Record<string, string> {
   return settings.reduce<Record<string, string>>((acc, setting) => {
@@ -42,9 +41,10 @@ export default function BusinessSettingsPanel() {
   const [newValue, setNewValue] = useState("{}");
 
   const settingsQuery = useQuery({
-    queryKey: SETTINGS_KEY,
+    queryKey: queryKeys.settings.business(),
     queryFn: async () => normalizeSettingsResponse((await api.get("/settings")).data),
     enabled: canView,
+    ...queryOptionsFor("settings"),
   });
 
   const settings = useMemo(() => settingsQuery.data ?? [], [settingsQuery.data]);
@@ -67,7 +67,7 @@ export default function BusinessSettingsPanel() {
       api.put(`/settings/${encodeURIComponent(key)}`, { value }),
     onSuccess: () => {
       setOverrides({});
-      void queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.business() });
       setNewKey("");
       setNewValue("{}");
       toast({ title: tCommon("states.success"), tone: "success" });

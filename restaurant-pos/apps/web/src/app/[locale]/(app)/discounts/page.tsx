@@ -13,6 +13,7 @@ import {
 } from "@restaurant-pos/ui";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useDateTime, useMoney } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
@@ -51,9 +52,10 @@ export default function DiscountsPage() {
   const [error, setError] = useState("");
 
   const discountsQuery = useQuery({
-    queryKey: ["discounts"],
+    queryKey: queryKeys.payments.discounts(),
     queryFn: async () => (await api.get<DiscountRecord[]>("/payments/discounts")).data,
     enabled: canView,
+    ...queryOptionsFor("payments"),
   });
   const discounts = discountsQuery.data ?? [];
 
@@ -61,7 +63,7 @@ export default function DiscountsPage() {
     mutationFn: async (payload: DiscountPayload) =>
       (await api.post<DiscountRecord>("/payments/discounts", payload)).data,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["discounts"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.payments.discounts() });
       setShow(false);
       setForm(emptyForm);
       setError("");

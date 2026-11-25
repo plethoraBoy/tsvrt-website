@@ -173,16 +173,18 @@ export function useNotificationCenter(can: NotificationCenterCan): UseNotificati
   const canViewInventory = canView("inventory.view");
 
   const dashboardQuery = useQuery<unknown>({
-    queryKey: ["shell", "notifications", "dashboard"],
+    queryKey: queryKeys.reports.dashboard(),
     queryFn: async () => (await api.get<DashboardReport>("/reports/dashboard")).data,
     enabled: canViewDashboard,
+    ...queryOptionsFor("reports"),
     retry: false,
     staleTime: 60_000,
   });
   const kitchenQuery = useQuery<unknown>({
-    queryKey: ["shell", "notifications", "kitchen-tickets"],
+    queryKey: queryKeys.kitchen.tickets(),
     queryFn: async () => (await api.get<KitchenTicket[]>("/kitchen/tickets")).data,
     enabled: canViewKitchen,
+    ...queryOptionsFor("kitchen"),
     retry: false,
     staleTime: 30_000,
   });

@@ -22,8 +22,8 @@ export function usePosLiveSync(branchId?: string): PosSyncState {
     };
     const refreshOperations = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() });
-      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.kitchen.all() });
       update();
     };
 

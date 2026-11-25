@@ -71,9 +71,9 @@ export function usePosData(branchId?: string) {
   });
 
   const taxConfigs = useQuery({
-    queryKey: ["tax-configs"],
+    queryKey: queryKeys.payments.taxConfigs(),
     queryFn: async () => (await api.get<TaxConfigRecord[]>("/payments/tax-configs")).data,
-    staleTime: 5 * 60_000,
+    ...queryOptionsFor("payments"),
   });
 
   const taxRule: TaxRule = useMemo(() => {

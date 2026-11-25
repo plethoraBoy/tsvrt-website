@@ -46,9 +46,10 @@ export default function AnalyticsPanels() {
   const canView = can("reports.view");
 
   const analyticsQuery = useQuery({
-    queryKey: ["advanced", "reports", "analytics"],
+    queryKey: queryKeys.reports.analytics(),
     queryFn: async () => normalizeAnalytics((await api.get("/reports/analytics")).data, locale),
     enabled: canView,
+    ...queryOptionsFor("reports"),
   });
   const alertsQuery = useQuery({
     queryKey: queryKeys.inventory.reorderAlerts(),

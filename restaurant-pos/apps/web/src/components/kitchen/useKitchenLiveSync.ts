@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { connectSocket, socket } from "@/lib/socket";
+import { queryKeys } from "@/lib/query/keys";
 
 const KITCHEN_EVENTS = ["order:new", "order:updated", "ticket:updated"] as const;
 
@@ -17,7 +18,7 @@ export function useKitchenLiveSync(branchId?: string): boolean {
     };
     const handleDisconnect = () => setConnected(false);
     const invalidate = () => {
-      void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.kitchen.all() });
     };
 
     socket.on("connect", handleConnect);

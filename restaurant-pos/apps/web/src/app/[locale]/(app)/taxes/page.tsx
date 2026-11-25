@@ -7,6 +7,7 @@ import { Pencil } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/PageStates";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 
 interface TaxConfig {
   id: string;
@@ -39,12 +40,13 @@ export default function TaxesPage() {
   const [formError, setFormError] = useState("");
 
   const { data: taxes, isLoading, isError } = useQuery({
-    queryKey: ["taxes"],
+    queryKey: queryKeys.payments.taxConfigs(),
     queryFn: async () => (await api.get<TaxConfig[]>("/payments/tax-configs")).data,
+    ...queryOptionsFor("payments"),
   });
 
   const onSaved = () => {
-    queryClient.invalidateQueries({ queryKey: ["taxes"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.payments.taxConfigs() });
     setTaxForm(emptyTaxForm);
     setEditingId(null);
     setFormError("");

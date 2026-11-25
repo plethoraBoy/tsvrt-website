@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { normalizeRoleName } from "@restaurant-pos/shared";
 import { ChevronDown, Download } from "lucide-react";
@@ -108,20 +108,29 @@ export default function ReportsPage() {
   }, [branches.data, user?.branchName, userBranchId]);
 
   const summary = useQuery({
-    queryKey: ["reports", "summary", filterParams],
+    queryKey: queryKeys.reports.summary(filterParams),
     queryFn: async () =>
       (await api.get<BusinessSummaryReport>("/reports/summary", { params: filterParams })).data,
+    ...queryOptionsFor("reports"),
   });
   const sales = useQuery({
-    queryKey: ["reports", "sales", filterParams],
+    queryKey: queryKeys.reports.sales(filterParams),
     queryFn: async () => (await api.get<SalesReport>("/reports/sales", { params: filterParams })).data,
+    ...queryOptionsFor("reports"),
   });
   const previousSales = useQuery({
-    queryKey: ["reports", "sales", previousParams],
+    queryKey: queryKeys.reports.sales(previousParams),
     queryFn: async () => (await api.get<SalesReport>("/reports/sales", { params: previousParams })).data,
+    ...queryOptionsFor("reports"),
   });
   const pagedSales = useQuery({
-    queryKey: ["reports", "sales-paged", filterParams, page, pageSize, search, sort],
+    queryKey: queryKeys.reports.pagedSales(
+      filterParams,
+      page,
+      pageSize,
+      search,
+      `${sort.columnId}:${sort.direction}`,
+    ),
     queryFn: async () =>
       (await api.get<PagedEnvelope<SalesOrderRecord>>("/reports/sales/paged", {
         params: {
@@ -133,14 +142,18 @@ export default function ReportsPage() {
           sortDir: sort.direction,
         },
       })).data,
+    ...queryOptionsFor("reports"),
+    placeholderData: keepPreviousData,
   });
   const inventory = useQuery({
-    queryKey: ["reports", "inventory", filterParams],
+    queryKey: queryKeys.reports.inventory(filterParams),
     queryFn: async () => (await api.get<InventoryReportRow[]>("/reports/inventory", { params: filterParams })).data,
+    ...queryOptionsFor("reports"),
   });
   const staff = useQuery({
-    queryKey: ["reports", "staff", filterParams],
+    queryKey: queryKeys.reports.staff(filterParams),
     queryFn: async () => (await api.get<StaffReportRow[]>("/reports/staff", { params: filterParams })).data,
+    ...queryOptionsFor("reports"),
   });
 
   const byDayData = Object.entries(sales.data?.byDay ?? {}).map(([date, value]) => ({
