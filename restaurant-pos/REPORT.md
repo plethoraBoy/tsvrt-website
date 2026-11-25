@@ -5,6 +5,8 @@
 **Foundation commit:** `1f1f05f`  
 **Scope:** `restaurant-pos/` Yarn 4 monorepo (Next.js web, Express/Nest gateway, Prisma/SQLite, Expo mobile, Electron desktop). The repository-root marketing site is read-only.
 
+> Update 2026-11-25: the legacy Vite `frontend/` workspace was removed. Build/test results below are the historical evidence captured before that removal.
+
 ## Verdict
 
 The platform is buildable, feature-complete for the existing workflows, and commercially usable with the documented limitations below. All source fixes were made at the root cause: no suppressions, no feature removal, no schema/data reset, and no API/auth contract changes. No dependencies were added for the hardening, accessibility or QA work documented here. The branch also carries concurrent feature commits that add `nodemailer` and `qrcode.react`; those additions are not part of this blocker remediation.

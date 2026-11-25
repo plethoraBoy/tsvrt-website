@@ -93,5 +93,5 @@ branch prices, images) · `/api/menu-csv` · `/api/floors` (+ tables, layout, me
   locally by the backend. Card/UPI are record-and-confirm workflows, not live acquisitions.
 - No accounting ledger, supplier payments, or cash-drawer hardware integration in default runtime.
 - No voice ordering, delivery-driver tracking, or loyalty program engine beyond point adjustments.
-- Legacy `frontend/`, `mobile/`, `desktop/` roots are parallel/duplicate implementations; the active
-  targets are `apps/web`, `apps/mobile`, `apps/desktop`.
+- Legacy `mobile/` and `desktop/` roots are duplicate implementations; the legacy Vite `frontend/`
+  root was removed on 2026-11-25. Active targets are `apps/web`, `apps/mobile`, `apps/desktop`.

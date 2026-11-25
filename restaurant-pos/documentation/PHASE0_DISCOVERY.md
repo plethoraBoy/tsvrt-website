@@ -2,6 +2,9 @@
 
 Date: 2026-11-22
 
+> Update 2026-11-25: the legacy Vite `frontend/` workspace was removed from the repository.
+> References to it below describe the pre-removal state.
+
 ## Detected operating mode
 
 **Restaurant/cafe POS.** Evidence: dine-in/takeaway/delivery/online order types, Kitchen Display
@@ -19,7 +22,7 @@ storage key, API contract, or authentication flow was reset during Phase 0.
 ### Monorepo and runtime topology
 
 - Package manager: Yarn 4.18.1 via Corepack, `nodeLinker: node-modules`.
-- Root workspaces: `apps/*`, `packages/*`, `frontend`, `backend`, `tests`.
+- Root workspaces: `apps/*`, `packages/*`, `backend`, `tests`.
 - Default runtime: Express gateway (`backend/src/gateway.ts`) mounting the Nest application and one
   shared Socket.IO server.
 - Alternate runtimes still present: bare Nest (`backend/src/nest/main.ts`) and legacy Express
@@ -73,8 +76,8 @@ storage key, API contract, or authentication flow was reset during Phase 0.
   Zustand stores, providers, sync hooks, and EN/TA locales.
 - Active desktop app: Electron under `apps/desktop` with context isolation, validated IPC channels,
   hardware manager, offline queue, and canonical API client sync.
-- Legacy duplicate roots still exist at `frontend/`, `desktop/`, and `mobile/` and are not part of the
-  documented target layout; `frontend/` is still an active Yarn workspace.
+- Legacy duplicate roots `desktop/` and `mobile/` remain and are not part of the documented target
+  layout; the former `frontend/` Vite workspace was removed on 2026-11-25.
 
 ## Dependency and implementation risk list
 
@@ -126,7 +129,7 @@ storage key, API contract, or authentication flow was reset during Phase 0.
 
 ### Duplicate/dead surfaces
 
-- Two full web apps (`apps/web` and `frontend`).
+- Pre-removal: two full web apps existed (`apps/web` and the now-removed `frontend`).
 - Two active API clients in web (`apps/web/src/lib/api.ts` vs unused `@restaurant-pos/api-client`).
 - Two backend generations (Nest and legacy Express routes).
 - Two Electron shells and two Expo apps.

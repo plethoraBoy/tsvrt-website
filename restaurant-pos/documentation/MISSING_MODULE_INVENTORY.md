@@ -210,7 +210,8 @@
 - Automated scheduled backups and verified restore drills (only manual `yarn backup:db` today).
 - Centralized monitoring, alerting, and log aggregation.
 - Production deployment automation and documented schema rollback verification.
-- Removal/containment of duplicate legacy surfaces (`frontend/`, `mobile/`, `desktop/`) from active runtime consideration.
+- `frontend/` was removed on 2026-11-25; containment of the remaining duplicate legacy surfaces
+  (`mobile/`, `desktop/`) from active runtime consideration.
 
 **Dummy routes added: none.**
 

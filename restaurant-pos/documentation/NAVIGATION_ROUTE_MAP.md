@@ -1,6 +1,7 @@
 # Navigation and route map
 
-Scope: active Next.js application under `apps/web/src/app`. This map records the application as found during the Phase 0 audit and the navigation implemented in this phase. The repository-root marketing `app/` and the legacy `frontend/`, `mobile/`, and `desktop/` trees are out of scope.
+Scope: active Next.js application under `apps/web/src/app`. This map records the application as found during the Phase 0 audit and the navigation implemented in this phase. The repository-root marketing `app/` and the legacy `mobile/` and `desktop/` trees are out of scope;
+the legacy `frontend/` tree was removed on 2026-11-25.
 
 ## Route model
 
