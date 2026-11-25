@@ -1,6 +1,37 @@
 import { create } from "zustand";
+import { persist, type PersistStorage } from "zustand/middleware";
 
 export const POS_LAYOUT_STORAGE_KEY = "pos_layout_v1";
+const STORAGE_VERSION = 1;
+
+/** Preserves the existing raw string storage shape. */
+const rawLayoutStorage: PersistStorage<{ mode: PosLayoutMode }> = {
+  getItem: (name) => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(name);
+      return raw ? { state: { mode: raw as PosLayoutMode }, version: STORAGE_VERSION } : null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(name, value.state.mode);
+    } catch {
+      // Storage may be unavailable.
+    }
+  },
+  removeItem: (name) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      // Ignore storage failures.
+    }
+  },
+};
 
 export type PosLayoutMode = "standard" | "touch";
 
@@ -12,44 +43,30 @@ interface PosLayoutState {
   reset: () => void;
 }
 
-function readStoredMode(): PosLayoutMode {
-  if (typeof window === "undefined") return "standard";
-  try {
-    return window.localStorage.getItem(POS_LAYOUT_STORAGE_KEY) === "touch" ? "touch" : "standard";
-  } catch {
-    return "standard";
-  }
-}
-
-function persistMode(mode: PosLayoutMode): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(POS_LAYOUT_STORAGE_KEY, mode);
-  } catch {
-    // Storage can be unavailable in private browsing; the in-memory mode still works.
-  }
-}
-
-export const usePosLayoutStore = create<PosLayoutState>((set, get) => ({
-  mode: "standard",
-  hydrate: () => set({ mode: readStoredMode() }),
-  setMode: (mode) => {
-    persistMode(mode);
-    set({ mode });
-  },
-  toggle: () => {
-    const next: PosLayoutMode = get().mode === "touch" ? "standard" : "touch";
-    persistMode(next);
-    set({ mode: next });
-  },
-  reset: () => {
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.removeItem(POS_LAYOUT_STORAGE_KEY);
-      } catch {
-        // Storage may be unavailable; in-memory mode is still reset.
-      }
-    }
-    set({ mode: "standard" });
-  },
-}));
+export const usePosLayoutStore = create<PosLayoutState>()(
+  persist(
+    (set, get) => ({
+      mode: "standard",
+      hydrate: () => {
+        void usePosLayoutStore.persist.rehydrate();
+      },
+      setMode: (mode) => set({ mode }),
+      toggle: () => {
+        const next: PosLayoutMode = get().mode === "touch" ? "standard" : "touch";
+        set({ mode: next });
+      },
+      reset: () => {
+        usePosLayoutStore.persist.clearStorage();
+        set({ mode: "standard" });
+      },
+    }),
+    {
+      name: POS_LAYOUT_STORAGE_KEY,
+      version: STORAGE_VERSION,
+      storage: rawLayoutStorage,
+      partialize: (state) => ({ mode: state.mode }),
+      migrate: (persisted) => persisted as { mode: PosLayoutMode },
+      skipHydration: true,
+    },
+  ),
+);

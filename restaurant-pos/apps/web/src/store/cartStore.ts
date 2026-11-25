@@ -8,9 +8,40 @@ import {
 } from "@restaurant-pos/pos-core";
 import type { OrderType, TaxRule } from "@restaurant-pos/types";
 import { create } from "zustand";
+import { persist, type PersistStorage } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 
 const STORAGE_KEY = "pos_cart_v2";
+const STORAGE_VERSION = 1;
+
+/** Keeps the existing raw JSON shape so saved cart drafts survive migration. */
+const rawCartStorage: PersistStorage<Partial<CartState>> = {
+  getItem: (name) => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(name);
+      return raw ? { state: JSON.parse(raw) as Partial<CartState>, version: STORAGE_VERSION } : null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(name, JSON.stringify(value.state));
+    } catch {
+      // Storage can be unavailable; the cart still works in memory.
+    }
+  },
+  removeItem: (name) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      // Ignore storage failures.
+    }
+  },
+};
 
 export const DEFAULT_TAX_RULE: TaxRule = {
   cgstRate: 9,
@@ -109,43 +140,12 @@ const emptySnapshot: PosCartSnapshot = {
   charges: { ...EMPTY_CHARGES },
 };
 
-function readPersisted(): Partial<PersistedCart> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Partial<PersistedCart>) : {};
-  } catch {
-    return {};
-  }
-}
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => {
+      const commit = (patch: Partial<CartState>) => set(patch);
 
-function writePersisted(state: CartState): void {
-  if (typeof window === "undefined") return;
-  const snapshot: PersistedCart = {
-    lines: state.lines,
-    notes: state.notes,
-    orderType: state.orderType,
-    tableId: state.tableId,
-    customerId: state.customerId,
-    customerName: state.customerName,
-    charges: state.charges,
-    held: state.held,
-    idempotencyKey: state.idempotencyKey,
-  };
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-  } catch {
-    // Storage can be unavailable in private browsing; the cart still works in memory.
-  }
-}
-
-export const useCartStore = create<CartState>((set, get) => {
-  const commit = (patch: Partial<CartState>) => {
-    set(patch);
-    writePersisted(get());
-  };
-
-  return {
+      return {
     ...emptySnapshot,
     held: null,
     taxRule: DEFAULT_TAX_RULE,
@@ -153,19 +153,7 @@ export const useCartStore = create<CartState>((set, get) => {
 
     hydrate: () => {
       if (get().hydrated) return;
-      const saved = readPersisted();
-      set({
-        lines: Array.isArray(saved.lines) ? saved.lines : [],
-        notes: saved.notes ?? "",
-        orderType: saved.orderType ?? "DINE_IN",
-        tableId: saved.tableId,
-        customerId: saved.customerId,
-        customerName: saved.customerName,
-        charges: saved.charges ? { ...EMPTY_CHARGES, ...saved.charges } : { ...EMPTY_CHARGES },
-        held: saved.held ?? null,
-        idempotencyKey: saved.idempotencyKey,
-        hydrated: true,
-      });
+      void useCartStore.persist.rehydrate().then(() => set({ hydrated: true }));
     },
 
     addLine: (line) => commit({ lines: addCartLine(get().lines, line), idempotencyKey: undefined }),
@@ -226,19 +214,35 @@ export const useCartStore = create<CartState>((set, get) => {
       return true;
     },
 
-    reset: () => {
-      try {
-        window.localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Storage may be unavailable; in-memory state is still cleared.
-      }
-      set({
-        ...emptySnapshot,
-        held: null,
-        taxRule: DEFAULT_TAX_RULE,
-        idempotencyKey: undefined,
-        hydrated: get().hydrated,
-      });
+      reset: () => {
+        useCartStore.persist.clearStorage();
+        set({
+          ...emptySnapshot,
+          held: null,
+          taxRule: DEFAULT_TAX_RULE,
+          idempotencyKey: undefined,
+          hydrated: get().hydrated,
+        });
+      },
+      };
     },
-  };
-});
+    {
+      name: STORAGE_KEY,
+      version: STORAGE_VERSION,
+      storage: rawCartStorage,
+      partialize: (state) => ({
+        lines: state.lines,
+        notes: state.notes,
+        orderType: state.orderType,
+        tableId: state.tableId,
+        customerId: state.customerId,
+        customerName: state.customerName,
+        charges: state.charges,
+        held: state.held,
+        idempotencyKey: state.idempotencyKey,
+      }),
+      migrate: (persisted) => persisted as Partial<CartState>,
+      skipHydration: true,
+    },
+  ),
+);

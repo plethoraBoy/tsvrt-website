@@ -71,11 +71,13 @@ describe("touch-friendly POS layout", () => {
     expect(onChange).toHaveBeenCalledWith(2);
   });
 
-  it("restores a persisted mode on hydration", () => {
-    localStorage.setItem(POS_LAYOUT_STORAGE_KEY, "touch");
+  it("restores a persisted mode on hydration", async () => {
     act(() => usePosLayoutStore.setState({ mode: "standard" }));
+    localStorage.setItem(POS_LAYOUT_STORAGE_KEY, "touch");
 
-    act(() => usePosLayoutStore.getState().hydrate());
+    await act(async () => {
+      await usePosLayoutStore.getState().hydrate();
+    });
 
     expect(usePosLayoutStore.getState().mode).toBe("touch");
   });

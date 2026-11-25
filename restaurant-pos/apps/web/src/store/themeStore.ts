@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
+import { persist, type PersistStorage } from "zustand/middleware";
 
 export type Theme = "light" | "dark" | "system";
 
@@ -8,7 +9,37 @@ type ResolvedMode = "light" | "dark";
 export const THEME_MODES: readonly Theme[] = ["light", "dark", "system"];
 
 const STORAGE_KEY = "theme";
+const STORAGE_VERSION = 1;
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+
+/** Preserves the existing raw string storage shape. */
+const rawThemeStorage: PersistStorage<{ theme: Theme }> = {
+  getItem: (name) => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(name);
+      return raw ? { state: { theme: raw as Theme }, version: STORAGE_VERSION } : null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(name, value.state.theme);
+    } catch {
+      // Storage may be unavailable.
+    }
+  },
+  removeItem: (name) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      // Ignore storage failures.
+    }
+  },
+};
 
 function isTheme(value: string | null | undefined): value is Theme {
   return value === "light" || value === "dark" || value === "system";
@@ -74,26 +105,31 @@ interface ThemeState {
   reset: () => void;
 }
 
-export const useThemeStore = create<ThemeState>((set, get) => ({
-  theme: "light",
-  hydrate: () => {
-    const theme = readThemePreference();
-    applyTheme(theme);
-    set({ theme });
-  },
-  setTheme: (theme) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // Local storage may be unavailable in private browsing modes.
-    }
-    applyTheme(theme);
-    set({ theme });
-  },
-  reset: () => {
-    get().setTheme("light");
-  },
-}));
+export const useThemeStore = create<ThemeState>()(
+  persist(
+    (set, get) => ({
+      theme: "light",
+      hydrate: () => {
+        void useThemeStore.persist.rehydrate().then(() => applyTheme(get().theme));
+      },
+      setTheme: (theme) => {
+        applyTheme(theme);
+        set({ theme });
+      },
+      reset: () => {
+        get().setTheme("light");
+      },
+    }),
+    {
+      name: STORAGE_KEY,
+      version: STORAGE_VERSION,
+      storage: rawThemeStorage,
+      partialize: (state) => ({ theme: state.theme }),
+      migrate: (persisted) => persisted as { theme: Theme },
+      skipHydration: true,
+    },
+  ),
+);
 
 /**
  * Single authority for light/dark/system mode. Shell controls and the theme

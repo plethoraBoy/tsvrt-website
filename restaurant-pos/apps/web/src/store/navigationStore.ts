@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist, type PersistStorage } from "zustand/middleware";
 
 export const NAVIGATION_STATE_STORAGE_KEY = "pos_navigation_v1";
 
@@ -65,6 +66,38 @@ const DEFAULT_STATE: PersistedState = {
 
 const MAX_RECENT = 8;
 const MAX_PERSONAL = 12;
+const STORAGE_VERSION = 1;
+
+/** Preserves the existing raw JSON shape so saved preferences survive migration. */
+const rawNavStorage: PersistStorage<PersistedState> = {
+  getItem: (name) => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(name);
+      return raw
+        ? { state: readPersistedState(JSON.parse(raw) as unknown), version: STORAGE_VERSION }
+        : null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(name, JSON.stringify(value.state));
+    } catch {
+      // Private browsing or quota must never break navigation.
+    }
+  },
+  removeItem: (name) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      // Ignore storage failures.
+    }
+  },
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -83,13 +116,8 @@ function uniqueStrings(value: unknown, limit: number): string[] {
   return result;
 }
 
-function readPersisted(): PersistedState {
-  if (typeof window === "undefined") return DEFAULT_STATE;
-  try {
-    const raw = window.localStorage.getItem(NAVIGATION_STATE_STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return DEFAULT_STATE;
+function readPersistedState(parsed: unknown): PersistedState {
+  if (!isRecord(parsed)) return DEFAULT_STATE;
     const expanded: Record<string, boolean> = {};
     if (isRecord(parsed.expanded)) {
       for (const [key, value] of Object.entries(parsed.expanded)) {
@@ -112,28 +140,6 @@ function readPersisted(): PersistedState {
       pinned: uniqueStrings(parsed.pinned, MAX_PERSONAL),
       recent: uniqueStrings(parsed.recent, MAX_RECENT),
     };
-  } catch {
-    return DEFAULT_STATE;
-  }
-}
-
-function persist(state: NavigationState): void {
-  if (typeof window === "undefined") return;
-  const payload: PersistedState = {
-    collapsed: state.collapsed,
-    expanded: state.expanded,
-    layout: state.layout,
-    mobileMode: state.mobileMode,
-    surface: state.surface,
-    favorites: state.favorites,
-    pinned: state.pinned,
-    recent: state.recent,
-  };
-  try {
-    window.localStorage.setItem(NAVIGATION_STATE_STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Private browsing or storage quota must never break navigation.
-  }
 }
 
 function toggleId(items: string[], id: string): string[] {
@@ -141,61 +147,71 @@ function toggleId(items: string[], id: string): string[] {
 }
 
 /** Shared, persisted shell preferences. Backend permissions still govern access. */
-export const useNavigationStore = create<NavigationState>((set, get) => ({
+export const useNavigationStore = create<NavigationState>()(
+  persist(
+    (set, get) => ({
   ...DEFAULT_STATE,
   hydrated: false,
   hydrate: () => {
-    const stored = readPersisted();
-    set({ ...stored, hydrated: true });
+    void useNavigationStore.persist.rehydrate().then(() => set({ hydrated: true }));
   },
   setCollapsed: (collapsed) => {
     set({ collapsed });
-    persist(get());
   },
   toggleSection: (section) => {
     const current = get().expanded;
     set({ expanded: { ...current, [section]: current[section] === false } });
-    persist(get());
   },
   expandAll: (sections) => {
     const expanded: Record<string, boolean> = {};
     for (const section of sections) expanded[section] = true;
     set({ expanded });
-    persist(get());
   },
   setLayout: (layout) => {
     set({ layout, collapsed: layout === "compact" });
-    persist(get());
   },
   setMobileMode: (mobileMode) => {
     set({ mobileMode });
-    persist(get());
   },
   setSurface: (surface) => {
     set({ surface });
-    persist(get());
   },
   toggleFavorite: (id) => {
     set({ favorites: toggleId(get().favorites, id) });
-    persist(get());
   },
   togglePinned: (id) => {
     set({ pinned: toggleId(get().pinned, id) });
-    persist(get());
   },
   recordVisit: (id) => {
     set({ recent: [id, ...get().recent.filter((item) => item !== id)].slice(0, MAX_RECENT) });
-    persist(get());
   },
   resetPersonal: () => {
     set({ favorites: [], pinned: [], recent: [] });
-    persist(get());
   },
-  reset: () => {
-    set({ ...DEFAULT_STATE, hydrated: get().hydrated });
-    persist(get());
-  },
-}));
+      reset: () => {
+        useNavigationStore.persist.clearStorage();
+        set({ ...DEFAULT_STATE, hydrated: get().hydrated });
+      },
+    }),
+    {
+      name: NAVIGATION_STATE_STORAGE_KEY,
+      version: STORAGE_VERSION,
+      storage: rawNavStorage,
+      partialize: (state) => ({
+        collapsed: state.collapsed,
+        expanded: state.expanded,
+        layout: state.layout,
+        mobileMode: state.mobileMode,
+        surface: state.surface,
+        favorites: state.favorites,
+        pinned: state.pinned,
+        recent: state.recent,
+      }),
+      migrate: (persisted) => readPersistedState(persisted),
+      skipHydration: true,
+    },
+  ),
+);
 
 export function navigationStateForTests(): PersistedState {
   const state = useNavigationStore.getState();

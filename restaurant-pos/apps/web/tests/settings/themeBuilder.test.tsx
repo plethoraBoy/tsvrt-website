@@ -92,16 +92,18 @@ describe("theme lifecycle controls", () => {
 });
 
 describe("single light/dark mode authority", () => {
-  it("makes the shared store authoritative when seeded values conflict", () => {
+  it("makes the shared store authoritative when seeded values conflict", async () => {
+    act(() => useThemeStore.setState({ theme: "system" }));
     localStorage.setItem("theme", "dark");
     localStorage.setItem(
       THEME_BUILDER_STORAGE_KEY,
       JSON.stringify({ ...DEFAULT_THEME_BUILDER_CONFIG, appearance: "light" })
     );
-    act(() => useThemeStore.setState({ theme: "system" }));
     act(() => useThemeBuilderStore.setState({ hydrated: false }));
 
-    act(() => useThemeStore.getState().hydrate());
+    await act(async () => {
+      await useThemeStore.getState().hydrate();
+    });
     act(() => useThemeBuilderStore.getState().hydrate());
 
     const authority = useThemeStore.getState().theme;
