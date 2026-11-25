@@ -2,8 +2,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { connectSocket, socket } from "@/lib/socket";
+import { socket } from "@/lib/socket";
+import { connectRealtime, subscribeRealtime, type RealtimeEvent } from "@/lib/realtime/subscriptions";
 import { queryKeys } from "@/lib/query/keys";
+
+const POS_EVENTS: readonly RealtimeEvent[] = [
+  "order:new",
+  "order:updated",
+  "ticket:updated",
+  "item:updated",
+];
 
 export type PosSyncState = "connecting" | "online" | "offline";
 
@@ -27,26 +35,20 @@ export function usePosLiveSync(branchId?: string): PosSyncState {
       update();
     };
 
-    connectSocket(branchId);
+    connectRealtime(branchId);
+    const unsubscribe = subscribeRealtime(POS_EVENTS, refreshOperations);
     socket.on("connect", refreshOperations);
     socket.on("disconnect", update);
     socket.on("connect_error", update);
-    socket.on("order:new", refreshOperations);
-    socket.on("order:updated", refreshOperations);
-    socket.on("ticket:updated", refreshOperations);
-    socket.on("item:updated", refreshOperations);
     window.addEventListener("online", refreshOperations);
     window.addEventListener("offline", update);
     update();
 
     return () => {
+      unsubscribe();
       socket.off("connect", refreshOperations);
       socket.off("disconnect", update);
       socket.off("connect_error", update);
-      socket.off("order:new", refreshOperations);
-      socket.off("order:updated", refreshOperations);
-      socket.off("ticket:updated", refreshOperations);
-      socket.off("item:updated", refreshOperations);
       window.removeEventListener("online", refreshOperations);
       window.removeEventListener("offline", update);
     };

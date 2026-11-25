@@ -5,6 +5,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import { useNavigationStore } from "@/store/navigationStore";
 import { usePosLayoutStore } from "@/lib/pos/layoutStore";
+import { clearRealtimeSubscriptions } from "@/lib/realtime/subscriptions";
 
 /** Invalidate the server-side refresh family; failures never block local cleanup. */
 export async function revokeRefreshToken(refreshToken: string | null | undefined): Promise<void> {
@@ -36,6 +37,7 @@ export async function performLogout(queryClient?: Pick<QueryClient, "clear">): P
   useCartStore.getState().reset();
   useNavigationStore.getState().reset();
   usePosLayoutStore.getState().reset();
+  clearRealtimeSubscriptions();
   queryClient?.clear();
   await revokeRefreshToken(refreshToken);
 }
