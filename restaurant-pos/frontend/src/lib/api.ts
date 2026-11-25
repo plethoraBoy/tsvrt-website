@@ -1,11 +1,9 @@
 import axios from "axios";
 
-// Vite's dev server proxies "/api" to the local gateway. A static production
-// build has no proxy, so it talks to the deployed Render API directly.
-const DEFAULT_API_BASE = import.meta.env.DEV
-  ? "/api"
-  : "https://skyview-all-api.onrender.com/api";
-const API_BASE = (import.meta.env.VITE_API_BASE || DEFAULT_API_BASE).replace(/\/$/, "");
+// Both Vite dev and the Vercel deployment proxy "/api" to the backend
+// (localhost:4000 locally, the Render API in production). Keeping the browser
+// on a same-origin path avoids CORS preflight entirely.
+const API_BASE = (import.meta.env.VITE_API_BASE || "/api").replace(/\/$/, "");
 
 const api = axios.create({ baseURL: API_BASE });
 
