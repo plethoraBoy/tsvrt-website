@@ -235,6 +235,7 @@ const NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
   alertsNotifications: Bell,
   // 02. Service operations
   posTerminal: ShoppingCart,
+  liveTableManagement: LayoutDashboard,
   orderManagement: ClipboardList,
   orderTracking: ScanLine,
   tableManagement: Table2,
@@ -478,6 +479,7 @@ const KEYWORD_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   businessPerformance: ["kpi", "insights"],
   alertsNotifications: ["alerts", "messages", "அறிவிப்புகள்"],
   posTerminal: ["billing", "checkout", "till", "register", "விற்பனை"],
+  liveTableManagement: ["live tables", "table status", "நேரடி மேசைகள்"],
   orderManagement: ["history", "order history", "ஆர்டர்கள்"],
   orderTracking: ["track", "status"],
   pendingOrders: ["waiting", "unfinished"],

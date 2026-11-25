@@ -190,6 +190,7 @@ export const ENTERPRISE_NAV_ITEMS: readonly EnterpriseNavItem[] = [
 
   // 02. SERVICE OPERATIONS
   define("posTerminal", "POS Terminal", "serviceOperations", "existing", "orders.view", { route: "/pos" }),
+  define("liveTableManagement", "Live Tables", "serviceOperations", "existing", "tables.view", { route: "/tables/live" }),
   define("orderManagement", "Order Management", "serviceOperations", "existing", "orders.view", { route: "/orders" }),
   define("orderTracking", "Order Tracking", "serviceOperations", "report", "orders.view", { reportKind: "order-tracking", supportsDateRange: true }),
   define("tableManagement", "Table Management", "serviceOperations", "existing", "tables.view", { route: "/tables" }),

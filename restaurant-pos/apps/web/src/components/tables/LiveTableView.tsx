@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import api from "@/lib/api";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, Button } from "@restaurant-pos/ui";
@@ -11,7 +12,62 @@ import { Link } from "@/i18n/navigation";
 import { useMoney } from "@/lib/format";
 import { fetchFloors, fetchOrdersByTables } from "@/lib/tables/api";
 import { liveStateForTable, liveTableStyles, type LiveTableState } from "@/lib/tables/live";
-import type { OrderSummary } from "@/lib/tables/types";
+import type { NumericValue, OrderSummary } from "@/lib/tables/types";
+
+interface OrderItemDetail {
+  id: string;
+  quantity: number;
+  total: NumericValue;
+  variantName?: string | null;
+  menuItem?: { name?: string } | null;
+}
+
+interface OrderWithItems {
+  items?: OrderItemDetail[] | null;
+}
+
+/** One order in the table sheet, including the items that were ordered. */
+function TableOrderCard({ order }: { order: OrderSummary }) {
+  const t = useTranslations();
+  const money = useMoney();
+  const detail = useQuery({
+    queryKey: ["order", order.id],
+    queryFn: async () => (await api.get<OrderWithItems>(`/orders/${order.id}`)).data,
+  });
+  const items = detail.data?.items ?? [];
+
+  return (
+    <div className="rounded-[var(--radius-md)] border border-line p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold">{order.orderNumber}</div>
+          <div className="text-caption text-muted">
+            {t(`orders.statuses.${order.status}`)} · {t("tables.live.orders", { count: order.itemCount })}
+          </div>
+        </div>
+        <span className="shrink-0 text-sm font-semibold tabular-nums">{money(Number(order.total || 0))}</span>
+      </div>
+      {detail.isLoading ? (
+        <p className="mt-2 text-caption text-muted">{t("common.states.loading")}</p>
+      ) : null}
+      {items.length > 0 ? (
+        <ul className="mt-2 divide-y divide-line text-caption">
+          {items.map((item) => (
+            <li key={item.id} className="flex justify-between gap-2 py-1">
+              <span className="min-w-0 text-foreground">
+                {item.menuItem?.name ?? "—"} × {item.quantity}
+                {item.variantName ? ` (${item.variantName})` : ""}
+              </span>
+              <span className="shrink-0 tabular-nums">{money(Number(item.total || 0))}</span>
+            </li>
+          ))}
+        </ul>
+      ) : detail.isSuccess ? (
+        <p className="mt-2 text-caption text-muted">{t("common.states.empty")}</p>
+      ) : null}
+    </div>
+  );
+}
 import { useAuthStore } from "@/store/authStore";
 
 const LEGEND: LiveTableState[] = ["available", "running", "ready", "paid", "reserved", "cleaning"];
@@ -109,12 +165,12 @@ export default function LiveTableView() {
                         key={table.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={`${t("tables.table", { number: table.number })} — ${t(`tables.live.${state}`)}`}
-                        onClick={() => openTable(table.id)}
+                        aria-label={`${t("tables.table", { number: table.number })} — ${t(`tables.live.${state}`)} — ${t("tables.live.orders", { count: tableOrders.length })}`}
+                        onClick={() => setDetailTableId(table.id)}
                         onKeyDown={(event) => {
                           if (event.key === "Enter" || event.key === " ") {
                             event.preventDefault();
-                            openTable(table.id);
+                            setDetailTableId(table.id);
                           }
                         }}
                         className={`flex min-h-20 cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border p-2 text-center shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${liveTableStyles(state)}`}
@@ -126,23 +182,7 @@ export default function LiveTableView() {
                           {t(`tables.live.${state}`)}
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-1 text-[10px] tabular-nums">
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            aria-label={t("tables.live.viewOrders")}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setDetailTableId(table.id);
-                            }}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter" || event.key === " ") {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                setDetailTableId(table.id);
-                              }
-                            }}
-                            className="rounded-full border border-current/30 bg-black/5 px-1.5 py-0.5"
-                          >
+                          <span className="rounded-full border border-current/30 bg-black/5 px-1.5 py-0.5">
                             {t("tables.live.orders", { count: tableOrders.length })}
                           </span>
                           {tableOrders.length > 0 ? <span>{money(total)}</span> : null}
@@ -167,15 +207,7 @@ export default function LiveTableView() {
             {detailOrders.length === 0 ? (
               <p className="text-sm text-muted">{t("common.states.empty")}</p>
             ) : (
-              detailOrders.map((order) => (
-                <div key={order.id} className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line p-2.5">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold">{order.orderNumber}</div>
-                    <div className="text-caption text-muted">{t(`orders.statuses.${order.status}`)}</div>
-                  </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">{money(Number(order.total || 0))}</span>
-                </div>
-              ))
+              detailOrders.map((order) => <TableOrderCard key={order.id} order={order} />)
             )}
             <div className="flex gap-2 pt-2">
               <Button type="button" className="flex-1" onClick={() => detailTable && openTable(detailTable.id)}>

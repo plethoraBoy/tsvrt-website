@@ -147,6 +147,21 @@ export const ENTERPRISE_DESCRIPTORS: readonly EnterpriseDescriptor[] = [
     ]
   },
   {
+    "key": "liveTableManagement",
+    "label": "Live Tables",
+    "section": "serviceOperations",
+    "surface": "existing",
+    "route": "/tables/live",
+    "permission": "tables.view",
+    "fields": [],
+    "columns": [
+      "name",
+      "status",
+      "branchId",
+      "createdAt"
+    ]
+  },
+  {
     "key": "orderManagement",
     "label": "Order Management",
     "section": "serviceOperations",
