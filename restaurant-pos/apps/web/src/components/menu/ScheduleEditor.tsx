@@ -83,7 +83,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
       <div className="panel-body space-y-4">
         <div className="space-y-2">
           {rows.map((row) => (
-            <div key={row.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-6">
+            <div key={row.id} className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-6">
               <select
                 className="control-input w-full min-w-0 text-sm"
                 value={row.dayOfWeek}
@@ -157,7 +157,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-line pt-4 md:grid-cols-6">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-line pt-4 md:grid-cols-6">
           <label className="block">
             <span className="field-label">{t("menu.fields.day")}</span>
             <select

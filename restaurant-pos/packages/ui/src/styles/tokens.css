@@ -108,6 +108,9 @@
   --layout-studio-modal-max-width: min(96vw, 60rem);
   --layout-sidebar-expanded-offset: 4.5rem;
   --layout-sheet-width: 24rem;
+  /* Single source of truth for the space reserved by the fixed mobile nav.
+     Both the layered and unlayered safe-area rules reference this token. */
+  --layout-mobile-nav-reserved: 5.5rem;
   --tracking-code: 0.3em;
   --z-sticky-header: 30;
   --z-sheet: 50;
@@ -2520,13 +2523,25 @@
      theme page-padding rule so the safe-area inset is never removed. */
   @media (max-width: 767.98px) {
     .app-shell main {
-      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(var(--layout-mobile-nav-reserved, 5.5rem) + env(safe-area-inset-bottom, 0px));
     }
 
     /* Bottom-anchored toasts must clear the fixed mobile navigation.
        Top-anchored preferences are intentionally left untouched. */
-    html:not([data-toast-position="top-right"]):not([data-toast-position="top-center"]) .ui-toast-viewport {
-      bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)) !important;
+    html:not([data-toast-position="top-right"]):not([data-toast-position="top-center"]) .ui-toast-viewport,
+    html:not([data-toast-position="top-right"]):not([data-toast-position="top-center"]) .pos-toast {
+      bottom: calc(var(--layout-mobile-nav-reserved, 5.5rem) + 0.25rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Sheet/dialog actions must stay reachable above the OS gesture bar. */
+    .ui-dialog-content,
+    [data-slot="dialog-content"] {
+      padding-bottom: calc(var(--modal-padding, 1.5rem) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .ui-sheet-content,
+    [data-slot="sheet-content"] {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     }
   }
 }

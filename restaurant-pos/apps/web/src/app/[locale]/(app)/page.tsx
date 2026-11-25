@@ -214,8 +214,8 @@ export default function DashboardPage() {
         <Badge className="tabular-nums">{filters.from} → {filters.to}</Badge>
       </div>
 
-      <div className="card flex flex-wrap items-end gap-3 p-4">
-        <label className="flex min-w-40 flex-1 flex-col sm:max-w-56">
+      <div className="card flex flex-wrap items-end gap-2 p-4 sm:gap-3">
+        <label className="flex w-full min-w-0 flex-1 flex-col sm:w-auto sm:min-w-40 sm:max-w-56">
           <span className="field-label">{t("reports.fields.from")}</span>
           <input
             type="date"
@@ -224,7 +224,7 @@ export default function DashboardPage() {
             onChange={(event) => setFilters({ ...filters, from: event.target.value })}
           />
         </label>
-        <label className="flex min-w-40 flex-1 flex-col sm:max-w-56">
+        <label className="flex w-full min-w-0 flex-1 flex-col sm:w-auto sm:min-w-40 sm:max-w-56">
           <span className="field-label">{t("reports.fields.to")}</span>
           <input
             type="date"
@@ -233,7 +233,7 @@ export default function DashboardPage() {
             onChange={(event) => setFilters({ ...filters, to: event.target.value })}
           />
         </label>
-        <label className="flex min-w-48 flex-1 flex-col sm:max-w-64">
+        <label className="flex w-full min-w-0 flex-1 flex-col sm:w-auto sm:min-w-48 sm:max-w-64">
           <span className="field-label">{t("reports.fields.branch")}</span>
           <select
             className="control-input w-full min-w-0"
@@ -252,7 +252,7 @@ export default function DashboardPage() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-48 flex-1 flex-col sm:max-w-64">
+        <label className="flex w-full min-w-0 flex-1 flex-col sm:w-auto sm:min-w-48 sm:max-w-64">
           <span className="field-label">{t("reports.fields.category")}</span>
           <select
             className="control-input w-full min-w-0"

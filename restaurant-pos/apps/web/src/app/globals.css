@@ -153,7 +153,7 @@
 
 @media (max-width: 767.98px) {
   .app-main {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--layout-mobile-nav-reserved, 5.5rem) + env(safe-area-inset-bottom, 0px));
   }
 
   .app-shell[data-mobile-nav="drawer"] .app-main {

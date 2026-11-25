@@ -160,7 +160,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
             const patch = (next: Partial<VariantDraft>) =>
               setVariantDrafts((current) => ({ ...current, [variant.id]: { ...draft, ...next } }));
             return (
-              <div key={variant.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-5">
+              <div key={variant.id} className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded-[var(--radius-md)] border border-line bg-surface p-3 md:grid-cols-5">
                 <input className="control-input w-full min-w-0 text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
                 <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" step="0.01" value={draft.priceDelta} onChange={(event) => patch({ priceDelta: event.target.value })} aria-label={t("menu.fields.priceDelta")} />
                 <input className="control-input w-full min-w-0 text-sm" value={draft.sku} onChange={(event) => patch({ sku: event.target.value })} aria-label={t("menu.fields.sku")} />
@@ -187,7 +187,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
               </div>
             );
           })}
-          <div className="grid grid-cols-2 gap-2 border-t border-line pt-4 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-line pt-4 md:grid-cols-5">
             <label className="block">
               <span className="field-label">{t("common.labels.name")}</span>
               <input className="control-input w-full min-w-0 text-sm" placeholder={t("common.labels.name")} value={variantNew.name} onChange={(event) => setVariantNew({ ...variantNew, name: event.target.value })} />
@@ -233,7 +233,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
 
             return (
               <div key={group.id} className="space-y-3 rounded-[var(--radius-md)] border border-line bg-surface p-3">
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-5">
                   <input className="control-input w-full min-w-0 text-sm" value={draft.name} onChange={(event) => patch({ name: event.target.value })} aria-label={t("common.labels.name")} />
                   <label className="inline-flex items-center gap-2 text-sm text-foreground">
                     <input type="checkbox" checked={draft.required} onChange={(event) => patch({ required: event.target.checked })} />
@@ -281,7 +281,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                   const patchAddon = (next: Partial<AddonDraft>) =>
                     setAddonDrafts((current) => ({ ...current, [addon.id]: { ...addonDraft, ...next } }));
                   return (
-                    <div key={addon.id} className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-card p-2 md:grid-cols-4">
+                    <div key={addon.id} className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded-[var(--radius-md)] border border-line bg-card p-2 md:grid-cols-4">
                       <input className="control-input w-full min-w-0 text-sm" value={addonDraft.name} onChange={(event) => patchAddon({ name: event.target.value })} aria-label={t("common.labels.name")} />
                       <input className="control-input w-full min-w-0 text-sm tabular-nums" type="number" step="0.01" value={addonDraft.price} onChange={(event) => patchAddon({ price: event.target.value })} aria-label={t("common.labels.price")} />
                       <label className="inline-flex items-center gap-2 text-sm text-foreground">
@@ -308,7 +308,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
                   );
                 })}
 
-                <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-line pt-3 md:grid-cols-4">
                   <label className="block">
                     <span className="field-label">{t("menu.actions.newAddon")}</span>
                     <input className="control-input w-full min-w-0 text-sm" placeholder={t("menu.actions.newAddon")} value={pendingAddon.name} onChange={(event) => setAddonNew((current) => ({ ...current, [group.id]: { ...pendingAddon, name: event.target.value } }))} />
@@ -351,7 +351,7 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
             <label className="block">
               <span className="field-label">{t("menu.actions.newGroup")}</span>
               <input className="control-input w-full min-w-0 text-sm" placeholder={t("menu.actions.newGroup")} value={groupNew.name} onChange={(event) => setGroupNew({ ...groupNew, name: event.target.value })} />

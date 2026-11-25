@@ -153,7 +153,7 @@ export default function LiveTableView() {
             {floor.tables.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted">{t("common.states.empty")}</p>
             ) : (
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-11">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-11">
                 {[...floor.tables]
                   .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }))
                   .map((table) => {
@@ -173,15 +173,18 @@ export default function LiveTableView() {
                             setDetailTableId(table.id);
                           }
                         }}
-                        className={`flex min-h-20 cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border p-2 text-center shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${liveTableStyles(state)}`}
+                        className={`flex min-h-24 cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border p-2.5 text-center shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${liveTableStyles(state)}`}
                       >
                         <div className="min-w-0 truncate text-xs font-semibold">
                           {t("tables.table", { number: table.number })}
                         </div>
-                        <div className="mt-1 text-[10px] font-medium opacity-80">
+                        <div className="mt-1 truncate text-[11px] font-medium opacity-80 sm:text-xs">
                           {t(`tables.live.${state}`)}
                         </div>
-                        <div className="mt-1 flex items-center justify-between gap-1 text-[10px] tabular-nums">
+                        <div className="mt-0.5 truncate text-[11px] opacity-70">
+                          {t("tables.capacity", { count: table.capacity })}
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-1 text-[11px] tabular-nums sm:text-xs">
                           <span className="rounded-full border border-current/30 bg-black/5 px-1.5 py-0.5">
                             {t("tables.live.orders", { count: tableOrders.length })}
                           </span>
