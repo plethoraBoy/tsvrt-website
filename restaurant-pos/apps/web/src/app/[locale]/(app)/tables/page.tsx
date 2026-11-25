@@ -223,7 +223,7 @@ export default function TablesPage() {
               variant="secondary"
               align="start"
             >
-              <TabsList label={t("tables.editor.floor")} className="w-full flex-wrap">
+              <TabsList label={t("tables.editor.floor")} className="w-fit max-w-full">
                 {floors.map((candidate) => (
                   <TabsTrigger key={candidate.id} value={candidate.id}>
                     {candidate.name}
