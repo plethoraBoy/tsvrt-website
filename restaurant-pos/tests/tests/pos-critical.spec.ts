@@ -36,9 +36,9 @@ describePos("critical POS workflow", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL(`**/${locale}`, { timeout: 20_000 });
 
-    await page.goto(`${trimTrailingSlash(webBaseUrl)}/${locale}/pos`, {
-      waitUntil: "domcontentloaded",
-    });
+    // Tokens are memory-only, so navigate inside the SPA rather than reloading.
+    await page.getByRole("link", { name: /POS Terminal/ }).first().click();
+    await page.waitForURL(`**/${locale}/pos`, { timeout: 20_000 });
     const cartRegion = page.getByRole("region", { name: "Current order" });
     const quickTile = page.locator('.pos-tile[data-pos-action="quick-add"]:not([disabled])').first();
     await expect(quickTile).toBeVisible({ timeout: 20_000 });
@@ -84,7 +84,12 @@ describePos("critical POS workflow", () => {
       timeout: 15_000,
     });
 
-    const token = await page.evaluate(() => localStorage.getItem("accessToken"));
+    // Tokens are memory-only in the app; obtain a test token from the API.
+    const authResponse = await page.request.post(`${trimTrailingSlash(webBaseUrl)}/api/auth/login`, {
+      data: { identifier: email, password },
+    });
+    expect(authResponse.ok()).toBeTruthy();
+    const token = ((await authResponse.json()) as { accessToken?: string }).accessToken;
     expect(token).toBeTruthy();
     const verified = await page.request.get(`${trimTrailingSlash(apiBaseUrl)}/api/orders`, {
       headers: { Authorization: `Bearer ${token}` },

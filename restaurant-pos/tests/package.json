@@ -7,6 +7,7 @@
     "test:workflow": "vitest run tests/workflow.test.ts",
     "test:kds": "playwright test --config playwright.kds.config.ts",
     "test:pos": "playwright test --config playwright.pos.config.ts",
+    "test:offline": "playwright test --config playwright.offline.config.ts",
     "test:ui-regressions": "node ui-regressions.mjs",
     "test:kds:install": "playwright install chromium",
     "typecheck": "tsc --noEmit"
