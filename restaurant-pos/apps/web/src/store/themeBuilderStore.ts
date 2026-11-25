@@ -1550,6 +1550,14 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${Math.min(1, Math.max(0, alpha))})`;
 }
 
+/**
+ * Opaque tint: keeps the soft badge look without letting page content show
+ * through alert and toast surfaces, which made their text hard to read.
+ */
+function solidTint(color: string, background: string, percent: number): string {
+  return `color-mix(in srgb, ${color} ${percent}%, ${background})`;
+}
+
 function shiftHex(hex: string, amount: number): string {
   const { r, g, b } = toRgb(hex);
   const channel = (value: number) =>
@@ -1776,13 +1784,13 @@ export function getThemePreviewVariables(
   variables["--sidebar-foreground"] = colors.sidebarForeground;
   variables["--sidebar-active"] = colors.sidebarActive;
   variables["--success"] = colors.badgeSuccess;
-  variables["--success-bg"] = rgba(colors.badgeSuccess, 0.12);
+  variables["--success-bg"] = solidTint(colors.badgeSuccess, colors.background, 12);
   variables["--warning"] = colors.badgeWarning;
-  variables["--warning-bg"] = rgba(colors.badgeWarning, 0.12);
+  variables["--warning-bg"] = solidTint(colors.badgeWarning, colors.background, 12);
   variables["--danger"] = colors.badgeDanger;
-  variables["--danger-bg"] = rgba(colors.badgeDanger, 0.12);
+  variables["--danger-bg"] = solidTint(colors.badgeDanger, colors.background, 12);
   variables["--info"] = colors.badgeInfo;
-  variables["--info-bg"] = rgba(colors.badgeInfo, 0.12);
+  variables["--info-bg"] = solidTint(colors.badgeInfo, colors.background, 12);
   variables["--overlay"] = rgba(colors.backdrop, source.overlays.backdropOpacity / 100);
   variables["--theme-font-body"] = FONT_STACKS[source.typography.bodyFont];
   variables["--theme-font-heading"] = FONT_STACKS[source.typography.headingFont];
@@ -1837,13 +1845,13 @@ export function applyThemeBuilder(config: ThemeBuilderConfig, resolvedTheme: The
   set("--overlay", rgba(colors.backdrop, config.overlays.backdropOpacity / 100));
 
   set("--success", colors.badgeSuccess);
-  set("--success-bg", rgba(colors.badgeSuccess, 0.12));
+  set("--success-bg", solidTint(colors.badgeSuccess, colors.background, 12));
   set("--warning", colors.badgeWarning);
-  set("--warning-bg", rgba(colors.badgeWarning, 0.12));
+  set("--warning-bg", solidTint(colors.badgeWarning, colors.background, 12));
   set("--danger", colors.badgeDanger);
-  set("--danger-bg", rgba(colors.badgeDanger, 0.12));
+  set("--danger-bg", solidTint(colors.badgeDanger, colors.background, 12));
   set("--info", colors.badgeInfo);
-  set("--info-bg", rgba(colors.badgeInfo, 0.12));
+  set("--info-bg", solidTint(colors.badgeInfo, colors.background, 12));
   set("--theme-input-error", colors.inputError);
   set("--theme-input-success", colors.inputSuccess);
   set("--theme-table-header-bg", colors.tableHeader);

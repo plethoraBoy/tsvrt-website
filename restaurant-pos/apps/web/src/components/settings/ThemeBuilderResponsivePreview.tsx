@@ -90,21 +90,25 @@ export default function ThemeBuilderResponsivePreview() {
               ))}
             </TabsList>
           </Tabs>
-          <div className="theme-mode-switch" role="group" aria-label={label("responsive.title")}>
-            {DEVICES.map(({ id, icon: Icon, width: deviceWidth }) => (
-              <button
-                key={id}
-                type="button"
-                className="min-h-9"
-                aria-pressed={device === id}
-                title={`${deviceWidth}`}
-                onClick={() => setDevice(id)}
-              >
-                <Icon size={13} aria-hidden />
-                {label(`responsive.${id}`)}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            value={device}
+            onValueChange={(value) => setDevice(value as DeviceKey)}
+            className="min-w-0"
+          >
+            <TabsList label={label("responsive.title")}>
+              {DEVICES.map(({ id, icon: Icon, width: deviceWidth }) => (
+                <TabsTrigger
+                  key={id}
+                  value={id}
+                  icon={<Icon size={13} aria-hidden />}
+                  className="min-h-9"
+                  title={`${deviceWidth}`}
+                >
+                  {label(`responsive.${id}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
       </div>
       <div

@@ -1699,21 +1699,25 @@ export default function ThemeDesignerStudio() {
                 <p className="text-micro text-muted">{definition.description}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="theme-mode-switch" role="group" aria-label={label("studio.device")}>
-                  {DEVICES.map(({ id, icon: Icon, width }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="min-h-9"
-                      aria-pressed={device === id}
-                      title={`${width}`}
-                      onClick={() => setDevice(id)}
-                    >
-                      <Icon size={13} aria-hidden />
-                      <span className="sr-only">{builderOptionLabel(locale, id)}</span>
-                    </button>
-                  ))}
-                </div>
+                <Tabs
+                  value={device}
+                  onValueChange={(value) => setDevice(value as DeviceKey)}
+                  className="min-w-0"
+                >
+                  <TabsList label={label("studio.device")}>
+                    {DEVICES.map(({ id, icon: Icon, width }) => (
+                      <TabsTrigger
+                        key={id}
+                        value={id}
+                        icon={<Icon size={13} aria-hidden />}
+                        className="min-h-9"
+                        title={`${width}`}
+                      >
+                        <span className="sr-only">{builderOptionLabel(locale, id)}</span>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
                 <Select
                   label={label("studio.states")}
                   options={definition.states.map((state) => ({
