@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
 import { ConfirmDeleteButton } from "@/components/common/ConfirmDeleteButton";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import {
   createSchedule,
   deleteSchedule,
@@ -34,8 +35,9 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
   const [draft, setDraft] = useState<SchedulePayload>(emptyDraft);
 
   const { data, isLoading: schedulesLoading, isError: schedulesError } = useQuery({
-    queryKey: ["schedules", itemId],
+    queryKey: queryKeys.menu.schedules(itemId),
     queryFn: () => fetchSchedules(itemId),
+    ...queryOptionsFor("menu"),
   });
   const { data: branches, isLoading: branchesLoading, isError: branchesError } = useQuery({
     queryKey: ["branches"],
@@ -46,7 +48,7 @@ export function ScheduleEditor({ itemId }: { itemId: string }) {
 
   const invalidate = () => {
     setEdits({});
-    queryClient.invalidateQueries({ queryKey: ["schedules", itemId] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.menu.schedules(itemId) });
   };
   const create = useMutation({ mutationFn: (payload: SchedulePayload) => createSchedule(itemId, payload), onSuccess: invalidate });
   const update = useMutation({

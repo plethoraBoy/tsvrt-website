@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
 import { ConfirmDeleteButton } from "@/components/common/ConfirmDeleteButton";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import {
   attachAddonGroup,
   createAddon,
@@ -59,21 +60,21 @@ export function VariantAddonEditor({ itemId }: { itemId: string }) {
   const [attachId, setAttachId] = useState("");
 
   const { data: item, isLoading: itemLoading, isError: itemError } = useQuery({
-    queryKey: ["menuItem", itemId],
+    queryKey: queryKeys.menu.item(itemId),
     queryFn: () => fetchMenuItem(itemId),
+    ...queryOptionsFor("menu"),
   });
   const { data: allGroups, isLoading: groupsLoading, isError: groupsError } = useQuery({
-    queryKey: ["addonGroups"],
+    queryKey: queryKeys.menu.addonGroups(),
     queryFn: fetchAddonGroups,
+    ...queryOptionsFor("menu"),
   });
 
   const refresh = () => {
     setVariantDrafts({});
     setGroupDrafts({});
     setAddonDrafts({});
-    queryClient.invalidateQueries({ queryKey: ["menuItem", itemId] });
-    queryClient.invalidateQueries({ queryKey: ["addonGroups"] });
-    queryClient.invalidateQueries({ queryKey: ["menuItems"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.menu.all() });
   };
 
   const addVariant = useMutation({

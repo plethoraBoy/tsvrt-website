@@ -7,6 +7,7 @@ import { Edit, Plus, Settings, Trash2 } from "lucide-react";
 import { Badge, Button, Checkbox, Field, Input, TextArea, useToast } from "@restaurant-pos/ui";
 import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useMoney } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { BranchPriceEditor } from "@/components/menu/BranchPriceEditor";
@@ -52,17 +53,18 @@ export default function MenuPage() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const refreshMenu = () => {
-    queryClient.invalidateQueries({ queryKey: ["menuItems"] });
-    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.menu.all() });
   };
 
   const { data: categories } = useQuery<ApiCategory[]>({
-    queryKey: ["categories"],
+    queryKey: queryKeys.menu.categories(),
     queryFn: async () => (await api.get<ApiCategory[]>("/categories")).data,
+    ...queryOptionsFor("menu"),
   });
   const { data: items, isLoading, isError } = useQuery<ApiMenuItem[]>({
-    queryKey: ["menuItems"],
+    queryKey: queryKeys.menu.items(),
     queryFn: async () => (await api.get<ApiMenuItem[]>("/menu-items")).data,
+    ...queryOptionsFor("menu"),
   });
 
   const save = useMutation({
@@ -96,7 +98,7 @@ export default function MenuPage() {
   const saveCategory = useMutation({
     mutationFn: async () => (await api.post<ApiCategory>("/categories", { name: categoryName, branchId })).data,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.menu.categories() });
       setCategoryName("");
       toast({ title: t("common.states.success"), tone: "success" });
     },

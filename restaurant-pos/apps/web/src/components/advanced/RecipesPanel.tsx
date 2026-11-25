@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge, Button, Field, Input, useToast } from "@restaurant-pos/ui";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import type { IngredientRecord } from "@/lib/inventory/types";
 import type { ApiMenuItem } from "@/lib/menu/types";
@@ -27,7 +28,6 @@ import { toNumber, toText } from "./utils";
 import AccessDenied from "./AccessDenied";
 
 const RECIPES_KEY = ["advanced", "recipes"] as const;
-const MENU_KEY = ["advanced", "menuItems"] as const;
 
 function menuItemName(item: ApiMenuItem | undefined, locale: string): string {
   if (!item) return "";
@@ -61,9 +61,10 @@ export default function RecipesPanel() {
     enabled: canView,
   });
   const menuQuery = useQuery({
-    queryKey: MENU_KEY,
+    queryKey: queryKeys.menu.items(),
     queryFn: async () => (await api.get<ApiMenuItem[]>("/menu-items")).data,
     enabled: canView,
+    ...queryOptionsFor("menu"),
   });
   const ingredientsQuery = useQuery({
     queryKey: ["ingredients"],

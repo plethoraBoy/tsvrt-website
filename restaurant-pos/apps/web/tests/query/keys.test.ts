@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { queryKeys, queryPolicy } from "../../src/lib/query/keys";
+import { queryKeys, queryOptionsFor, queryPolicy } from "../../src/lib/query/keys";
 
 describe("query key factories", () => {
   it("produces stable, hierarchical keys", () => {
@@ -14,6 +14,17 @@ describe("query key factories", () => {
   it("normalizes absent filters without changing identity", () => {
     expect(queryKeys.orders.list()).toEqual(queryKeys.orders.list({}));
     expect(queryKeys.menu.categories()).toEqual(["menu", "categories"]);
+  });
+
+  it("shares a menu prefix so one invalidation refreshes every menu query", () => {
+    expect(queryKeys.menu.items()[0]).toBe("menu");
+    expect(queryKeys.menu.item("i1")[0]).toBe("menu");
+    expect(queryKeys.menu.all()).toEqual(["menu"]);
+  });
+
+  it("exposes per-resource options", () => {
+    expect(queryOptionsFor("menu").staleTime).toBe(queryPolicy.menu.staleTime);
+    expect(queryOptionsFor("menu").refetchOnWindowFocus).toBe(false);
   });
 
   it("defines a policy for every domain", () => {

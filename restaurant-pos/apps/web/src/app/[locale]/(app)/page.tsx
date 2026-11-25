@@ -23,6 +23,7 @@ import BrandMark from "@/components/shared/BrandMark";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import CustomSections from "@/components/dashboard/CustomSections";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { cn } from "@/lib/cn";
 import {
   getStationKey,
@@ -86,8 +87,9 @@ export default function DashboardPage() {
     queryFn: async () => (await api.get<BranchOption[]>("/branches")).data,
   });
   const categories = useQuery({
-    queryKey: ["categories"],
+    queryKey: queryKeys.menu.categories(),
     queryFn: async () => (await api.get<CategoryOption[]>("/categories")).data,
+    ...queryOptionsFor("menu"),
   });
   const branchOptions = useMemo<BranchOption[]>(() => {
     const list = branches.data ?? [];

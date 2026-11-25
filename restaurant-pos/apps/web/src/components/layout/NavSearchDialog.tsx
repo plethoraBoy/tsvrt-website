@@ -22,6 +22,7 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import {
   matchesNavSearch,
   navigationSections,
@@ -211,9 +212,10 @@ export default function NavSearchDialog({
     retry: false,
   });
   const menuItemsQuery = useQuery({
-    queryKey: ["nav-search", "menu-items"],
+    queryKey: queryKeys.menu.items({ source: "nav-search" }),
     queryFn: async () => (await api.get<unknown>("/menu-items")).data,
     enabled: can(PERMISSIONS.menu.view) && entityReady,
+    ...queryOptionsFor("menu"),
     staleTime: 120_000,
     retry: false,
   });

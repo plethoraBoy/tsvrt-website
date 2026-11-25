@@ -5,7 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { LooseMenuRecord } from "@restaurant-pos/pos-core";
 import type { TaxRule } from "@restaurant-pos/types";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { DEFAULT_TAX_RULE, type PosCustomer } from "@/store/cartStore";
+
+const EMPTY_MENU: LooseMenuRecord[] = [];
 
 export interface CategoryRecord {
   id: string;
@@ -37,13 +40,17 @@ interface TaxConfigRecord {
 
 export function usePosData(branchId?: string) {
   const categories = useQuery({
-    queryKey: ["categories"],
+    queryKey: queryKeys.menu.categories(),
     queryFn: async () => (await api.get<CategoryRecord[]>("/categories")).data,
+    ...queryOptionsFor("menu"),
   });
 
   const menuItems = useQuery({
-    queryKey: ["menuItems", "pos"],
+    queryKey: queryKeys.menu.items(),
     queryFn: async () => (await api.get<LooseMenuRecord[]>("/menu-items")).data,
+    // A stable empty array avoids re-rendering POS consumers on empty results.
+    select: (rows) => rows ?? EMPTY_MENU,
+    ...queryOptionsFor("menu"),
   });
 
   const floors = useQuery({

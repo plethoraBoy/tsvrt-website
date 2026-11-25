@@ -22,7 +22,7 @@ export const queryKeys = {
   menu: {
     all: () => ["menu"] as const,
     categories: () => ["menu", "categories"] as const,
-    items: (filters?: Filters) => list("menu-items", filters),
+    items: (filters?: Filters) => ["menu", "items", filters ?? {}] as const,
     item: (id: string) => ["menu", "item", id] as const,
     recipes: () => ["menu", "recipes"] as const,
     addonGroups: () => ["menu", "addon-groups"] as const,
@@ -144,3 +144,13 @@ export const queryPolicy: Record<keyof typeof queryKeys, QueryResourcePolicy> = 
   notifications: policy(30_000, true),
   enterprise: policy(60_000),
 };
+
+/** Spread into a useQuery options object to apply a domain's policy. */
+export function queryOptionsFor(domain: keyof typeof queryKeys) {
+  const resource = queryPolicy[domain];
+  return {
+    staleTime: resource.staleTime,
+    refetchOnWindowFocus: resource.refetchOnWindowFocus,
+    refetchOnReconnect: resource.refetchOnReconnect,
+  } as const;
+}

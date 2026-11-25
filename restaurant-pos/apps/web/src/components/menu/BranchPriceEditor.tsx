@@ -8,6 +8,7 @@ import { type DataTableColumn } from "@restaurant-pos/ui";
 import { ConfirmDeleteButton } from "@/components/common/ConfirmDeleteButton";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { deleteBranchPrice, fetchBranches, fetchBranchPrices, saveBranchPrice } from "@/lib/menu/api";
 import type { ApiBranchPrice } from "@/lib/menu/types";
 import { toNumber } from "@/lib/menu/types";
@@ -18,8 +19,9 @@ export function BranchPriceEditor({ itemId }: { itemId: string }) {
   const [edits, setEdits] = useState<Record<string, Partial<ApiBranchPrice>>>({});
 
   const { data, isLoading: pricesLoading, isError: pricesError } = useQuery({
-    queryKey: ["branchPrices", itemId],
+    queryKey: queryKeys.menu.branchPrices(itemId),
     queryFn: () => fetchBranchPrices(itemId),
+    ...queryOptionsFor("menu"),
   });
   const { data: branches, isLoading: branchesLoading, isError: branchesError } = useQuery({
     queryKey: ["branches"],
@@ -30,7 +32,7 @@ export function BranchPriceEditor({ itemId }: { itemId: string }) {
 
   const invalidate = () => {
     setEdits({});
-    queryClient.invalidateQueries({ queryKey: ["branchPrices", itemId] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.menu.branchPrices(itemId) });
   };
   const save = useMutation({
     mutationFn: (row: ApiBranchPrice) => saveBranchPrice(itemId, row.branchId, toNumber(row.price), row.active),
@@ -169,7 +171,7 @@ function AddBranchPrice({
     onSuccess: () => {
       setBranchId("");
       setPrice(0);
-      queryClient.invalidateQueries({ queryKey: ["branchPrices", itemId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.menu.branchPrices(itemId) });
     },
   });
 

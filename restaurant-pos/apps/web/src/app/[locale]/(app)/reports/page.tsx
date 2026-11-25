@@ -20,6 +20,7 @@ import {
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { useMoney } from "@/lib/format";
 import { localizedBusinessName } from "@/lib/localizedBusinessName";
 import { buildReportQuery, defaultReportRange, previousReportRange } from "@/lib/reports/filters";
@@ -95,8 +96,9 @@ export default function ReportsPage() {
     queryFn: async () => (await api.get<BranchOption[]>("/branches")).data,
   });
   const categories = useQuery({
-    queryKey: ["categories"],
+    queryKey: queryKeys.menu.categories(),
     queryFn: async () => (await api.get<CategoryOption[]>("/categories")).data,
+    ...queryOptionsFor("menu"),
   });
 
   const branchOptions = useMemo<BranchOption[]>(() => {
