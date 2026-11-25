@@ -10,6 +10,7 @@ import FloorEditor from "@/components/tables/FloorEditor";
 import MergeTransferPanel from "@/components/tables/MergeTransferPanel";
 import SplitBillingPanel from "@/components/tables/SplitBillingPanel";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import { Link } from "@/i18n/navigation";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 import {
   createSplits,
@@ -234,6 +235,9 @@ export default function TablesPage() {
               <span className="mt-2 block text-xs text-muted">{t("common.states.empty")}</span>
             ) : null}
           </div>
+          <Button type="button" asChild variant="outline" className="w-full sm:w-auto">
+            <Link href="/tables/live">{t("tables.live.open")}</Link>
+          </Button>
           <Button
             type="button"
             disabled={!floors.length || busy}

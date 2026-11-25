@@ -79,6 +79,9 @@
     "description": "Restaurant point of sale and management system"
   },
   "common": {
+    "app": {
+      "name": "Skyview POS"
+    },
     "wastageImpact": "Wastage impact",
     "rate": "Rate",
     "suggested": "Suggested",
@@ -133,6 +136,8 @@
       "email": "Email",
       "username": "Username",
       "phone": "Phone",
+      "reorderPoint": "Reorder point",
+      "leadTimeDays": "Lead time (days)",
       "status": "Status",
       "date": "Date",
       "time": "Time",
@@ -984,6 +989,7 @@
       "imageUrl": "Image URL",
       "imageAlt": "Image alt text",
       "imageCredit": "Image credit",
+      "enableImage": "Show image on POS",
       "enabled": "Enabled",
       "day": "Day",
       "priceDelta": "Price adjustment",
@@ -1044,6 +1050,22 @@
     "subtitle": "Arrange tables and manage seating from one place.",
     "addFloor": "Add floor",
     "addTable": "Add table",
+    "live": {
+      "title": "Live table view",
+      "subtitle": "See which tables are running, ready or paid. Tap a table to add an order.",
+      "open": "Live view",
+      "refresh": "Refresh",
+      "available": "Available",
+      "running": "Running table",
+      "ready": "Printed / ready",
+      "paid": "Paid table",
+      "reserved": "Reserved",
+      "cleaning": "Cleaning",
+      "orders": "{count} orders",
+      "total": "Total {amount}",
+      "addOrder": "Add order",
+      "viewOrders": "Order details"
+    },
     "table": "Table {number}",
     "capacity": "Capacity: {count}",
     "status": {

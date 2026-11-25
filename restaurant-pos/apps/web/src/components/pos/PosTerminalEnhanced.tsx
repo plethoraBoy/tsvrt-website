@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@restaurant-pos/ui";
 import { ArrowLeft, CircleDot, ClipboardList, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -123,6 +124,13 @@ export default function PosTerminalEnhanced() {
   // branch id: it violates the order foreign key and returns a 500.
   const resolvedBranchId = branchId ?? branches.data?.[0]?.id;
   const cart = useCartStore();
+  const setTableId = useCartStore((state) => state.setTableId);
+  const tableFromUrl = useSearchParams()?.get("table") ?? null;
+
+  // Live table view links here with ?table=<id>; preselect it for the new order.
+  useEffect(() => {
+    if (tableFromUrl) setTableId(tableFromUrl);
+  }, [tableFromUrl, setTableId]);
   const layoutMode = usePosLayoutStore((state) => state.mode);
   const hydrateLayout = usePosLayoutStore((state) => state.hydrate);
   const largeControls = layoutMode === "touch";

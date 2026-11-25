@@ -166,45 +166,61 @@ export default function MenuBrowser({
                   onClick={() => onSelect(item)}
                   className="pos-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <div className="theme-readable-media relative h-16 shrink-0 overflow-hidden bg-surface">
-                    {item.imageUrl ? (
-                      // Menu images come from the configured backend; plain img avoids remote loader config.
-                      // eslint-disable-next-line @next/next/no-img-element
+                  {/* Show media only for items that actually have an image. */}
+                  {item.imageUrl ? (
+                    <div className="theme-readable-media relative h-16 shrink-0 overflow-hidden bg-surface">
+                      {/* Menu images come from the configured backend; plain img avoids remote loader config. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.imageUrl}
                         alt={name}
                         loading="lazy"
                         className="size-full object-cover"
                       />
-                    ) : (
-                      <span className="grid size-full place-items-center text-muted" aria-hidden>
-                        <UtensilsCrossed size={16} />
-                      </span>
-                    )}
-                    <div data-theme-media-content className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
-                      {item.isBestseller && (
-                        <Badge tone="warning" size="sm" className="py-0">
-                          {t("pos.best")}
-                        </Badge>
-                      )}
-                      {!item.available && (
-                        <Badge tone="danger" size="sm" className="py-0">
-                          {t("pos.item.unavailable")}
+                      <div data-theme-media-content className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
+                        {item.isBestseller && (
+                          <Badge tone="warning" size="sm" className="py-0">
+                            {t("pos.best")}
+                          </Badge>
+                        )}
+                        {!item.available && (
+                          <Badge tone="danger" size="sm" className="py-0">
+                            {t("pos.item.unavailable")}
+                          </Badge>
+                        )}
+                      </div>
+                      {count > 0 && (
+                        <Badge
+                          tone="success"
+                          size="sm"
+                          className="absolute right-2 top-2 z-10 min-w-6 justify-center py-0 tabular-nums"
+                        >
+                          {count}
                         </Badge>
                       )}
                     </div>
-                    {count > 0 && (
-                      <Badge
-                        tone="success"
-                        size="sm"
-                        className="absolute right-2 top-2 z-10 min-w-6 justify-center py-0 tabular-nums"
-                      >
-                        {count}
-                      </Badge>
-                    )}
-                  </div>
+                  ) : null}
 
                   <div className="flex flex-1 flex-col gap-1 p-2.5">
+                    {!item.imageUrl && (item.isBestseller || !item.available || count > 0) ? (
+                      <div className="flex flex-wrap gap-1">
+                        {item.isBestseller && (
+                          <Badge tone="warning" size="sm" className="py-0">
+                            {t("pos.best")}
+                          </Badge>
+                        )}
+                        {!item.available && (
+                          <Badge tone="danger" size="sm" className="py-0">
+                            {t("pos.item.unavailable")}
+                          </Badge>
+                        )}
+                        {count > 0 && (
+                          <Badge tone="success" size="sm" className="min-w-6 justify-center py-0 tabular-nums">
+                            {count}
+                          </Badge>
+                        )}
+                      </div>
+                    ) : null}
                     <div className="flex items-start gap-1.5">
                       <span
                         className={cn(

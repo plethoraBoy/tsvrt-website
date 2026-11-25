@@ -207,46 +207,63 @@ export default function PosMenuGrid({
                     largeControls && "p-0.5",
                   )}
                 >
-                  <div
-                    className={cn(
-                      "theme-readable-media relative shrink-0 overflow-hidden bg-surface",
-                      largeControls ? "h-20" : "h-12",
-                    )}
-                  >
-                    {item.imageUrl ? (
-                      // Menu images come from the configured backend; plain img avoids remote loader config.
-                      // eslint-disable-next-line @next/next/no-img-element
+                  {/* No placeholder for items without an image: only render the
+                      media area when an image URL was set on the menu item. */}
+                  {item.imageUrl ? (
+                    <div
+                      className={cn(
+                        "theme-readable-media relative shrink-0 overflow-hidden bg-surface",
+                        largeControls ? "h-20" : "h-12",
+                      )}
+                    >
+                      {/* Menu images come from the configured backend; plain img avoids remote loader config. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.imageUrl}
                         alt={name}
                         loading="lazy"
                         className="size-full object-cover"
                       />
-                    ) : (
-                      <span className="grid size-full place-items-center text-muted" aria-hidden>
-                        <UtensilsCrossed size={largeControls ? 18 : 16} />
-                      </span>
-                    )}
-                    <div data-theme-media-content className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
-                      {item.isBestseller && (
-                        <span className="status-badge status-warning px-1.5 py-0 text-micro">
-                          {t("pos.best")}
-                        </span>
-                      )}
-                      {!item.available && (
-                        <span className="status-badge status-danger px-1.5 py-0 text-micro">
-                          {t("pos.item.unavailable")}
+                      <div data-theme-media-content className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
+                        {item.isBestseller && (
+                          <span className="status-badge status-warning px-1.5 py-0 text-micro">
+                            {t("pos.best")}
+                          </span>
+                        )}
+                        {!item.available && (
+                          <span className="status-badge status-danger px-1.5 py-0 text-micro">
+                            {t("pos.item.unavailable")}
+                          </span>
+                        )}
+                      </div>
+                      {count > 0 && (
+                        <span className="status-badge status-success absolute right-2 top-2 z-10 min-w-6 justify-center px-1.5 py-0 tabular-nums">
+                          {count}
                         </span>
                       )}
                     </div>
-                    {count > 0 && (
-                      <span className="status-badge status-success absolute right-2 top-2 z-10 min-w-6 justify-center px-1.5 py-0 tabular-nums">
-                        {count}
-                      </span>
-                    )}
-                  </div>
+                  ) : null}
 
                   <div className={cn("flex flex-1 flex-col gap-0.5", largeControls ? "p-2" : "p-1.5")}>
+                    {!item.imageUrl && (item.isBestseller || !item.available || count > 0) ? (
+                      <div className="flex flex-wrap gap-1">
+                        {item.isBestseller && (
+                          <span className="status-badge status-warning px-1.5 py-0 text-micro">
+                            {t("pos.best")}
+                          </span>
+                        )}
+                        {!item.available && (
+                          <span className="status-badge status-danger px-1.5 py-0 text-micro">
+                            {t("pos.item.unavailable")}
+                          </span>
+                        )}
+                        {count > 0 && (
+                          <span className="status-badge status-success min-w-6 justify-center px-1.5 py-0 tabular-nums">
+                            {count}
+                          </span>
+                        )}
+                      </div>
+                    ) : null}
                     <div className="flex items-start gap-1.5">
                       <span
                         className={cn(
