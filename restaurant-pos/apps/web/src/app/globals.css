@@ -136,12 +136,12 @@
   }
 }
 
-@keyframes loginProgress {
+@keyframes loginOverlayIn {
   from {
-    transform: translateX(-100%);
+    opacity: 0;
   }
   to {
-    transform: translateX(320%);
+    opacity: 1;
   }
 }
 

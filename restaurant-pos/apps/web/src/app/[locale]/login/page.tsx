@@ -35,6 +35,7 @@ import { revokeRefreshToken } from "@/components/auth/logout";
 import { getRememberMe, resolveLandingRoute, setRememberMe } from "@/components/auth/session";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import BrandLogo from "@/components/shared/BrandLogo";
+import BrandMark from "@/components/shared/BrandMark";
 import api from "@/lib/api";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
@@ -276,13 +277,7 @@ export default function LoginPage() {
               </p>
             </header>
 
-            <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-card">
-              {signInBusy ? (
-                <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-primary/10" aria-hidden="true">
-                  <div className="h-full w-1/3 rounded-full bg-primary motion-safe:animate-[loginProgress_1.2s_ease-in-out_infinite] motion-reduce:w-full" />
-                </div>
-              ) : null}
-
+            <div className="rounded-[var(--radius-lg)] border border-line bg-card shadow-card">
               {resetStep === "done" ? (
                 <div className="p-6 sm:p-8">
                   <div className="mb-5 grid size-12 place-items-center rounded-2xl bg-success-bg text-success">
@@ -563,17 +558,6 @@ export default function LoginPage() {
                           </>
                         )}
                     </Button>
-                    {signInBusy ? (
-                      <p
-                        role="status"
-                        aria-live="polite"
-                        className="text-center text-xs font-semibold text-muted"
-                      >
-                        {isSigningIn && !isSubmitting
-                          ? t("auth.openingWorkspace")
-                          : t("auth.signingIn")}
-                      </p>
-                    ) : null}
                   </div>
                 </form>
               )}
@@ -585,6 +569,41 @@ export default function LoginPage() {
           </div>
         </section>
       </main>
+
+      {signInBusy ? (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          className="fixed inset-0 z-[var(--z-dialog,10000)] flex items-center justify-center bg-background/85 px-6 backdrop-blur-md motion-safe:animate-[loginOverlayIn_180ms_ease-out]"
+        >
+          <div className="flex w-full max-w-sm flex-col items-center text-center">
+            <div className="relative grid size-24 place-items-center">
+              <span
+                className="absolute inset-2 rounded-full bg-primary/10 blur-xl motion-safe:animate-pulse motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              <BrandMark
+                size={68}
+                surface="auto"
+                alt=""
+                loading="eager"
+                className="relative motion-safe:animate-pulse motion-reduce:animate-none"
+              />
+              <span
+                className="absolute inset-0 rounded-full border-[3px] border-primary/15 border-t-primary motion-safe:animate-spin motion-reduce:hidden"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="mt-7 text-lg font-semibold tracking-tight text-foreground">
+              {isSigningIn && !isSubmitting
+                ? t("auth.openingWorkspace")
+                : t("auth.signingIn")}
+            </p>
+            <p className="mt-2 text-sm font-medium text-muted">{t("auth.pleaseWait")}</p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
