@@ -43,7 +43,7 @@ beforeEach(() => {
 describe("theme mode authority", () => {
   it("is the only source of light/dark/system preference", () => {
     render(<ModeProbe />);
-    expect(screen.getByTestId("authority").textContent).toBe("system:light");
+    expect(screen.getByTestId("authority").textContent).toBe("light:light");
 
     act(() => useThemeBuilderStore.getState().setAppearance("dark"));
     expect(useThemeStore.getState().theme).toBe("dark");
@@ -64,8 +64,8 @@ describe("theme mode authority", () => {
 
     act(() => useThemeBuilderStore.getState().setAppearance("system"));
     act(() => useThemeBuilderStore.getState().applyPreset("balanced"));
-    expect(useThemeStore.getState().theme).toBe("system");
-    expect(useThemeBuilderStore.getState().config.appearance).toBe("system");
+    expect(useThemeStore.getState().theme).toBe("light");
+    expect(useThemeBuilderStore.getState().config.appearance).toBe("light");
 
     act(() => useThemeBuilderStore.getState().setAppearance("dark"));
     act(() => useThemeBuilderStore.getState().applySavedTheme(savedId!));

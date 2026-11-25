@@ -10,6 +10,7 @@ import {
   type LocaleRequest,
 } from "../i18n";
 import { redactSensitiveText, safeLogMessage } from "../sensitive-data";
+import { captureException } from "../../../lib/monitoring.js";
 
 export type StableErrorCode = ApiErrorCode;
 
@@ -33,6 +34,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = http.getRequest<Request>();
     const locale = resolveRequestLocale(request as unknown as LocaleRequest);
     const path = redactSensitiveText(request.url);
+    const requestId = (request as Request & { id?: string }).id;
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code: StableErrorCode = "internal";
@@ -70,13 +72,25 @@ export class AllExceptionsFilter implements ExceptionFilter {
       logMessage = safeLogMessage(exception);
     }
 
-    if (status >= 500) this.logger.error(`${request.method} ${path} ${logMessage}`);
+    if (status >= 500) {
+      this.logger.error(`${request.method} ${path} ${logMessage} requestId=${requestId ?? "none"}`);
+      captureException(exception, {
+        service: process.env.API_SERVICE || "all-api",
+        route: path,
+        method: request.method,
+        requestId,
+        operation: "http.request",
+        code,
+        status,
+      });
+    }
     response.status(status).json({
       statusCode: status,
       code,
       message,
       error: HttpStatus[status],
       path,
+      requestId,
       timestamp: new Date().toISOString(),
     });
   }

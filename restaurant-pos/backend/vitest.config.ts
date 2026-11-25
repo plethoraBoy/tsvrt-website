@@ -3,7 +3,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     env: {
-      DATABASE_URL: "file:./test.db",
+      DATABASE_URL:
+        process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:5432/skyview_test?schema=public",
+      DATABASE_PROVIDER: "postgresql",
     },
     testTimeout: 20000,
     hookTimeout: 20000,

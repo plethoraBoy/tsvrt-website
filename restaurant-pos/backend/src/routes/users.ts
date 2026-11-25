@@ -13,7 +13,7 @@ import { assertBranchAccess, scopedBranchId } from "../nest/common/branch-scope.
 import type { AuthenticatedUser } from "../nest/common/decorators/current-user.decorator.js";
 import { parseBody } from "../nest/common/input-validation.js";
 import { ADMIN_ROLES, isSuperAdminRole, PERMISSIONS } from "../nest/common/permissions.js";
-import { toPublicUser } from "../utils/public-user.js";
+import { PUBLIC_USER_SELECT, toPublicUser } from "../utils/public-user.js";
 import {
   clockInSchema,
   shiftCreateSchema,
@@ -173,7 +173,7 @@ router.get(
     res.json(
       await prisma.shift.findMany({
         where: branchId ? { branchId } : undefined,
-        include: { user: true },
+        include: { user: { select: PUBLIC_USER_SELECT } },
         orderBy: { startTime: "desc" },
       })
     );
@@ -198,7 +198,7 @@ router.post(
       closingCash: input.closingCash ?? null,
       status: input.status ?? "OPEN",
     };
-    res.status(201).json(await prisma.shift.create({ data, include: { user: true } }));
+    res.status(201).json(await prisma.shift.create({ data, include: { user: { select: PUBLIC_USER_SELECT } } }));
   })
 );
 
@@ -225,7 +225,7 @@ router.put(
       ...("closingCash" in input ? { closingCash: input.closingCash ?? null } : {}),
       ...(input.status ? { status: input.status } : {}),
     };
-    res.json(await prisma.shift.update({ where: { id: req.params.id }, data, include: { user: true } }));
+    res.json(await prisma.shift.update({ where: { id: req.params.id }, data, include: { user: { select: PUBLIC_USER_SELECT } } }));
   })
 );
 
@@ -239,7 +239,7 @@ router.get(
     res.json(
       await prisma.attendance.findMany({
         where: userId ? { userId } : undefined,
-        include: { user: true },
+        include: { user: { select: PUBLIC_USER_SELECT } },
         orderBy: { clockIn: "desc" },
       })
     );
@@ -259,7 +259,7 @@ router.post(
     res.status(201).json(
       await prisma.attendance.create({
         data: { userId, clockIn: input.clockIn ? new Date(input.clockIn) : new Date() },
-        include: { user: true },
+        include: { user: { select: PUBLIC_USER_SELECT } },
       })
     );
   })

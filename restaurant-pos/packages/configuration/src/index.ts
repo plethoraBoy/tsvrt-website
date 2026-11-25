@@ -7,7 +7,7 @@ export type ResolvedTheme = (typeof RESOLVED_THEMES)[number];
 export const LOCALES = ["en", "ta"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_APPEARANCE: AppearanceMode = "system";
+export const DEFAULT_APPEARANCE: AppearanceMode = "light";
 export const DEFAULT_LOCALE: Locale = "en";
 
 export const DESIGN_TOKENS = {

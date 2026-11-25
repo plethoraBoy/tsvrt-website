@@ -87,7 +87,7 @@ beforeEach(() => {
   );
   mocks.fetchConfig.mockResolvedValue(result(serverConfig({ themeName: "Server default" })));
   act(() => {
-    useThemeStore.setState({ theme: "system" });
+    useThemeStore.setState({ theme: "light" });
     useThemeBuilderStore.setState({
       config: JSON.parse(JSON.stringify(DEFAULT_THEME_BUILDER_CONFIG)),
       library: { themes: [], recentIds: [], defaultThemeId: null },

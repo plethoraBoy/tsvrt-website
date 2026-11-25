@@ -16,11 +16,17 @@ for (const envPath of envPaths) {
 }
 const provider = (process.env.DATABASE_PROVIDER || "sqlite").toLowerCase();
 const isPostgres = provider === "postgresql" || provider === "postgres";
-// Backend runtime prefers POSTGRES_URL when the provider is PostgreSQL; back up
-// the same database rather than falling back to a stale local DATABASE_URL.
+// pg_dump must use the direct/session connection (port 5432), never the
+// transaction pooler (port 6543, ?pgbouncer=true): dumps can span multiple
+// connections and are unreliable through pgbouncer.
 const databaseUrl = isPostgres
-  ? process.env.POSTGRES_URL || process.env.DATABASE_URL || ""
+  ? process.env.DIRECT_URL || process.env.SUPABASE_DB_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL || ""
   : process.env.DATABASE_URL || "";
+if (isPostgres && !process.env.DIRECT_URL && !process.env.SUPABASE_DB_URL) {
+  console.warn(
+    "[backup] DIRECT_URL is not set; falling back to a pooler URL. Set DIRECT_URL to the Supabase session connection for reliable dumps.",
+  );
+}
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const backupDir = join(root, "backups");
 mkdirSync(backupDir, { recursive: true });
@@ -50,7 +56,7 @@ if (provider === "sqlite") {
   }
   console.log(`SQLite backup written to ${output}`);
 } else if (provider === "postgresql" || provider === "postgres") {
-  if (!databaseUrl) throw new Error("POSTGRES_URL (or DATABASE_URL) is required for PostgreSQL backups.");
+  if (!databaseUrl) throw new Error("DIRECT_URL (or SUPABASE_DB_URL / DATABASE_URL) is required for PostgreSQL backups.");
   let parsed;
   try {
     parsed = new URL(databaseUrl);

@@ -15,12 +15,12 @@ function isTheme(value: string | null | undefined): value is Theme {
 }
 
 export function readThemePreference(): Theme {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "light";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return isTheme(stored) ? stored : "system";
+    return isTheme(stored) ? stored : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 
@@ -74,7 +74,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  theme: "system",
+  theme: "light",
   hydrate: () => {
     const theme = readThemePreference();
     applyTheme(theme);

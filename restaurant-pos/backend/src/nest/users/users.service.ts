@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { hashPassword } from "../../utils/password.js";
+import { PUBLIC_USER_SELECT } from "../../utils/public-user.js";
 import { normalizeUsername } from "../../utils/user-identifier.js";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
@@ -82,7 +83,7 @@ export class UsersService {
   shifts(branchId?: string) {
     return this.prisma.shift.findMany({
       where: branchId ? { branchId } : {},
-      include: { user: true },
+      include: { user: { select: PUBLIC_USER_SELECT } },
       orderBy: { startTime: "desc" },
     });
   }
@@ -90,7 +91,7 @@ export class UsersService {
   attendance(userId?: string) {
     return this.prisma.attendance.findMany({
       where: userId ? { userId } : {},
-      include: { user: true },
+      include: { user: { select: PUBLIC_USER_SELECT } },
       orderBy: { clockIn: "desc" },
     });
   }

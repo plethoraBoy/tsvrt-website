@@ -80,36 +80,36 @@ export default function ThemeBuilderResponsivePreview() {
           <h2 className="section-title">{label("responsive.title")}</h2>
           <p className="field-help mt-0.5">{label("responsive.description")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Tabs value={mode} onValueChange={(value) => setMode(value as StudioMode)} className="min-w-0">
-            <TabsList label={label("studio.editMode")}>
-              {(["light", "dark"] as StudioMode[]).map((value) => (
-                <TabsTrigger key={value} value={value} className="min-h-9">
-                  {builderOptionLabel(locale, value)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-          <Tabs
-            value={device}
-            onValueChange={(value) => setDevice(value as DeviceKey)}
-            className="min-w-0"
-          >
-            <TabsList label={label("responsive.title")}>
-              {DEVICES.map(({ id, icon: Icon, width: deviceWidth }) => (
-                <TabsTrigger
-                  key={id}
-                  value={id}
-                  icon={<Icon size={13} aria-hidden />}
-                  className="min-h-9"
-                  title={`${deviceWidth}`}
-                >
-                  {label(`responsive.${id}`)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
+        {/* Three direct children + justify-between: preview title first,
+            Light/Dark in the centre, device switch last. */}
+        <Tabs value={mode} onValueChange={(value) => setMode(value as StudioMode)} className="min-w-0 shrink-0">
+          <TabsList label={label("studio.editMode")}>
+            {(["light", "dark"] as StudioMode[]).map((value) => (
+              <TabsTrigger key={value} value={value} className="min-h-9">
+                {builderOptionLabel(locale, value)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <Tabs
+          value={device}
+          onValueChange={(value) => setDevice(value as DeviceKey)}
+          className="min-w-0 shrink-0"
+        >
+          <TabsList label={label("responsive.title")}>
+            {DEVICES.map(({ id, icon: Icon, width: deviceWidth }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                icon={<Icon size={13} aria-hidden />}
+                className="min-h-9"
+                title={`${deviceWidth}`}
+              >
+                {label(`responsive.${id}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
       <div
         className="flex justify-center overflow-x-auto border-t border-line bg-secondary p-3"

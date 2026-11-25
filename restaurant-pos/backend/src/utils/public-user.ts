@@ -12,6 +12,20 @@ export interface PublicUser {
   branchName: string | null;
 }
 
+/**
+ * Safe Prisma projection for embedded user references in list endpoints.
+ * Never replace this with `include: { user: true }`: that would serialize
+ * `passwordHash` and `monthlySalary` to any caller with `staff.view`.
+ */
+export const PUBLIC_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  username: true,
+  role: { select: { id: true, name: true } },
+  branch: { select: { id: true, name: true } },
+} as const;
+
 interface UserLike {
   id: string;
   name: string;

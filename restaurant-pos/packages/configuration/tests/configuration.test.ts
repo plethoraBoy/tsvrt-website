@@ -12,7 +12,7 @@ import {
 describe("configuration contract", () => {
   it("exposes exactly three appearance modes", () => {
     expect(APPEARANCE_MODES).toEqual(["light", "dark", "system"]);
-    expect(DEFAULT_APPEARANCE).toBe("system");
+    expect(DEFAULT_APPEARANCE).toBe("light");
   });
 
   it("exposes exactly the supported locales", () => {

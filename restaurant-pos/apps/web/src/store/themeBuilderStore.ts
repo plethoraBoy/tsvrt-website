@@ -593,7 +593,7 @@ export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
   version: THEME_BUILDER_CONFIG_VERSION,
   components: {},
   themeName: "Balanced",
-  appearance: "system",
+  appearance: "light",
   density: "comfortable",
   cardPadding: 20,
   cardRadius: 14,

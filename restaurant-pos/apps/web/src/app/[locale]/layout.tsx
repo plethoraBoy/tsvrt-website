@@ -38,12 +38,12 @@ type LocaleLayoutProps = {
   params: Promise<{ locale: string }>;
 };
 
-const themeScript = `(function(){try{var p=localStorage.getItem("theme");var v=p==="light"||p==="dark"?p:(p==="system"||!p?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):"light");var r=document.documentElement;r.setAttribute("data-theme",v);r.style.colorScheme=v;}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+const themeScript = `(function(){try{var p=localStorage.getItem("theme");var v=p==="light"||p==="dark"?p:(p==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):"light");var r=document.documentElement;r.setAttribute("data-theme",v);r.style.colorScheme=v;}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
 
 const themeBuilderScript = `(function(){try{
   var stored=localStorage.getItem("pos_theme_builder_v1");if(!stored)return;
   var c=JSON.parse(stored);if(!c||typeof c!=="object")return;
-  var pref=localStorage.getItem("theme");var resolved=pref==="light"||pref==="dark"?pref:(pref==="system"||!pref?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):"light");
+  var pref=localStorage.getItem("theme");var resolved=pref==="light"||pref==="dark"?pref:(pref==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):"light");
   var appearance=c.appearance;var mode=appearance==="light"||appearance==="dark"?appearance:resolved;
   var root=document.documentElement,style=root.style,fallbacks=${themeFallbacksJson};
   if(appearance==="light"||appearance==="dark"){root.setAttribute("data-theme",appearance);style.colorScheme=appearance;}

@@ -4,6 +4,13 @@ import { PrismaService } from "../prisma/prisma.service";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
 
+/** Clamp an untrusted `take` query to a finite, positive, bounded integer. */
+function parseTake(raw?: string): number {
+  const value = Number(raw ?? 100);
+  if (!Number.isFinite(value)) return 100;
+  return Math.min(Math.max(Math.trunc(value), 1), 500);
+}
+
 @ApiTags("audit")
 @Controller("audit")
 export class AuditController {
@@ -20,7 +27,7 @@ export class AuditController {
       },
       include: { user: { select: { id: true, name: true, email: true } } },
       orderBy: { createdAt: "desc" },
-      take: Math.min(Number(take || 100), 500),
+      take: parseTake(take),
     });
   }
 }

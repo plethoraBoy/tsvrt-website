@@ -21,6 +21,17 @@ jobs:
     defaults:
       run:
         working-directory: restaurant-pos
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: skyview_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       # Build-time only values. Real secrets are injected by the deployment platform.
       BACKEND_ORIGIN: http://127.0.0.1:4000
@@ -29,8 +40,10 @@ jobs:
       NEXT_PUBLIC_SOCKET_URL: http://127.0.0.1:4000
       JWT_SECRET: ci-only-access-secret-not-for-deployment
       JWT_REFRESH_SECRET: ci-only-refresh-secret-not-for-deployment
-      DATABASE_PROVIDER: sqlite
-      DATABASE_URL: file:./dev.db
+      DATABASE_PROVIDER: postgresql
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/skyview_test?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/skyview_test?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/skyview_test?schema=public
 
     steps:
       - name: Checkout

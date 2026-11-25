@@ -47,7 +47,7 @@ services:
       - key: CORS_ORIGIN
         value: https://theskyview.vercel.app,https://tsvrt-web.vercel.app
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: "false"
 
   - type: web
     name: skyview-core-api
@@ -77,7 +77,7 @@ services:
       - key: CORS_ORIGIN
         value: https://theskyview.vercel.app,https://tsvrt-web.vercel.app
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: "false"
 
   - type: web
     name: skyview-catalog-api
@@ -107,7 +107,7 @@ services:
       - key: CORS_ORIGIN
         value: https://theskyview.vercel.app,https://tsvrt-web.vercel.app
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: "false"
 
   - type: web
     name: skyview-orders-api
@@ -137,7 +137,7 @@ services:
       - key: CORS_ORIGIN
         value: https://theskyview.vercel.app,https://tsvrt-web.vercel.app
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: "false"
 
   - type: web
     name: skyview-analytics-api
@@ -167,7 +167,7 @@ services:
       - key: CORS_ORIGIN
         value: https://theskyview.vercel.app,https://tsvrt-web.vercel.app
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: "false"
 
 # One shared group is essential: every service must verify tokens with the same
 # secrets, otherwise a login minted by "core" is rejected by the other services.

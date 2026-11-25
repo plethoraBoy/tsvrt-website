@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BRAND } from "@/components/BrandLogo";
+import { captureMobileException } from "@/lib/monitoring";
 
 interface State {
   error: Error | null;
@@ -21,6 +22,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error(`${BRAND.applicationName} fatal render error`, error, info.componentStack);
+    captureMobileException(error, { operation: "mobile.render.error" });
   }
 
   private reset = (): void => {

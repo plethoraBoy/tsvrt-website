@@ -58,7 +58,7 @@ export function themeConfigKey(selector: ThemeConfigSelector): string {
 export const SYSTEM_THEME_DEFAULTS: Record<string, unknown> = Object.freeze({
   version: 2,
   themeName: "Balanced",
-  appearance: "system",
+  appearance: "light",
   density: "comfortable",
   components: {},
 });

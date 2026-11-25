@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@restaurant-pos/ui";
 import BrandMark from "@/components/shared/BrandMark";
+import { captureWebException } from "@/lib/monitoring";
 
 export default function AppError({
   error,
@@ -17,6 +18,7 @@ export default function AppError({
 
   useEffect(() => {
     console.error(error);
+    captureWebException(error, { operation: "app.route.error" });
   }, [error]);
 
   return (

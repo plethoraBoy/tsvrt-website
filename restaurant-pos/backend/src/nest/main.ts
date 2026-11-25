@@ -10,7 +10,10 @@ import { AppModule } from "./app.module";
 import { resolveRequestLocale, translate, type LocaleRequest } from "./common/i18n";
 import { decimalReplacer } from "./common/money";
 import { resolveCorsOrigins } from "../config/runtime.js";
-import { initSocket } from "../lib/socket.js";
+import { initSocket, socket } from "../lib/socket.js";
+import { registerGracefulShutdown } from "../lib/graceful-shutdown.js";
+import { captureException, newRequestId } from "../lib/monitoring.js";
+import { PrismaService } from "./prisma/prisma.service";
 
 interface CreateNestAppOptions {
   /** The Express gateway initializes Socket.IO on the shared public server. */
@@ -36,6 +39,12 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
   const app = await NestFactory.create(AppModule, { cors: { origin: corsOrigins, credentials: true } });
   const config = app.get(ConfigService);
 
+  // Behind Render/Vercel the socket address is the proxy's. Trust exactly one
+  // hop by default in production so per-IP rate limiting cannot be bypassed by
+  // spoofed X-Forwarded-For headers. Override with TRUST_PROXY for other topologies.
+  const trustProxy = process.env.TRUST_PROXY ?? (process.env.NODE_ENV === "production" ? "1" : false);
+  app.getHttpAdapter().getInstance().set("trust proxy", trustProxy);
+
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -57,12 +66,25 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
     }),
   );
 
+  // Correlation ID: echoed to clients and reused in logs and error reports.
+  // Only a strict token shape is accepted from upstream so this cannot become
+  // a header-injection or log-forging vector.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const incoming = req.header("x-request-id");
+    const requestId = incoming && /^[A-Za-z0-9._-]{1,64}$/.test(incoming) ? incoming : newRequestId();
+    (req as Request & { id?: string }).id = requestId;
+    res.setHeader("X-Request-Id", requestId);
+    next();
+  });
+
   // The default gateway mounts this Express instance, so limiting here covers
   // both bare Nest and the gateway without touching the legacy app limiter.
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
       limit: config.get<number>("rateLimitMax") || 1000,
+      standardHeaders: "draft-7",
+      legacyHeaders: false,
     }),
   );
 
@@ -109,7 +131,23 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
     return next();
   });
 
-  app.use("/health", (_req: Request, res: Response) => res.status(200).json({ status: "ok" }));
+  // Exact GET handlers on the underlying Express instance: `app.use("/health")`
+  // would also swallow `/health/ready`, and Nest's `app.get()` is DI lookup.
+  const http = app.getHttpAdapter().getInstance();
+  http.get("/health", (_req: Request, res: Response) => res.status(200).json({ status: "ok" }));
+
+  // Readiness is deliberately separate from liveness: uptime monitors and
+  // orchestrators can detect a dead database without taking the whole API down.
+  // No connection string or driver error detail is ever returned to the caller.
+  http.get("/health/ready", async (_req: Request, res: Response) => {
+    try {
+      const prisma = app.get(PrismaService, { strict: false });
+      await prisma.$queryRaw`SELECT 1`;
+      res.status(200).json({ status: "ok", database: "up" });
+    } catch {
+      res.status(503).json({ status: "error", database: "down" });
+    }
+  });
 
   app.use((_req: Request, res: Response, next: NextFunction) => {
     const json = res.json.bind(res);
@@ -140,7 +178,14 @@ if (require.main === module) {
       const config = app.get(ConfigService);
       const port = config.get<number>("port") || 4000;
       const docs = config.get<boolean>("swaggerEnabled") ? " (docs at /docs)" : "";
-      return app.listen(port, () => console.log(`Nest API listening on http://localhost:${port}${docs}`));
+      const server = app.getHttpServer();
+      // Never let a slow or stalled client hold a request (and a DB connection)
+      // open indefinitely. Headers get a slightly longer allowance than body.
+      server.requestTimeout = 30_000;
+      server.headersTimeout = 35_000;
+      const listening = server.listen(port, () => console.log(`Nest API listening on http://localhost:${port}${docs}`));
+      registerGracefulShutdown({ server: listening, io: socket.io, close: () => app.close() });
+      return listening;
     })
     .catch((error) => {
       console.error(error);
