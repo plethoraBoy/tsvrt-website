@@ -8,6 +8,8 @@ import { Button, Field, Input, TextArea, type DataTableColumn, useToast } from "
 import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { LocalizedDataTable as DataTable } from "@/components/common/LocalizedDataTable";
 import api from "@/lib/api";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
+import { fetchFloors } from "@/lib/tables/api";
 import { useDateTime } from "@/lib/format";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuthStore } from "@/store/authStore";
@@ -61,18 +63,11 @@ export default function ReservationsPage() {
     enabled: canView,
   });
   const tablesQuery = useQuery({
-    queryKey: ["reservation-tables", branchId],
-    queryFn: async (): Promise<DiningTableRecord[]> => {
-      try {
-        const floors = await api.get<{ tables?: DiningTableRecord[] }[]>("/floors", {
-          params: branchId ? { branchId } : undefined,
-        });
-        return (floors.data ?? []).flatMap((floor) => floor.tables ?? []);
-      } catch {
-        return [];
-      }
-    },
+    queryKey: queryKeys.tables.floors(branchId),
+    queryFn: () => fetchFloors(branchId),
+    select: (floors) => floors.flatMap((floor) => floor.tables ?? []) as DiningTableRecord[],
     enabled: canView,
+    ...queryOptionsFor("tables"),
     retry: false,
   });
 

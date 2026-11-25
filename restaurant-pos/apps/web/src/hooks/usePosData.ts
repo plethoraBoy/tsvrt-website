@@ -9,6 +9,7 @@ import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { DEFAULT_TAX_RULE, type PosCustomer } from "@/store/cartStore";
 
 const EMPTY_MENU: LooseMenuRecord[] = [];
+const EMPTY_FLOORS: FloorRecord[] = [];
 
 export interface CategoryRecord {
   id: string;
@@ -54,9 +55,11 @@ export function usePosData(branchId?: string) {
   });
 
   const floors = useQuery({
-    queryKey: ["floors", branchId],
+    queryKey: queryKeys.tables.floors(branchId),
     queryFn: async () =>
       (await api.get<FloorRecord[]>("/floors", { params: { branchId } })).data,
+    select: (rows) => rows ?? EMPTY_FLOORS,
+    ...queryOptionsFor("tables"),
   });
 
   const customers = useQuery({

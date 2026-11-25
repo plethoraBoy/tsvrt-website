@@ -10,6 +10,7 @@ import { RefreshCw } from "lucide-react";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import { Link } from "@/i18n/navigation";
 import { useMoney } from "@/lib/format";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import { fetchFloors, fetchOrdersByTables } from "@/lib/tables/api";
 import { liveStateForTable, liveTableStyles, type LiveTableState } from "@/lib/tables/live";
 import type { NumericValue, OrderSummary } from "@/lib/tables/types";
@@ -80,14 +81,19 @@ export default function LiveTableView() {
   const branchId = useAuthStore((state) => state.user?.branchId);
   const [detailTableId, setDetailTableId] = useState<string | null>(null);
 
-  const floorsQuery = useQuery({ queryKey: ["floors", branchId], queryFn: () => fetchFloors(branchId) });
+  const floorsQuery = useQuery({
+    queryKey: queryKeys.tables.floors(branchId),
+    queryFn: () => fetchFloors(branchId),
+    ...queryOptionsFor("tables"),
+  });
   const floors = useMemo(() => floorsQuery.data ?? [], [floorsQuery.data]);
   const allTables = useMemo(() => floors.flatMap((floor) => floor.tables), [floors]);
   const tableIds = useMemo(() => allTables.map((table) => table.id), [allTables]);
   const ordersQuery = useQuery({
-    queryKey: ["table-orders", tableIds],
+    queryKey: queryKeys.tables.byTables(tableIds),
     queryFn: () => fetchOrdersByTables(tableIds),
     enabled: tableIds.length > 0,
+    ...queryOptionsFor("tables"),
   });
   const orders = useMemo(() => ordersQuery.data ?? [], [ordersQuery.data]);
 
@@ -123,8 +129,7 @@ export default function LiveTableView() {
             variant="outline"
             size="sm"
             onClick={() => {
-              void queryClient.invalidateQueries({ queryKey: ["floors"] });
-              void queryClient.invalidateQueries({ queryKey: ["table-orders"] });
+              void queryClient.invalidateQueries({ queryKey: queryKeys.tables.all() });
             }}
           >
             <RefreshCw size={14} aria-hidden /> {t("tables.live.refresh")}

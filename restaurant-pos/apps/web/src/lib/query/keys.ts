@@ -31,10 +31,10 @@ export const queryKeys = {
   },
   tables: {
     all: () => ["tables"] as const,
-    floors: (branchId?: string | null) => ["floors", branchId ?? null] as const,
-    mergeGroups: (floorId?: string | null) => ["table-merge-groups", floorId ?? null] as const,
-    byTables: (tableIds: readonly string[]) => ["table-orders", [...tableIds]] as const,
-    splits: (orderId: string) => ["order-splits", orderId] as const,
+    floors: (branchId?: string | null) => ["tables", "floors", branchId ?? null] as const,
+    mergeGroups: (floorId?: string | null) => ["tables", "merge-groups", floorId ?? null] as const,
+    byTables: (tableIds: readonly string[]) => ["tables", "orders", [...tableIds]] as const,
+    splits: (orderId: string) => ["tables", "splits", orderId] as const,
   },
   orders: {
     all: () => ["orders"] as const,

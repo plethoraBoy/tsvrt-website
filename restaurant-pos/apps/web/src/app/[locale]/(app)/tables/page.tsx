@@ -12,6 +12,7 @@ import SplitBillingPanel from "@/components/tables/SplitBillingPanel";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
 import { Link } from "@/i18n/navigation";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
+import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import {
   createSplits,
   createTable,
@@ -47,8 +48,9 @@ export default function TablesPage() {
   const [addTableOpen, setAddTableOpen] = useState(false);
 
   const floorsQuery = useQuery({
-    queryKey: ["floors", branchId],
+    queryKey: queryKeys.tables.floors(branchId),
     queryFn: () => fetchFloors(branchId),
+    ...queryOptionsFor("tables"),
   });
   const floors = floorsQuery.data ?? [];
   // A remembered floor can disappear after a refetch; fall back to a real one.
@@ -60,19 +62,22 @@ export default function TablesPage() {
   const tableIds = useMemo(() => tables.map((table) => table.id), [tables]);
 
   const groupsQuery = useQuery({
-    queryKey: ["table-merge-groups", activeFloorId],
+    queryKey: queryKeys.tables.mergeGroups(activeFloorId),
     queryFn: () => fetchMergeGroups(activeFloorId),
     enabled: !!activeFloorId,
+    ...queryOptionsFor("tables"),
   });
   const ordersQuery = useQuery({
-    queryKey: ["table-orders", tableIds],
+    queryKey: queryKeys.tables.byTables(tableIds),
     queryFn: () => fetchOrdersByTables(tableIds),
     enabled: tableIds.length > 0,
+    ...queryOptionsFor("tables"),
   });
   const splitsQuery = useQuery({
-    queryKey: ["order-splits", selectedOrderId],
+    queryKey: queryKeys.tables.splits(selectedOrderId),
     queryFn: () => fetchSplits(selectedOrderId),
     enabled: !!selectedOrderId,
+    ...queryOptionsFor("tables"),
   });
 
   const groups = groupsQuery.data ?? [];
@@ -84,12 +89,7 @@ export default function TablesPage() {
 
   const invalidateTables = async () => {
     setError("");
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["floors"] }),
-      queryClient.invalidateQueries({ queryKey: ["table-merge-groups"] }),
-      queryClient.invalidateQueries({ queryKey: ["table-orders"] }),
-      queryClient.invalidateQueries({ queryKey: ["order-splits"] }),
-    ]);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.tables.all() });
   };
   const onMutationError = (mutationError: unknown) => setError(apiError(mutationError));
 

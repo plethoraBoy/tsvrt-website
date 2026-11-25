@@ -8,7 +8,7 @@ describe("query key factories", () => {
       "orders",
       { branchId: "b1", status: "PENDING" },
     ]);
-    expect(queryKeys.tables.byTables(["t1", "t2"])).toEqual(["table-orders", ["t1", "t2"]]);
+    expect(queryKeys.tables.byTables(["t1", "t2"])).toEqual(["tables", "orders", ["t1", "t2"]]);
   });
 
   it("normalizes absent filters without changing identity", () => {
@@ -25,6 +25,12 @@ describe("query key factories", () => {
   it("exposes per-resource options", () => {
     expect(queryOptionsFor("menu").staleTime).toBe(queryPolicy.menu.staleTime);
     expect(queryOptionsFor("menu").refetchOnWindowFocus).toBe(false);
+  });
+
+  it("shares a tables prefix so one invalidation refreshes every table query", () => {
+    expect(queryKeys.tables.floors("b1")[0]).toBe("tables");
+    expect(queryKeys.tables.mergeGroups("f1")[0]).toBe("tables");
+    expect(queryKeys.tables.splits("o1")[0]).toBe("tables");
   });
 
   it("defines a policy for every domain", () => {
