@@ -124,44 +124,43 @@ export function CheckoutScreen({ onBack }: CheckoutScreenProps) {
     setPendingSync(await sqliteQueueDatabase.pendingCount());
   }, [setPendingSync]);
 
-  const finishSale = useCallback(
-    async (offline: boolean, orderId: string) => {
-      if (offline) {
-        haptic("warning");
-        toast.warning("Sale saved offline. It will sync automatically when the server is reachable.");
-      } else {
-        haptic("success");
-        toast.success("Payment recorded.");
-      }
-      setResult({
-        offline,
-        orderId,
-        amountMinor: totals.totalMinor,
-        method,
-        changeMinor: method === "CASH" ? Math.max(0, changeMinor) : 0,
-      });
-      await clearCart();
-      resetSellUi();
-      await refreshPending();
-    },
-    [changeMinor, clearCart, method, refreshPending, resetSellUi, toast, totals.totalMinor],
-  );
+  const finishSale = async (offline: boolean, orderId: string) => {
+    if (offline) {
+      haptic("warning");
+      toast.warning("Sale saved offline. It will sync automatically when the server is reachable.");
+    } else {
+      haptic("success");
+      toast.success("Payment recorded.");
+    }
+    setResult({
+      offline,
+      orderId,
+      amountMinor: totals.totalMinor,
+      method,
+      changeMinor: method === "CASH" ? Math.max(0, changeMinor) : 0,
+    });
+    await clearCart();
+    resetSellUi();
+    await refreshPending();
+  };
 
-  const queueSale = useCallback(
-    async (order: CreateOrderInput, payment: RecordPaymentInput, serverId: string | null, alreadySynced: boolean) => {
-      const rows = buildOfflineSaleRows({
-        order,
-        payment,
-        serverOrderId: serverId,
-        orderStatus: alreadySynced ? "SYNCED" : "PENDING",
-      });
-      await enqueueOfflineSale(sqliteQueueDatabase, rows);
-      await refreshPending();
-    },
-    [refreshPending],
-  );
+  const queueSale = async (
+    order: CreateOrderInput,
+    payment: RecordPaymentInput,
+    serverId: string | null,
+    alreadySynced: boolean,
+  ) => {
+    const rows = buildOfflineSaleRows({
+      order,
+      payment,
+      serverOrderId: serverId,
+      orderStatus: alreadySynced ? "SYNCED" : "PENDING",
+    });
+    await enqueueOfflineSale(sqliteQueueDatabase, rows);
+    await refreshPending();
+  };
 
-  const handlePay = useCallback(async () => {
+  const handlePay = async () => {
     // A second press (tap, keyboard, a11y) must never start a second sale.
     if (busy) return;
     if (totals.itemCount === 0) {
@@ -248,29 +247,7 @@ export function CheckoutScreen({ onBack }: CheckoutScreenProps) {
     } finally {
       setBusy(false);
     }
-  }, [
-    branchesQuery.data,
-    busy,
-    charges.deliveryChargeMinor,
-    charges.orderDiscountMinor,
-    charges.serviceChargeMinor,
-    changeMinor,
-    connectionStatus,
-    customerId,
-    finishSale,
-    insufficient,
-    lineDiscounts,
-    lines,
-    locale,
-    method,
-    notes,
-    orderType,
-    queueSale,
-    tableId,
-    toast,
-    totals.itemCount,
-    totals.totalMinor,
-  ]);
+  };
 
   const goBackStep = useCallback(() => setStep((current) => Math.max(0, current - 1) as StepIndex), []);
   const goNextStep = useCallback(() => setStep((current) => Math.min(3, current + 1) as StepIndex), []);

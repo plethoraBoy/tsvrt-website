@@ -9,12 +9,16 @@ const exists = (relative: string) => fs.existsSync(path.join(mobileRoot, relativ
 
 const REMOVED_LEGACY_SCREENS = [
   "src/app/(app)/menu.tsx",
+  "src/app/(app)/staff.tsx",
+  "src/app/(app)/notifications.tsx",
+] as const;
+
+const NEW_THIN_ROUTES = [
+  "src/app/(app)/dashboard.tsx",
   "src/app/(app)/kitchen.tsx",
   "src/app/(app)/inventory.tsx",
   "src/app/(app)/tables.tsx",
-  "src/app/(app)/staff.tsx",
   "src/app/(app)/customers.tsx",
-  "src/app/(app)/notifications.tsx",
 ] as const;
 
 const VIRTUALIZED_FEATURES = [
@@ -38,6 +42,15 @@ describe("mobile long lists use virtualized rows", () => {
   for (const file of REMOVED_LEGACY_SCREENS) {
     it(`${file} is removed`, () => {
       expect(exists(file)).toBe(false);
+    });
+  }
+
+  for (const file of NEW_THIN_ROUTES) {
+    it(`${file} is a thin adapter with no legacy styling`, () => {
+      const source = read(file);
+      expect(source).not.toContain("StyleSheet.create");
+      expect(source).not.toContain("useAppTheme");
+      expect(source.length).toBeLessThan(1200);
     });
   }
 

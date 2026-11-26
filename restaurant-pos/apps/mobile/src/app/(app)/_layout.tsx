@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, usePathname, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useMemo, useState, type ComponentProps } from "react";
 import { View } from "react-native";
 import {
   AppHeader,
@@ -154,17 +154,14 @@ export default function AppShellLayout() {
   const pendingSync = useSessionStore((state) => state.pendingSync);
   const signOut = useSessionStore((state) => state.signOut);
   const [signOutOpen, setSignOutOpen] = useState(false);
-  // Detail routes (e.g. checkout) have no tab: keep the last permitted tab.
-  const lastTab = useRef<ScreenKey>("sell");
 
   // Navigation is derived from backend grants only; unknown roles fail closed.
   const visibleTabs = useMemo(() => TABS.filter((tab) => canUseScreen(permissions, tab.key)), [permissions]);
 
   const routedTab = tabForRoute(pathname);
   const permittedRoute = routedTab && canUseScreen(permissions, routedTab.key) ? routedTab.key : undefined;
-  if (permittedRoute) lastTab.current = permittedRoute;
-  const effectiveTab =
-    visibleTabs.find((tab) => tab.key === (permittedRoute ?? lastTab.current)) ?? visibleTabs[0];
+  // Detail routes (e.g. checkout) have no tab; fall back to the first permitted tab.
+  const effectiveTab = visibleTabs.find((tab) => tab.key === permittedRoute) ?? visibleTabs[0];
 
   const handleTabChange = useCallback(
     (key: ScreenKey) => {
