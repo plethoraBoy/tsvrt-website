@@ -9,7 +9,7 @@ module.exports = {
   darkMode: "class",
   presets: [
     require("nativewind/preset"),
-    require("@restaurant-pos/configuration/tailwind-preset"),
+    require("../../packages/configuration/src/tailwind-preset.ts"),
   ],
   theme: {
     extend: {
