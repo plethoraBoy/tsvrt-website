@@ -205,7 +205,7 @@ export class WebAppLoader {
       const server = this.startNextServer(serverPath, path.dirname(serverPath), port);
       const url = `http://127.0.0.1:${port}`;
       try {
-        await waitForHttp(url, this.options.webStartupTimeoutMs ?? 15_000, locale);
+        await waitForHttp(url, this.options.webStartupTimeoutMs ?? 8_000, locale);
       } catch (error) {
         // Give a freshly spawned child a moment to initialize before killing it.
         // On loaded systems the process can otherwise be terminated before it

@@ -16,7 +16,10 @@ export function baseOptions({ entryPoint, outfile, dev = false }) {
     sourcemap: true,
     minify: !dev,
     legalComments: "none",
-    external: ["electron", "electron-updater"],
+    // Native addons must stay external: esbuild rewrites their require path
+    // relative to the bundle, so the packed app looks for
+    // dist/build/Release/better_sqlite3.node instead of the unpacked prebuild.
+    external: ["electron", "electron-updater", "better-sqlite3"],
     define: {
       "process.env.NODE_ENV": JSON.stringify(dev ? "development" : "production")
     },

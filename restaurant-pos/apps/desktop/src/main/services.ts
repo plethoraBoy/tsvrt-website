@@ -65,7 +65,9 @@ export async function createServices(options: ServiceOptions): Promise<DesktopSe
     envFilePath,
     resourcesPath: options.resourcesPath
   });
-  await backend.start();
+  // Start in the background: a missing/invalid runtime env file must never
+  // delay or block the POS window. Status is reported via app:getLanInfo.
+  void backend.start().catch((error) => console.error("[desktop] backend start failed:", error));
 
   const broadcast = (channel: string, payload: unknown): void => {
     for (const window of electron.BrowserWindow.getAllWindows()) {

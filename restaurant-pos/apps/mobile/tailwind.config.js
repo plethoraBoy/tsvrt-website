@@ -75,7 +75,9 @@ module.exports = {
   darkMode: "class",
   presets: [
     require("nativewind/preset"),
-    require("@restaurant-pos/configuration/tailwind-preset"),
+    // Short build paths copy apps/mobile without workspace symlinks; resolve
+    // the shared preset by relative path (same fix as the earlier APK build).
+    require("../../packages/configuration/src/tailwind-preset.ts"),
   ],
   theme: {
     extend: {

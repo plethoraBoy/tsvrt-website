@@ -66,7 +66,14 @@ To build against the deployed Render API instead: set `DESKTOP_BACKEND_ORIGIN` t
 8. **Products / stock, Reports, Shift, Settings:** role gating, low-stock list, dependency-free bars, cash variance, theme + language, print-via-desktop placeholder.
 9. Windows Firewall: block port 3000 and confirm the app shows a friendly offline state; re-allow and confirm recovery.
 
-## 5. Known limits
+## 5. Troubleshooting a packaged app that will not open
+
+- Main-process logs are written to `%APPDATA%\Skyview POS\logs\desktop.log`.
+- If the log shows `Cannot find module ... better_sqlite3.node`, rebuild with `node scripts/build-desktop-prod.mjs`: the native addon must stay external to the esbuild bundle and be unpacked from `app.asar` (see `scripts/esbuild-options.mjs` and `electron-builder.yml`).
+- A missing `backend.env` no longer blocks the window: the managed gateway starts in the background and its status appears on **Admin → Mobile server**. If main-process startup still fails, a visible error window is shown instead of a silent background process.
+- The managed gateway is optional: set `POS_SKIP_MANAGED_BACKEND=1` when using a remote API fallback.
+
+## 6. Known limits
 
 - The bundled gateway needs an existing PostgreSQL deployment; it does not ship a database.
 - Staff PIN hashes must exist server-side (`prisma/seed.ts` is the dev source).

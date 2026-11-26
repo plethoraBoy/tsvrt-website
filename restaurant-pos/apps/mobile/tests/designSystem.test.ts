@@ -82,7 +82,9 @@ describe("design-system configuration", () => {
     const env = read("nativewind-env.d.ts");
 
     expect(tailwind).toContain('require("nativewind/preset")');
-    expect(tailwind).toContain('require("@restaurant-pos/configuration/tailwind-preset")');
+    // Short APK build trees have no workspace symlinks, so the shared preset
+    // is required by relative path (see the earlier APK build fix).
+    expect(tailwind).toContain('require("../../packages/configuration/src/tailwind-preset.ts")');
     expect(tailwind).toContain("darkMode");
     expect(tailwind).toContain("screens");
     expect(babel).toContain("nativewind/babel");

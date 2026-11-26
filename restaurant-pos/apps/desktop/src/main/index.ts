@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { APP_NAME } from "./brand";
+import { APP_NAME, BRAND_COLORS, windowIconPath } from "./brand";
 import { registerIpcHandlers } from "./ipc";
 import { createServices, type DesktopServices } from "./services";
 import { createMainWindow } from "./window";
@@ -102,6 +102,31 @@ async function openWindow(): Promise<void> {
   await windowController.open();
 }
 
+/** Last-resort visible failure: never leave a running main process with no window. */
+function showFatalError(error: unknown): void {
+  logAppEvent("startup-failed", { error: String(error) });
+  try {
+    const window = new electron.BrowserWindow({
+      width: 900,
+      height: 620,
+      show: false,
+      backgroundColor: BRAND_COLORS.windowBackgroundLight,
+      title: APP_NAME,
+      icon: windowIconPath(electron),
+      webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
+    });
+    window.once("ready-to-show", () => {
+      if (!window.isDestroyed()) {
+        window.show();
+        window.focus();
+      }
+    });
+    void window.loadFile(path.join(resourcesPath(), "error.html")).catch(() => undefined);
+  } catch (windowError) {
+    console.error("[desktop] fatal error window failed:", windowError);
+  }
+}
+
 electron.app.on("second-instance", (_event, argv) => {
   logAppEvent("second-instance", { argvCount: Array.isArray(argv) ? argv.length : 0 });
   electron.app.focus?.();
@@ -156,6 +181,7 @@ if (!hasLock) {
       services.updater.initialize();
     } catch (error) {
       console.error("[desktop] startup failed:", error);
+      showFatalError(error);
     }
   });
 

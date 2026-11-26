@@ -40,8 +40,9 @@ asar: true
 # required here, so use the bundled prebuilt binary and unpack it from asar.
 npmRebuild: false
 asarUnpack:
-  - "**/node_modules/better-sqlite3/prebuilds/**"
-  - "**/node_modules/better-sqlite3/lib/**"
+  # Unpack the whole package so its prebuild loader can find the platform
+  # .node file from its own directory (esbuild keeps it external).
+  - "**/node_modules/better-sqlite3/**"
 
 win:
   icon: assets/app-icon.ico
