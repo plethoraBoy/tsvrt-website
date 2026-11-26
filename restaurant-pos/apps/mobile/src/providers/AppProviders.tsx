@@ -4,6 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AppState, Text, View } from "react-native";
 import { BRAND, BrandLogo } from "@/components/BrandLogo";
 import { ToastProvider } from "@/components/designSystem";
+// The rebuilt POS screens use the new design-system toast context. The legacy
+// provider above is kept for the remaining legacy modules; both must be mounted.
+import { ToastProvider as PosToastProvider } from "@/components/design-system";
 import { getApiBaseUrl, setApiBaseUrl } from "@/lib/api";
 import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
 import { installUnhandledRejectionReporter, reportBootFailure } from "@/lib/bootSafety";
@@ -155,7 +158,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
               <AuthProvider initialOfflineAccess={offlineAccess}>
                 <AccessProvider>
                   <ToastProvider>
-                    <SyncProvider>{children}</SyncProvider>
+                    <PosToastProvider>
+                      <SyncProvider>{children}</SyncProvider>
+                    </PosToastProvider>
                   </ToastProvider>
                 </AccessProvider>
               </AuthProvider>

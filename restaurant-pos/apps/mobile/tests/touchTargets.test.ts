@@ -54,7 +54,7 @@ describe("mobile touch targets", () => {
 
   it("shares the Tailwind preset from configuration", () => {
     const tailwind = read("tailwind.config.js");
-    expect(tailwind).toContain('require("@restaurant-pos/configuration/tailwind-preset")');
+    expect(tailwind).toContain('require("../../packages/configuration/src/tailwind-preset.ts")');
     expect(tailwind).toContain('require("nativewind/preset")');
   });
 });

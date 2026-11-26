@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { applyPairingToken, PAIRING_TOKEN_HEADER } from "@/lib/api/pairingHeaders";
 import { friendlyApiMessage, toPosApiError } from "@/lib/api/errors";
@@ -5,6 +8,15 @@ import { normalizeLanUrl, parsePairingPayload } from "@/lib/api/url";
 import { toPinLoginRequest, toPinLoginResult, PIN_RULE } from "@/features/auth/pinRequest";
 import { canEnterApp, decideRoute, decisionTarget } from "@/features/auth/guard";
 import { backoffDelay, probeConnection } from "@/features/connection/probe";
+
+describe("root provider wiring", () => {
+  it("mounts the design-system ToastProvider used by the rebuilt screens", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const providers = fs.readFileSync(path.join(root, "src", "providers", "AppProviders.tsx"), "utf8");
+    expect(providers).toContain('from "@/components/design-system"');
+    expect(providers).toContain("<PosToastProvider>");
+  });
+});
 
 describe("mobile POS server URL normalization", () => {
   it("turns a bare LAN address into http://<ip>:3000/api", () => {
