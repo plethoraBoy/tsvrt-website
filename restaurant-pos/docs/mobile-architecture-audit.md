@@ -1,13 +1,14 @@
 # Native Mobile POS Architecture Audit
 
 Date: 2026-11-26  
-Phase: 0/1 audit and implementation plan  
+Phase: 0/1 audit and implementation plan — updated for the autonomous full rebuild  
 Scope: `restaurant-pos/apps/mobile`, with `apps/web`, `backend`, and `packages/*` used as functional contract references.
 
-## Gate status
+## Execution mode
 
-- Gate 1 audit was presented in chat and approved.
-- This document is the durable record of that audit.
+- This run is fully autonomous: no approval gates.
+- Work is on `feat/native-pos-rebuild`; `main` is not modified.
+- This document is the durable architecture and feature-contract record.
 - No backend schema changes are proposed.
 - No new runtime dependencies are proposed.
 
@@ -41,17 +42,21 @@ Scope: `restaurant-pos/apps/mobile`, with `apps/web`, `backend`, and `packages/*
 | `expo-sqlite` | `~58.0.18` |
 | MMKV | not installed |
 
-### Recorded checks — VERIFIED from recent runs
+### Recorded checks — VERIFIED
 
 | Check | Command | Result |
 |---|---|---|
 | Mobile types | `corepack yarn workspace @restaurant-pos/mobile typecheck` | PASS |
 | Mobile lint | `corepack yarn workspace @restaurant-pos/mobile lint` | PASS |
-| Mobile tests | `corepack yarn workspace @restaurant-pos/mobile test` | 26 files / 161 tests passed |
-| Android build | `corepack yarn build:apk` with `MOBILE_APK_TEMP_ROOT=C:\s`, `MOBILE_APK_ARCHS=arm64-v8a` | BUILD SUCCESSFUL; APK 42,999,613 bytes |
-| Device install | `adb uninstall` + `adb install` + launch | SUCCESS; Connect/PIN/POS shell reached on physical phone |
+| Mobile tests | `corepack yarn workspace @restaurant-pos/mobile test` | 27 files / 167 tests passed |
+| expo-doctor | `corepack yarn workspace @restaurant-pos/mobile doctor` | PASS — 20/20 checks |
+| Metro bundle export | `corepack yarn workspace @restaurant-pos/mobile build` | PASS — Android Hermes bundle ~6.6MB |
+| Android build | `corepack yarn build:apk` with `MOBILE_APK_TEMP_ROOT=C:\s`, `MOBILE_APK_ARCHS=arm64-v8a` | BUILD SUCCESSFUL; APK 42,998,469 bytes |
 | Web baseline | Recorded in `docs/architecture-audit.md`, `docs/PHASE7_VERIFICATION.md` | typecheck PASS; build PASS; 2 known pre-existing test failures |
 | Backend baseline | Recorded in `docs/PHASE_IMPLEMENTATION_STATUS.md` | typecheck PASS; pure/config tests PASS |
+
+Device observations from an earlier session are historical only. This autonomous
+run does not use a connected device; all hardware-dependent items are NOT VERIFIED.
 
 ### Not verified in the audit phase
 
@@ -379,12 +384,11 @@ Work:
 | Label | Item |
 |---|---|
 | VERIFIED | Read-only inspection of web, mobile, backend, schema, routes, endpoints, state, tests, build config |
-| VERIFIED | Worktree clean at `f5d1aa8`; no modifications made during audit |
-| VERIFIED | Recorded baseline: mobile typecheck/lint/tests green; 161 tests; Android build successful |
-| VERIFIED | Connect/PIN top spacing fixed on device after `f5d1aa8` |
-| NOT VERIFIED | POS shell top spacing still unresolved on device |
-| NOT VERIFIED | Native render/e2e tests, tablet matrix, performance profiling |
-| BLOCKED | Android emulator unavailable; physical device is the QA target |
+| VERIFIED | Clean `feat/native-pos-rebuild` branch; baseline typecheck, lint, 167 tests, doctor and Metro bundle export all PASS |
+| VERIFIED | Historical device run fixed the POS shell top band (header y≈170px) but this autonomous run does not rely on it |
+| NOT VERIFIED | Any device-only item in this run: haptics, gestures, printing, tablet rendering, measured performance |
+| NOT VERIFIED | Native render/e2e tests are not available in the installed toolchain |
+| BLOCKED | Android emulator has no hardware acceleration; no device is used in this run |
 | BLOCKED | No live PSP, no PIN provisioning endpoint, no physical printer on this machine |
 
 ## 14. Remaining issues and risks
@@ -399,3 +403,40 @@ Work:
 8. Checkout double-submit and hard-coded customer must be fixed before Phase 3 sign-off.
 9. APK uses ephemeral validation signing; not distribution-ready.
 10. Cleartext LAN HTTP is intentional but broad; production builds should prefer HTTPS.
+
+## 15. Existing mobile UI: replacement plan
+
+Every current route is classified. **UI REPLACE** means the screen JSX is deleted
+and rewritten from scratch in `src/features/*` with a thin `src/app` route file;
+**LOGIC KEEP** means services/hooks/stores are retained unchanged; **REMOVE**
+means the route is dead or superseded and must not ship.
+
+| Current route / file | Classification | Replacement | Logic retained |
+| --- | --- | --- | --- |
+| `src/app/_layout.tsx` | UI REPLACE (minimal) | Root provider/navigator shell with clamped safe area | `AppProviders`, `SessionBootstrap`, `themeVars` |
+| `src/app/index.tsx` | REMOVE | Redirect handled by `SessionBootstrap` decision | None |
+| `src/app/sign-in.tsx` | REMOVE | Superseded by `/login` PIN flow | Legacy password login API only if reused by adapter |
+| `src/app/access-denied.tsx` | UI REPLACE | Permission-denied state inside new shell | `canUseScreen` / RBAC |
+| `src/app/(onboarding)/connect.tsx` | UI REPLACE | New `ConnectScreen` | URL/pairing parsing, secure storage, probe |
+| `src/app/(onboarding)/login.tsx` | UI REPLACE | New `LoginScreen` | PIN request mapper, session store, keypad logic |
+| `src/app/(app)/_layout.tsx` | UI REPLACE | New `PosShell` with URL-synced tabs | Session guard, permissions, sign-out action |
+| `src/app/(app)/pos.tsx` | UI REPLACE | New `SellScreen` + `ProductGrid` + cart bar | Sell queries, cart store, totals, barcode SKU lookup |
+| `src/app/(app)/products.tsx` | UI REPLACE | New `ProductsScreen` | Product/stock queries and filters |
+| `src/app/(app)/orders.tsx` | UI REPLACE | New `OrdersScreen` | Order queries, filters, refund mutation |
+| `src/app/(app)/order-detail.tsx` | UI REPLACE | `OrderDetailSheet`/stack route | Order detail query, refund actions |
+| `src/app/(app)/checkout.tsx` | UI REPLACE | `CheckoutScreen` step flow | Payment mutation, idempotency, offline queue |
+| `src/app/(app)/dashboard.tsx` | UI REPLACE | New `DashboardScreen` | Report queries |
+| `src/app/(app)/tables.tsx` | UI REPLACE | New `TablesScreen` | Floor/table queries and mutations |
+| `src/app/(app)/kitchen.tsx` | UI REPLACE | New `KitchenScreen` | Ticket queries/status mutations |
+| `src/app/(app)/customers.tsx` | UI REPLACE | New `CustomersScreen` | Customer queries and create/update |
+| `src/app/(app)/inventory.tsx` | UI REPLACE | New `InventoryScreen` | Ingredient stock queries |
+| `src/app/(app)/reports.tsx` | UI REPLACE | New `ReportsScreen` | Dashboard/sales report queries |
+| `src/app/(app)/shift.tsx` | UI REPLACE | New `ShiftScreen` | Shift queries/mutations |
+| `src/app/(app)/settings.tsx` | UI REPLACE | New `SettingsScreen` | Connection, theme, locale, permissions |
+| `src/app/(app)/menu.tsx`, `staff.tsx`, `notifications.tsx`, `more.tsx` | REMOVE or fold into replacements | Covered by Products / Shift / Settings | No unique working logic beyond queries already mapped |
+| `src/components/ui.tsx`, `kit.tsx`, `designSystem.tsx` | REMOVE after migration | Single `src/components/design-system/` | Non-UI helpers only, moved before deletion |
+| `src/components/design-system/*` | UI REPLACE (rewrite in place) | New Night Service components | No business logic in these files |
+
+The rebuild deletes old UI files rather than keeping parallel versions. Any
+legacy logic that is still needed is extracted into `src/features/*` or `src/lib/*`
+before the JSX is removed.

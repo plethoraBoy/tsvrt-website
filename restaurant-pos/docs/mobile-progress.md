@@ -17,8 +17,11 @@ results are appended here.
 
 ## Phase 1 — Audit and design direction
 
-- [ ] Update `docs/mobile-architecture-audit.md` with required sections.
-- [ ] Create `docs/mobile-design-direction.md`.
+- [x] Updated `docs/mobile-architecture-audit.md` with autonomous execution mode,
+      current baseline, and the full existing-UI replacement plan.
+- [x] Created `docs/mobile-design-direction.md` — Night Service concept, full
+      colour/type/spacing/radius/elevation/icon/component/motion system, and
+      phone/tablet layouts for every required screen.
 
 ## Phase 2 — Native design system
 
