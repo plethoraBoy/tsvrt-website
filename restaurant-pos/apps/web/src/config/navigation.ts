@@ -388,6 +388,7 @@ const NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
   businessSettings: SlidersHorizontal,
   userManagement: UserCog,
   roleManagement: ShieldCheck,
+  subscriptionManagement: CreditCard,
   permissionManagement: KeyRound,
   approvalCenter: ClipboardCheck,
   applicationSettings: Settings,
@@ -507,6 +508,7 @@ const KEYWORD_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   backendApiManagement: ["api", "swagger", "பேக்எண்ட்"],
   mobileAppManagement: ["apk", "app", "மொபைல்"],
   roleManagement: ["roles", "permissions", "பங்குகள்"],
+  subscriptionManagement: ["plans", "billing", "tenants", "subscriptions"],
 };
 
 function keywordsFor(item: EnterpriseNavItem): string[] {
