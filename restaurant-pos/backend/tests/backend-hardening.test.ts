@@ -338,7 +338,7 @@ describe("fork backend hardening", () => {
   });
 
   it("scopes staff listings, attendance and shift writes to branch and actor", async () => {
-    const listed = await usersController.list(otherBranchId, cashier);
+    const listed = await usersController.list(otherBranchId, undefined, cashier);
     expect(listed.length).toBeGreaterThan(0);
     for (const row of listed) expect(row.branchId).toBe(mainBranchId);
 
