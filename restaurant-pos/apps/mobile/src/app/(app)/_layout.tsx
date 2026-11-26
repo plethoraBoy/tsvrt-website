@@ -102,7 +102,7 @@ export default function AppShellLayout() {
     <View className="flex-1 bg-background" style={{ backgroundColor: colors.background }}>
       <View
         className="border-b border-border bg-surface"
-        style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+        style={{ paddingTop: insets.top + 8, paddingBottom: 8 }}
       >
         <View className="w-full flex-row items-center justify-between gap-3 px-4" style={{ maxWidth: 1100, alignSelf: "center" }}>
           <View className="min-w-0 flex-1 gap-1">

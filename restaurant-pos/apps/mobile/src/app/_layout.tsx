@@ -2,6 +2,7 @@ import "../../global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { View } from "react-native";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { SessionBootstrap } from "@/features/auth/SessionBootstrap";
@@ -27,11 +28,16 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <AppErrorBoundary>
-      <AppProviders>
-        <SessionBootstrap>
-          <RootNavigator />
-        </SessionBootstrap>
-      </AppProviders>
+      {/* Screens read safe-area insets via useSafeAreaInsets/SafeAreaView.
+          Without this provider the inset defaults are wrong on Android and
+          push the whole POS shell hundreds of pixels down the screen. */}
+      <SafeAreaProvider>
+        <AppProviders>
+          <SessionBootstrap>
+            <RootNavigator />
+          </SessionBootstrap>
+        </AppProviders>
+      </SafeAreaProvider>
     </AppErrorBoundary>
   );
 }

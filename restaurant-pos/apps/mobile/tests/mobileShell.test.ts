@@ -16,6 +16,13 @@ describe("root provider wiring", () => {
     expect(providers).toContain('from "@/components/design-system"');
     expect(providers).toContain("<PosToastProvider>");
   });
+
+  it("mounts SafeAreaProvider so screens get correct device insets", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const layout = fs.readFileSync(path.join(root, "src", "app", "_layout.tsx"), "utf8");
+    expect(layout).toContain("SafeAreaProvider");
+    expect(layout).toContain("<SafeAreaProvider>");
+  });
 });
 
 describe("mobile POS server URL normalization", () => {
