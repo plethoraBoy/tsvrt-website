@@ -55,6 +55,7 @@ export default function SubscriptionsPage() {
   const [plan, setPlan] = useState(emptyPlan);
   const [tenant, setTenant] = useState(emptyTenant);
   const [selectedPlan, setSelectedPlan] = useState<Record<string, string>>({});
+  const [featureDraft, setFeatureDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
 
   const plansQuery = useQuery({
@@ -99,6 +100,25 @@ export default function SubscriptionsPage() {
     mutationFn: async ({ tenantId, planId }: { tenantId: string; planId: string }) =>
       (await api.put(`/tenants/${tenantId}/subscription`, { planId })).data,
     onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["saas", "tenants"] }),
+    onError: (mutationError) => setError(apiError(mutationError)),
+  });
+
+  const saveFeatures = useMutation({
+    mutationFn: async ({ planId, keys }: { planId: string; keys: string }) =>
+      (
+        await api.put(`/plans/${planId}/features`, {
+          features: keys
+            .split(",")
+            .map((key) => key.trim())
+            .filter(Boolean)
+            .map((featureKey) => ({ featureKey, limitValue: null })),
+        })
+      ).data,
+    onSuccess: async () => {
+      setError("");
+      setFeatureDraft({});
+      await queryClient.invalidateQueries({ queryKey: ["saas", "plans"] });
+    },
     onError: (mutationError) => setError(apiError(mutationError)),
   });
 
@@ -153,14 +173,39 @@ export default function SubscriptionsPage() {
           <div className="space-y-2">
             {plans.length ? (
               plans.map((item) => (
-                <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.code} · ₹{(item.priceMinor / 100).toFixed(2)}/{item.interval.toLowerCase()}
-                    </p>
+                <div key={item.id} className="space-y-2 rounded-lg border border-border px-3 py-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.code} · ₹{(item.priceMinor / 100).toFixed(2)}/{item.interval.toLowerCase()}
+                      </p>
+                    </div>
+                    <StatusBadge status={item.active ? "ACTIVE" : "INACTIVE"} />
                   </div>
-                  <StatusBadge status={item.active ? "ACTIVE" : "INACTIVE"} />
+                  {canManage ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        className="min-w-48 flex-1"
+                        value={featureDraft[item.id] ?? item.features.map((feature) => feature.featureKey).join(", ")}
+                        onChange={(event) => setFeatureDraft({ ...featureDraft, [item.id]: event.target.value })}
+                        placeholder="pos.sell, reports.view"
+                        aria-label={`${item.name} features`}
+                      />
+                      <Button
+                        variant="secondary"
+                        disabled={saveFeatures.isPending}
+                        onClick={() =>
+                          saveFeatures.mutate({
+                            planId: item.id,
+                            keys: featureDraft[item.id] ?? item.features.map((feature) => feature.featureKey).join(", "),
+                          })
+                        }
+                      >
+                        Save features
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ))
             ) : (
