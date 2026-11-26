@@ -36,6 +36,12 @@ const tenantSchema = z.object({
   billingEmail: z.string().email().optional(),
 });
 
+const deviceSchema = z.object({
+  deviceId: z.string().min(1).max(200),
+  label: z.string().max(120).optional(),
+  role: z.string().max(80).optional(),
+});
+
 const usageSchema = z.object({
   metric: z.string().min(1).max(80),
   idempotencyKey: z.string().min(1).max(200),
@@ -107,6 +113,25 @@ export class SubscriptionsController {
   @Permissions(PERMISSIONS.roles.view)
   tenantFeatures(@Param("tenantId") tenantId: string) {
     return this.service.getFeatures(tenantId);
+  }
+
+  @Get("tenants/:tenantId/devices")
+  @Permissions(PERMISSIONS.roles.view)
+  devices(@Param("tenantId") tenantId: string) {
+    return this.service.listDevices(tenantId);
+  }
+
+  @Post("tenants/:tenantId/devices")
+  @Permissions(PERMISSIONS.roles.update)
+  registerDevice(@Param("tenantId") tenantId: string, @Body() body: unknown) {
+    return this.service.registerDevice(tenantId, parse(deviceSchema, body));
+  }
+
+  @Patch("devices/:id")
+  @Permissions(PERMISSIONS.roles.update)
+  setDeviceActive(@Param("id") id: string, @Body() body: unknown) {
+    const active = z.boolean().parse((body as { active?: unknown })?.active);
+    return this.service.setDeviceActive(id, active);
   }
 
   @Post("tenants/:tenantId/usage")

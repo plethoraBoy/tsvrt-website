@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { resolveRegisteredDeviceIds, resolveRestaurantLanCidrs } from "../../../config/runtime";
+import { PrismaService } from "../../prisma/prisma.service";
 import type { AuthenticatedUser } from "../decorators/current-user.decorator";
 import { RESTAURANT_NETWORK_KEY } from "../decorators/restaurant-network.decorator";
 import { isAuthorizedRestaurantIp, normalizeIp } from "../network-policy";
@@ -8,7 +9,6 @@ import { isAuthorizedRestaurantIp, normalizeIp } from "../network-policy";
 const DENIED_MESSAGE =
   "Restaurant Network Required. Connect to the authorized restaurant Wi-Fi to continue taking orders.";
 
-/** Roles that are restricted to the restaurant LAN and registered devices. */
 const FLOOR_ROLES = new Set(["waiter", "captain", "kitchenstaff", "cashier"]);
 
 function roleKey(role: string | null | undefined): string {
@@ -24,9 +24,12 @@ interface NetworkRequest {
 
 @Injectable()
 export class RestaurantNetworkGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const required = this.reflector.getAllAndOverride<boolean>(RESTAURANT_NETWORK_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -43,9 +46,30 @@ export class RestaurantNetworkGuard implements CanActivate {
     if (!deviceId?.trim()) {
       throw new ForbiddenException(`${DENIED_MESSAGE} A registered device is required.`);
     }
-    const registered = resolveRegisteredDeviceIds();
-    if (registered.length && !registered.includes(deviceId.trim())) {
-      throw new ForbiddenException(`${DENIED_MESSAGE} This device is not registered.`);
+    const id = deviceId.trim();
+
+    const envDevices = resolveRegisteredDeviceIds();
+    if (envDevices.length) {
+      if (!envDevices.includes(id)) throw new ForbiddenException(`${DENIED_MESSAGE} This device is not registered.`);
+    } else {
+      // shortcut: a tenant with no registered devices accepts any signed-in device,
+      // so existing installations keep working until an admin registers devices.
+      const tenantId = request.user?.tenantId;
+      if (tenantId) {
+        const registered = await this.prisma.registeredDevice.findUnique({
+          where: { tenantId_deviceId: { tenantId, deviceId: id } },
+        });
+        const anyDevice = await this.prisma.registeredDevice.count({ where: { tenantId } });
+        if (anyDevice && (!registered || !registered.active)) {
+          throw new ForbiddenException(`${DENIED_MESSAGE} This device is not registered.`);
+        }
+        if (registered?.active) {
+          await this.prisma.registeredDevice.update({
+            where: { id: registered.id },
+            data: { lastSeenAt: new Date() },
+          });
+        }
+      }
     }
 
     const address = normalizeIp(request.ip ?? request.socket?.remoteAddress);

@@ -34,12 +34,22 @@ interface Subscription {
   currentPeriodEnd: string | null;
 }
 
+interface RegisteredDevice {
+  id: string;
+  deviceId: string;
+  label: string | null;
+  role: string | null;
+  active: boolean;
+  lastSeenAt: string | null;
+}
+
 interface Tenant {
   id: string;
   slug: string;
   name: string;
   status: string;
   subscriptions: Subscription[];
+  devices: RegisteredDevice[];
 }
 
 const emptyPlan = { code: "", name: "", priceMinor: "12000" };
@@ -56,6 +66,7 @@ export default function SubscriptionsPage() {
   const [tenant, setTenant] = useState(emptyTenant);
   const [selectedPlan, setSelectedPlan] = useState<Record<string, string>>({});
   const [featureDraft, setFeatureDraft] = useState<Record<string, string>>({});
+  const [deviceDraft, setDeviceDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
 
   const plansQuery = useQuery({
@@ -118,6 +129,17 @@ export default function SubscriptionsPage() {
       setError("");
       setFeatureDraft({});
       await queryClient.invalidateQueries({ queryKey: ["saas", "plans"] });
+    },
+    onError: (mutationError) => setError(apiError(mutationError)),
+  });
+
+  const registerDevice = useMutation({
+    mutationFn: async ({ tenantId, deviceId }: { tenantId: string; deviceId: string }) =>
+      (await api.post(`/tenants/${tenantId}/devices`, { deviceId, label: deviceId })).data,
+    onSuccess: async () => {
+      setDeviceDraft({});
+      setError("");
+      await queryClient.invalidateQueries({ queryKey: ["saas", "tenants"] });
     },
     onError: (mutationError) => setError(apiError(mutationError)),
   });
@@ -271,6 +293,37 @@ export default function SubscriptionsPage() {
                         </Button>
                       </div>
                     ) : null}
+                    <div className="space-y-2 border-t border-border pt-2">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        Registered floor devices ({item.devices.length})
+                      </p>
+                      {item.devices.map((device) => (
+                        <div key={device.id} className="flex items-center justify-between gap-2 text-xs">
+                          <span className="truncate font-mono">{device.deviceId}</span>
+                          <StatusBadge status={device.active ? "ACTIVE" : "INACTIVE"} />
+                        </div>
+                      ))}
+                      {canManage ? (
+                        <div className="flex items-center gap-2">
+                          <Input
+                            className="min-w-48 flex-1"
+                            value={deviceDraft[item.id] ?? ""}
+                            onChange={(event) => setDeviceDraft({ ...deviceDraft, [item.id]: event.target.value })}
+                            placeholder="Device ID from the mobile app"
+                            aria-label={`Register device for ${item.name}`}
+                          />
+                          <Button
+                            variant="secondary"
+                            disabled={registerDevice.isPending || !deviceDraft[item.id]?.trim()}
+                            onClick={() =>
+                              registerDevice.mutate({ tenantId: item.id, deviceId: deviceDraft[item.id].trim() })
+                            }
+                          >
+                            Register
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 );
               })

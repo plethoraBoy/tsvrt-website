@@ -1055,8 +1055,26 @@ model Tenant {
   creditBalances CreditBalance[]
   usageRecords  UsageRecord[]
   featureGrants FeatureGrant[]
+  devices       RegisteredDevice[]
 
   @@index([status])
+}
+
+/// Registered floor-staff device. Admin roles are not device-restricted.
+model RegisteredDevice {
+  id         String    @id @default(cuid())
+  tenantId   String
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deviceId   String
+  label      String?
+  role       String?
+  active     Boolean   @default(true)
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([tenantId, deviceId])
+  @@index([tenantId, active])
 }
 
 /// Configurable plan. Prices are admin-managed; no hardcoded tier prices.

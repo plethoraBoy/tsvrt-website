@@ -58,7 +58,7 @@ export class SubscriptionsService {
 
   listTenants() {
     return this.prisma.tenant.findMany({
-      include: { subscriptions: { include: { plan: true } } },
+      include: { subscriptions: { include: { plan: true } }, devices: true },
       orderBy: { name: "asc" },
     });
   }
@@ -91,6 +91,25 @@ export class SubscriptionsService {
   }
 
   /** Atomically claims usage and debits the tenant credit balance. */
+  listDevices(tenantId: string) {
+    return this.prisma.registeredDevice.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  registerDevice(tenantId: string, input: { deviceId: string; label?: string; role?: string }) {
+    return this.prisma.registeredDevice.upsert({
+      where: { tenantId_deviceId: { tenantId, deviceId: input.deviceId } },
+      create: { ...input, tenantId },
+      update: { label: input.label, role: input.role, active: true },
+    });
+  }
+
+  setDeviceActive(id: string, active: boolean) {
+    return this.prisma.registeredDevice.update({ where: { id }, data: { active } });
+  }
+
   async consumeCredits(tenantId: string, input: UsageInput) {
     return this.prisma.$transaction(async (tx) => {
       await tx.usageRecord.create({
