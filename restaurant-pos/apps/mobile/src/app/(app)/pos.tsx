@@ -3,21 +3,25 @@ import { FlashList, type ListRenderItem } from "@shopify/flash-list";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
+  AppHeader,
+  AppInput,
   Badge,
   BottomSheet,
   Button,
   Chip,
+  ConfirmationDialog,
   ConnectionBadge,
   EmptyState,
-  Input,
   NumericKeypad,
   PressableScale,
   ProductCard,
   SearchBar,
   SkeletonCard,
+  StatusBadge,
   ToastProvider,
   useToast,
 } from "@/components/design-system";
+import { useClampedSafeAreaInsets } from "@/hooks/useClampedSafeArea";
 import {
   BarCodeScanner,
   CartPanel,
@@ -45,12 +49,12 @@ import { friendlyApiMessage } from "@/lib/api/errors";
 import { formatMoney } from "@/lib/money";
 import { useAccess } from "@/providers/AccessProvider";
 import { useLocale } from "@/providers/LocaleProvider";
-import { useAppTheme } from "@/providers/ThemeProvider";
 import { useSessionStore } from "@/store/session";
 import { useCartStore } from "@/stores/cart";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 
 const ALL_CATEGORY = "all";
-const SHEET_SNAPS = { cart: ["92%"], scan: ["85%"], detail: ["55%"], discount: ["58%"], confirm: ["42%"] };
+const SHEET_SNAPS = { cart: ["92%"], scan: ["85%"], detail: ["55%"], discount: ["58%"] };
 
 type DiscountTarget = { kind: "line"; key: string } | { kind: "bill" };
 
@@ -58,16 +62,21 @@ function minorToInput(minor: number): string {
   return minor > 0 ? (minor / 100).toFixed(2) : "";
 }
 
-const SkeletonGrid = memo(function SkeletonGrid({ columns }: { columns: number }) {
-  const tiles = useMemo(() => Array.from({ length: 6 }, (_, index) => index), []);
+/** Product-grid skeleton: same tile shape as the real grid, virtualized. */
+const SkeletonGrid = memo(function SkeletonGrid({ columns }: { columns: 2 | 3 | 4 }) {
+  const tiles = useMemo(() => Array.from({ length: 9 }, (_, index) => index), []);
+  const renderTile = useCallback(({ item }: { item: number }) => <SkeletonCard key={item} />, []);
+  const keyExtractor = useCallback((index: number) => String(index), []);
   return (
-    <View className="flex-row flex-wrap gap-3" accessibilityRole="progressbar" accessibilityLabel="Loading products">
-      {tiles.map((index) => (
-        <View key={index} style={{ width: `${100 / columns}%`, paddingRight: 3 }}>
-          <SkeletonCard />
-        </View>
-      ))}
-    </View>
+    <FlashList
+      className="min-h-0 flex-1"
+      data={tiles}
+      keyExtractor={keyExtractor}
+      renderItem={renderTile}
+      numColumns={columns}
+      scrollEnabled={false}
+      accessibilityLabel="Loading products"
+    />
   );
 });
 
@@ -75,7 +84,8 @@ const SkeletonGrid = memo(function SkeletonGrid({ columns }: { columns: number }
 function SellScreen() {
   const toast = useToast();
   const { locale } = useLocale();
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
+  const safeArea = useClampedSafeAreaInsets();
   const { can } = useAccess();
   const { width } = useWindowDimensions();
   const layout = sellLayoutForWidth(width);
@@ -90,7 +100,6 @@ function SellScreen() {
   const changeQuantity = useCartStore((state) => state.changeQuantity);
   const removeLine = useCartStore((state) => state.removeLine);
   const setCharge = useCartStore((state) => state.setCharge);
-  const setCustomer = useCartStore((state) => state.setCustomer);
   const setCartOpen = useSellUiStore((state) => state.setCartOpen);
   const setScannerOpen = useSellUiStore((state) => state.setScannerOpen);
   const setPendingRemoveKey = useSellUiStore((state) => state.setPendingRemoveKey);
@@ -213,10 +222,6 @@ function SellScreen() {
     toast.show("Discount cleared", "info");
   }, [clearLineDiscount, discountTarget, setCharge, toast]);
 
-  const handleAttachCustomer = useCallback(() => {
-    void setCustomer({ id: "walk-in", name: "Walk-in customer" });
-    toast.show("Walk-in customer attached. Customer search opens in the next step.", "info");
-  }, [setCustomer, toast]);
   const handleHold = useCallback(() => {
     if (cart.hold()) toast.show("Bill held. Resume it any time from the cart.", "info");
   }, [cart, toast]);
@@ -231,20 +236,23 @@ function SellScreen() {
   const handleCartPress = useCallback(() => {
     if (presentation === "sheet") setCartOpen(true);
   }, [presentation, setCartOpen]);
+  const handleCheckout = useCallback(() => setStage("checkout"), []);
 
   const renderProduct = useCallback<ListRenderItem<SellProduct>>(
     ({ item }) => (
-      <ProductCard
-        id={item.id}
-        name={item.name}
-        priceMinor={item.priceMinor}
-        description={item.description ?? undefined}
-        imageUri={item.imageUri}
-        badge={item.badge}
-        soldOut={!item.available}
-        onPress={handleProductPress}
-        onQuickAdd={handleQuickAdd}
-      />
+      <View className="p-1">
+        <ProductCard
+          id={item.id}
+          name={item.name}
+          priceMinor={item.priceMinor}
+          description={item.description ?? undefined}
+          imageUri={item.imageUri}
+          badge={item.badge}
+          soldOut={!item.available}
+          onPress={handleProductPress}
+          onQuickAdd={handleQuickAdd}
+        />
+      </View>
     ),
     [handleProductPress, handleQuickAdd],
   );
@@ -253,7 +261,7 @@ function SellScreen() {
   const emptyState = useMemo(
     () => (
       <EmptyState
-        title="Nothing here yet"
+        title="No products found"
         description={
           search || categoryId !== ALL_CATEGORY
             ? "Try a different search or category."
@@ -268,9 +276,10 @@ function SellScreen() {
             void productsQuery.refetch();
           }
         }}
+        icon={<MaterialCommunityIcons name="silverware-fork-knife" size={40} color={palette.mutedForeground} />}
       />
     ),
-    [categoryId, productsQuery, search],
+    [categoryId, palette.mutedForeground, productsQuery, search],
   );
   const errorState = useMemo(
     () => (
@@ -280,10 +289,10 @@ function SellScreen() {
         actionLabel="Retry"
         onAction={() => void productsQuery.refetch()}
         tone="danger"
-        icon={<MaterialCommunityIcons name="alert-circle-outline" size={32} color={colors.destructive} />}
+        icon={<MaterialCommunityIcons name="alert-circle-outline" size={40} color={palette.danger} />}
       />
     ),
-    [colors.destructive, productsQuery],
+    [palette.danger, productsQuery],
   );
 
   // The shell owns tab navigation, so checkout is a stage inside Sell rather
@@ -307,111 +316,159 @@ function SellScreen() {
       onRemove={handleRemoveRequest}
       onLineDiscount={openLineDiscount}
       onBillDiscount={openBillDiscount}
-      onAttachCustomer={handleAttachCustomer}
       onHold={handleHold}
       onResume={handleResume}
       onClear={handleClear}
+      onCheckout={handleCheckout}
     />
   );
 
   return (
     <View className="flex-1 bg-background">
-      {/* Compact header */}
-      <View className="flex-row items-center gap-2 px-4 pt-3">
-        <View className="min-w-0 flex-1">
-          <Text className="text-title font-bold text-foreground" accessibilityRole="header">
-            Sell
-          </Text>
-          <Text className="text-caption text-muted-foreground" numberOfLines={1}>
-            {visibleProducts.length} products · {layout === "tablet" ? "Tablet layout" : "Phone layout"}
-          </Text>
-        </View>
-        <ConnectionBadge compact online={connectionStatus === "online"} />
-        <Button
-          label="Checkout"
-          size="sm"
-          iconLeft={<MaterialCommunityIcons name="cash-register" size={18} color="#FFFFFF" />}
-          onPress={() => setStage("checkout")}
-          accessibilityLabel="Go to checkout"
-        />
-        <Button
-          label="Scan barcode"
-          variant="secondary"
-          size="sm"
-          iconLeft={<MaterialCommunityIcons name="barcode-scan" size={18} color={colors.foreground} />}
-          onPress={() => setScannerOpen(true)}
-        />
-        <PressableScale
-          onPress={() => void productsQuery.refetch()}
-          haptic="selection"
-          accessibilityRole="button"
-          accessibilityLabel="Refresh products"
-          className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-border bg-surface"
-        >
-          <MaterialCommunityIcons name="refresh" size={18} color={colors.foreground} />
-        </PressableScale>
-      </View>
+      <AppHeader
+        title="Sell"
+        subtitle={`${visibleProducts.length} products · ${layout === "tablet" ? "Tablet" : "Phone"} layout`}
+        topInset={safeArea.top}
+        actions={
+          <>
+            <ConnectionBadge compact online={connectionStatus === "online"} />
+            <Button
+              label="Scan barcode"
+              variant="secondary"
+              size="sm"
+              iconLeft={<MaterialCommunityIcons name="barcode-scan" size={18} color={palette.foreground} />}
+              onPress={() => setScannerOpen(true)}
+              accessibilityLabel="Scan barcode"
+            />
+            <Button
+              label="Checkout"
+              size="sm"
+              iconLeft={<MaterialCommunityIcons name="cash-register" size={18} color={palette.primaryForeground} />}
+              onPress={handleCheckout}
+              accessibilityLabel="Go to checkout"
+            />
+            <PressableScale
+              onPress={() => void productsQuery.refetch()}
+              haptic="selection"
+              accessibilityRole="button"
+              accessibilityLabel="Refresh products"
+              className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-border bg-surface"
+            >
+              <MaterialCommunityIcons name="refresh" size={18} color={palette.foreground} />
+            </PressableScale>
+          </>
+        }
+      />
 
       {cart.held ? (
-        <View className="mx-4 mt-3 flex-row items-center gap-2 rounded-xl border border-warning bg-surface px-3 py-2">
+        <View className="mx-4 mt-3 min-h-12 flex-row items-center gap-2 rounded-xl border border-warning bg-surface px-3 py-2">
+          <MaterialCommunityIcons name="pause-circle-outline" size={18} color={palette.warning} />
           <Text className="min-w-0 flex-1 text-label text-foreground">A bill is on hold.</Text>
           <Button label="Resume" size="sm" onPress={handleResume} />
         </View>
       ) : null}
 
-      {/* Search + category filters */}
-      <View className="gap-3 px-4 pt-3">
-        <SearchBar
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search products"
-          accessibilityLabel="Search products"
-        />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="flex-row gap-2"
-          accessibilityRole="tablist"
-          accessibilityLabel="Product categories"
+      {connectionStatus === "offline" ? (
+        <View
+          className="mx-4 mt-3 min-h-12 flex-row items-center gap-2 rounded-xl border border-warning bg-surface px-3 py-2"
+          accessibilityRole="alert"
+          accessibilityLabel="Offline menu notice"
         >
-          {categoryOptions.map((category) => (
-            <Chip
-              key={category.id}
-              label={category.name}
-              selected={categoryId === category.id}
-              onPress={() => setCategoryId(category.id)}
-              accessibilityLabel={`Category ${category.name}`}
-            />
-          ))}
-        </ScrollView>
-      </View>
+          <MaterialCommunityIcons name="wifi-off" size={18} color={palette.warning} />
+          <Text className="min-w-0 flex-1 text-label text-foreground">Offline. The menu may be out of date.</Text>
+          <StatusBadge status="offline" compact />
+        </View>
+      ) : null}
 
-      {/* Product grid / tablet cart panel */}
       <View className="min-h-0 flex-1 flex-row">
-        <View className="min-w-0 flex-1 px-4 pt-3">
-          {productsQuery.isPending ? (
-            <SkeletonGrid columns={columns} />
-          ) : productsQuery.isError ? (
-            errorState
+        {presentation === "panel" ? (
+          <View
+            className="w-40 shrink-0 gap-2 border-r border-border bg-surface px-3 py-3"
+            accessibilityRole="navigation"
+            accessibilityLabel="Product categories"
+          >
+            <Text className="text-caption font-semibold text-muted-foreground" accessibilityRole="header">
+              Categories
+            </Text>
+            <ScrollView className="min-h-0 flex-1" showsVerticalScrollIndicator={false}>
+              <View className="gap-2">
+                {categoryOptions.map((category) => (
+                  <Chip
+                    key={category.id}
+                    label={category.name}
+                    selected={categoryId === category.id}
+                    onPress={() => setCategoryId(category.id)}
+                    accessibilityLabel={`Category ${category.name}`}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        ) : null}
+
+        <View className="min-h-0 min-w-0 flex-1">
+          {presentation === "sheet" ? (
+            <View className="gap-3 px-4 pt-3">
+              <SearchBar
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search products"
+                accessibilityLabel="Search products"
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="flex-row gap-2"
+                accessibilityRole="tablist"
+                accessibilityLabel="Product categories"
+              >
+                {categoryOptions.map((category) => (
+                  <Chip
+                    key={category.id}
+                    label={category.name}
+                    selected={categoryId === category.id}
+                    onPress={() => setCategoryId(category.id)}
+                    accessibilityLabel={`Category ${category.name}`}
+                  />
+                ))}
+              </ScrollView>
+            </View>
           ) : (
-            <FlashList
-              data={visibleProducts}
-              keyExtractor={productKeyExtractor}
-              renderItem={renderProduct}
-              numColumns={columns}
-              drawDistance={300}
-              contentContainerStyle={{ gap: 12, paddingBottom: 120 }}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={emptyState}
-            />
+            <View className="px-6 pt-3">
+              <SearchBar
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search products"
+                accessibilityLabel="Search products"
+              />
+            </View>
           )}
+
+          <View className="min-h-0 flex-1 px-4 pt-3 md:px-6">
+            {productsQuery.isPending ? (
+              <SkeletonGrid columns={columns} />
+            ) : productsQuery.isError ? (
+              errorState
+            ) : (
+              <FlashList
+                className="min-h-0 flex-1"
+                data={visibleProducts}
+                keyExtractor={productKeyExtractor}
+                renderItem={renderProduct}
+                numColumns={columns}
+                drawDistance={300}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={emptyState}
+                ListFooterComponent={<View className="h-32 md:h-8" />}
+              />
+            )}
+          </View>
         </View>
 
         {presentation === "panel" ? (
           <View
-            className="min-w-0 border-l border-border bg-surface px-4 py-3"
-            style={{ width: Math.min(440, Math.max(340, width * 0.36)) }}
+            className="min-w-[320px] w-[34%] max-w-[440px] shrink-0 border-l border-border bg-surface px-4 py-3"
             accessibilityRole="complementary"
             accessibilityLabel="Cart panel"
           >
@@ -426,9 +483,10 @@ function SellScreen() {
         held={cart.held !== null}
         locale={locale}
         onPress={handleCartPress}
+        onCheckout={handleCheckout}
       />
 
-      {/* Phone cart */}
+      {/* Phone cart: the tablet keeps the same body in the persistent pane. */}
       <BottomSheet
         visible={presentation === "sheet" && cartOpen}
         onClose={() => setCartOpen(false)}
@@ -472,7 +530,7 @@ function SellScreen() {
               </Text>
             ) : null}
             {!detailProduct.available ? (
-              <Badge label="Sold out" tone="danger" accessibilityLabel="This product is sold out" />
+              <Badge label="Sold out" tone="danger" dot accessibilityLabel="This product is sold out" />
             ) : null}
             <Button
               label={`Add to cart · ${formatMoney(detailProduct.priceMinor, locale)}`}
@@ -486,7 +544,7 @@ function SellScreen() {
         ) : null}
       </BottomSheet>
 
-      {/* Discount entry (line or bill) */}
+      {/* Line or bill discount entry */}
       <BottomSheet
         visible={Boolean(discountTarget)}
         onClose={() => setDiscountTarget(null)}
@@ -494,15 +552,15 @@ function SellScreen() {
         snapPoints={SHEET_SNAPS.discount}
         accessibilityLabel="Discount sheet"
       >
-        <Input
+        <AppInput
           label="Discount amount"
           value={discountDraft}
           onChangeText={setDiscountDraft}
           placeholder="0.00"
           keyboardType="decimal-pad"
           accessibilityLabel="Discount amount in rupees"
+          helperText="Enter rupees; the cart stores integer minor units."
         />
-        <Text className="text-caption text-muted-foreground">Enter rupees; the cart stores integer minor units.</Text>
         <NumericKeypad value={discountDraft} onChange={setDiscountDraft} label="Discount amount" />
         <View className="flex-row gap-2">
           <View className="min-w-32 flex-1">
@@ -515,25 +573,16 @@ function SellScreen() {
       </BottomSheet>
 
       {/* Destructive remove confirmation */}
-      <BottomSheet
+      <ConfirmationDialog
         visible={Boolean(pendingRemoveKey)}
-        onClose={() => setPendingRemoveKey(null)}
         title="Remove item?"
-        snapPoints={SHEET_SNAPS.confirm}
-        accessibilityLabel="Confirm remove item"
-      >
-        <Text className="text-body text-foreground">
-          {pendingRemoveLine ? `Remove ${pendingRemoveLine.name} from this bill?` : "Remove this line?"}
-        </Text>
-        <View className="flex-row gap-2">
-          <View className="min-w-32 flex-1">
-            <Button label="Remove" variant="danger" onPress={handleConfirmRemove} />
-          </View>
-          <View className="min-w-32 flex-1">
-            <Button label="Cancel" variant="secondary" onPress={() => setPendingRemoveKey(null)} />
-          </View>
-        </View>
-      </BottomSheet>
+        description={pendingRemoveLine ? `Remove ${pendingRemoveLine.name} from this bill?` : "Remove this line?"}
+        confirmLabel="Remove"
+        cancelLabel="Cancel"
+        tone="danger"
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setPendingRemoveKey(null)}
+      />
     </View>
   );
 }
