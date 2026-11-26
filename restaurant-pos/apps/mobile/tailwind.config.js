@@ -144,6 +144,12 @@ module.exports = {
         section: "20px",
       },
       fontSize: {
+        // Semantic aliases used across native screens.
+        xs: ["12px", { lineHeight: "16px" }],
+        sm: ["13px", { lineHeight: "18px" }],
+        lg: ["16px", { lineHeight: "22px" }],
+        xl: ["18px", { lineHeight: "24px" }],
+        "2xl": ["20px", { lineHeight: "26px" }],
         micro: ["11px", { lineHeight: "16px" }],
         caption: ["12px", { lineHeight: "16px" }],
         label: ["13px", { lineHeight: "18px" }],

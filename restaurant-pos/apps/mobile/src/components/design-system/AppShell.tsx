@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { useEffect, type ReactNode } from "react";
+import { Text, useWindowDimensions, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { EmptyState } from "./EmptyState";
 import { LoadingDots, PressableScale } from "./primitives";
 
@@ -61,6 +62,25 @@ export function AppFooterNav<T extends string>({
   bottomInset = 0,
   label = "Main navigation",
 }: AppFooterNavProps<T>) {
+  const { width } = useWindowDimensions();
+  const selectedIndex = Math.max(
+    0,
+    items.findIndex((item) => item.key === value),
+  );
+  const contentWidth = Math.min(width, 1100);
+  const itemWidth = contentWidth / Math.max(items.length, 1);
+  const indicatorWidth = 24;
+  const targetX = itemWidth * selectedIndex + itemWidth / 2 - indicatorWidth / 2;
+
+  const slide = useSharedValue(targetX);
+  useEffect(() => {
+    slide.value = withTiming(targetX, { duration: 220, easing: Easing.out(Easing.cubic) });
+  }, [slide, targetX]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: slide.value }],
+  }));
+
   return (
     <View
       accessibilityRole="tablist"
@@ -68,7 +88,12 @@ export function AppFooterNav<T extends string>({
       className="shrink-0 border-t border-border bg-surface"
       style={{ paddingBottom: Math.max(bottomInset, 8) }}
     >
-      <View className="w-full max-w-[1100px] flex-row self-center">
+      <View className="relative h-16 w-full max-w-[1100px] flex-row self-center">
+        <Animated.View
+          pointerEvents="none"
+          className="absolute bottom-1 h-1 rounded-full bg-primary"
+          style={[{ width: indicatorWidth }, indicatorStyle]}
+        />
         {items.map((item) => {
           const selected = item.key === value;
           return (
@@ -79,15 +104,12 @@ export function AppFooterNav<T extends string>({
               accessibilityRole="tab"
               accessibilityLabel={item.label}
               accessibilityState={{ selected }}
-              className="min-h-16 flex-1 items-center justify-center"
+              className="h-16 flex-1 items-center justify-center"
             >
-              {selected ? (
-                <View className="absolute top-1 h-0.5 w-6 rounded-full bg-primary" />
-              ) : null}
               <View
                 className={[
                   "h-11 w-11 items-center justify-center rounded-full",
-                  selected ? "bg-primary-light shadow-sm" : "bg-transparent",
+                  selected ? "bg-primary-light" : "bg-transparent",
                 ].join(" ")}
               >
                 {item.icon}

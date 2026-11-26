@@ -44,14 +44,14 @@ describe("root provider wiring", () => {
     expect(shell).toContain("<AppFooterNav");
   });
 
-  it("uses semantic sync status and confirms sign out", () => {
+  it("keeps the header clean and moves sign out to Profile", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
-    expect(shell).toContain("<StatusBadge");
-    expect(shell).toContain('status={pendingSync > 0 ? "pending" : "synced"}');
-    expect(shell).toContain("<ConfirmationDialog");
-    expect(shell).toContain("setSignOutOpen(true)");
-    expect(shell).toContain('confirmLabel="Sign out"');
+    const profile = fs.readFileSync(path.join(root, "src", "features", "profile", "ProfileScreen.tsx"), "utf8");
+    expect(shell).not.toContain("<StatusBadge");
+    expect(shell).toContain("SECONDARY_TITLES[pathname]");
+    expect(profile).toContain("<ConfirmationDialog");
+    expect(profile).toContain('confirmLabel="Sign out"');
   });
 });
 

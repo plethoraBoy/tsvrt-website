@@ -180,7 +180,9 @@ describe("sell screen wiring", () => {
     expect(screen).toContain("<ProductCard");
     expect(screen).toContain("<SearchBar");
     expect(screen).toContain("<Chip");
-    expect(screen).toContain("<ConnectionBadge");
+    expect(screen).not.toContain("<AppHeader");
+    expect(screen).toContain('accessibilityLabel="Scan barcode"');
+    expect(screen).toContain('accessibilityLabel="Refresh products"');
     expect(screen).toContain("<BottomSheet");
     expect(screen).toContain("<CartSummaryBar");
     expect(screen).toContain("<BarCodeScanner");
