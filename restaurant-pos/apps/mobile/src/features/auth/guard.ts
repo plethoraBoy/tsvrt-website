@@ -31,6 +31,8 @@ export const APP_ROUTES = [
   "/pos",
   "/orders",
   "/products",
+  "/cart",
+  "/profile",
   "/tables",
   "/kitchen",
   "/customers",

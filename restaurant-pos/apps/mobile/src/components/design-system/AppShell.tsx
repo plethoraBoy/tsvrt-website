@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { Tabs, type TabOption } from "./Chip";
 import { EmptyState } from "./EmptyState";
-import { LoadingDots } from "./primitives";
+import { LoadingDots, PressableScale } from "./primitives";
 
 export interface AppHeaderProps {
   title: string;
@@ -37,29 +36,65 @@ export function AppHeader({ title, subtitle, actions, topInset = 0 }: AppHeaderP
   );
 }
 
-export interface AppTabBarProps<T extends string> {
-  options: readonly TabOption<T>[];
+export interface FooterNavItem<T extends string> {
+  key: T;
+  label: string;
+  icon: ReactNode;
+}
+
+export interface AppFooterNavProps<T extends string> {
+  items: readonly FooterNavItem<T>[];
   value: T | undefined;
   onChange: (value: T) => void;
   bottomInset?: number;
   label?: string;
 }
 
-/** Clamped, horizontally scrollable bottom navigation for the native shell. */
-export function AppTabBar<T extends string>({
-  options,
+/**
+ * Five-item mobile footer navigation. The selected item gets a top rule,
+ * accent icon/label and a dot below the label; other items use muted tokens.
+ */
+export function AppFooterNav<T extends string>({
+  items,
   value,
   onChange,
   bottomInset = 0,
   label = "Main navigation",
-}: AppTabBarProps<T>) {
+}: AppFooterNavProps<T>) {
   return (
     <View
-      className="shrink-0 border-t border-border bg-surface-raised pt-1"
+      accessibilityRole="tablist"
+      accessibilityLabel={label}
+      className="shrink-0 border-t border-border bg-surface"
       style={{ paddingBottom: Math.max(bottomInset, 8) }}
     >
-      <View className="w-full max-w-[1100px] self-center">
-        <Tabs options={options} value={value as T} onChange={onChange} label={label} />
+      <View className="w-full max-w-[1100px] flex-row self-center">
+        {items.map((item) => {
+          const selected = item.key === value;
+          return (
+            <PressableScale
+              key={item.key}
+              onPress={() => onChange(item.key)}
+              haptic="selection"
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected }}
+              className="min-h-16 flex-1 items-center justify-center gap-1 px-1 pt-2"
+            >
+              {selected ? (
+                <View className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
+              ) : null}
+              <View className={selected ? "text-primary" : "text-muted-foreground"}>{item.icon}</View>
+              <Text
+                className={`text-caption ${selected ? "font-bold text-primary" : "font-medium text-muted-foreground"}`}
+                numberOfLines={1}
+              >
+                {item.label}
+              </Text>
+              {selected ? <View className="h-1 w-1 rounded-full bg-primary" /> : null}
+            </PressableScale>
+          );
+        })}
       </View>
     </View>
   );

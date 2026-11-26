@@ -41,7 +41,7 @@ describe("root provider wiring", () => {
     const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
     expect(shell).toContain("useClampedSafeAreaInsets");
     expect(shell).toContain("<AppHeader");
-    expect(shell).toContain("<AppTabBar");
+    expect(shell).toContain("<AppFooterNav");
   });
 
   it("uses semantic sync status and confirms sign out", () => {

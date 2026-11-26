@@ -1,6 +1,7 @@
 /** Zustand session store for the new mobile POS (pairing + PIN auth). */
 
 import { create } from "zustand";
+import { setApiBaseUrl } from "@/lib/api";
 import { configureApi, setPosUnauthorizedHandler } from "@/lib/api/client";
 import {
   clearConnection,
@@ -55,7 +56,11 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     await hydrateSecureStorage();
     const connection = getCachedConnection();
     const session = getCachedSession();
-    if (connection) configureApi(connection);
+    if (connection) {
+      configureApi(connection);
+      // Keep the legacy API client on the same origin as the paired client.
+      setApiBaseUrl(connection.serverUrl);
+    }
     set({
       status: "ready",
       configured: Boolean(connection?.serverUrl),
@@ -71,6 +76,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   configureConnection: async ({ serverUrl, pairingToken }) => {
     await writeConnection({ serverUrl, pairingToken });
     configureApi({ serverUrl, pairingToken });
+    // Legacy feature hooks use `lib/api`; align it with the new paired client.
+    setApiBaseUrl(serverUrl);
     set({
       configured: true,
       serverUrl,

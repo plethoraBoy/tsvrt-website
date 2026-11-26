@@ -85,6 +85,20 @@ No approval gates were used.
   Native component rendering is therefore NOT VERIFIED and is listed in the
   manual device checklist.
 
+## Footer navigation and PIN session fixes
+
+- Decision: replaced the long scrollable POS tab bar with the five-item footer
+  (Home, Cart, Products, Profile, Settings) requested by the owner.
+- Reason: owner-provided design reference; a dense 11-tab bar is not a mobile
+  footer. Operational modules remain reachable from Profile, and the Cart tab
+  reuses the existing Sell cart sheet instead of duplicating cart logic.
+- Decision: `AccessProvider` now prefers grants from `useSessionStore` when a PIN
+  session is active, and `SessionStore` applies the configured server URL to both
+  paired and legacy API clients.
+- Reason: PIN login stores grants and connection details in the new session store
+  only; legacy screens previously saw `0 permissions` and an old server origin,
+  producing "Couldn't load tables" despite a valid super-admin session.
+
 ## Device verification
 
 - Decision: treat all hardware-dependent behavior as NOT VERIFIED in this run.

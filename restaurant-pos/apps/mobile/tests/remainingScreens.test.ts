@@ -279,6 +279,9 @@ describe("new screen role gating", () => {
     expect(canUseProductSection(["inventory.view"], "lookup")).toBe(false);
     const admin = permissionsForRole("SUPER_ADMIN");
     expect(screensForGrants(admin)).toEqual([
+      "home",
+      "cart",
+      "profile",
       "dashboard",
       "sell",
       "orders",
@@ -301,23 +304,30 @@ describe("new screen role gating", () => {
 });
 
 describe("new screen wiring", () => {
-  it("wires every rebuilt screen into the URL-synced shell tabs", () => {
+  it("wires the five-item footer and keeps secondary screens reachable", () => {
     const layout = read("src/app/(app)/_layout.tsx");
-    const imports: Record<string, string> = {
-      dashboard: "DashboardScreen",
-      orders: "OrdersScreenContent",
-      products: "ProductsScreenContent",
-      tables: "TablesScreen",
-      kitchen: "KitchenScreen",
-      customers: "CustomersScreen",
-      inventory: "InventoryScreen",
-      reports: "ReportsScreenContent",
-      shift: "ShiftScreenContent",
-      settings: "SettingsScreenContent",
+    const footerRoutes: Record<string, string> = {
+      "/pos": "PosScreen",
+      "/cart": "CartScreen",
+      "/products": "ProductsScreenContent",
+      "/profile": "ProfileScreen",
+      "/settings": "SettingsScreenContent",
     };
-    for (const [route, component] of Object.entries(imports)) {
+    for (const [route, component] of Object.entries(footerRoutes)) {
       expect(layout).toContain(component);
-      expect(layout).toContain(`route: "/${route}"`);
+      expect(layout).toContain(`route: "${route}"`);
+    }
+    for (const route of [
+      "/dashboard",
+      "/orders",
+      "/tables",
+      "/kitchen",
+      "/customers",
+      "/inventory",
+      "/reports",
+      "/shift",
+    ]) {
+      expect(layout).toContain(`"${route}":`);
     }
     expect(layout).toContain("usePathname()");
     expect(layout).toContain("router.navigate(next.route as never)");
@@ -325,7 +335,7 @@ describe("new screen wiring", () => {
     // PIN login grants live in the new session store, not the legacy provider.
     expect(layout).toContain("state.user?.permissions ?? null");
     expect(layout).toContain("sessionPermissions ?? legacyPermissions");
-    expect(layout).toContain("<AppTabBar");
+    expect(layout).toContain("<AppFooterNav");
     expect(read("src/components/design-system/AppShell.tsx")).toContain('label = "Main navigation"');
     expect(layout).toContain("renderScreen(effectiveTab?.key)");
   });

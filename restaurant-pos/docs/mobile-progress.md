@@ -76,6 +76,17 @@ results are appended here.
 - [x] Mounted the provider in `AppProviders`.
 - [ ] Device-level realtime latency/reconnect behavior remains NOT VERIFIED.
 
+## Post-merge fixes
+
+- [x] Restored a session-aware root route to fix `skyview-pos:///` unmatched route.
+- [x] Replaced the scrollable POS tab bar with the requested five-item footer:
+      Home, Cart, Products, Profile, Settings.
+- [x] Mirrored PIN-session grants into `AccessProvider` so super-admin permissions
+      are no longer reported as 0.
+- [x] Applied the configured server URL to both paired and legacy API clients so
+      Tables and other legacy-hook screens use the current backend.
+- [x] Typecheck PASS, lint PASS, tests PASS (30 files / 184 tests).
+
 ## Phase 7 — Final verification
 
 - [x] Typecheck PASS; lint PASS; tests PASS (29 files / 178 tests).

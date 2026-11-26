@@ -5,6 +5,7 @@ import { onBackendChange } from "@/lib/api";
 import { isSameBackendOrigin } from "@/lib/backendPolicy";
 import { reportBootFailure } from "@/lib/bootSafety";
 import { readJson } from "@/lib/storage";
+import { useSessionStore } from "@/store/session";
 import { useAuth } from "./AuthProvider";
 
 export type AccessFailureReason = "loading" | "no-session" | "offline-no-cache" | "no-grants" | "ready";
@@ -26,6 +27,10 @@ function isGrantList(value: unknown): value is string[] {
 
 export function AccessProvider({ children }: { children: ReactNode }) {
   const { authenticated, offlineAccess, sessionReady, user, refreshSession } = useAuth();
+  // PIN login lives in the new session store. Mirror its grants into AccessProvider
+  // so legacy hooks and screens see the same permissions as the paired shell.
+  const sessionAuthenticated = useSessionStore((state) => state.authenticated);
+  const sessionPermissions = useSessionStore((state) => state.user?.permissions ?? null);
   const [offlinePermissions, setOfflinePermissions] = useState<string[] | null>(null);
   const [offlineLoaded, setOfflineLoaded] = useState(false);
 
@@ -71,24 +76,38 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   }, [authenticated, offlineAccess, refreshSession]);
 
   const permissions = useMemo(() => {
+    if (sessionAuthenticated && sessionPermissions) return sessionPermissions;
     if (!authenticated) return null;
     if (offlineAccess) return offlineLoaded ? offlinePermissions : null;
     return isGrantList(user?.permissions) ? user?.permissions ?? null : null;
-  }, [authenticated, offlineAccess, offlineLoaded, offlinePermissions, user?.permissions]);
+  }, [
+    authenticated,
+    offlineAccess,
+    offlineLoaded,
+    offlinePermissions,
+    sessionAuthenticated,
+    sessionPermissions,
+    user?.permissions,
+  ]);
 
-  const ready = !authenticated || (offlineAccess ? offlineLoaded : sessionReady);
+  const ready =
+    sessionAuthenticated || !authenticated || (offlineAccess ? offlineLoaded : sessionReady);
 
-  const reason: AccessFailureReason = !authenticated
-    ? "no-session"
-    : !ready
-      ? "loading"
-      : !permissions
-        ? offlineAccess
-          ? "offline-no-cache"
-          : "no-grants"
-        : permissions.length === 0
-          ? "no-grants"
-          : "ready";
+  const reason: AccessFailureReason = sessionAuthenticated
+    ? !permissions || permissions.length === 0
+      ? "no-grants"
+      : "ready"
+    : !authenticated
+      ? "no-session"
+      : !ready
+        ? "loading"
+        : !permissions
+          ? offlineAccess
+            ? "offline-no-cache"
+            : "no-grants"
+          : permissions.length === 0
+            ? "no-grants"
+            : "ready";
 
   const can = useCallback((permission: string) => canWith(permissions, permission), [permissions]);
 
