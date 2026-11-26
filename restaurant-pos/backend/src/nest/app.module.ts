@@ -11,6 +11,7 @@ import { StructuredLoggingInterceptor } from "./common/interceptors/structured-l
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "./common/guards/permissions.guard";
 import { RestaurantNetworkGuard } from "./common/guards/restaurant-network.guard";
+import { PlanFeatureGuard } from "./common/guards/plan-feature.guard";
 import { AuditModule } from "./audit/audit.module";
 import { AuditWriterModule } from "./audit/audit-writer.module";
 import { AuthModule } from "./auth/auth.module";
@@ -36,6 +37,7 @@ import { KitchenStationsModule } from "./kitchen-stations/kitchen-stations.modul
 import { IntegrationsModule } from "../integrations/integrations.module";
 import { AutomationModule } from "./automation/automation.module";
 import { EnterpriseModule } from "./enterprise/enterprise.module";
+import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 
 type NestModule = Type<unknown> | DynamicModule;
 
@@ -71,6 +73,7 @@ const ALL_MODULES: NestModule[] = [
   IntegrationsModule,
   AutomationModule,
   EnterpriseModule,
+  SubscriptionsModule,
 ];
 
 /**
@@ -91,6 +94,7 @@ const SERVICE_MODULES: Record<string, NestModule[]> = {
     PageAccessModule,
     BranchesModule,
     SettingsModule,
+    SubscriptionsModule,
   ],
   catalog: [
     ...BASE_MODULES,
@@ -140,6 +144,7 @@ const domainModules = SERVICE_MODULES[requestedService] ?? ALL_MODULES;
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_GUARD, useClass: RestaurantNetworkGuard },
+    { provide: APP_GUARD, useClass: PlanFeatureGuard },
   ],
 })
 export class AppModule {}
