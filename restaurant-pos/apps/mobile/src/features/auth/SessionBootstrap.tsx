@@ -41,8 +41,8 @@ export function SessionBootstrap({ children }: { children: ReactNode }) {
     router.replace(expected);
   }, [expected, expectedCategory, pathname, router]);
 
-  // The legacy root index redirects to the old sign-in screen. Suppress it
-  // until our gate has chosen the new onboarding/app destination.
-  if (pathname === "/") return null;
+  // The root index is now a session-aware redirect, so no route needs to be
+  // suppressed; hiding the navigator here made Expo Router report an
+  // "Unmatched Route" for skyview-pos:/// on a fresh launch.
   return <>{children}</>;
 }

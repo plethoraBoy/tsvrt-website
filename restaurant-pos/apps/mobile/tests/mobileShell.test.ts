@@ -17,6 +17,18 @@ describe("root provider wiring", () => {
     expect(providers).toContain("<ToastProvider>");
   });
 
+  it("provides a session-aware root route instead of an unmatched route", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const index = fs.readFileSync(path.join(root, "src", "app", "index.tsx"), "utf8");
+    const bootstrap = fs.readFileSync(
+      path.join(root, "src", "features", "auth", "SessionBootstrap.tsx"),
+      "utf8",
+    );
+    expect(index).toContain("<Redirect");
+    expect(index).toContain("decisionTarget(decision)");
+    expect(bootstrap).not.toContain('if (pathname === "/") return null;');
+  });
+
   it("mounts SafeAreaProvider so screens get correct device insets", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const layout = fs.readFileSync(path.join(root, "src", "app", "_layout.tsx"), "utf8");
