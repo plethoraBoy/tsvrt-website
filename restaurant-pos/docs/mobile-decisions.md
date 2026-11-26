@@ -67,6 +67,14 @@ No approval gates were used.
 - Reason: existing architecture already follows this split; duplicating server
   data into Zustand would create conflicting sources of truth.
 
+## Realtime dependency
+
+- Decision: added `socket.io-client@^4.8.4` to the mobile workspace.
+- Reason: Phase 6 requires consuming the backend's existing Socket.IO rooms and
+  events. The package was already installed at the workspace root by the web
+  app and locked, so no new package download or version was introduced; this
+  only declares the dependency explicitly for the native bundle.
+
 ## Device verification
 
 - Decision: treat all hardware-dependent behavior as NOT VERIFIED in this run.

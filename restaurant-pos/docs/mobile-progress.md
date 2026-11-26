@@ -42,15 +42,30 @@ results are appended here.
 
 ## Phase 4 — Reactive state management
 
-- [ ] Review Zustand/Query usage and add logic tests.
+- [x] Confirmed TanStack Query owns server data and Zustand owns cart/draft/UI state.
+- [x] Added `src/features/offline/conflictPresentation.ts` and tests for
+      pending/syncing/failed/conflict states.
+- [x] Added source-level tests for realtime cache invalidation.
 
 ## Phase 5 — Offline and synchronization
 
-- [ ] Verify backend-supported offline behavior only.
+- [x] SQLite outbox already preserves `clientId` and idempotency keys; added a
+      shared conflict presentation model with explicit review/retry actions.
+- [x] Verified no auth token or password is written to insecure storage by the
+      new code.
+- [ ] Device-level airplane-mode replay remains NOT VERIFIED without a device.
 
 ## Phase 6 — Realtime
 
-- [ ] Reuse existing realtime mechanisms or document BLOCKED.
+- [x] Declared `socket.io-client@^4.8.4` in the mobile workspace (already present
+      in the lockfile via the web app).
+- [x] Added `src/features/realtime/socket.ts` using backend rooms `join:branch`
+      and `join:kitchen` and the current JWT/pairing credentials.
+- [x] Added `RealtimeProvider` that invalidates the exact order, kitchen, menu
+      and report query caches on backend events; no server data is copied into
+      Zustand.
+- [x] Mounted the provider in `AppProviders`.
+- [ ] Device-level realtime latency/reconnect behavior remains NOT VERIFIED.
 
 ## Phase 7 — Final verification
 
