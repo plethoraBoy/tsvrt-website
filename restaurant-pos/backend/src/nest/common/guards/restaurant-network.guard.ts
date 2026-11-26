@@ -1,0 +1,57 @@
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { resolveRegisteredDeviceIds, resolveRestaurantLanCidrs } from "../../../config/runtime";
+import type { AuthenticatedUser } from "../decorators/current-user.decorator";
+import { RESTAURANT_NETWORK_KEY } from "../decorators/restaurant-network.decorator";
+import { isAuthorizedRestaurantIp, normalizeIp } from "../network-policy";
+
+const DENIED_MESSAGE =
+  "Restaurant Network Required. Connect to the authorized restaurant Wi-Fi to continue taking orders.";
+
+/** Roles that are restricted to the restaurant LAN and registered devices. */
+const FLOOR_ROLES = new Set(["waiter", "captain", "kitchenstaff", "cashier"]);
+
+function roleKey(role: string | null | undefined): string {
+  return (role ?? "").toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+interface NetworkRequest {
+  user?: AuthenticatedUser;
+  ip?: string;
+  socket?: { remoteAddress?: string };
+  headers?: Record<string, string | string[] | undefined>;
+}
+
+@Injectable()
+export class RestaurantNetworkGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const required = this.reflector.getAllAndOverride<boolean>(RESTAURANT_NETWORK_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!required) return true;
+
+    const request = context.switchToHttp().getRequest<NetworkRequest>();
+    const role = roleKey(request.user?.role?.name);
+    // Owners, managers, admins and accountants are the remote Admin mode.
+    if (!FLOOR_ROLES.has(role)) return true;
+
+    const deviceHeader = request.headers?.["x-device-id"];
+    const deviceId = Array.isArray(deviceHeader) ? deviceHeader[0] : deviceHeader;
+    if (!deviceId?.trim()) {
+      throw new ForbiddenException(`${DENIED_MESSAGE} A registered device is required.`);
+    }
+    const registered = resolveRegisteredDeviceIds();
+    if (registered.length && !registered.includes(deviceId.trim())) {
+      throw new ForbiddenException(`${DENIED_MESSAGE} This device is not registered.`);
+    }
+
+    const address = normalizeIp(request.ip ?? request.socket?.remoteAddress);
+    if (!isAuthorizedRestaurantIp(address, resolveRestaurantLanCidrs())) {
+      throw new ForbiddenException(DENIED_MESSAGE);
+    }
+    return true;
+  }
+}

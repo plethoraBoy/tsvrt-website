@@ -5,6 +5,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { socket } from "../../lib/socket.js";
 import { Permissions } from "../common/decorators/permissions.decorator";
+import { RestaurantNetworkOnly } from "../common/decorators/restaurant-network.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { assertBranchAccess, scopedBranchId } from "../common/branch-scope";
@@ -45,6 +46,7 @@ export class KitchenController {
 
   @Patch("tickets/:id")
   @Permissions(PERMISSIONS.kitchen.update)
+  @RestaurantNetworkOnly()
   async update(
     @Param("id") id: string,
     @Body() body: { status: string },

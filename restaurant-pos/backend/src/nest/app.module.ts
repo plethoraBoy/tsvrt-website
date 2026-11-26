@@ -10,6 +10,7 @@ import { MutationAuditInterceptor } from "./common/interceptors/mutation-audit.i
 import { StructuredLoggingInterceptor } from "./common/interceptors/structured-logging.interceptor";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "./common/guards/permissions.guard";
+import { RestaurantNetworkGuard } from "./common/guards/restaurant-network.guard";
 import { AuditModule } from "./audit/audit.module";
 import { AuditWriterModule } from "./audit/audit-writer.module";
 import { AuthModule } from "./auth/auth.module";
@@ -138,6 +139,7 @@ const domainModules = SERVICE_MODULES[requestedService] ?? ALL_MODULES;
     { provide: APP_INTERCEPTOR, useClass: MutationAuditInterceptor },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: RestaurantNetworkGuard },
   ],
 })
 export class AppModule {}
