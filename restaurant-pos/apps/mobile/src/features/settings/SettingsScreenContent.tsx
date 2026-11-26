@@ -12,6 +12,7 @@ import {
   haptic,
   type ToastTone,
 } from "@/components/design-system";
+import { presentQueueStatus } from "@/features/offline/conflictPresentation";
 import { APPEARANCE_OPTIONS, DESKTOP_PRINTER, LANGUAGE_OPTIONS, serverHostLabel } from "@/lib/api/settings";
 import { useAccess } from "@/providers/AccessProvider";
 import { useLocale } from "@/providers/LocaleProvider";
@@ -40,6 +41,7 @@ export function SettingsScreenContent() {
   const pairingToken = useSessionStore((state) => state.pairingToken);
   const user = useSessionStore((state) => state.user);
   const connectionStatus = useSessionStore((state) => state.connectionStatus);
+  const pendingSync = useSessionStore((state) => state.pendingSync);
   const signOut = useSessionStore((state) => state.signOut);
   const forgetConnection = useSessionStore((state) => state.forgetConnection);
   const { appearance, locale, setAppearance, setLocale } = usePreferencesStore();
@@ -126,6 +128,30 @@ export function SettingsScreenContent() {
               </View>
               <Text className="text-caption text-muted-foreground">
                 The phone and desktop must be on the same Wi-Fi. Use the desktop QR code to re-pair after a network change.
+              </Text>
+            </AppCard>
+          </Section>
+
+          <Section title="Sync status">
+            <AppCard className="gap-2">
+              <View className="min-h-12 flex-row items-center gap-3">
+                <View className="h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
+                  <MaterialCommunityIcons name="sync" size={22} color={palette.mutedForeground} />
+                </View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text className="text-card-title font-bold text-foreground">
+                    {presentQueueStatus(pendingSync > 0 ? "PENDING" : "SYNCED", pendingSync).label}
+                  </Text>
+                  <Text className="text-caption text-muted-foreground" numberOfLines={2}>
+                    {pendingSync > 0
+                      ? `${pendingSync} sale${pendingSync === 1 ? "" : "s"} queued on this device.`
+                      : "All recorded sales are synced."}
+                  </Text>
+                </View>
+                <Badge label={String(pendingSync)} tone={pendingSync > 0 ? "warning" : "success"} />
+              </View>
+              <Text className="text-caption text-muted-foreground">
+                Queued sales keep their original idempotency key and are retried automatically.
               </Text>
             </AppCard>
           </Section>
