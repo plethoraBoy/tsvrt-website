@@ -95,6 +95,12 @@ yarn dlx eas-cli submit -p android --profile production
 The API URL override in `.env.example` is only needed for a fixed/deployed backend; LAN pairing
 stored on the device takes precedence.
 
+On Windows, the New Architecture codegen object paths can exceed the classic 260-character
+limit. Enable long paths, install Android SDK CMake **3.31.6** (Ninja 1.12+), and set
+`MOBILE_APK_TEMP_ROOT=C:\s` for this build script. `scripts/build-apk.mjs` automatically injects
+that Ninja path into the generated Gradle project. The default build targets all four ABIs;
+for a faster single-ABI test build set `MOBILE_APK_ARCHS=arm64-v8a`.
+
 ## Scripts
 
 | Script | Command |

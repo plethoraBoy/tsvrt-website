@@ -125,39 +125,74 @@ function removeShadowBuildRoot(shadowRoot) {
   activeShadowRoot = null;
 }
 
+/** Android SDK's default CMake 3.22 ships Ninja 1.10, which cannot exceed
+ * MAX_PATH. CMake 3.31.6 ships Ninja 1.12, which can (with long paths enabled). */
+function newerNinjaPath() {
+  const sdk =
+    process.env.ANDROID_HOME ||
+    process.env.ANDROID_SDK_ROOT ||
+    path.join(os.homedir(), "AppData", "Local", "Android", "Sdk");
+  const ninja = path.join(sdk, "cmake", "3.31.6", "bin", "ninja.exe");
+  return fs.existsSync(ninja) ? ninja.replace(/\\/g, "/") : null;
+}
+
 function configureShortCMakeStaging() {
   if (!process.env[shadowMarker]) return;
   const buildGradle = path.join(androidRoot, "app", "build.gradle");
-  const source = fs.readFileSync(buildGradle, "utf8");
   const marker = "RESTAURANT_POS_APK_SHORT_CMAKE_STAGING";
-  if (source.includes(marker)) return;
+  const ninja = newerNinjaPath();
+  let contents = fs.readFileSync(buildGradle, "utf8");
 
-  // The generated Android project is git-ignored, so a fresh prebuild creates a build.gradle
-  // without the short-path override. Apply it every time the shadow build is active.
-  const anchor = "    androidResources {\n        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'\n    }\n}\n";
-  if (!source.includes(anchor)) {
-    fail("Could not configure the short CMake staging directory in android/app/build.gradle.");
+  // The shadow tree hard-links files, so a previous run may already have added
+  // the staging block. Apply only the missing pieces, idempotently.
+  if (!contents.includes(marker)) {
+    const anchor = "    androidResources {\n        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'\n    }\n}\n";
+    if (!contents.includes(anchor)) {
+      fail("Could not configure the short CMake staging directory in android/app/build.gradle.");
+    }
+    const staging = [
+      "    androidResources {",
+      "        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'",
+      "    }",
+      "",
+      `    // ${marker}`,
+      "    // Keep generated CMake files in the short shadow root; the default <module>/.cxx path",
+      "    // plus React Native's flattened object paths exceeds the classic Windows path limit.",
+      "    externalNativeBuild {",
+      "        cmake {",
+      `            def shortStagingDirectory = System.getenv('${shadowMarker}')`,
+      "            if (shortStagingDirectory) {",
+      "                buildStagingDirectory shortStagingDirectory",
+      "            }",
+      "        }",
+      "    }",
+      "}",
+      "",
+    ].join("\n");
+    contents = contents.replace(anchor, staging);
   }
-  const replacement = [
-    "    androidResources {",
-    "        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'",
-    "    }",
-    "",
-    `    // ${marker}`,
-    "    // Keep generated CMake files in the short shadow root; the default <module>/.cxx path",
-    "    // plus React Native's flattened object paths exceeds the classic Windows path limit.",
-    "    externalNativeBuild {",
-    "        cmake {",
-    `            def shortStagingDirectory = System.getenv('${shadowMarker}')`,
-    "            if (shortStagingDirectory) {",
-    "                buildStagingDirectory shortStagingDirectory",
-    "            }",
-    "        }",
-    "    }",
-    "}",
-    "",
-  ].join("\n");
-  fs.writeFileSync(buildGradle, source.replace(anchor, replacement));
+
+  if (ninja) {
+    // `arguments` belongs under defaultConfig.externalNativeBuild.cmake; the
+    // top-level android.externalNativeBuild.cmake only accepts staging paths.
+    contents = contents.replace(/^[ \t]*arguments "-DCMAKE_MAKE_PROGRAM=[^\n]+\n/gm, "");
+    if (!contents.includes(`-DCMAKE_MAKE_PROGRAM=${ninja}`)) {
+      const cmakeArguments = [
+        "        externalNativeBuild {",
+        "            cmake {",
+        `                arguments "-DCMAKE_MAKE_PROGRAM=${ninja}"`,
+        "            }",
+        "        }",
+        "",
+      ].join("\n");
+      if (!contents.includes("    defaultConfig {\n")) {
+        fail("Could not configure the Ninja path in android/app/build.gradle.");
+      }
+      contents = contents.replace("    defaultConfig {\n", `    defaultConfig {\n${cmakeArguments}`);
+    }
+  }
+
+  fs.writeFileSync(buildGradle, contents);
 }
 
 function productSlug() {
