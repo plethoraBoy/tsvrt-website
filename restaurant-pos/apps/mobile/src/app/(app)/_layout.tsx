@@ -1,10 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, usePathname, useRouter } from "expo-router";
-import { useCallback, useMemo, useState, type ComponentProps } from "react";
+import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { View } from "react-native";
 import {
+  AppFooterNav,
   AppHeader,
-  AppTabBar,
   Button,
   ConfirmationDialog,
   EmptyState,
@@ -12,11 +12,13 @@ import {
   StatusBadge,
 } from "@/components/design-system";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
+import { CartScreen } from "@/features/cart/CartScreen";
 import { CustomersScreen } from "@/features/customers/CustomersScreen";
 import { DashboardScreen } from "@/features/dashboard/DashboardScreen";
 import { InventoryScreen } from "@/features/inventory/InventoryScreen";
 import { KitchenScreen } from "@/features/kitchen/KitchenScreen";
 import { OrdersScreenContent } from "@/features/orders/OrdersScreenContent";
+import { ProfileScreen } from "@/features/profile/ProfileScreen";
 import { ProductsScreenContent } from "@/features/products/ProductsScreenContent";
 import { ReportsScreenContent } from "@/features/reports/ReportsScreenContent";
 import { canUseScreen, type ScreenKey } from "@/features/settings/screenAccess";
@@ -41,90 +43,42 @@ interface TabDefinition {
 
 const TABS: readonly TabDefinition[] = [
   {
-    key: "sell",
-    label: "Sell",
+    key: "home",
+    label: "Home",
     route: "/pos",
-    icon: "cart-outline",
+    icon: "home-outline",
     title: "Sell",
     description: "Build and pay for an order.",
   },
   {
-    key: "dashboard",
-    label: "Home",
-    route: "/dashboard",
-    icon: "view-dashboard-outline",
-    title: "Dashboard",
-    description: "Today's sales, orders and kitchen activity.",
-  },
-  {
-    key: "orders",
-    label: "Orders",
-    route: "/orders",
-    icon: "receipt-outline",
-    title: "Orders",
-    description: "History, details and refunds.",
+    key: "cart",
+    label: "Cart",
+    route: "/cart",
+    icon: "cart-outline",
+    title: "Cart",
+    description: "Review the current bill.",
   },
   {
     key: "products",
     label: "Products",
     route: "/products",
-    icon: "silverware-fork-knife",
+    icon: "view-grid-outline",
     title: "Products & stock",
     description: "Prices, ingredient stock and SKU lookup.",
   },
   {
-    key: "tables",
-    label: "Tables",
-    route: "/tables",
-    icon: "table-furniture",
-    title: "Tables",
-    description: "Floor map, table states and transfers.",
-  },
-  {
-    key: "kitchen",
-    label: "Kitchen",
-    route: "/kitchen",
-    icon: "chef-hat",
-    title: "Kitchen",
-    description: "Tickets, stations and prep status.",
-  },
-  {
-    key: "customers",
-    label: "Customers",
-    route: "/customers",
-    icon: "account-group-outline",
-    title: "Customers",
-    description: "Profiles, contacts and balances.",
-  },
-  {
-    key: "inventory",
-    label: "Inventory",
-    route: "/inventory",
-    icon: "package-variant-closed",
-    title: "Inventory",
-    description: "Stock levels, counts and low stock.",
-  },
-  {
-    key: "reports",
-    label: "Reports",
-    route: "/reports",
-    icon: "chart-bar",
-    title: "Reports",
-    description: "Today's sales and shift summary.",
-  },
-  {
-    key: "shift",
-    label: "Shift",
-    route: "/shift",
-    icon: "cash-register",
-    title: "Shift",
-    description: "Open, count and close shifts.",
+    key: "profile",
+    label: "Profile",
+    route: "/profile",
+    icon: "account-outline",
+    title: "Profile",
+    description: "Your account and POS modules.",
   },
   {
     key: "settings",
     label: "Settings",
     route: "/settings",
-    icon: "cog-outline",
+    icon: "tune-variant",
     title: "Settings",
     description: "Server, printer, theme and account.",
   },
@@ -183,28 +137,33 @@ export default function AppShellLayout() {
   }
   if (decision !== "app") return <Redirect href={decisionTarget(decision) as never} />;
 
+  // Secondary routes are reached from Profile; the footer keeps Home selected.
+  const secondaryScreens: Record<string, ReactNode> = {
+    "/dashboard": <DashboardScreen />,
+    "/orders": <OrdersScreenContent />,
+    "/tables": <TablesScreen />,
+    "/kitchen": <KitchenScreen />,
+    "/customers": <CustomersScreen />,
+    "/inventory": <InventoryScreen />,
+    "/reports": <ReportsScreenContent />,
+    "/shift": <ShiftScreenContent />,
+    "/checkout": <PosScreen />,
+  };
+
   const renderScreen = (key: ScreenKey | undefined) => {
+    if (!routedTab) {
+      const secondary = secondaryScreens[pathname];
+      if (secondary) return secondary;
+    }
     switch (key) {
-      case "dashboard":
-        return <DashboardScreen />;
-      case "sell":
+      case "home":
         return <PosScreen />;
-      case "orders":
-        return <OrdersScreenContent />;
+      case "cart":
+        return <CartScreen />;
       case "products":
         return <ProductsScreenContent />;
-      case "tables":
-        return <TablesScreen />;
-      case "kitchen":
-        return <KitchenScreen />;
-      case "customers":
-        return <CustomersScreen />;
-      case "inventory":
-        return <InventoryScreen />;
-      case "reports":
-        return <ReportsScreenContent />;
-      case "shift":
-        return <ShiftScreenContent />;
+      case "profile":
+        return <ProfileScreen />;
       case "settings":
         return <SettingsScreenContent />;
       default:
@@ -247,8 +206,8 @@ export default function AppShellLayout() {
         {renderScreen(effectiveTab?.key)}
       </View>
 
-      <AppTabBar
-        options={visibleTabs.map((tab) => ({
+      <AppFooterNav
+        items={visibleTabs.map((tab) => ({
           key: tab.key,
           label: tab.label,
           icon: (

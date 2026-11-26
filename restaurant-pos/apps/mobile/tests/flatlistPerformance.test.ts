@@ -14,6 +14,8 @@ const REMOVED_LEGACY_SCREENS = [
 ] as const;
 
 const NEW_THIN_ROUTES = [
+  "src/app/(app)/cart.tsx",
+  "src/app/(app)/profile.tsx",
   "src/app/(app)/dashboard.tsx",
   "src/app/(app)/kitchen.tsx",
   "src/app/(app)/inventory.tsx",
