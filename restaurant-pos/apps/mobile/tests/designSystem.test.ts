@@ -154,6 +154,11 @@ describe("design-system component exports", () => {
     "SkeletonCard",
     "SkeletonRow",
     "ConnectionBadge",
+    "AppHeader",
+    "AppTabBar",
+    "AppCard",
+    "LoadingState",
+    "ErrorState",
     "PressableScale",
   ] as const;
 
@@ -173,6 +178,7 @@ describe("design-system component exports", () => {
       "EmptyState",
       "Skeleton",
       "ConnectionBadge",
+      "AppShell",
       "primitives",
       "motion",
       "haptics",
@@ -202,6 +208,11 @@ describe("design-system component exports", () => {
       SkeletonCard: "Skeleton.tsx",
       SkeletonRow: "Skeleton.tsx",
       ConnectionBadge: "ConnectionBadge.tsx",
+      AppHeader: "AppShell.tsx",
+      AppTabBar: "AppShell.tsx",
+      AppCard: "AppShell.tsx",
+      LoadingState: "AppShell.tsx",
+      ErrorState: "AppShell.tsx",
       PressableScale: "primitives.tsx",
     };
     for (const [symbol, file] of Object.entries(owners)) {

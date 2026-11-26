@@ -1,12 +1,19 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, useRouter } from "expo-router";
 import { useMemo, useState, type ComponentProps } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Badge, Button, Chip, ConnectionBadge, EmptyState, LoadingDots } from "@/components/design-system";
+import { View } from "react-native";
+import {
+  AppHeader,
+  AppTabBar,
+  Badge,
+  Button,
+  ConnectionBadge,
+  EmptyState,
+  LoadingState,
+} from "@/components/design-system";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
+import { useClampedSafeAreaInsets } from "@/hooks/useClampedSafeArea";
 import { canUseScreen, type ScreenKey } from "@/features/settings/screenAccess";
-import { safeBottomInset, safeTopInset } from "@/lib/safeArea";
 import { useAccess } from "@/providers/AccessProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useSessionStore } from "@/store/session";
@@ -35,7 +42,7 @@ const TABS: readonly {
 /** Tablet-friendly POS shell wired to the five new screens plus Sell. */
 export default function AppShellLayout() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const safeArea = useClampedSafeAreaInsets();
   const { colors } = useAppTheme();
   const { permissions: legacyPermissions, ready: accessReady } = useAccess();
   const status = useSessionStore((state) => state.status);
@@ -57,11 +64,7 @@ export default function AppShellLayout() {
 
   const decision = decideRoute({ status: status as SessionStatus, configured, authenticated });
   if (decision === "loading" || !accessIsReady) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background" style={{ backgroundColor: colors.background }}>
-        <LoadingDots colorClass="bg-primary" />
-      </View>
-    );
+    return <LoadingState label="Loading POS" />;
   }
   if (decision !== "app") return <Redirect href={decisionTarget(decision) as never} />;
 
@@ -101,18 +104,12 @@ export default function AppShellLayout() {
 
   return (
     <View className="flex-1 bg-background" style={{ backgroundColor: colors.background }}>
-      <View
-        className="border-b border-border bg-surface"
-        style={{ paddingTop: safeTopInset(insets.top) + 8, paddingBottom: 8 }}
-      >
-        <View className="w-full flex-row items-center justify-between gap-3 px-4" style={{ maxWidth: 1100, alignSelf: "center" }}>
-          <View className="min-w-0 flex-1 gap-1">
-            <Text className="text-title font-bold text-foreground">Skyview POS</Text>
-            <Text className="text-caption text-muted-foreground" numberOfLines={1}>
-              {serverUrl ?? "Not connected"}
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-2">
+      <AppHeader
+        title="Skyview POS"
+        subtitle={serverUrl ?? "Not connected"}
+        topInset={safeArea.top}
+        actions={
+          <>
             <ConnectionBadge compact online={connectionStatus === "online"} />
             <Badge
               label={`${pendingSync} pending`}
@@ -120,40 +117,24 @@ export default function AppShellLayout() {
               accessibilityLabel={`${pendingSync} changes pending sync`}
             />
             <Button label="Sign out" variant="ghost" size="sm" onPress={() => void handleSignOut()} />
-          </View>
-        </View>
-      </View>
+          </>
+        }
+      />
 
       <View className="flex-1" style={{ width: "100%", alignSelf: "center" }}>
         {renderScreen(effectiveTab?.key)}
       </View>
 
-      <View
-        className="border-t border-border bg-surface"
-        style={{ paddingTop: 8, paddingBottom: Math.max(safeBottomInset(insets.bottom), 8) }}
-      >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="w-full flex-row"
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 12, maxWidth: 1100, alignSelf: "center" }}
-          accessibilityRole="tablist"
-          accessibilityLabel="Main navigation"
-        >
-          {visibleTabs.map((tab) => (
-            <View key={tab.key} style={{ minWidth: 112 }}>
-              <Chip
-                label={tab.label}
-                selected={effectiveTab?.key === tab.key}
-                onPress={() => setActive(tab.key)}
-                icon={<MaterialCommunityIcons name={tab.icon} size={18} />}
-                accessibilityLabel={`${tab.label} tab`}
-                style={{ width: "100%" }}
-              />
-            </View>
-          ))}
-        </ScrollView>
-      </View>
+      <AppTabBar
+        options={visibleTabs.map((tab) => ({
+          key: tab.key,
+          label: tab.label,
+          icon: <MaterialCommunityIcons name={tab.icon} size={18} />,
+        }))}
+        value={effectiveTab?.key}
+        onChange={(key) => setActive(key)}
+        bottomInset={safeArea.bottom}
+      />
     </View>
   );
 }

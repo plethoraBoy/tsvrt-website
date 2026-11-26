@@ -13,6 +13,7 @@ export * from "./Toast";
 export * from "./EmptyState";
 export * from "./Skeleton";
 export * from "./ConnectionBadge";
+export * from "./AppShell";
 export * from "./primitives";
 export * from "./motion";
 export * from "./haptics";

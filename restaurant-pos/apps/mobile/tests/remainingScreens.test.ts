@@ -298,7 +298,8 @@ describe("new screen wiring", () => {
     // PIN login grants live in the new session store, not the legacy provider.
     expect(layout).toContain("state.user?.permissions ?? null");
     expect(layout).toContain("sessionPermissions ?? legacyPermissions");
-    expect(layout).toContain('accessibilityLabel="Main navigation"');
+    expect(layout).toContain("<AppTabBar");
+    expect(read("src/components/design-system/AppShell.tsx")).toContain('label = "Main navigation"');
     expect(layout).toContain("renderScreen(effectiveTab?.key)");
   });
 
