@@ -7,13 +7,12 @@ const mobileRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (relative: string) => fs.readFileSync(path.join(mobileRoot, relative), "utf8");
 
 describe("mobile touch targets", () => {
-  it("uses at least 44x44 stepper buttons and keeps hitSlop", () => {
-    const kit = read("src/components/kit.tsx");
-    expect(kit).toContain("export const STEPPER_TOUCH_TARGET = 44;");
-    expect(kit).toContain("const buttonSize = STEPPER_TOUCH_TARGET;");
-    expect(kit).toContain("hitSlop={12}");
-    expect(kit).toContain("width: buttonSize");
-    expect(kit).toContain("height: buttonSize");
+  it("uses at least 48x48 stepper buttons and keeps hitSlop", () => {
+    const cart = read("src/components/design-system/CartItemRow.tsx");
+    expect(cart).toContain("min-h-12 min-w-12");
+    expect(cart).toContain("accessibilityRole=\"button\"");
+    const primitives = read("src/components/design-system/primitives.tsx");
+    expect(primitives).toContain("hitSlop = 4");
   });
 
   it("new design-system keypad keys are at least 56x56", () => {
@@ -23,15 +22,17 @@ describe("mobile touch targets", () => {
     expect(keypad).toContain("accessibilityRole=\"button\"");
   });
 
-  it("bottom sheet applies bottom safe area and keyboard offset", () => {
-    const kit = read("src/components/kit.tsx");
-    expect(kit).toContain('edges={["bottom"]}');
-    expect(kit).toContain('keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}');
+  it("bottom sheet applies bottom safe area", () => {
+    const sheet = read("src/components/design-system/BottomSheet.tsx");
+    expect(sheet).toContain("pb-safe");
+    expect(sheet).toContain("handleIndicatorStyle");
   });
 
-  it("default Screen applies top and bottom insets", () => {
-    const ui = read("src/components/ui.tsx");
-    expect(ui).toContain('safeAreaEdges = ["top", "bottom"]');
+  it("shell applies clamped top and bottom insets", () => {
+    const shell = read("src/app/(app)/_layout.tsx");
+    expect(shell).toContain("useClampedSafeAreaInsets");
+    expect(shell).toContain("topInset={safeArea.top}");
+    expect(shell).toContain("bottomInset={safeArea.bottom}");
   });
 
   it("enables Hermes for Android and iOS", () => {

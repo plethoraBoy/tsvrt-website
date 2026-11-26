@@ -5,7 +5,7 @@ import BottomSheetPrimitive, {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { haptic } from "./haptics";
 import { StyledSheetView } from "./lists";
 import { PressableScale } from "./primitives";
@@ -35,7 +35,7 @@ export function BottomSheet({
   accessibilityLabel = "Bottom sheet",
 }: BottomSheetProps) {
   const snapPoints = useMemo(() => snapPointsProp ?? ["50%", "90%"], [snapPointsProp]);
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -62,7 +62,7 @@ export function BottomSheet({
       onChange={handleChange}
       accessible
       accessibilityLabel={accessibilityLabel}
-      handleIndicatorStyle={{ backgroundColor: colors.mutedForeground }}
+      handleIndicatorStyle={{ backgroundColor: palette.mutedForeground }}
     >
       <StyledSheetView className="flex-1 gap-3 px-4 pb-safe pt-2 md:px-6">
         {title ? (
@@ -77,7 +77,7 @@ export function BottomSheet({
               accessibilityLabel="Close sheet"
               className="min-h-12 min-w-12 items-center justify-center rounded-xl hover:bg-muted focus:border-ring"
             >
-              <MaterialCommunityIcons name="close" size={20} color={colors.mutedForeground} />
+              <MaterialCommunityIcons name="close" size={20} color={palette.mutedForeground} />
             </PressableScale>
           </View>
         ) : null}

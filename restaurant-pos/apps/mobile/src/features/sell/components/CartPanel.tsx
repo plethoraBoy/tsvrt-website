@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { Locale } from "@restaurant-pos/configuration";
 import type { PosCartLine } from "@restaurant-pos/pos-core";
 import { FlashList, type ListRenderItem } from "@shopify/flash-list";
@@ -5,6 +6,7 @@ import { memo, useCallback } from "react";
 import { Text, View } from "react-native";
 import { Badge, Button, CartItemRow, EmptyState } from "@/components/design-system";
 import { formatMoney } from "@/lib/money";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { lineDiscountMinor, lineGrossMinor, type LineDiscountMap, type SellTotals } from "../cart";
 
 export interface CartPanelProps {
@@ -21,10 +23,11 @@ export interface CartPanelProps {
   onRemove: (key: string) => void;
   onLineDiscount: (key: string) => void;
   onBillDiscount: () => void;
-  onAttachCustomer: () => void;
   onHold: () => void;
   onResume: () => void;
   onClear: () => void;
+  /** Fixed primary action at the foot of the phone sheet / tablet pane. */
+  onCheckout: () => void;
 }
 
 const CartLine = memo(function CartLine({
@@ -74,9 +77,7 @@ const CartLine = memo(function CartLine({
             accessibilityLabel={`Edit discount for ${line.name}`}
           />
         ) : (
-          <Text className="text-caption text-muted-foreground" accessibilityRole="text">
-            Manager approval required for discounts
-          </Text>
+          <Text className="text-caption text-muted-foreground">Manager approval required for discounts</Text>
         )}
       </View>
     </View>
@@ -98,11 +99,13 @@ export const CartPanel = memo(function CartPanel({
   onRemove,
   onLineDiscount,
   onBillDiscount,
-  onAttachCustomer,
   onHold,
   onResume,
   onClear,
+  onCheckout,
 }: CartPanelProps) {
+  const palette = useResolvedPalette();
+
   const renderLine = useCallback<ListRenderItem<PosCartLine>>(
     ({ item }) => (
       <CartLine
@@ -123,34 +126,35 @@ export const CartPanel = memo(function CartPanel({
   return (
     <View className="min-h-0 flex-1 gap-3">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="text-title font-bold text-foreground" accessibilityRole="header">
-          Current bill
-        </Text>
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text className="text-title font-bold text-foreground" accessibilityRole="header">
+            Current bill
+          </Text>
+          <Text className="text-caption text-muted-foreground">Edit quantities, discounts and notes</Text>
+        </View>
         <Badge label={totals.itemCount} tone="primary" accessibilityLabel={`${totals.itemCount} items in cart`} />
       </View>
 
-      {held ? (
-        <Badge label="Bill held" tone="warning" accessibilityLabel="This bill is held" />
-      ) : null}
+      {held ? <Badge label="Bill held" tone="warning" dot accessibilityLabel="This bill is held" /> : null}
 
       <FlashList
+        className="min-h-0 flex-1"
         data={lines as PosCartLine[]}
         keyExtractor={keyExtractor}
         renderItem={renderLine}
         drawDistance={200}
-        contentContainerStyle={{ paddingBottom: 8 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <EmptyState
             title="Your cart is empty"
             description="Tap a product or scan a barcode to start a bill."
-            icon={undefined}
+            icon={<MaterialCommunityIcons name="cart-outline" size={40} color={palette.mutedForeground} />}
           />
         }
       />
 
-      <View className="gap-1 rounded-xl border border-border bg-surface p-3">
+      <View className="gap-1 rounded-2xl border border-border bg-surface p-3">
         <Row label="Subtotal" value={formatMoney(totals.subtotalMinor, locale)} />
         {totals.discountMinor > 0 ? (
           <Row label="Discounts" value={`- ${formatMoney(totals.discountMinor, locale)}`} tone="success" />
@@ -172,14 +176,22 @@ export const CartPanel = memo(function CartPanel({
         <Row label="Total" value={formatMoney(totals.totalMinor, locale)} bold />
       </View>
 
-      <View className="flex-row items-center justify-between gap-2">
-        <View className="min-w-0 flex-1">
+      <View
+        className="min-h-12 flex-row items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3"
+        accessibilityRole="text"
+        accessibilityLabel={`Customer: ${customerName ?? "none attached"}`}
+      >
+        <View className="min-w-0 flex-1 gap-0.5">
           <Text className="text-caption text-muted-foreground">Customer</Text>
           <Text className="text-label font-semibold text-foreground" numberOfLines={1}>
             {customerName ?? "No customer attached"}
           </Text>
         </View>
-        <Button label="Attach customer" variant="outline" size="sm" onPress={onAttachCustomer} />
+        <MaterialCommunityIcons
+          name={customerName ? "account-check-outline" : "account-outline"}
+          size={20}
+          color={palette.mutedForeground}
+        />
       </View>
 
       <View className="flex-row flex-wrap gap-2">
@@ -202,6 +214,15 @@ export const CartPanel = memo(function CartPanel({
           <Button label="Clear" variant="ghost" size="sm" disabled={lines.length === 0} onPress={onClear} />
         </View>
       </View>
+
+      <Button
+        label={`Checkout · ${formatMoney(totals.totalMinor, locale)}`}
+        size="lg"
+        block
+        onPress={onCheckout}
+        disabled={lines.length === 0}
+        accessibilityLabel={`Go to checkout, total ${formatMoney(totals.totalMinor, locale)}`}
+      />
     </View>
   );
 });
@@ -218,9 +239,16 @@ function Row({
   tone?: "default" | "success";
 }) {
   return (
-    <View className="min-h-6 flex-row items-center justify-between gap-3" accessible accessibilityRole="text" accessibilityLabel={`${label}: ${value}`}>
+    <View
+      className="min-h-6 flex-row items-center justify-between gap-3"
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={`${label}: ${value}`}
+    >
       <Text className={`text-label ${bold ? "font-bold text-foreground" : "text-muted-foreground"}`}>{label}</Text>
-      <Text className={`text-label tabular-nums ${tone === "success" ? "text-success" : "font-semibold text-foreground"}`}>
+      <Text
+        className={`text-label tabular-nums ${tone === "success" ? "text-success" : "font-semibold text-foreground"}`}
+      >
         {value}
       </Text>
     </View>

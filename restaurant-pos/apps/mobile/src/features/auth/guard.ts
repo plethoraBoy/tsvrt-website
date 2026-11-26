@@ -26,7 +26,20 @@ export const ROUTES = {
   app: "/pos",
 } as const;
 
-export const APP_ROUTES = ["/pos", "/orders", "/reports", "/settings"] as const;
+export const APP_ROUTES = [
+  "/dashboard",
+  "/pos",
+  "/orders",
+  "/products",
+  "/tables",
+  "/kitchen",
+  "/customers",
+  "/inventory",
+  "/reports",
+  "/shift",
+  "/settings",
+  "/checkout",
+] as const;
 
 export function decisionTarget(decision: RouteDecision): string {
   if (decision === "connect") return ROUTES.connect;

@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { memo, useState } from "react";
 import { Image, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { formatMoney } from "@/lib/money";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { Badge } from "./Badge";
 import { PressableScale } from "./primitives";
 
@@ -33,7 +33,7 @@ export const ProductCard = memo(function ProductCard({
   style,
 }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   const price = formatMoney(priceMinor);
 
   return (
@@ -69,7 +69,7 @@ export const ProductCard = memo(function ProductCard({
             accessibilityRole="image"
             accessibilityLabel={`${name} placeholder`}
           >
-            <MaterialCommunityIcons name="silverware-fork-knife" size={32} color={colors.mutedForeground} />
+            <MaterialCommunityIcons name="silverware-fork-knife" size={32} color={palette.mutedForeground} />
           </View>
         )}
       </PressableScale>
@@ -102,7 +102,7 @@ export const ProductCard = memo(function ProductCard({
             accessibilityState={{ disabled: soldOut }}
             className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-primary bg-primary px-3 hover:bg-primary-hover active:bg-primary-hover focus:border-ring disabled:opacity-disabled"
           >
-            <MaterialCommunityIcons name="plus" size={20} color={colors.primaryForeground} />
+            <MaterialCommunityIcons name="plus" size={20} color={palette.primaryForeground} />
           </PressableScale>
         ) : null}
       </View>

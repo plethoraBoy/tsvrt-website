@@ -14,7 +14,7 @@ describe("root provider wiring", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const providers = fs.readFileSync(path.join(root, "src", "providers", "AppProviders.tsx"), "utf8");
     expect(providers).toContain('from "@/components/design-system"');
-    expect(providers).toContain("<PosToastProvider>");
+    expect(providers).toContain("<ToastProvider>");
   });
 
   it("mounts SafeAreaProvider so screens get correct device insets", () => {
@@ -24,11 +24,22 @@ describe("root provider wiring", () => {
     expect(layout).toContain("<SafeAreaProvider>");
   });
 
-  it("clamps unsafe insets so bad device values cannot create blank bands", () => {
+  it("centralizes clamped safe-area handling in the POS shell", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
-    expect(shell).toContain("safeTopInset(insets.top)");
-    expect(shell).toContain("safeBottomInset(insets.bottom)");
+    expect(shell).toContain("useClampedSafeAreaInsets");
+    expect(shell).toContain("<AppHeader");
+    expect(shell).toContain("<AppTabBar");
+  });
+
+  it("uses semantic sync status and confirms sign out", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
+    expect(shell).toContain("<StatusBadge");
+    expect(shell).toContain('status={pendingSync > 0 ? "pending" : "synced"}');
+    expect(shell).toContain("<ConfirmationDialog");
+    expect(shell).toContain("setSignOutOpen(true)");
+    expect(shell).toContain('confirmLabel="Sign out"');
   });
 });
 

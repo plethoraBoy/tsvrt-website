@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { memo } from "react";
 import { Image, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { formatMoney, formatQuantity } from "@/lib/money";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { PressableScale } from "./primitives";
 
 export interface CartItemRowProps {
@@ -30,7 +30,7 @@ function StepperButton({
   onPress: () => void;
   disabled: boolean;
 }) {
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   return (
     <PressableScale
       onPress={onPress}
@@ -41,7 +41,7 @@ function StepperButton({
       accessibilityState={{ disabled }}
       className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-border bg-surface hover:bg-muted active:bg-muted focus:border-ring disabled:opacity-disabled"
     >
-      <MaterialCommunityIcons name={icon} size={20} color={colors.foreground} />
+      <MaterialCommunityIcons name={icon} size={20} color={palette.foreground} />
     </PressableScale>
   );
 }
@@ -60,7 +60,7 @@ export const CartItemRow = memo(function CartItemRow({
   onRemove,
   style,
 }: CartItemRowProps) {
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   return (
     <View
       className="min-h-12 flex-row items-center gap-3 border-b border-border py-2"
@@ -78,7 +78,7 @@ export const CartItemRow = memo(function CartItemRow({
         />
       ) : (
         <View className="h-12 w-12 items-center justify-center rounded-lg bg-muted" accessibilityElementsHidden>
-          <MaterialCommunityIcons name="food" size={20} color={colors.mutedForeground} />
+          <MaterialCommunityIcons name="food" size={20} color={palette.mutedForeground} />
         </View>
       )}
 
@@ -122,7 +122,7 @@ export const CartItemRow = memo(function CartItemRow({
             accessibilityLabel={`Remove ${name}`}
             className="min-h-12 min-w-12 items-center justify-center rounded-xl hover:bg-muted disabled:opacity-disabled"
           >
-            <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.destructive} />
+            <MaterialCommunityIcons name="trash-can-outline" size={18} color={palette.danger} />
           </PressableScale>
         ) : null}
       </View>

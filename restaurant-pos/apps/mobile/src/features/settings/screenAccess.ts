@@ -9,12 +9,28 @@
 import { PERMISSIONS } from "@restaurant-pos/shared";
 import { canWith } from "@/lib/access";
 
-export type ScreenKey = "sell" | "orders" | "products" | "reports" | "shift" | "settings";
+export type ScreenKey =
+  | "dashboard"
+  | "sell"
+  | "orders"
+  | "products"
+  | "tables"
+  | "kitchen"
+  | "customers"
+  | "inventory"
+  | "reports"
+  | "shift"
+  | "settings";
 
 export const SCREEN_PERMISSIONS: Record<ScreenKey, string> = {
+  dashboard: PERMISSIONS.dashboard.view,
   sell: PERMISSIONS.orders.create,
   orders: PERMISSIONS.orders.view,
   products: PERMISSIONS.menu.view,
+  tables: PERMISSIONS.tables.view,
+  kitchen: PERMISSIONS.kitchen.view,
+  customers: PERMISSIONS.customers.view,
+  inventory: PERMISSIONS.inventory.view,
   reports: PERMISSIONS.reports.view,
   shift: PERMISSIONS.staff.view,
   settings: PERMISSIONS.settings.view,

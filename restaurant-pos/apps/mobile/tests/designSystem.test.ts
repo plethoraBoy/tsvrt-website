@@ -46,7 +46,7 @@ describe("design-system tokens", () => {
 
   it("uses an 8pt spacing/radius scale with 48dp minimum touch targets", () => {
     expect(Object.values(SPACING)).toEqual([0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64]);
-    expect(Object.values(RADII)).toEqual([4, 8, 12, 16, 24, 9999]);
+    expect(Object.values(RADII)).toEqual([4, 8, 12, 16, 20, 9999]);
     expect(TOUCH_TARGET.min).toBe(48);
     expect(TOUCH_TARGET.keypadKey).toBeGreaterThanOrEqual(48);
     expect(SPACING[6] - SPACING[4]).toBe(8);
@@ -121,8 +121,6 @@ describe("design-system configuration", () => {
 describe("Android-safe accessibility roles", () => {
   it("never uses the unsupported 'group' role that crashes React Native on Android", () => {
     const files = [
-      "src/components/NumericKeypad.tsx",
-      "src/components/kit.tsx",
       "src/components/design-system/ProductCard.tsx",
       "src/components/design-system/NumericKeypad.tsx",
       "src/components/design-system/CartItemRow.tsx",
@@ -154,6 +152,14 @@ describe("design-system component exports", () => {
     "SkeletonCard",
     "SkeletonRow",
     "ConnectionBadge",
+    "StatusBadge",
+    "ConfirmationDialog",
+    "AppHeader",
+    "AppTabBar",
+    "AppCard",
+    "LoadingState",
+    "ErrorState",
+    "AppInput",
     "PressableScale",
   ] as const;
 
@@ -173,6 +179,10 @@ describe("design-system component exports", () => {
       "EmptyState",
       "Skeleton",
       "ConnectionBadge",
+      "AppInput",
+      "StatusBadge",
+      "ConfirmationDialog",
+      "AppShell",
       "primitives",
       "motion",
       "haptics",
@@ -202,6 +212,14 @@ describe("design-system component exports", () => {
       SkeletonCard: "Skeleton.tsx",
       SkeletonRow: "Skeleton.tsx",
       ConnectionBadge: "ConnectionBadge.tsx",
+      StatusBadge: "StatusBadge.tsx",
+      ConfirmationDialog: "ConfirmationDialog.tsx",
+      AppInput: "AppInput.tsx",
+      AppHeader: "AppShell.tsx",
+      AppTabBar: "AppShell.tsx",
+      AppCard: "AppShell.tsx",
+      LoadingState: "AppShell.tsx",
+      ErrorState: "AppShell.tsx",
       PressableScale: "primitives.tsx",
     };
     for (const [symbol, file] of Object.entries(owners)) {
@@ -225,5 +243,24 @@ describe("design-system component exports", () => {
     const cart = read("src/components/design-system/CartItemRow.tsx");
     expect(cart).toContain("min-h-12 min-w-12");
     expect(cart).toContain("tabular-nums");
+  });
+
+  it("maps semantic status states to badge tones", () => {
+    const status = read("src/components/design-system/StatusBadge.tsx");
+    for (const key of ["online", "offline", "pending", "syncing", "synced", "conflict"]) {
+      expect(status).toContain(`${key}:`);
+    }
+    expect(status).toContain('accessibilityLabel={accessibilityLabel ?? `Status: ${style.label}`}');
+    expect(status).toContain("<Badge");
+  });
+
+  it("makes the confirmation dialog native and back-closeable", () => {
+    const dialog = read("src/components/design-system/ConfirmationDialog.tsx");
+    expect(dialog).toContain('<Modal');
+    expect(dialog).toContain("onRequestClose={onCancel}");
+    expect(dialog).toContain('accessibilityRole="alert"');
+    expect(dialog).toContain('accessibilityRole="button"');
+    expect(dialog).toContain('variant="outline"');
+    expect(dialog).toContain('variant={tone}');
   });
 });

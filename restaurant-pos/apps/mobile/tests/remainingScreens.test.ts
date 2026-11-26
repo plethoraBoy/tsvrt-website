@@ -278,7 +278,19 @@ describe("new screen role gating", () => {
     expect(canUseProductSection(["inventory.view"], "stock")).toBe(true);
     expect(canUseProductSection(["inventory.view"], "lookup")).toBe(false);
     const admin = permissionsForRole("SUPER_ADMIN");
-    expect(screensForGrants(admin)).toEqual(["sell", "orders", "products", "reports", "shift", "settings"]);
+    expect(screensForGrants(admin)).toEqual([
+      "dashboard",
+      "sell",
+      "orders",
+      "products",
+      "tables",
+      "kitchen",
+      "customers",
+      "inventory",
+      "reports",
+      "shift",
+      "settings",
+    ]);
   });
 
   it("hides the shift screen from kitchen staff", () => {
@@ -289,16 +301,32 @@ describe("new screen role gating", () => {
 });
 
 describe("new screen wiring", () => {
-  it("wires all five new screens into the shell tabs", () => {
+  it("wires every rebuilt screen into the URL-synced shell tabs", () => {
     const layout = read("src/app/(app)/_layout.tsx");
-    for (const screen of ["orders", "products", "reports", "shift", "settings"]) {
-      expect(layout).toContain(`import ${screen.charAt(0).toUpperCase() + screen.slice(1)}Screen from "./${screen}"`);
+    const imports: Record<string, string> = {
+      dashboard: "DashboardScreen",
+      orders: "OrdersScreenContent",
+      products: "ProductsScreenContent",
+      tables: "TablesScreen",
+      kitchen: "KitchenScreen",
+      customers: "CustomersScreen",
+      inventory: "InventoryScreen",
+      reports: "ReportsScreenContent",
+      shift: "ShiftScreenContent",
+      settings: "SettingsScreenContent",
+    };
+    for (const [route, component] of Object.entries(imports)) {
+      expect(layout).toContain(component);
+      expect(layout).toContain(`route: "/${route}"`);
     }
+    expect(layout).toContain("usePathname()");
+    expect(layout).toContain("router.navigate(next.route as never)");
     expect(layout).toContain("canUseScreen(permissions, tab.key)");
     // PIN login grants live in the new session store, not the legacy provider.
     expect(layout).toContain("state.user?.permissions ?? null");
     expect(layout).toContain("sessionPermissions ?? legacyPermissions");
-    expect(layout).toContain('accessibilityLabel="Main navigation"');
+    expect(layout).toContain("<AppTabBar");
+    expect(read("src/components/design-system/AppShell.tsx")).toContain('label = "Main navigation"');
     expect(layout).toContain("renderScreen(effectiveTab?.key)");
   });
 

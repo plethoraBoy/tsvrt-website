@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text } from "react-native";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { Input, type InputProps } from "./Input";
 import { PressableScale } from "./primitives";
 
@@ -10,7 +10,7 @@ export interface SearchBarProps extends Omit<InputProps, "startElement" | "endEl
 
 /** Search field with an accessible clear action and a 48dp touch target. */
 export function SearchBar({ value, onChangeText, placeholder = "Search", ...rest }: SearchBarProps) {
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   return (
     <Input
       {...rest}
@@ -20,7 +20,7 @@ export function SearchBar({ value, onChangeText, placeholder = "Search", ...rest
       autoCorrect={false}
       autoCapitalize="none"
       returnKeyType="search"
-      startElement={<MaterialCommunityIcons name="magnify" size={20} color={colors.mutedForeground} />}
+      startElement={<MaterialCommunityIcons name="magnify" size={20} color={palette.mutedForeground} />}
       endElement={
         value ? (
           <PressableScale
@@ -30,7 +30,7 @@ export function SearchBar({ value, onChangeText, placeholder = "Search", ...rest
             accessibilityLabel="Clear search"
             className="min-h-12 min-w-12 items-center justify-center rounded-xl hover:bg-muted focus:border-ring"
           >
-            <MaterialCommunityIcons name="close" size={18} color={colors.mutedForeground} />
+            <MaterialCommunityIcons name="close" size={18} color={palette.mutedForeground} />
           </PressableScale>
         ) : undefined
       }
