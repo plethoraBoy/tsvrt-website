@@ -1,0 +1,68 @@
+# Mobile rebuild decisions
+
+Autonomous execution log. Each significant decision is recorded with its reason.
+No approval gates were used.
+
+## Branch
+
+- Created `feat/native-pos-rebuild` from `main` before any source changes.
+- Reason: satisfy the non-negotiable rule that work must not be committed to `main`.
+
+## Phase 0 baseline (recorded 2026-11-26)
+
+| Check | Result |
+| --- | --- |
+| Branch | `feat/native-pos-rebuild`, clean tree |
+| `yarn workspace @restaurant-pos/mobile typecheck` | PASS |
+| `yarn workspace @restaurant-pos/mobile lint` | PASS |
+| `yarn workspace @restaurant-pos/mobile test` | PASS — 27 files / 167 tests |
+| `yarn workspace @restaurant-pos/mobile doctor` | PASS — 20/20 checks |
+| Metro bundle export (`yarn workspace @restaurant-pos/mobile build`) | PASS — `dist/_expo/static/js/android/entry-*.hbc`, ~6.6MB |
+| Existing release APK build (prior phase, same tree) | `BUILD SUCCESSFUL` — `dist-apk/skyview-pos-1.0.0.apk` |
+
+## No new dependencies
+
+- Decision: do not install or upgrade runtime dependencies.
+- Reason: Expo 58, React Native 0.88, NativeWind 4, TanStack Query 5, Zustand 5,
+  FlashList, Expo Router, secure-store, SQLite and expo-network are already
+  installed and cover the required functionality. Adding animation, icon,
+  storage or socket packages would violate the "no unnecessary dependency"
+  constraint and increase build risk.
+
+## Styling
+
+- Decision: NativeWind `className` is the only styling system for rebuilt screens.
+- Reason: requirement 2.3 and to eliminate the existing three-layer styling
+  conflict (`design-system/`, `ui.tsx`, `kit.tsx`/`designSystem.tsx`).
+- Inline `style` is permitted only for values NativeWind cannot express:
+  animated transforms, safe-area insets, dynamic widths and theme CSS variables.
+
+## Navigation
+
+- Decision: keep Expo Router and the existing route groups; add no second
+  navigation library.
+- Reason: React Navigation/Expo Router is already the app's navigation system;
+  rebuilding the navigator would risk breaking auth and deep links without
+  adding user value.
+
+## State management
+
+- Decision: keep TanStack Query for all server data and Zustand for client/UI
+  state (cart, drafts, sheets, offline queue metadata).
+- Reason: existing architecture already follows this split; duplicating server
+  data into Zustand would create conflicting sources of truth.
+
+## Device verification
+
+- Decision: treat all hardware-dependent behavior as NOT VERIFIED in this run.
+- Reason: autonomous instructions state no device is connected and forbid
+  relying on device testing. Haptics, printing, Bluetooth, real device gestures,
+  tablet rendering and measured frame rates cannot be proven in the terminal.
+
+## Backend and data safety
+
+- Decision: no backend code, API contracts or Prisma schema changes.
+- Reason: explicit non-negotiable rule; the backend is authoritative.
+- Decision: never fabricate payment success, PIN provisioning, PSP responses or
+  printer capability.
+- Reason: explicit rule and production safety.
