@@ -41,6 +41,7 @@ export const APP_ROUTES = [
   "/shift",
   "/settings",
   "/checkout",
+  "/a2ui",
 ] as const;
 
 export function decisionTarget(decision: RouteDecision): string {

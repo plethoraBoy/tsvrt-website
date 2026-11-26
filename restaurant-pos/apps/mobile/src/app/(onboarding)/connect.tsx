@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -28,6 +29,7 @@ export default function ConnectScreen() {
   const [address, setAddress] = useState("");
   const [pairingToken, setPairingToken] = useState("");
   const [addressError, setAddressError] = useState<string | null>(null);
+  const desktopProxyUrl = Constants.expoConfig?.extra?.desktopProxyUrl as string | undefined;
   const [permission, requestPermission] = useCameraPermissions();
   const lastScan = useRef(0);
 
@@ -153,6 +155,19 @@ export default function ConnectScreen() {
                   }
                   testID="server-address"
                 />
+                {desktopProxyUrl ? (
+                  <Button
+                    label="Use desktop Next.js proxy"
+                    variant="secondary"
+                    size="sm"
+                    iconLeft={<MaterialCommunityIcons name="lan-connect" size={18} color={palette.foreground} />}
+                    onPress={() => {
+                      setAddress(desktopProxyUrl);
+                      setAddressError(null);
+                      haptic("selection");
+                    }}
+                  />
+                ) : null}
                 <Input
                   label="Pairing token"
                   value={pairingToken}

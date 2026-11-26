@@ -9,6 +9,7 @@ import {
   EmptyState,
   LoadingState,
 } from "@/components/design-system";
+import { A2uiScreen } from "@/features/a2ui/A2uiScreen";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
 import { CartScreen } from "@/features/cart/CartScreen";
 import { CustomersScreen } from "@/features/customers/CustomersScreen";
@@ -92,6 +93,7 @@ const SECONDARY_TITLES: Record<string, string> = {
   "/reports": "Reports",
   "/shift": "Shift",
   "/checkout": "Checkout",
+  "/a2ui": "A2UI",
 };
 
 function tabForRoute(pathname: string): TabDefinition | undefined {
@@ -156,6 +158,7 @@ export default function AppShellLayout() {
     "/reports": <ReportsScreenContent />,
     "/shift": <ShiftScreenContent />,
     "/checkout": <PosScreen />,
+    "/a2ui": <A2uiScreen />,
   };
 
   const renderScreen = (key: ScreenKey | undefined) => {
