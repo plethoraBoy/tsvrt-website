@@ -2,6 +2,9 @@
 
 export * from "./Button";
 export * from "./Input";
+export * from "./AppInput";
+export * from "./StatusBadge";
+export * from "./ConfirmationDialog";
 export * from "./NumericKeypad";
 export * from "./SearchBar";
 export * from "./ProductCard";

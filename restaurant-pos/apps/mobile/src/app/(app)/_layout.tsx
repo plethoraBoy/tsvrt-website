@@ -5,11 +5,12 @@ import { View } from "react-native";
 import {
   AppHeader,
   AppTabBar,
-  Badge,
   Button,
+  ConfirmationDialog,
   ConnectionBadge,
   EmptyState,
   LoadingState,
+  StatusBadge,
 } from "@/components/design-system";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
 import { useClampedSafeAreaInsets } from "@/hooks/useClampedSafeArea";
@@ -58,6 +59,7 @@ export default function AppShellLayout() {
   const pendingSync = useSessionStore((state) => state.pendingSync);
   const signOut = useSessionStore((state) => state.signOut);
   const [active, setActive] = useState<ScreenKey>("sell");
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   // Navigation is derived from backend grants only; unknown roles fail closed.
   const visibleTabs = useMemo(() => TABS.filter((tab) => canUseScreen(permissions, tab.key)), [permissions]);
@@ -111,12 +113,13 @@ export default function AppShellLayout() {
         actions={
           <>
             <ConnectionBadge compact online={connectionStatus === "online"} />
-            <Badge
+            <StatusBadge
+              status={pendingSync > 0 ? "pending" : "synced"}
               label={`${pendingSync} pending`}
-              tone={pendingSync > 0 ? "warning" : "neutral"}
+              compact
               accessibilityLabel={`${pendingSync} changes pending sync`}
             />
-            <Button label="Sign out" variant="ghost" size="sm" onPress={() => void handleSignOut()} />
+            <Button label="Sign out" variant="ghost" size="sm" onPress={() => setSignOutOpen(true)} />
           </>
         }
       />
@@ -134,6 +137,18 @@ export default function AppShellLayout() {
         value={effectiveTab?.key}
         onChange={(key) => setActive(key)}
         bottomInset={safeArea.bottom}
+      />
+
+      <ConfirmationDialog
+        visible={signOutOpen}
+        title="Sign out?"
+        description="You will need your PIN to sign back in."
+        confirmLabel="Sign out"
+        onCancel={() => setSignOutOpen(false)}
+        onConfirm={() => {
+          setSignOutOpen(false);
+          void handleSignOut();
+        }}
       />
     </View>
   );

@@ -31,6 +31,16 @@ describe("root provider wiring", () => {
     expect(shell).toContain("<AppHeader");
     expect(shell).toContain("<AppTabBar");
   });
+
+  it("uses semantic sync status and confirms sign out", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
+    expect(shell).toContain("<StatusBadge");
+    expect(shell).toContain('status={pendingSync > 0 ? "pending" : "synced"}');
+    expect(shell).toContain("<ConfirmationDialog");
+    expect(shell).toContain("setSignOutOpen(true)");
+    expect(shell).toContain('confirmLabel="Sign out"');
+  });
 });
 
 describe("mobile POS server URL normalization", () => {

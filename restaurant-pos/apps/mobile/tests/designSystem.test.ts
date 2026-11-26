@@ -154,11 +154,14 @@ describe("design-system component exports", () => {
     "SkeletonCard",
     "SkeletonRow",
     "ConnectionBadge",
+    "StatusBadge",
+    "ConfirmationDialog",
     "AppHeader",
     "AppTabBar",
     "AppCard",
     "LoadingState",
     "ErrorState",
+    "AppInput",
     "PressableScale",
   ] as const;
 
@@ -178,6 +181,9 @@ describe("design-system component exports", () => {
       "EmptyState",
       "Skeleton",
       "ConnectionBadge",
+      "AppInput",
+      "StatusBadge",
+      "ConfirmationDialog",
       "AppShell",
       "primitives",
       "motion",
@@ -208,6 +214,9 @@ describe("design-system component exports", () => {
       SkeletonCard: "Skeleton.tsx",
       SkeletonRow: "Skeleton.tsx",
       ConnectionBadge: "ConnectionBadge.tsx",
+      StatusBadge: "StatusBadge.tsx",
+      ConfirmationDialog: "ConfirmationDialog.tsx",
+      AppInput: "AppInput.tsx",
       AppHeader: "AppShell.tsx",
       AppTabBar: "AppShell.tsx",
       AppCard: "AppShell.tsx",
@@ -236,5 +245,24 @@ describe("design-system component exports", () => {
     const cart = read("src/components/design-system/CartItemRow.tsx");
     expect(cart).toContain("min-h-12 min-w-12");
     expect(cart).toContain("tabular-nums");
+  });
+
+  it("maps semantic status states to badge tones", () => {
+    const status = read("src/components/design-system/StatusBadge.tsx");
+    for (const key of ["online", "offline", "pending", "syncing", "synced", "conflict"]) {
+      expect(status).toContain(`${key}:`);
+    }
+    expect(status).toContain('accessibilityLabel={accessibilityLabel ?? `Status: ${style.label}`}');
+    expect(status).toContain("<Badge");
+  });
+
+  it("makes the confirmation dialog native and back-closeable", () => {
+    const dialog = read("src/components/design-system/ConfirmationDialog.tsx");
+    expect(dialog).toContain('<Modal');
+    expect(dialog).toContain("onRequestClose={onCancel}");
+    expect(dialog).toContain('accessibilityRole="alert"');
+    expect(dialog).toContain('accessibilityRole="button"');
+    expect(dialog).toContain('variant="outline"');
+    expect(dialog).toContain('variant={tone}');
   });
 });
