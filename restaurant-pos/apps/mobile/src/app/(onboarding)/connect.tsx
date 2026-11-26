@@ -13,6 +13,7 @@ import {
 import { useConnection } from "@/features/connection/useConnection";
 import { friendlyApiMessage } from "@/lib/api/errors";
 import { lanUrlHint, normalizeLanUrl, parsePairingPayload } from "@/lib/api/url";
+import { safeBottomInset, safeTopInset } from "@/lib/safeArea";
 import { useSessionStore } from "@/store/session";
 
 export default function ConnectScreen() {
@@ -79,7 +80,7 @@ export default function ConnectScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
         <View
           className="w-full gap-5 px-4"
-          style={{ maxWidth: 720, alignSelf: "center", paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }}
+          style={{ maxWidth: 720, alignSelf: "center", paddingTop: safeTopInset(insets.top) + 16, paddingBottom: safeBottomInset(insets.bottom) + 24 }}
         >
           <View className="gap-2">
             <Text className="text-caption font-semibold uppercase tracking-wide text-primary">Step 1 of 2</Text>

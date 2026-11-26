@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Badge, Button, Chip, ConnectionBadge, EmptyState, LoadingDots } from "@/components/design-system";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
 import { canUseScreen, type ScreenKey } from "@/features/settings/screenAccess";
+import { safeBottomInset, safeTopInset } from "@/lib/safeArea";
 import { useAccess } from "@/providers/AccessProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
 import { useSessionStore } from "@/store/session";
@@ -102,7 +103,7 @@ export default function AppShellLayout() {
     <View className="flex-1 bg-background" style={{ backgroundColor: colors.background }}>
       <View
         className="border-b border-border bg-surface"
-        style={{ paddingTop: insets.top + 8, paddingBottom: 8 }}
+        style={{ paddingTop: safeTopInset(insets.top) + 8, paddingBottom: 8 }}
       >
         <View className="w-full flex-row items-center justify-between gap-3 px-4" style={{ maxWidth: 1100, alignSelf: "center" }}>
           <View className="min-w-0 flex-1 gap-1">
@@ -129,7 +130,7 @@ export default function AppShellLayout() {
 
       <View
         className="border-t border-border bg-surface"
-        style={{ paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) }}
+        style={{ paddingTop: 8, paddingBottom: Math.max(safeBottomInset(insets.bottom), 8) }}
       >
         <ScrollView
           horizontal

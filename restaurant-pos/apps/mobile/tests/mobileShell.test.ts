@@ -23,6 +23,13 @@ describe("root provider wiring", () => {
     expect(layout).toContain("SafeAreaProvider");
     expect(layout).toContain("<SafeAreaProvider>");
   });
+
+  it("clamps unsafe insets so bad device values cannot create blank bands", () => {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
+    expect(shell).toContain("safeTopInset(insets.top)");
+    expect(shell).toContain("safeBottomInset(insets.bottom)");
+  });
 });
 
 describe("mobile POS server URL normalization", () => {

@@ -13,6 +13,7 @@ import {
   useToast,
 } from "@/components/design-system";
 import { friendlyApiMessage } from "@/lib/api/errors";
+import { safeBottomInset, safeTopInset } from "@/lib/safeArea";
 import { useSessionStore } from "@/store/session";
 import { usePinLogin } from "@/features/auth/usePinLogin";
 
@@ -63,7 +64,7 @@ export default function LoginScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
         <View
           className="w-full gap-6 px-4"
-          style={{ maxWidth: 860, alignSelf: "center", paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }}
+          style={{ maxWidth: 860, alignSelf: "center", paddingTop: safeTopInset(insets.top) + 16, paddingBottom: safeBottomInset(insets.bottom) + 24 }}
         >
           <View className="gap-2">
             <Text className="text-caption font-semibold uppercase tracking-wide text-primary">Step 2 of 2</Text>
