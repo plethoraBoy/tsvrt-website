@@ -295,6 +295,9 @@ describe("new screen wiring", () => {
       expect(layout).toContain(`import ${screen.charAt(0).toUpperCase() + screen.slice(1)}Screen from "./${screen}"`);
     }
     expect(layout).toContain("canUseScreen(permissions, tab.key)");
+    // PIN login grants live in the new session store, not the legacy provider.
+    expect(layout).toContain("state.user?.permissions ?? null");
+    expect(layout).toContain("sessionPermissions ?? legacyPermissions");
     expect(layout).toContain('accessibilityLabel="Main navigation"');
     expect(layout).toContain("renderScreen(effectiveTab?.key)");
   });

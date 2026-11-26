@@ -36,10 +36,15 @@ export default function AppShellLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
-  const { permissions, ready: accessReady } = useAccess();
+  const { permissions: legacyPermissions, ready: accessReady } = useAccess();
   const status = useSessionStore((state) => state.status);
   const configured = useSessionStore((state) => state.configured);
   const authenticated = useSessionStore((state) => state.authenticated);
+  // PIN login stores grants in the new session store; the legacy AccessProvider
+  // is only populated by the old password flow. Prefer the active session.
+  const sessionPermissions = useSessionStore((state) => state.user?.permissions ?? null);
+  const permissions = sessionPermissions ?? legacyPermissions;
+  const accessIsReady = Boolean(sessionPermissions) || accessReady;
   const serverUrl = useSessionStore((state) => state.serverUrl);
   const connectionStatus = useSessionStore((state) => state.connectionStatus);
   const pendingSync = useSessionStore((state) => state.pendingSync);
@@ -50,7 +55,7 @@ export default function AppShellLayout() {
   const visibleTabs = useMemo(() => TABS.filter((tab) => canUseScreen(permissions, tab.key)), [permissions]);
 
   const decision = decideRoute({ status: status as SessionStatus, configured, authenticated });
-  if (decision === "loading" || !accessReady) {
+  if (decision === "loading" || !accessIsReady) {
     return (
       <View className="flex-1 items-center justify-center bg-background" style={{ backgroundColor: colors.background }}>
         <LoadingDots colorClass="bg-primary" />
