@@ -6,6 +6,11 @@
   "engines": {
     "node": ">=20.19.0"
   },
+  "dependenciesMeta": {
+    "better-sqlite3": {
+      "built": false
+    }
+  },
   "workspaces": [
     "apps/*",
     "packages/*",

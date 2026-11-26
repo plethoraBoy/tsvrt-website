@@ -50,6 +50,29 @@ export const appInfoSchema = z.object({
   isPackaged: z.boolean()
 });
 
+export const apiRequestMethodSchema = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+export const apiRequestSchema = z.object({
+  method: apiRequestMethodSchema,
+  path: z.string().startsWith("/").max(2048),
+  query: z.record(z.string(), z.string()).optional(),
+  body: z.unknown().optional(),
+  idempotencyKey: z.string().uuid().optional()
+});
+export const apiErrorSchema = z.object({
+  status: z.number().int(),
+  code: z.string().min(1),
+  message: z.string().min(1)
+});
+export const apiResponseSchema = z.object({
+  status: z.number().int(),
+  ok: z.boolean(),
+  data: z.unknown().optional(),
+  error: apiErrorSchema.optional()
+});
+
+export type ApiRequest = z.infer<typeof apiRequestSchema>;
+export type ApiResponse = z.infer<typeof apiResponseSchema>;
+
 export const storageStatusSchema = z.object({
   failedOperations: z.number().int().min(0),
   scope: z.enum(["local", "secure"]).optional(),

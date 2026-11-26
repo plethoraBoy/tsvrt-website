@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { APP_NAME } from "./brand";
@@ -9,10 +10,65 @@ import { WebAppLoader, type WebAppResolution } from "./web-loader";
 import { loadElectron } from "../types/electron";
 
 const electron = loadElectron();
+const APP_USER_MODEL_ID = "com.skyview.pos.desktop";
+// Must be called before app.whenReady(). Renderer preloads already run sandboxed;
+// this also sandboxes utility/child processes created by the main process.
+electron.app.enableSandbox?.();
 // Keep the native app identity (title bar, taskbar grouping, About info) on brand.
 electron.app.name = APP_NAME;
+// Windows uses the App User Model ID for taskbar grouping, jump lists and
+// notification attribution. It must be set before the ready event.
+electron.app.setAppUserModelId?.(APP_USER_MODEL_ID);
+// Electron-managed log directory (userData/logs on Windows/Linux).
+try {
+  electron.app.setAppLogsPath?.();
+} catch {
+  // Logging must never prevent startup.
+}
+
 let services: DesktopServices | null = null;
 let resolution: WebAppResolution | null = null;
+let quitting = false;
+let crashReloads = 0;
+
+function installRendererCsp(): void {
+  const webRequest = electron.session?.defaultSession.webRequest;
+  if (!webRequest) return;
+  const csp = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "img-src 'self' data: https:",
+    "connect-src 'self' https://skyview-all-api.onrender.com wss://skyview-all-api.onrender.com",
+  ].join("; ");
+  webRequest.onHeadersReceived({ urls: ["http://localhost:3000/*", "file:///*"] }, (details, callback) => {
+    const headers = { ...(details.responseHeaders ?? {}) };
+    const key = Object.keys(headers).find((name) => name.toLowerCase() === "content-security-policy");
+    if (key) headers[key] = csp;
+    else headers["Content-Security-Policy"] = csp;
+    callback({ responseHeaders: headers });
+  });
+}
+
+function logAppEvent(event: string, details: Record<string, unknown> = {}): void {
+  const line = JSON.stringify({
+    at: new Date().toISOString(),
+    event,
+    version: electron.app.getVersion(),
+    packaged: electron.app.isPackaged,
+    ...details,
+  });
+  console.log(`[desktop] ${line}`);
+  try {
+    fs.appendFileSync(path.join(electron.app.getPath("logs"), "desktop.log"), `${line}\n`);
+  } catch {
+    // Native logging is best-effort; the console line remains available.
+  }
+}
 
 const windowController = createWindowController({
   isReady: () => Boolean(services),
@@ -41,9 +97,12 @@ async function openWindow(): Promise<void> {
   await windowController.open();
 }
 
-electron.app.on("second-instance", () => {
+electron.app.on("second-instance", (_event, argv) => {
+  logAppEvent("second-instance", { argvCount: Array.isArray(argv) ? argv.length : 0 });
+  electron.app.focus?.();
   const window = windowController.current();
   if (window && !window.isDestroyed()) {
+    if (window.isMaximized?.()) window.unmaximize?.();
     window.show();
     window.focus();
   }
@@ -57,6 +116,11 @@ if (!hasLock) {
   electron.app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 
   void electron.app.whenReady().then(async () => {
+    logAppEvent("ready", {
+      appPath: electron.app.getAppPath?.() ?? resourcesPath(),
+      userData: electron.app.getPath("userData"),
+    });
+    installRendererCsp();
     try {
       services = createServices({
         electron,
@@ -96,8 +160,53 @@ if (!hasLock) {
     if (process.platform !== "darwin") electron.app.quit();
   });
 
-  electron.app.on("before-quit", () => {
-    services?.dispose();
-    resolution?.dispose();
+  electron.app.on("render-process-gone", (_event, webContents, details) => {
+    logAppEvent("render-process-gone", {
+      url:
+        typeof (webContents as { getURL?: () => string } | undefined)?.getURL === "function"
+          ? (webContents as { getURL: () => string }).getURL()
+          : undefined,
+      reason: (details as { reason?: unknown } | undefined)?.reason,
+      exitCode: (details as { exitCode?: unknown } | undefined)?.exitCode,
+      reloads: crashReloads,
+    });
+    // Rebuild at most twice; a third crash is likely a bad bundle, not a
+    // transient renderer fault, so leave the error visible instead of looping.
+    if (!quitting && crashReloads < 2) {
+      crashReloads += 1;
+      setTimeout(() => {
+        if (!quitting) void openWindow();
+      }, 500);
+    }
+  });
+
+  electron.app.on("browser-window-created", () => {
+    crashReloads = 0;
+  });
+
+  electron.app.on("child-process-gone", (_event, details) => {
+    logAppEvent("child-process-gone", {
+      type: (details as { type?: unknown } | undefined)?.type,
+      reason: (details as { reason?: unknown } | undefined)?.reason,
+      exitCode: (details as { exitCode?: unknown } | undefined)?.exitCode,
+    });
+  });
+
+  electron.app.on("before-quit", (event) => {
+    if (quitting) return;
+    quitting = true;
+    logAppEvent("before-quit", {
+      pending: services?.sync.status().pending ?? 0,
+    });
+    const preventDefault = (event as { preventDefault?: () => void } | undefined)?.preventDefault;
+    preventDefault?.call(event);
+    // Flush queued offline writes before disposal, then continue the real quit.
+    void (services?.sync.flush() ?? Promise.resolve())
+      .catch((error) => logAppEvent("quit-flush-failed", { error: String(error) }))
+      .finally(() => {
+        services?.dispose();
+        resolution?.dispose();
+        electron.app.quit();
+      });
   });
 }

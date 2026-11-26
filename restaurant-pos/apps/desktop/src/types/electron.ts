@@ -83,7 +83,13 @@ export interface AppLike {
   name: string;
   whenReady(): Promise<void>;
   getPath(name: "userData" | "resourcesPath" | "logs"): string;
+  getAppPath?(): string;
   getVersion(): string;
+  getName?(): string;
+  focus?(): void;
+  setAppUserModelId?(id: string): void;
+  setAppLogsPath?(path?: string): void;
+  enableSandbox?(): void;
   on(event: string, listener: ElectronEventListener): void;
   requestSingleInstanceLock(additionalData?: unknown): boolean;
   quit(): void;
@@ -96,8 +102,24 @@ export interface ShellLike {
   openExternal(url: string): Promise<void>;
 }
 
+export interface FetchResponseLike {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+  text(): Promise<string>;
+  headers: { get(name: string): string | null };
+}
+
+export interface FetchInitLike {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  signal?: unknown;
+}
+
 export interface NetLike {
   isOnline(): boolean;
+  fetch?(url: string, init?: FetchInitLike): Promise<FetchResponseLike>;
 }
 
 export interface NativeThemeLike {
@@ -110,9 +132,17 @@ export interface SafeStorageLike {
   decryptString(value: Buffer): string;
 }
 
+export interface WebRequestLike {
+  onHeadersReceived(
+    filter: { urls: string[] },
+    listener: (details: { responseHeaders?: Record<string, string | string[]> }, callback: (response: { responseHeaders?: Record<string, string | string[]> }) => void) => void,
+  ): void;
+}
+
 export interface ElectronApi {
   app: AppLike;
   BrowserWindow: BrowserWindowConstructor;
+  session?: { defaultSession: { webRequest: WebRequestLike } };
   contextBridge: ContextBridgeLike;
   ipcMain: IpcMainLike;
   ipcRenderer: IpcRendererLike;

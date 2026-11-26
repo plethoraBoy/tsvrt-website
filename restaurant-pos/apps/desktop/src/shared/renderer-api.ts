@@ -1,5 +1,7 @@
 import type { Locale } from "@restaurant-pos/shared";
 import type {
+  ApiRequest,
+  ApiResponse,
   AppInfo,
   AuthTokensInput,
   CustomerDisplayInput,
@@ -23,6 +25,9 @@ import type { PreferencesInput } from "./contract";
 export type Unsubscribe = () => void;
 
 export interface DesktopApi {
+  api: {
+    request(input: ApiRequest): Promise<ApiResponse>;
+  };
   app: {
     getInfo(): Promise<AppInfo>;
     getStartupConfig(): Promise<PublicStartupConfig>;

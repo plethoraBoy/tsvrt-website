@@ -77,6 +77,20 @@ export default function PosMenuGrid({
     return () => window.removeEventListener("resize", sync);
   }, []);
 
+  // The desktop keyboard-wedge scanner reports codes over the validated bridge.
+  useEffect(() => {
+    const scanner = (
+      window as Window & {
+        posDesktop?: { scanner?: { onScan(listener: (event: { code?: string }) => void): () => void } };
+      }
+    ).posDesktop?.scanner;
+    if (!scanner?.onScan) return;
+    return scanner.onScan((event) => {
+      const code = typeof event?.code === "string" ? event.code.trim() : "";
+      if (code) onBarcode?.(code);
+    });
+  }, [onBarcode]);
+
   const visibleItems = useMemo(() => items.slice(0, visibleCount), [items, visibleCount]);
   const hiddenCount = Math.max(0, items.length - visibleItems.length);
   const activate = useCallback(

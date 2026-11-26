@@ -4,6 +4,90 @@ import { useAuthStore } from "../store/authStore";
 
 const api = axios.create({ baseURL: "/api" });
 
+interface DesktopApiBridge {
+  api?: {
+    request(input: {
+      method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+      path: string;
+      query?: Record<string, string>;
+      body?: unknown;
+      idempotencyKey?: string;
+    }): Promise<{
+      status: number;
+      ok: boolean;
+      data?: unknown;
+      error?: { status: number; code: string; message: string };
+    }>;
+  };
+}
+
+function desktopBridge(): DesktopApiBridge | null {
+  if (typeof window === "undefined") return null;
+  return (window as Window & { posDesktop?: DesktopApiBridge }).posDesktop ?? null;
+}
+
+function requestQuery(params: unknown): Record<string, string> | undefined {
+  if (!params || typeof params !== "object") return undefined;
+  if (params instanceof URLSearchParams) return Object.fromEntries(params.entries());
+  return Object.fromEntries(
+    Object.entries(params as Record<string, unknown>)
+      .filter(([, value]) => value !== undefined && value !== null)
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+function relativeApiPath(url: string | undefined): string {
+  const raw = url ?? "";
+  const path = raw.startsWith("http") ? new URL(raw).pathname : raw;
+  const withSlash = path.startsWith("/") ? path : `/${path}`;
+  return withSlash.startsWith("/api/") ? withSlash : `/api${withSlash}`;
+}
+
+// In Electron, HTTP goes through the validated main-process IPC client so the
+// renderer never holds tokens or calls the backend itself. Browsers keep axios.
+if (desktopBridge()?.api) {
+  api.defaults.adapter = async (config) => {
+    const bridge = desktopBridge()?.api;
+    if (!bridge) throw new Error("Desktop API bridge unavailable");
+    const headers = (config.headers?.toJSON?.() ?? config.headers ?? {}) as Record<string, unknown>;
+    const idempotencyKey = headers["Idempotency-Key"] ?? headers["idempotency-key"];
+    const result = await bridge.request({
+      method: (config.method ?? "get").toUpperCase() as "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+      path: relativeApiPath(config.url),
+      ...(requestQuery(config.params) ? { query: requestQuery(config.params) } : {}),
+      ...(config.data !== undefined
+        ? {
+            body: typeof config.data === "string" ? JSON.parse(config.data) : config.data,
+          }
+        : {}),
+      ...(typeof idempotencyKey === "string" ? { idempotencyKey } : {}),
+    });
+    if (!result.ok) {
+      const error = new Error(result.error?.message ?? `HTTP ${result.status}`) as Error & {
+        isAxiosError?: boolean;
+        config?: unknown;
+        response?: { status: number; data: unknown; statusText: string; headers: Record<string, never> };
+      };
+      error.isAxiosError = true;
+      error.config = config;
+      error.response = {
+        status: result.status,
+        data: result.error ?? { message: error.message },
+        statusText: result.error?.code ?? "Request failed",
+        headers: {},
+      };
+      throw error;
+    }
+    return {
+      data: result.data,
+      status: result.status,
+      statusText: "OK",
+      headers: {},
+      config,
+    };
+  };
+}
+
 interface RetryableConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
@@ -30,7 +114,7 @@ function refreshAccessToken(): Promise<string> {
     refreshPromise = (async () => {
       const refreshToken = useAuthStore.getState().refreshToken;
       if (!refreshToken) throw new Error("Missing refresh token");
-      const response = await axios.post("/api/auth/refresh", { refreshToken });
+      const response = await api.post("/auth/refresh", { refreshToken });
       const accessToken = response.data.accessToken as string | undefined;
       const nextRefreshToken = response.data.refreshToken as string | undefined;
       if (!accessToken || !nextRefreshToken) throw new Error("Invalid refresh response");

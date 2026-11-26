@@ -27,6 +27,14 @@ extraResources:
 
 asar: true
 
+# better-sqlite3 13 ships N-API prebuilds that work on both Node and Electron.
+# electron-builder's native rebuild needs Visual Studio C++ tooling, which is not
+# required here, so use the bundled prebuilt binary and unpack it from asar.
+npmRebuild: false
+asarUnpack:
+  - "**/node_modules/better-sqlite3/prebuilds/**"
+  - "**/node_modules/better-sqlite3/lib/**"
+
 win:
   icon: assets/app-icon.ico
   target:
@@ -73,5 +81,6 @@ linux:
   artifactName: Skyview-POS-${version}-${arch}.${ext}
 
 publish:
-  - provider: generic
-    url: ${env.POS_UPDATE_URL}
+  - provider: github
+    owner: plethoraBoy
+    repo: tsvrt-web

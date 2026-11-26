@@ -1,4 +1,3 @@
-import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
@@ -64,7 +63,7 @@ describe("web API session handling", () => {
   it("single-flights refresh and retries every concurrent 401 with the rotated token", async () => {
     useAuthStore.setState({ accessToken: "expired", refreshToken: "refresh-old" });
     localStorage.setItem("user", JSON.stringify({ id: "u1", name: "User", email: "u@x.test", role: "Cashier" }));
-    const post = vi.spyOn(axios, "post").mockResolvedValue({
+    const post = vi.spyOn(api, "post").mockResolvedValue({
       data: { accessToken: "access-new", refreshToken: "refresh-new" },
     });
 
@@ -74,7 +73,7 @@ describe("web API session handling", () => {
     ])) as Array<{ config: TestRequestConfig }>;
 
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith("/api/auth/refresh", { refreshToken: "refresh-old" });
+    expect(post).toHaveBeenCalledWith("/auth/refresh", { refreshToken: "refresh-old" });
     expect(first.config.headers.Authorization).toBe("Bearer access-new");
     expect(second.config.headers.Authorization).toBe("Bearer access-new");
     expect(useAuthStore.getState().accessToken).toBe("access-new");
@@ -85,7 +84,7 @@ describe("web API session handling", () => {
 
   it("does not refresh or clear the session on public login failures", async () => {
     useAuthStore.setState({ accessToken: "stale-access", refreshToken: "stale-refresh" });
-    const post = vi.spyOn(axios, "post");
+    const post = vi.spyOn(api, "post");
     const error = unauthorized("/auth/login");
 
     await expect(handleUnauthorized(error)).rejects.toBe(error);
@@ -124,7 +123,7 @@ describe("web API session handling", () => {
       value: { pathname: "/en/orders", replace },
     });
     useAuthStore.setState({ accessToken: "expired", refreshToken: "refresh-old" });
-    const post = vi.spyOn(axios, "post").mockRejectedValue(new Error("refresh rejected"));
+    const post = vi.spyOn(api, "post").mockRejectedValue(new Error("refresh rejected"));
     const error = unauthorized("/orders");
 
     try {

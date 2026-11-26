@@ -6,12 +6,16 @@
  * Next.js gives process.env higher precedence than .env.local, so this wrapper
  * overrides only the server-origin variables while building the web bundle that
  * Electron packages. It does not modify any env file.
+ *
+ * It runs the vendored Yarn release with the current Node executable instead of
+ * spawning `corepack.cmd`, which Node cannot spawn directly on Windows.
  */
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const yarnRelease = path.join(root, ".yarn", "releases", "yarn-4.18.1.cjs");
 const productionApi = "https://skyview-all-api.onrender.com";
 
 const env = {
@@ -27,12 +31,11 @@ const env = {
 };
 
 const steps = [
-  ["corepack", ["yarn", "workspace", "@restaurant-pos/web", "build"]],
-  ["corepack", ["yarn", "workspace", "@restaurant-pos/desktop", "build:win"]],
+  [process.execPath, [yarnRelease, "workspace", "@restaurant-pos/web", "build"]],
+  [process.execPath, [yarnRelease, "workspace", "@restaurant-pos/desktop", "build:win"]],
 ];
 
-for (const [command, args] of steps) {
-  const executable = process.platform === "win32" ? `${command}.cmd` : command;
+for (const [executable, args] of steps) {
   const result = spawnSync(executable, args, {
     cwd: root,
     env,

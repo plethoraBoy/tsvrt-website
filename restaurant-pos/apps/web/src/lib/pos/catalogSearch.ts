@@ -4,13 +4,15 @@ export interface BarcodeMenuRecord {
   id: string;
   sku?: string | null;
   barcode?: string | null;
+  variants?: readonly { sku?: string | null; available?: boolean | null }[] | null;
 }
 
 /** Lowercased code -> menu item id. Later records do not overwrite earlier ones. */
 export function buildBarcodeIndex(records: readonly BarcodeMenuRecord[]): Map<string, string> {
   const index = new Map<string, string>();
   for (const record of records) {
-    for (const code of [record.sku, record.barcode]) {
+    const codes = [record.sku, record.barcode, ...(record.variants ?? []).map((variant) => variant.sku)];
+    for (const code of codes) {
       const normalized = code?.trim().toLowerCase();
       if (normalized && !index.has(normalized)) index.set(normalized, record.id);
     }

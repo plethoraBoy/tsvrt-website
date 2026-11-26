@@ -1,12 +1,13 @@
 import path from "node:path";
 import { resolveLocale, type Locale } from "@restaurant-pos/shared";
 import { resolveStartupConfig, sanitizeStartupConfig } from "../config/startup";
+import { DesktopApiClient } from "./api-client";
 import { HardwareManager } from "../hardware/manager";
 import { OfflineQueue } from "../offline/queue";
 import { SyncService } from "../offline/sync";
 import { EVENTS } from "../shared/channels";
 import type { StartupConfig } from "../shared/contract";
-import { LocalStore } from "../storage/local-store";
+import { SqliteStore } from "../storage/sqlite-store";
 import { PreferencesStore } from "../storage/preferences-store";
 import { SecureStore } from "../storage/secure-store";
 import { subscribeStorageFailures } from "../storage/storage-errors";
@@ -16,7 +17,8 @@ import { WebAppLoader } from "./web-loader";
 
 export interface DesktopServices {
   startup: StartupConfig;
-  store: LocalStore;
+  api: DesktopApiClient;
+  store: SqliteStore;
   secureStore: SecureStore;
   preferences: PreferencesStore;
   queue: OfflineQueue;
@@ -51,10 +53,47 @@ export function createServices(options: ServiceOptions): DesktopServices {
     }
   };
 
-  const store = new LocalStore(path.join(options.userDataPath, "pos-desktop.json"));
+  const store = new SqliteStore(
+    path.join(options.userDataPath, "pos-desktop.sqlite"),
+    path.join(options.userDataPath, "pos-desktop.json"),
+  );
   const secureStore = new SecureStore(path.join(options.userDataPath, "pos-secrets.bin"), electron.safeStorage);
+  const api = new DesktopApiClient({
+    electron,
+    baseUrl: startup.apiBaseUrl,
+    tokenProvider: () => secureStore.getTokens(),
+    setTokens: (tokens) => secureStore.setTokens(tokens),
+    clearTokens: () => secureStore.clear(),
+  });
   const preferences = new PreferencesStore(store);
   const queue = new OfflineQueue(store);
+
+  const CACHE_ENDPOINTS: Record<string, string> = {
+    menu: "/menu-items",
+    categories: "/categories",
+    customers: "/customers",
+    tax: "/payments/tax-configs",
+    users: "/users",
+  };
+  let cacheTimer: NodeJS.Timeout | null = null;
+  async function refreshOfflineCache(): Promise<void> {
+    if (!electron.net.isOnline()) return;
+    for (const [key, path] of Object.entries(CACHE_ENDPOINTS)) {
+      try {
+        const result = await api.request({ method: "GET", path });
+        if (result.ok) store.update((data) => {
+          data.cache[key] = result.data;
+        });
+      } catch (error) {
+        console.error(`[desktop] cache refresh failed for ${key}:`, error);
+      }
+    }
+  }
+  void refreshOfflineCache().catch((error) => console.error("[desktop] cache refresh failed:", error));
+  cacheTimer = setInterval(() => {
+    void refreshOfflineCache().catch((error) => console.error("[desktop] cache refresh failed:", error));
+  }, 15 * 60_000);
+  if (typeof cacheTimer.unref === "function") cacheTimer.unref();
 
   let currentLocale = resolveLocale(preferences.get().locale ?? startup.locale);
   const getLocale = (): Locale => currentLocale;
@@ -83,14 +122,9 @@ export function createServices(options: ServiceOptions): DesktopServices {
   let sync: SyncService;
   sync = new SyncService({
     queue,
-    apiBaseUrl: startup.apiBaseUrl,
+    api,
     locale: currentLocale,
     isOnline: () => electron.net.isOnline(),
-    tokenProvider: () => secureStore.getTokens(),
-    setTokens: (tokens) => {
-      secureStore.setTokens(tokens);
-    },
-    clearTokens: () => secureStore.clear(),
     onStatus: (status) => broadcast(EVENTS.syncStatus, status)
   });
 
@@ -141,6 +175,7 @@ export function createServices(options: ServiceOptions): DesktopServices {
 
   return {
     startup,
+    api,
     store,
     secureStore,
     preferences,
@@ -154,6 +189,9 @@ export function createServices(options: ServiceOptions): DesktopServices {
     broadcast,
     dispose() {
       sync.stop();
+      if (cacheTimer) clearInterval(cacheTimer);
+      cacheTimer = null;
+      store.close();
     }
   };
 }

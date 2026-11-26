@@ -18,6 +18,20 @@ describe("POS catalogue search helpers", () => {
     expect(findMenuItemIdByCode(index, "  ")).toBeUndefined();
   });
 
+  it("matches variant SKUs to the parent menu item", () => {
+    const index = buildBarcodeIndex([
+      {
+        id: "item-3",
+        variants: [
+          { sku: "DOSA-LARGE", available: true },
+          { sku: "DOSA-SMALL", available: false },
+        ],
+      },
+    ]);
+    expect(findMenuItemIdByCode(index, "dosa-large")).toBe("item-3");
+    expect(findMenuItemIdByCode(index, "DOSA-SMALL")).toBe("item-3");
+  });
+
   it("counts items per category for the active text query", () => {
     const items = [
       { categoryId: "cat-1", name: "Dosa", description: "Crisp" },

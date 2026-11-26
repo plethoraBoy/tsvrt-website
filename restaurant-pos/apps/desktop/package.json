@@ -28,6 +28,7 @@
     "@restaurant-pos/shared": "workspace:*",
     "@restaurant-pos/types": "workspace:*",
     "@restaurant-pos/validation": "workspace:*",
+    "better-sqlite3": "^13.2.0",
     "electron-updater": "^6.3.9",
     "zod": "^4.6.7"
   },

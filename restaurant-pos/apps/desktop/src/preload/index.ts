@@ -1,6 +1,8 @@
 import { LOCALE_STORAGE_KEY, resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import { CHANNELS, EVENTS } from "../shared/channels";
 import type {
+  ApiRequest,
+  ApiResponse,
   AppInfo,
   AuthTokensInput,
   CustomerDisplayInput,
@@ -82,6 +84,9 @@ function applyScannerOptions(config: Partial<ScannerObserverOptions>): void {
 }
 
 const api: DesktopApi = {
+  api: {
+    request: (input) => invoke<ApiResponse>(CHANNELS.apiRequest, input),
+  },
   app: {
     getInfo: () => invoke<AppInfo>(CHANNELS.appGetInfo),
     getStartupConfig: () => invoke<PublicStartupConfig>(CHANNELS.appGetStartupConfig),

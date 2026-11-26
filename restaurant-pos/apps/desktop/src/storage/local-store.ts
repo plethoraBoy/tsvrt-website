@@ -40,7 +40,7 @@ const defaultScanner: ScannerConfigInput = {
   interKeyDelayMs: 200
 };
 
-function defaults(): StoreData {
+export function createDefaultStoreData(): StoreData {
   return {
     version: 1,
     preferences: { ...defaultPreferences },
@@ -49,6 +49,8 @@ function defaults(): StoreData {
     scanner: { ...defaultScanner }
   };
 }
+
+const defaults = createDefaultStoreData;
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

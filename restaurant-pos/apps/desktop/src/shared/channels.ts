@@ -4,6 +4,7 @@ export const CHANNELS = {
   appGetStartupConfig: "app:getStartupConfig",
   appGetStorageStatus: "app:getStorageStatus",
   appOpenExternal: "app:openExternal",
+  apiRequest: "api:request",
 
   preferencesGet: "preferences:get",
   preferencesSet: "preferences:set",

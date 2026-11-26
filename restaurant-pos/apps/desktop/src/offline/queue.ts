@@ -2,7 +2,11 @@ import { createOfflineOperation, nextSyncStatus } from "@restaurant-pos/business
 import { SYNC_CONFIG } from "@restaurant-pos/shared";
 import type { SyncStatus } from "@restaurant-pos/types";
 import type { QueueOperationRequest, SerializedOfflineOperation, SyncStatusView } from "../shared/contract";
-import { LocalStore } from "../storage/local-store";
+
+export interface QueueStore {
+  getSnapshot(): { queue: SerializedOfflineOperation[] };
+  update<T>(mutator: (data: { queue: SerializedOfflineOperation[] }) => T): T;
+}
 
 export function retryDelayMs(attempts: number): number {
   const exponent = Math.max(0, attempts - 1);
@@ -18,7 +22,7 @@ export class OfflineQueue {
   private listeners = new Set<() => void>();
   private lastSyncedAt: string | undefined;
 
-  constructor(private readonly store: LocalStore) {
+  constructor(private readonly store: QueueStore) {
     this.recoverInterruptedOperations();
   }
 

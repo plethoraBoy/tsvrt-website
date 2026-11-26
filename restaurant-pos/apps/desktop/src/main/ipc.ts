@@ -4,6 +4,8 @@ import { preferencesSchema } from "@restaurant-pos/validation";
 import { APP_NAME } from "./brand";
 import { CHANNELS, EVENTS } from "../shared/channels";
 import {
+  apiRequestSchema,
+  apiResponseSchema,
   appInfoSchema,
   authTokensSchema,
   cacheGetSchema,
@@ -120,6 +122,12 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
       }
     });
   };
+
+  // All renderer HTTP traffic goes through the main-process API client. Tokens
+  // stay in safeStorage and the renderer only receives validated JSON results.
+  register(CHANNELS.apiRequest, apiRequestSchema, apiResponseSchema, (input) =>
+    services.api.request(input)
+  );
 
   register(CHANNELS.appGetInfo, noPayloadSchema, appInfoSchema, () => ({
     name: electron.app?.name || APP_NAME,

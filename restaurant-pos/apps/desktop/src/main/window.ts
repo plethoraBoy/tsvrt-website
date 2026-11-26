@@ -47,6 +47,7 @@ export async function createMainWindow(
       preload: path.join(__dirname, "..", "preload", "index.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      devTools: !electron.app.isPackaged,
       sandbox: true,
       webSecurity: true,
       allowRunningInsecureContent: false,
