@@ -12,18 +12,15 @@ export interface AppHeaderProps {
   topInset?: number;
 }
 
-/** Stable POS header with compact phone/tablet layout and no extra top band. */
+/** Compact POS header: no extra top band, one strong title, small action cluster. */
 export function AppHeader({ title, subtitle, actions, topInset = 0 }: AppHeaderProps) {
   return (
     <View
       accessibilityRole="header"
-      className="shrink-0 border-b border-border bg-surface"
+      className="shrink-0 border-b border-border bg-surface-raised"
       style={{ paddingTop: topInset }}
     >
-      <View
-        className="w-full flex-row items-center justify-between gap-3 px-4 py-2 md:px-6"
-        style={{ maxWidth: 1100, alignSelf: "center" }}
-      >
+      <View className="w-full max-w-[1100px] self-center flex-row items-center justify-between gap-3 px-4 py-2 md:px-6">
         <View className="min-w-0 flex-1 gap-0.5">
           <Text className="text-title font-bold text-foreground" numberOfLines={1}>
             {title}
@@ -58,10 +55,10 @@ export function AppTabBar<T extends string>({
 }: AppTabBarProps<T>) {
   return (
     <View
-      className="shrink-0 border-t border-border bg-surface pt-2"
+      className="shrink-0 border-t border-border bg-surface-raised pt-1"
       style={{ paddingBottom: Math.max(bottomInset, 8) }}
     >
-      <View style={{ maxWidth: 1100, alignSelf: "center", width: "100%" }}>
+      <View className="w-full max-w-[1100px] self-center">
         <Tabs options={options} value={value as T} onChange={onChange} label={label} />
       </View>
     </View>
@@ -69,7 +66,11 @@ export function AppTabBar<T extends string>({
 }
 
 export function AppCard({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <View className={`rounded-2xl border border-border bg-surface p-4 ${className}`}>{children}</View>;
+  return (
+    <View className={`rounded-2xl border border-border bg-surface p-4 shadow-sm ${className}`}>
+      {children}
+    </View>
+  );
 }
 
 export function LoadingState({ label = "Loading" }: { label?: string }) {

@@ -3,10 +3,7 @@ import * as Network from "expo-network";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppState, Text, View } from "react-native";
 import { BRAND, BrandLogo } from "@/components/BrandLogo";
-import { ToastProvider } from "@/components/designSystem";
-// The rebuilt POS screens use the new design-system toast context. The legacy
-// provider above is kept for the remaining legacy modules; both must be mounted.
-import { ToastProvider as PosToastProvider } from "@/components/design-system";
+import { ToastProvider } from "@/components/design-system";
 import { getApiBaseUrl, setApiBaseUrl } from "@/lib/api";
 import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
 import { installUnhandledRejectionReporter, reportBootFailure } from "@/lib/bootSafety";
@@ -28,18 +25,9 @@ import { ThemeProvider } from "./ThemeProvider";
 
 function Splash() {
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: BRAND.colors.iconBackground,
-      }}
-    >
+    <View className="flex-1 items-center justify-center gap-4 bg-background">
       <BrandLogo variant="symbol" theme="dark" width={84} accessibilityLabel={BRAND.restaurantName} />
-      <Text style={{ marginTop: 16, color: "#FAFDFD", fontSize: 16 }}>
-        {translate("en", "app.name")}
-      </Text>
+      <Text className="text-body font-semibold text-foreground">{translate("en", "app.name")}</Text>
     </View>
   );
 }
@@ -158,9 +146,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
               <AuthProvider initialOfflineAccess={offlineAccess}>
                 <AccessProvider>
                   <ToastProvider>
-                    <PosToastProvider>
-                      <SyncProvider>{children}</SyncProvider>
-                    </PosToastProvider>
+                    <SyncProvider>{children}</SyncProvider>
                   </ToastProvider>
                 </AccessProvider>
               </AuthProvider>

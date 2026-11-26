@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Text, View } from "react-native";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { haptic, type HapticFeedback } from "./haptics";
 import { PressableScale } from "./primitives";
 
@@ -58,7 +58,7 @@ const TONE_HAPTICS: Record<ToastTone, HapticFeedback> = {
 
 /** A single non-blocking toast. */
 export function Toast({ message, tone, onDismiss }: ToastMessage & { onDismiss?: () => void }) {
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   return (
     <View
       accessible
@@ -66,7 +66,7 @@ export function Toast({ message, tone, onDismiss }: ToastMessage & { onDismiss?:
       accessibilityLabel={message}
       className={`min-h-12 w-full max-w-lg flex-row items-center gap-3 rounded-xl border bg-surface px-3 py-2 shadow-md ${TONE_CLASSES[tone]}`}
     >
-      <MaterialCommunityIcons name={TONE_ICONS[tone]} size={20} color={colors.foreground} />
+      <MaterialCommunityIcons name={TONE_ICONS[tone]} size={20} color={palette.foreground} />
       <Text className="min-w-0 flex-1 text-label font-semibold text-foreground" numberOfLines={3}>
         {message}
       </Text>
@@ -78,7 +78,7 @@ export function Toast({ message, tone, onDismiss }: ToastMessage & { onDismiss?:
           accessibilityLabel="Dismiss notification"
           className="min-h-12 min-w-12 items-center justify-center rounded-xl hover:bg-muted focus:border-ring"
         >
-          <MaterialCommunityIcons name="close" size={18} color={colors.mutedForeground} />
+          <MaterialCommunityIcons name="close" size={18} color={palette.mutedForeground} />
         </PressableScale>
       ) : null}
     </View>

@@ -46,7 +46,7 @@ describe("design-system tokens", () => {
 
   it("uses an 8pt spacing/radius scale with 48dp minimum touch targets", () => {
     expect(Object.values(SPACING)).toEqual([0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64]);
-    expect(Object.values(RADII)).toEqual([4, 8, 12, 16, 24, 9999]);
+    expect(Object.values(RADII)).toEqual([4, 8, 12, 16, 20, 9999]);
     expect(TOUCH_TARGET.min).toBe(48);
     expect(TOUCH_TARGET.keypadKey).toBeGreaterThanOrEqual(48);
     expect(SPACING[6] - SPACING[4]).toBe(8);
@@ -121,8 +121,6 @@ describe("design-system configuration", () => {
 describe("Android-safe accessibility roles", () => {
   it("never uses the unsupported 'group' role that crashes React Native on Android", () => {
     const files = [
-      "src/components/NumericKeypad.tsx",
-      "src/components/kit.tsx",
       "src/components/design-system/ProductCard.tsx",
       "src/components/design-system/NumericKeypad.tsx",
       "src/components/design-system/CartItemRow.tsx",

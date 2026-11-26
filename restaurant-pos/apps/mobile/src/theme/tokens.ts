@@ -1,10 +1,8 @@
-import { RESTAURANT_PALETTE } from "@restaurant-pos/configuration";
-
 /**
- * Framework-free design tokens. This module is intentionally plain TypeScript
- * (no React Native / NativeWind imports) so it can be unit tested directly and
- * shared by the Tailwind config, the runtime `vars()` provider, and components
- * that need a concrete pixel value.
+ * Night Service design tokens. Framework-free on purpose: Tailwind config,
+ * runtime CSS variables and components all read from this single source.
+ * Colour values are defined locally rather than imported from the shared brand
+ * palette because the native app has its own dark-first visual direction.
  */
 
 export type ThemeMode = "light" | "dark";
@@ -13,6 +11,7 @@ export interface SemanticColors {
   background: string;
   foreground: string;
   surface: string;
+  surfaceRaised: string;
   card: string;
   cardForeground: string;
   primary: string;
@@ -30,50 +29,49 @@ export interface SemanticColors {
   info: string;
 }
 
-const light = RESTAURANT_PALETTE.light;
-const dark = RESTAURANT_PALETTE.dark;
-
-/** Required semantic vocabulary. Values mirror the shared restaurant palette. */
+/** Night Service palette — one accent, functional semantic colours. */
 export const COLOR_TOKENS: Record<ThemeMode, SemanticColors> = {
   light: {
-    background: light.background,
-    foreground: light.foreground,
-    surface: light.card,
-    card: light.card,
-    cardForeground: light.cardForeground,
-    primary: light.primary,
-    primaryForeground: light.primaryForeground,
-    primaryHover: "#1d4ed8",
-    secondary: light.secondary,
-    muted: light.muted,
-    mutedForeground: light.mutedForeground,
-    border: light.border,
-    input: light.input,
-    ring: light.ring,
-    success: light.success,
-    warning: light.warning,
-    danger: light.destructive,
-    info: light.info,
+    background: "#f4f6fa",
+    foreground: "#0f172a",
+    surface: "#ffffff",
+    surfaceRaised: "#ffffff",
+    card: "#ffffff",
+    cardForeground: "#0f172a",
+    primary: "#0e7c86",
+    primaryForeground: "#ffffff",
+    primaryHover: "#0b626b",
+    secondary: "#eef2f7",
+    muted: "#eef2f7",
+    mutedForeground: "#64748b",
+    border: "#e2e8f0",
+    input: "#e2e8f0",
+    ring: "#0e7c86",
+    success: "#15803d",
+    warning: "#b45309",
+    danger: "#b91c1c",
+    info: "#1d4ed8",
   },
   dark: {
-    background: dark.background,
-    foreground: dark.foreground,
-    surface: dark.card,
-    card: dark.card,
-    cardForeground: dark.cardForeground,
-    primary: dark.primary,
-    primaryForeground: dark.primaryForeground,
-    primaryHover: "#93c5fd",
-    secondary: dark.secondary,
-    muted: dark.muted,
-    mutedForeground: dark.mutedForeground,
-    border: dark.border,
-    input: dark.input,
-    ring: dark.ring,
-    success: dark.success,
-    warning: dark.warning,
-    danger: dark.destructive,
-    info: dark.info,
+    background: "#0a1018",
+    foreground: "#f8fafc",
+    surface: "#111b29",
+    surfaceRaised: "#17243a",
+    card: "#111b29",
+    cardForeground: "#f8fafc",
+    primary: "#5eead4",
+    primaryForeground: "#042f2e",
+    primaryHover: "#99f6e4",
+    secondary: "#17243a",
+    muted: "#17243a",
+    mutedForeground: "#94a3b8",
+    border: "#25344a",
+    input: "#25344a",
+    ring: "#5eead4",
+    success: "#4ade80",
+    warning: "#fbbf24",
+    danger: "#f87171",
+    info: "#60a5fa",
   },
 };
 
@@ -97,48 +95,45 @@ export const RADII = {
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 24,
+  xl: 20,
   full: 9999,
 } as const;
 
-/** Elevation is expressed as Tailwind boxShadow strings (NativeWind compiles
- * these to the correct native shadow primitives). */
+/** Elevation expressed as Tailwind boxShadow strings. */
 export const ELEVATION = {
   none: "none",
-  sm: "0 1px 2px rgba(15, 23, 42, 0.06)",
-  md: "0 4px 12px rgba(15, 23, 42, 0.10)",
-  lg: "0 12px 32px rgba(15, 23, 42, 0.14)",
+  sm: "0 1px 2px rgba(2, 6, 23, 0.08)",
+  md: "0 4px 12px rgba(2, 6, 23, 0.16)",
+  lg: "0 12px 32px rgba(2, 6, 23, 0.24)",
 } as const;
 
 export interface TypeStep {
   fontSize: number;
   lineHeight: number;
-  fontWeight: "400" | "500" | "600" | "700";
+  fontWeight: "400" | "500" | "600" | "700" | "800";
   tabular?: boolean;
 }
 
-/**
- * One typeface – the platform system face. There are no bundled .ttf/.otf
- * files in apps/mobile/assets, so expo-font has nothing to preload and the
- * default React Native face is used on both platforms. `price`/`total` steps
- * are tabular so amounts stay aligned in cart and receipt lists.
- */
+/** One system typeface; money steps are tabular. */
 export const TYPOGRAPHY = {
   typeface: {
     family: "system",
     loadedWithExpoFont: false,
-    note: "No font assets are bundled; React Native's system face is used.",
+    note: "No bundled font assets; React Native's system face is used.",
   },
   scale: {
     caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
     label: { fontSize: 13, lineHeight: 18, fontWeight: "600" },
     body: { fontSize: 14, lineHeight: 20, fontWeight: "400" },
-    "card-title": { fontSize: 15, lineHeight: 22, fontWeight: "600" },
-    title: { fontSize: 17, lineHeight: 24, fontWeight: "700" },
-    "section-title": { fontSize: 20, lineHeight: 28, fontWeight: "700" },
-    display: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
-    price: { fontSize: 20, lineHeight: 26, fontWeight: "700", tabular: true },
-    "price-lg": { fontSize: 32, lineHeight: 38, fontWeight: "700", tabular: true },
+    "card-title": { fontSize: 16, lineHeight: 22, fontWeight: "700" },
+    cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: "700" },
+    title: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
+    "section-title": { fontSize: 20, lineHeight: 26, fontWeight: "800" },
+    section: { fontSize: 20, lineHeight: 26, fontWeight: "800" },
+    display: { fontSize: 30, lineHeight: 36, fontWeight: "800" },
+    price: { fontSize: 22, lineHeight: 28, fontWeight: "700", tabular: true },
+    "price-lg": { fontSize: 34, lineHeight: 40, fontWeight: "800", tabular: true },
+    priceLg: { fontSize: 34, lineHeight: 40, fontWeight: "800", tabular: true },
     total: { fontSize: 16, lineHeight: 22, fontWeight: "700", tabular: true },
   } satisfies Record<string, TypeStep>,
 } as const;
@@ -153,21 +148,22 @@ export const BREAKPOINTS = {
   xl: 1280,
 } as const;
 
-/** Every interactive control is at least 48dp (accessibility minimum). */
+/** Every interactive control is at least 48dp. */
 export const TOUCH_TARGET = {
   min: 48,
   keypadKey: 56,
-  primaryButton: 48,
+  primaryButton: 52,
   iconButton: 48,
 } as const;
 
-/** Motion durations in milliseconds, used by reanimated press feedback. */
+/** Motion durations in milliseconds. */
 export const MOTION = {
   pressIn: 90,
   pressOut: 160,
-  toast: 220,
+  screen: 180,
   sheet: 260,
-  shimmer: 900,
+  toast: 220,
+  shimmer: 1200,
 } as const;
 
 export const DESIGN_TOKENS = {

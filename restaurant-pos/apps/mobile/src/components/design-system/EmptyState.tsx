@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { Button } from "./Button";
 
 export interface EmptyStateProps {
@@ -13,7 +13,14 @@ export interface EmptyStateProps {
   tone?: "neutral" | "success" | "warning" | "danger";
 }
 
-/** Friendly empty/error state with an optional 48dp primary action. */
+const TONE_BG: Record<NonNullable<EmptyStateProps["tone"]>, string> = {
+  neutral: "bg-muted",
+  success: "bg-success/15",
+  warning: "bg-warning/15",
+  danger: "bg-danger/15",
+};
+
+/** Empty/error/offline state: icon, headline, one explanation, one action. */
 export function EmptyState({
   title,
   description,
@@ -22,15 +29,16 @@ export function EmptyState({
   icon,
   tone = "neutral",
 }: EmptyStateProps) {
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   const iconColor =
     tone === "success"
-      ? colors.success
+      ? palette.success
       : tone === "warning"
-        ? colors.warning
+        ? palette.warning
         : tone === "danger"
-          ? colors.destructive
-          : colors.mutedForeground;
+          ? palette.danger
+          : palette.mutedForeground;
+
   return (
     <View
       className="min-h-12 flex-1 items-center justify-center gap-3 px-4 py-8"
@@ -38,7 +46,7 @@ export function EmptyState({
       accessibilityRole="summary"
       accessibilityLabel={description ? `${title}. ${description}` : title}
     >
-      <View className="h-16 w-16 items-center justify-center rounded-full bg-muted">
+      <View className={`h-16 w-16 items-center justify-center rounded-full ${TONE_BG[tone]}`}>
         {icon ?? <MaterialCommunityIcons name="tag-outline" size={32} color={iconColor} />}
       </View>
       <Text className="text-center text-title font-bold text-foreground" numberOfLines={2}>

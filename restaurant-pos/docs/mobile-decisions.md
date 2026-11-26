@@ -20,6 +20,21 @@ No approval gates were used.
 | Metro bundle export (`yarn workspace @restaurant-pos/mobile build`) | PASS — `dist/_expo/static/js/android/entry-*.hbc`, ~6.6MB |
 | Existing release APK build (prior phase, same tree) | `BUILD SUCCESSFUL` — `dist-apk/skyview-pos-1.0.0.apk` |
 
+## Legacy UI removal
+
+- Decision: deleted legacy routes (`index`, `sign-in`, `access-denied`, dashboard,
+  kitchen, menu, tables, customers, inventory, staff, notifications,
+  order-detail, more) and the legacy component suites (`ui.tsx`, `kit.tsx`,
+  `designSystem.tsx`, `Dropdown.tsx`, root `NumericKeypad.tsx`,
+  `SyncBanner.tsx`).
+- Reason: the active shell never renders those routes, and keeping three
+  styling systems violates the single-design-system requirement. Logic that
+  must survive is already present in `src/features/*`, `src/lib/*` and the
+  Zustand stores mapped in the architecture audit.
+- Decision: removed the duplicate legacy `ToastProvider`; only the design-system
+  provider remains mounted.
+- Reason: one toast queue prevents conflicting feedback state.
+
 ## No new dependencies
 
 - Decision: do not install or upgrade runtime dependencies.

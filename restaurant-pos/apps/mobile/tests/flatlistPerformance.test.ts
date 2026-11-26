@@ -5,15 +5,23 @@ import { describe, expect, it } from "vitest";
 
 const mobileRoot = fileURLToPath(new URL("../", import.meta.url));
 const read = (relative: string) => fs.readFileSync(path.join(mobileRoot, relative), "utf8");
+const exists = (relative: string) => fs.existsSync(path.join(mobileRoot, relative));
 
-const LEGACY_LIST_SCREENS = [
-  ["menu", "src/app/(app)/menu.tsx", 1],
-  ["kitchen", "src/app/(app)/kitchen.tsx", 1],
-  ["inventory", "src/app/(app)/inventory.tsx", 2],
-  ["tables", "src/app/(app)/tables.tsx", 1],
-  ["staff", "src/app/(app)/staff.tsx", 1],
-  ["customers", "src/app/(app)/customers.tsx", 1],
-  ["notifications", "src/app/(app)/notifications.tsx", 1],
+const REMOVED_LEGACY_SCREENS = [
+  "src/app/(app)/menu.tsx",
+  "src/app/(app)/kitchen.tsx",
+  "src/app/(app)/inventory.tsx",
+  "src/app/(app)/tables.tsx",
+  "src/app/(app)/staff.tsx",
+  "src/app/(app)/customers.tsx",
+  "src/app/(app)/notifications.tsx",
+] as const;
+
+const VIRTUALIZED_FEATURES = [
+  "src/features/sell/components/CartPanel.tsx",
+  "src/features/orders/OrdersScreenContent.tsx",
+  "src/features/products/ProductsScreenContent.tsx",
+  "src/features/shift/ShiftScreenContent.tsx",
 ] as const;
 
 describe("mobile long lists use virtualized rows", () => {
@@ -27,15 +35,19 @@ describe("mobile long lists use virtualized rows", () => {
     expect(source).toContain("memo(function");
   });
 
-  for (const [name, file, minimumLists] of LEGACY_LIST_SCREENS) {
-    it(`${name} renders virtualized rows with stable keys`, () => {
+  for (const file of REMOVED_LEGACY_SCREENS) {
+    it(`${file} is removed`, () => {
+      expect(exists(file)).toBe(false);
+    });
+  }
+
+  for (const file of VIRTUALIZED_FEATURES) {
+    it(`${file} renders virtualized rows`, () => {
       const source = read(file);
-      expect((source.match(/<FlatList/g) ?? []).length).toBeGreaterThanOrEqual(minimumLists);
+      expect(source).toContain("<FlashList");
       expect(source).toContain("keyExtractor=");
-      expect(source).toContain("initialNumToRender=");
-      expect(source).toContain("windowSize=");
       expect(source).toContain("renderItem=");
-      expect(source).toContain("memo(function");
+      expect(source).not.toContain("accessibilityRole=\"group\"");
     });
   }
 

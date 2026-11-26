@@ -14,7 +14,7 @@ describe("root provider wiring", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const providers = fs.readFileSync(path.join(root, "src", "providers", "AppProviders.tsx"), "utf8");
     expect(providers).toContain('from "@/components/design-system"');
-    expect(providers).toContain("<PosToastProvider>");
+    expect(providers).toContain("<ToastProvider>");
   });
 
   it("mounts SafeAreaProvider so screens get correct device insets", () => {

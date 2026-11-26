@@ -1,13 +1,6 @@
 import { useState, type ReactNode } from "react";
-import {
-  Text,
-  TextInput,
-  View,
-  type StyleProp,
-  type TextInputProps,
-  type ViewStyle,
-} from "react-native";
-import { useAppTheme } from "@/providers/ThemeProvider";
+import { Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import { useResolvedPalette } from "@/theme/useResolvedPalette";
 
 export interface InputProps extends Omit<TextInputProps, "style" | "placeholderTextColor"> {
   label?: string;
@@ -18,7 +11,7 @@ export interface InputProps extends Omit<TextInputProps, "style" | "placeholderT
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-/** Text field with label, helper/error copy, focus/hover/disabled states and a 48dp target. */
+/** Text field with label, helper/error copy, focus states and a 52dp target. */
 export function Input({
   label,
   error,
@@ -34,7 +27,7 @@ export function Input({
   ...rest
 }: InputProps) {
   const [focused, setFocused] = useState(false);
-  const { colors } = useAppTheme();
+  const palette = useResolvedPalette();
   const hasError = Boolean(error);
 
   return (
@@ -46,7 +39,7 @@ export function Input({
       ) : null}
       <View
         className={[
-          "min-h-12 flex-row items-center gap-2 rounded-xl border bg-surface px-3",
+          "min-h-[52px] flex-row items-center gap-2 rounded-xl border bg-surface px-3",
           "hover:border-ring focus:border-ring",
           hasError ? "border-danger" : "border-border",
           !editable ? "opacity-disabled" : "",
@@ -56,12 +49,9 @@ export function Input({
         {startElement}
         <TextInput
           {...rest}
-          className={[
-            "min-h-12 flex-1 text-body text-foreground",
-            multiline ? "py-2" : "",
-          ].join(" ")}
+          className={["min-h-[52px] flex-1 text-body text-foreground", multiline ? "py-2" : ""].join(" ")}
           placeholderClassName="text-muted-foreground"
-          placeholderTextColor={colors.mutedForeground}
+          placeholderTextColor={palette.mutedForeground}
           editable={editable}
           multiline={multiline}
           accessibilityLabel={accessibilityLabel ?? label}

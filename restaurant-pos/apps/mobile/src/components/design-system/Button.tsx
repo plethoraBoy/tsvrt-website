@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { Text, type StyleProp, type ViewStyle } from "react-native";
 import { LoadingDots, PressableScale } from "./primitives";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
@@ -22,21 +22,20 @@ export interface ButtonProps {
 }
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    "bg-primary border-primary hover:bg-primary-hover active:bg-primary-hover focus:border-ring focus:ring-2 focus:ring-ring",
-  secondary: "bg-muted border-border hover:bg-border active:bg-border focus:border-ring",
+  primary: "bg-primary border-primary hover:bg-primary-hover active:bg-primary-hover focus:border-ring",
+  secondary: "bg-secondary border-border hover:bg-muted active:bg-muted focus:border-ring",
   outline: "bg-transparent border-border hover:bg-muted active:bg-muted focus:border-ring",
   ghost: "bg-transparent border-transparent hover:bg-muted active:bg-muted focus:border-ring",
   danger: "bg-danger border-danger hover:opacity-90 active:opacity-80 focus:border-ring",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "min-h-12 px-3 py-1.5 rounded-lg",
-  md: "min-h-12 px-4 py-2 rounded-xl",
-  lg: "min-h-14 px-6 py-3 rounded-xl",
+  sm: "min-h-12 rounded-lg px-3 py-1.5",
+  md: "min-h-primary rounded-xl px-4 py-2",
+  lg: "min-h-14 rounded-xl px-6 py-3",
 };
 
-const LABEL_COLORS: Record<ButtonVariant, string> = {
+const LABELS: Record<ButtonVariant, string> = {
   primary: "text-primary-foreground",
   secondary: "text-foreground",
   outline: "text-foreground",
@@ -44,7 +43,7 @@ const LABEL_COLORS: Record<ButtonVariant, string> = {
   danger: "text-primary-foreground",
 };
 
-/** Primary action control with hover / press / focus / disabled / loading states. */
+/** Primary action control with accessible pressed, focus, disabled and busy states. */
 export function Button({
   label,
   onPress,
@@ -68,10 +67,10 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
-      style={[styles.shadow, style]}
+      style={style}
       haptic={variant === "danger" ? "warning" : "impact"}
       className={[
-        "min-w-touch flex-row items-center justify-center border shadow-sm",
+        "min-w-touch self-stretch flex-row items-center justify-center border shadow-sm",
         "disabled:opacity-disabled disabled:shadow-none",
         VARIANTS[variant],
         SIZES[size],
@@ -80,13 +79,13 @@ export function Button({
     >
       {loading ? (
         <>
-          <Text className={`text-label font-semibold ${LABEL_COLORS[variant]}`}>{label}</Text>
-          <LoadingDots colorClass={variant === "primary" || variant === "danger" ? "bg-primary-foreground" : "bg-foreground"} />
+          <Text className={`text-label font-semibold ${LABELS[variant]}`}>{label}</Text>
+          <LoadingDots colorClass="bg-primary-foreground" />
         </>
       ) : (
         <>
           {iconLeft}
-          <Text className={`text-label font-semibold ${LABEL_COLORS[variant]}`} numberOfLines={1}>
+          <Text className={`text-label font-semibold ${LABELS[variant]}`} numberOfLines={1}>
             {label}
           </Text>
           {iconRight}
@@ -95,7 +94,3 @@ export function Button({
     </PressableScale>
   );
 }
-
-const styles = StyleSheet.create({
-  shadow: { alignSelf: "stretch" },
-});

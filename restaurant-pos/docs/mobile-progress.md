@@ -25,9 +25,16 @@ results are appended here.
 
 ## Phase 2 — Native design system
 
-- [ ] Align NativeWind tokens and themes with design direction.
-- [ ] Rebuild reusable components with the new visual language.
-- [ ] Verify typecheck, lint and bundle export.
+- [x] Rewrote `tailwind.config.js`, `global.css`, `src/theme/tokens.ts` and
+      `src/theme/vars.ts` with the Night Service palette, type scale, radii and
+      elevation.
+- [x] Rebuilt `Button`, `Input`, `AppShell`, `EmptyState`, `ProductCard`,
+      `CartItemRow`, `SearchBar`, `Toast`, `BottomSheet` and `AppErrorBoundary`
+      on the new visual language; icon colours use the literal-value helper.
+- [x] Removed 13 legacy screens and 6 legacy component files so NativeWind is
+      the only styling system for shipped screens.
+- [x] Updated source-level tests for the new tokens and removed legacy files.
+- [x] Typecheck PASS, lint PASS, tests PASS (27 files / 171 tests).
 
 ## Phase 3 — Navigation and screen rebuild
 
