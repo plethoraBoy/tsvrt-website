@@ -15,6 +15,7 @@ interface LanInfo {
   status: "running" | "no-lan";
   interfaceName: string;
   backendStatus?: BackendStatus;
+  backendMode?: "prod" | "local";
 }
 
 const backendStatusLabels: Record<BackendStatus, string> = {
@@ -137,7 +138,14 @@ export default function MobileServerPage() {
           <div className="panel-body space-y-4">
             <p className="muted flex items-center gap-2 text-sm">
               <Server size={14} aria-hidden />
-              Local backend:{" "}
+              API mode:{" "}
+              <span className="font-semibold text-foreground">
+                {info?.backendMode === "local" ? "Local backend" : "Production API"}
+              </span>
+            </p>
+            <p className="muted flex items-center gap-2 text-sm">
+              <Server size={14} aria-hidden />
+              Managed gateway:{" "}
               <span
                 className={
                   info?.backendStatus === "running"

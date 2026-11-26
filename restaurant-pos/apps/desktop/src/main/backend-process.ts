@@ -198,8 +198,13 @@ export class BackendProcess {
   async start(): Promise<void> {
     if (this.statusValue === "running") return;
     if (this.startPromise) return this.startPromise;
-    // Documented fallback: a desktop built against a remote API can opt out.
-    if (this.options.env.POS_SKIP_MANAGED_BACKEND === "1") {
+    // Packaged builds use the deployed API by default and do not spawn a local
+    // gateway. Dev builds keep the local gateway; packaged local mode is opt-in
+    // via POS_MANAGED_BACKEND=1 (process env or userData backend.env).
+    const managed =
+      this.options.env.POS_MANAGED_BACKEND === "1" ||
+      (!this.options.isPackaged && this.options.env.POS_MANAGED_BACKEND !== "0");
+    if (!managed || this.options.env.POS_SKIP_MANAGED_BACKEND === "1") {
       this.setStatus("stopped");
       return;
     }

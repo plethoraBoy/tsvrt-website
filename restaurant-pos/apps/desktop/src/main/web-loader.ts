@@ -21,7 +21,7 @@ export interface WebAppLoaderOptions {
   env: NodeJS.ProcessEnv;
   /** Live locale from the renderer, used for startup errors after a language switch. */
   locale?: () => Locale;
-  /** Override for tests and diagnostics; production uses the 15s default below. */
+  /** Override for tests and diagnostics; production uses the 8s default below. */
   webStartupTimeoutMs?: number;
   /** Override for tests; production uses `os.networkInterfaces()`. */
   networkInterfaces?: () => LanNetworkInterfaces;
@@ -72,6 +72,7 @@ export interface LanInfo {
   pairingToken: string;
   status: "running" | "no-lan";
   interfaceName: string;
+  backendMode?: "prod" | "local";
 }
 
 function compareStrings(a: string, b: string): number {
@@ -251,8 +252,10 @@ export class WebAppLoader {
     const port = resolveWebPort(this.options.env);
     const pairingToken = typeof this.options.env.POS_PAIRING_TOKEN === "string" ? this.options.env.POS_PAIRING_TOKEN : "";
     const lan = selectLanAddress(this.networkInterfaces());
+    const backendMode: "prod" | "local" =
+      !this.options.isPackaged || this.options.env.POS_MANAGED_BACKEND === "1" ? "local" : "prod";
     if (!lan) {
-      return { url: "", ip: "", port, pairingToken, status: "no-lan", interfaceName: "" };
+      return { url: "", ip: "", port, pairingToken, status: "no-lan", interfaceName: "", backendMode };
     }
     return {
       url: `http://${lan.ip}:${port}`,
@@ -260,7 +263,8 @@ export class WebAppLoader {
       port,
       pairingToken,
       status: "running",
-      interfaceName: lan.interfaceName
+      interfaceName: lan.interfaceName,
+      backendMode
     };
   }
 

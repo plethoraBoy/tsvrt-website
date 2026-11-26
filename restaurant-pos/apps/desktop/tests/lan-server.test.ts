@@ -49,7 +49,8 @@ const validLanInfo: LanInfo = {
   port: 3000,
   pairingToken: "pos-secret",
   status: "running",
-  interfaceName: "Wi-Fi"
+  interfaceName: "Wi-Fi",
+  backendMode: "prod"
 };
 
 describe("LAN IP selection", () => {

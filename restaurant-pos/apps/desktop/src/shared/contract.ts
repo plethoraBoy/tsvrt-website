@@ -95,7 +95,9 @@ export const lanInfoSchema = z.object({
   pairingToken: z.string().max(8192),
   status: z.enum(["running", "no-lan"]),
   interfaceName: z.string().max(256),
-  backendStatus: backendStatusSchema.optional()
+  backendStatus: backendStatusSchema.optional(),
+  /** Which API the desktop uses: deployed Render API or managed local gateway. */
+  backendMode: z.enum(["prod", "local"]).optional()
 });
 
 export const openExternalSchema = z.object({

@@ -200,11 +200,24 @@ describe("backend process status mapping", () => {
     expect(manager.status()).toBe("stopped");
   });
 
+  it("does not start a local gateway in the default packaged (production API) mode", async () => {
+    const manager = new BackendProcess({
+      isPackaged: true,
+      env: {},
+      resourcesPath: "/resources",
+      spawnProcess: () => {
+        throw new Error("production mode must not spawn a local gateway");
+      }
+    });
+    await manager.start();
+    expect(manager.status()).toBe("stopped");
+  });
+
   it("fails fast when packaged backend assets are missing", async () => {
     const resourcesPath = fs.mkdtempSync(path.join(os.tmpdir(), "desktop-backend-test-"));
     const manager = new BackendProcess({
       isPackaged: true,
-      env: {},
+      env: { POS_MANAGED_BACKEND: "1" },
       resourcesPath,
       fetchHealth: async () => unhealthy,
       spawnProcess: () => {
@@ -235,11 +248,12 @@ describe("Next proxy wrapper environment", () => {
     expect(webEnv.BACKEND_ORIGIN).toBe("http://127.0.0.1:4000");
   });
 
-  it("builds the backend before packaging and targets the local origin", () => {
+  it("builds the backend before packaging and targets production by default", () => {
     const source = fs.readFileSync(path.join(repoRoot, "scripts", "build-desktop-prod.mjs"), "utf8");
     expect(source).toContain('"workspace", "@restaurant-pos/backend", "build"');
     expect(source).toContain("BACKEND_ORIGIN: backendOrigin");
-    expect(source).toContain("NEXT_PUBLIC_SOCKET_URL: backendOrigin");
+    expect(source).toContain("NEXT_PUBLIC_SOCKET_URL: socketUrl");
+    expect(source).toContain('const prodBackendOrigin = "https://skyview-all-api.onrender.com"');
     expect(source).toContain('const localBackendOrigin = "http://127.0.0.1:4000"');
   });
 });

@@ -1,12 +1,14 @@
 # Mobile POS — LAN / desktop setup
 
-The Expo app never opens a database connection. It talks only to the POS HTTP API through the desktop's bundled Next server on port **3000**; that server proxies `/api` to the desktop-managed backend on loopback port **4000**.
+The Expo app never opens a database connection. It talks only to the POS HTTP API through the desktop's bundled Next server on port **3000**; that server proxies `/api` to the configured backend.
 
 ```text
-phone / tablet --http--> desktop <lan-ip>:3000/api --loopback--> backend 127.0.0.1:4000
-                                |                                  |
-                          X-Pairing-Token                   PostgreSQL (Supabase)
+phone / tablet --http--> desktop <lan-ip>:3000/api --proxy--> Production API (default)
+                                |                       \---> or local gateway 127.0.0.1:4000
+                          X-Pairing-Token
 ```
+
+The installed desktop uses the deployed API (`https://skyview-all-api.onrender.com`) by default, so it needs no local database or runtime env file. Local mode is opt-in (see §2). The web admin page **Admin → Mobile server** shows the active `API mode`.
 
 ## 1. Development (unpackaged desktop)
 
@@ -24,10 +26,12 @@ phone / tablet --http--> desktop <lan-ip>:3000/api --loopback--> backend 127.0.0
 
 1. `backend build` (Prisma generate + TypeScript + static assets),
 2. `scripts/bundle-backend-runtime.mjs` — stages the compiled gateway with a **production-only** `node_modules` closure resolved from the repo `yarn.lock`, plus the generated Prisma client, into `apps/desktop/resources/backend-runtime`,
-3. `web build` with `BACKEND_ORIGIN=http://127.0.0.1:4000` so the `/api` rewrite always targets the local gateway,
+3. `web build` with `BACKEND_ORIGIN=https://skyview-all-api.onrender.com` so `/api` proxies to production,
 4. `desktop build:win` — electron-builder copies the staged folder as `resources/backend-dist`.
 
-The installer does **not** contain secrets. On first launch, create this file with the deployment's real values:
+**Local mode (optional):** build with `DESKTOP_BACKEND_ORIGIN=http://127.0.0.1:4000 node scripts/build-desktop-prod.mjs`, then set `POS_MANAGED_BACKEND=1` in the process environment or in the runtime env file below so the desktop also spawns and manages the local gateway. Dev/unpackaged builds always use local mode.
+
+The installer does **not** contain secrets. Local mode needs this file with the deployment's real values (production mode does not):
 
 Windows: `%APPDATA%\Skyview POS\backend.env`
 macOS: `~/Library/Application Support/Skyview POS/backend.env`
