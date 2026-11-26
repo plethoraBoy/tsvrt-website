@@ -50,7 +50,7 @@ To build against the deployed Render API instead: set `DESKTOP_BACKEND_ORIGIN` t
 ## 3. Pairing details
 
 - Pairing QR/deep link accepts a bare `http://<ip>:3000/api`, a JSON payload, or `skyview-pos://pair?url=...&token=...`.
-- QR **graphic export is pending dependency approval**. Until then, **Admin → Mobile server** shows the LAN URL and a revealable pairing token; scan a QR generated elsewhere or type the IP manually.
+- **Admin → Mobile server** renders a scannable QR containing a JSON payload with the canonical API URL and the current pairing token (uses the web app's existing `qrcode.react` dependency). A "Copy pairing code" button is provided for manual transfer.
 - mDNS is intentionally skipped; manual IP / QR is the discovery path.
 - The mobile API client sends `X-Pairing-Token` on every request, including health probes and token refresh.
 
@@ -70,5 +70,5 @@ To build against the deployed Render API instead: set `DESKTOP_BACKEND_ORIGIN` t
 
 - The bundled gateway needs an existing PostgreSQL deployment; it does not ship a database.
 - Staff PIN hashes must exist server-side (`prisma/seed.ts` is the dev source).
-- QR graphic export and true USB/Bluetooth printers are not included; printing is routed via the desktop.
+- True USB/Bluetooth mobile printers are not included; printing is routed via the desktop.
 - Installers are unsigned; auto-update is configured for GitHub releases but not live-verified until assets are published.

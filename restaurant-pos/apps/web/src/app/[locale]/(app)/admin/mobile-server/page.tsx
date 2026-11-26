@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Network, QrCode, Server, ShieldAlert } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { buildPairingQrPayload } from "@/lib/mobile-pairing";
 
 type BackendStatus = "running" | "starting" | "failed" | "stopped";
 
@@ -71,6 +73,14 @@ export default function MobileServerPage() {
   const running = state === "ready" && info?.status === "running";
   const port = info?.port ?? 3000;
   const token = info?.pairingToken ?? "";
+  let pairingPayload = "";
+  if (running && info?.url) {
+    try {
+      pairingPayload = buildPairingQrPayload({ serverUrl: info.url, pairingToken: token });
+    } catch {
+      // No usable LAN origin: the manual entry panel above still works.
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-[var(--layout-content-max-width)] space-y-5">
@@ -197,17 +207,42 @@ export default function MobileServerPage() {
       <section className="panel">
         <div className="panel-header">
           <h2 className="section-title flex items-center gap-2">
-            <QrCode size={16} aria-hidden /> QR code
+            <QrCode size={16} aria-hidden /> Pair by QR code
           </h2>
         </div>
         <div className="panel-body flex flex-col items-center gap-3 text-center">
-          <div className="flex size-36 items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-line bg-surface/60">
-            <QrCode size={48} className="muted" aria-hidden />
-          </div>
-          <p className="muted max-w-md text-sm">
-            QR export is pending approval. For now, type the LAN URL and pairing token above
-            into the mobile app manually.
-          </p>
+          {pairingPayload ? (
+            <>
+              <div className="rounded-[var(--radius-lg)] border border-line bg-white p-3">
+                <QRCodeSVG
+                  value={pairingPayload}
+                  size={176}
+                  level="M"
+                  title="Sky View POS pairing code"
+                />
+              </div>
+              <p className="muted max-w-md text-sm">
+                In the mobile app, tap <strong>Connect</strong> and scan this code. The server
+                address and pairing token are included; no typing is needed.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary px-3 py-2 text-sm"
+                onClick={() => {
+                  if (navigator.clipboard?.writeText) {
+                    void navigator.clipboard.writeText(pairingPayload).catch(() => undefined);
+                  }
+                }}
+              >
+                Copy pairing code
+              </button>
+            </>
+          ) : (
+            <p className="muted max-w-md text-sm">
+              A scannable code appears here once the desktop reports a running LAN server. You
+              can also enter the URL and token above manually.
+            </p>
+          )}
         </div>
       </section>
     </div>
