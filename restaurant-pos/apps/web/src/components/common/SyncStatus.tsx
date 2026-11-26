@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { EMPTY_QUEUE_SNAPSHOT, getWebSyncEngine, type SyncEngine } from "@/lib/offlineQueue";
 import type { QueueStatus } from "@/lib/offlineQueue";
+import { captureWebException } from "@/lib/monitoring";
 
 export interface SyncStatusProps {
   engine?: SyncEngine;
@@ -53,6 +54,7 @@ export default function SyncStatus({ engine: engineProp, pollMs = 15_000, classN
     try {
       await task();
     } catch (error) {
+      captureWebException(error, { operation: "sync-action" });
       console.error("Offline sync action failed", error);
       setActionError(t(failureKey));
     } finally {

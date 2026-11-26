@@ -1,17 +1,21 @@
 import { Module, type DynamicModule, type Type } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { isProductionEnvironment } from "../config/runtime.js";
 import configuration from "./config/configuration";
 import { PrismaModule } from "./prisma/prisma.module";
 import { CommonModule } from "./common/common.module";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { MutationAuditInterceptor } from "./common/interceptors/mutation-audit.interceptor";
+import { StructuredLoggingInterceptor } from "./common/interceptors/structured-logging.interceptor";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "./common/guards/permissions.guard";
 import { AuditModule } from "./audit/audit.module";
+import { AuditWriterModule } from "./audit/audit-writer.module";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { RolesModule } from "./roles/roles.module";
+import { PageAccessModule } from "./page-access/page-access.module";
 import { BranchesModule } from "./branches/branches.module";
 import { MenuModule } from "./menu/menu.module";
 import { FloorsModule } from "./floors/floors.module";
@@ -39,13 +43,14 @@ type NestModule = Type<unknown> | DynamicModule;
  * includes them. AuthModule is also included everywhere: it is harmless when a
  * service does not need it, and it guarantees the guards' dependencies exist.
  */
-const BASE_MODULES: NestModule[] = [PrismaModule, CommonModule, AuthModule];
+const BASE_MODULES: NestModule[] = [PrismaModule, CommonModule, AuditWriterModule, AuthModule];
 
 const ALL_MODULES: NestModule[] = [
   ...BASE_MODULES,
   AuditModule,
   UsersModule,
   RolesModule,
+  PageAccessModule,
   BranchesModule,
   MenuModule,
   FloorsModule,
@@ -82,6 +87,7 @@ const SERVICE_MODULES: Record<string, NestModule[]> = {
     ...BASE_MODULES,
     UsersModule,
     RolesModule,
+    PageAccessModule,
     BranchesModule,
     SettingsModule,
   ],
@@ -128,6 +134,8 @@ const domainModules = SERVICE_MODULES[requestedService] ?? ALL_MODULES;
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_INTERCEPTOR, useClass: StructuredLoggingInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: MutationAuditInterceptor },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],

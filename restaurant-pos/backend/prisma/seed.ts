@@ -24,6 +24,12 @@ async function main() {
     { key: "roles.update", label: "Edit Roles" },
     { key: "roles.delete", label: "Delete Roles" },
     { key: "permissions.view", label: "View Permissions" },
+    // Page-level access management keys. Superadmins already hold them through
+    // the wildcard; seeding the rows keeps new keys grantable in Role Management.
+    { key: "access.view", label: "View Page Access" },
+    { key: "access.assign", label: "Assign Page Access" },
+    { key: "access.revoke", label: "Revoke Page Access" },
+    { key: "access.export", label: "Export Page Access" },
     // Automation approval decisions are enforced by the backend. This key is
     // deliberately not part of the shared UI permission vocabulary yet.
     { key: "approvals.manage", label: "Decide Approval Requests" },

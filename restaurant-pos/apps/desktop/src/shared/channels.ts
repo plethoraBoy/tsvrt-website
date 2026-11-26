@@ -21,6 +21,8 @@ export const CHANNELS = {
   syncGetStatus: "sync:getStatus",
   syncTrigger: "sync:trigger",
 
+  shortcutGetBindings: "shortcut:getBindings",
+
   hardwareGetStatus: "hardware:getStatus",
   hardwarePrintReceipt: "hardware:printReceipt",
   hardwarePrintKitchenTicket: "hardware:printKitchenTicket",
@@ -44,6 +46,7 @@ export const EVENTS = {
   hardwareStatus: "event:hardware-status",
   syncStatus: "event:sync-status",
   scannerScan: "event:scanner-scan",
+  desktopShortcut: "event:desktop-shortcut",
   preferencesChanged: "event:preferences-changed",
   queueChanged: "event:queue-changed",
   cacheChanged: "event:cache-changed",

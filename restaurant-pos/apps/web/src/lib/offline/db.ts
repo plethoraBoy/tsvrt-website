@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { IndexedCollection } from "@/lib/idb";
+import type { PrintJob } from "@/lib/pos/printQueue";
 import type { QueueEntry } from "@/lib/queueStore";
 
 /**
@@ -19,6 +20,8 @@ export class PosOfflineDatabase extends Dexie {
   cachedMenu!: Table<CachedRecord<unknown>, string>;
   cachedTables!: Table<CachedRecord<unknown>, string>;
   cachedSettings!: Table<CachedRecord<unknown>, string>;
+  /** Durable KOT/receipt jobs that survive reloads and printer restarts. */
+  printJobs!: Table<PrintJob, string>;
 
   constructor() {
     super("pos-offline-queue");
@@ -30,6 +33,9 @@ export class PosOfflineDatabase extends Dexie {
       cachedMenu: "key, updatedAt",
       cachedTables: "key, updatedAt",
       cachedSettings: "key, updatedAt",
+    });
+    this.version(3).stores({
+      printJobs: "id, type, status, createdAt, attempts",
     });
   }
 }

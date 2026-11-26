@@ -149,7 +149,7 @@ describe("E2 POS responsive category rail", () => {
       fireEvent(window, new Event("resize"));
     });
     expect(container.querySelector('[data-orientation="vertical"]')).toBeTruthy();
-    expect(screen.getByPlaceholderText("pos.searchPlaceholder")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search menu")).toBeInTheDocument();
   });
 });
 

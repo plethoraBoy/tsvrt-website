@@ -9,6 +9,8 @@ export const Skeleton = React.forwardRef<
     ref={ref}
     className={cn("skeleton", className)}
     data-slot="skeleton"
+    aria-hidden={true}
+    aria-busy={true}
     {...props}
   />
 ));

@@ -40,6 +40,8 @@ export interface WebContentsLike {
 export interface BrowserWindowOptions {
   width?: number;
   height?: number;
+  x?: number;
+  y?: number;
   minWidth?: number;
   minHeight?: number;
   show?: boolean;
@@ -57,11 +59,17 @@ export interface BrowserWindowLike {
   show(): void;
   focus(): void;
   setFullScreen?(fullscreen: boolean): void;
+  maximize?(): void;
+  unmaximize?(): void;
+  isMaximized?(): boolean;
+  getBounds?(): { x: number; y: number; width: number; height: number };
+  setBounds?(bounds: { x: number; y: number; width: number; height: number }): void;
   isDestroyed(): boolean;
   destroy(): void;
   setTitle(title: string): void;
   once(event: string, listener: ElectronEventListener): void;
   on(event: string, listener: ElectronEventListener): void;
+  removeListener?(event: string, listener: ElectronEventListener): void;
 }
 
 export interface BrowserWindowConstructor {

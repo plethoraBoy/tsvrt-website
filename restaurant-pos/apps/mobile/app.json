@@ -18,6 +18,17 @@
         }
       ],
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableHermes": true
+          },
+          "ios": {
+            "enableHermes": true
+          }
+        }
+      ],
+      [
         "./plugins/withSkyViewSplash.js",
         {
           "image": "./assets/brand/png/logo-white-512.png",

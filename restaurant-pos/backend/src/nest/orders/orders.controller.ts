@@ -10,9 +10,12 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  UsePipes,
+  ValidationPipe,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { OrdersService, type CreateOrderInput } from "./orders.service";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { Permissions } from "../common/decorators/permissions.decorator";
@@ -25,6 +28,13 @@ import {
   settleSplitSchema,
   tableIdsQuerySchema,
 } from "./orders.schemas";
+import { CreateOrderDto, UpdateOrderStatusDto } from "../common/dto/order.dto";
+import { parseDateFilter, resolvePagination } from "../common/dto/pagination";
+
+// DTO-scoped pipes. Parameter-level (not method-level) pipes avoid validating
+// @Param/@CurrentUser arguments against the body DTO.
+const createOrderPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: CreateOrderDto });
+const updateStatusPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: UpdateOrderStatusDto });
 
 @ApiTags("orders")
 @ApiBearerAuth()
@@ -35,13 +45,36 @@ export class OrdersController {
   @Get()
   @ApiOperation({ summary: "List recent orders" })
   @Permissions(PERMISSIONS.orders.view)
-  list(
+  async list(
     @Query("branchId") branchId: string | undefined,
     @Query("status") status: string | undefined,
     @Query("type") type: string | undefined,
-    @CurrentUser() user: AuthenticatedUser
+    @Query("search") search: string | undefined,
+    @Query("orderNumber") orderNumber: string | undefined,
+    @Query("from") from: string | undefined,
+    @Query("to") to: string | undefined,
+    @Query("page") page: string | undefined,
+    @Query("pageSize") pageSize: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response
   ) {
-    return this.orders.list({ branchId: scopedBranchId(user, branchId), status, type });
+    const pagination = resolvePagination({ page, pageSize });
+    const query = {
+      branchId: scopedBranchId(user, branchId),
+      status,
+      type,
+      search,
+      orderNumber,
+      from: parseDateFilter(from, "from"),
+      to: parseDateFilter(to, "to"),
+      pagination: pagination ?? undefined,
+    };
+    const [orders, total] = await Promise.all([
+      this.orders.list(query),
+      pagination ? this.orders.count(query) : Promise.resolve(null),
+    ]);
+    if (pagination && total !== null) response.setHeader("X-Total-Count", String(total));
+    return orders;
   }
 
   @Get("by-tables")
@@ -63,7 +96,7 @@ export class OrdersController {
   @ApiOperation({ summary: "Create an order (transactional, idempotent)" })
   @Permissions(PERMISSIONS.orders.create)
   create(
-    @Body() body: CreateOrderInput,
+    @Body(createOrderPipe) body: CreateOrderDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: Request
   ) {
@@ -84,7 +117,7 @@ export class OrdersController {
   @Permissions(PERMISSIONS.orders.update)
   async updateStatus(
     @Param("id") id: string,
-    @Body() body: { status: string; reason?: string },
+    @Body(updateStatusPipe) body: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: Request
   ) {

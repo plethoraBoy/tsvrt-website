@@ -23,6 +23,7 @@ import {
   scannerConfigSchema,
   scannerReportSchema,
   serializedOfflineOperationSchema,
+  shortcutBindingsSchema,
   storageStatusSchema,
   syncStatusSchema,
   updateStatusSchema,
@@ -35,6 +36,7 @@ import { getLastStorageFailure, getStorageFailureSequence } from "../storage/sto
 import type { ElectronApi } from "../types/electron";
 import { safeExternalUrl } from "./navigation";
 import type { DesktopServices } from "./services";
+import { DESKTOP_SHORTCUT_BINDINGS } from "./shortcuts";
 
 interface Validator<T> {
   safeParse(data: unknown):
@@ -183,6 +185,10 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
 
   register(CHANNELS.syncGetStatus, noPayloadSchema, syncStatusSchema, () => services.sync.status());
   register(CHANNELS.syncTrigger, noPayloadSchema, syncStatusSchema, () => services.sync.trigger());
+
+  // Renderer can discover the native bindings; actual key events arrive as
+  // validated `EVENTS.desktopShortcut` broadcasts from the window listener.
+  register(CHANNELS.shortcutGetBindings, noPayloadSchema, shortcutBindingsSchema, () => DESKTOP_SHORTCUT_BINDINGS);
 
   register(CHANNELS.hardwareGetStatus, noPayloadSchema, hardwareStatusSchema, () => services.hardware.getStatus());
 

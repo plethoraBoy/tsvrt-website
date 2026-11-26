@@ -1,6 +1,6 @@
 import { SYNC_CONFIG } from "@restaurant-pos/shared";
-import type { BackendOrderBody } from "@restaurant-pos/pos-core";
 import type { ConflictResolution } from "@restaurant-pos/types";
+import { captureWebException } from "./monitoring";
 import {
   getAllEntries,
   getQueueSnapshot,
@@ -10,6 +10,8 @@ import {
   subscribeQueue,
   updateEntry,
   type ConflictMetadata,
+  type OutboxBody,
+  type OutboxOperation,
   type QueueEntry,
   type QueueSnapshot,
   type QueueStatus,
@@ -71,7 +73,8 @@ export const resolveConflict = resolveQueueConflict;
 
 export interface SyncRequest {
   id: string;
-  body: BackendOrderBody;
+  body: OutboxBody;
+  operation: OutboxOperation;
   idempotencyKey: string;
   attempts: number;
   version: number;
@@ -164,8 +167,28 @@ function hasConflictMarker(error: Record<string, unknown>): boolean {
   );
 }
 
+export type IdempotencyConflictKind = "in-progress" | "previous-failure";
+
+/**
+ * The backend also returns 409 for idempotency-key bookkeeping. Those are not
+ * version conflicts: an in-flight key can succeed on a later retry, while a
+ * previously failed key is terminal and needs a new key. Neither should ever
+ * surface as a manual version-conflict in the sync UI.
+ */
+export function classifyIdempotencyConflict(error: unknown): IdempotencyConflictKind | null {
+  const message =
+    findString(error, ["message", "error", "detail", "reason"]) ??
+    (typeof error === "string" ? error : undefined);
+  if (!message) return null;
+  const normalized = message.toLowerCase();
+  if (normalized.includes("still in progress")) return "in-progress";
+  if (normalized.includes("previously failed")) return "previous-failure";
+  return null;
+}
+
 /** Recognize 409/version conflicts from plain errors or axios-like error objects. */
 export function parseConflictError(error: unknown): DetectedConflict | null {
+  if (classifyIdempotencyConflict(error)) return null;
   if (isRecord(error) && hasConflictMarker(error)) {
     return {
       message: findString(error, ["message"]) ?? "Version conflict",
@@ -314,6 +337,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   const batchSize = options.batchSize ?? SYNC_CONFIG.batchSize;
   let activeSync: Promise<SyncReport> | undefined;
   let stopControls: (() => void) | undefined;
+  let activeLeases = 0;
 
   const isDue = (entry: QueueEntry, now: number, syncOptions: SyncOptions): boolean => {
     if (syncOptions.id && entry.id !== syncOptions.id) return false;
@@ -358,9 +382,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     attempt: number,
     error: unknown,
     now: number,
+    failure: { terminal?: boolean } = {},
   ): SyncItemResult => {
     const message = errorMessage(error);
-    const exhausted = attempt >= maxAttempts;
+    const exhausted = failure.terminal === true || attempt >= maxAttempts;
     const updated = updateEntry(entry.id, {
       status: exhausted ? "failed" : "pending",
       lastError: message,
@@ -380,6 +405,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     now: number,
   ): Promise<SyncItemResult> => {
     const attempt = entry.attempts + 1;
+    if (entry.attempts >= maxAttempts) {
+      return handleFailure(entry, entry.attempts, new Error("Maximum sync attempts reached"), now, {
+        terminal: true,
+      });
+    }
     const inFlight = updateEntry(entry.id, {
       status: "syncing",
       attempts: attempt,
@@ -399,6 +429,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         await options.transport({
           id: entry.id,
           body: entry.body,
+          operation: entry.operation ?? "CREATE_ORDER",
           idempotencyKey: entry.idempotencyKey,
           attempts: attempt,
           version: entry.version,
@@ -423,6 +454,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         version: updated?.version ?? finalVersion,
       };
     } catch (error) {
+      const idempotency = classifyIdempotencyConflict(error);
+      if (idempotency) {
+        // "still in progress" is retried with the same key; "previously failed"
+        // is terminal because the backend will reject that key forever.
+        return handleFailure(entry, attempt, error, now, {
+          terminal: idempotency === "previous-failure",
+        });
+      }
       const conflict = parseConflictError(error);
       if (conflict) return handleConflict(entry, conflict, syncOptions, now);
       return handleFailure(entry, attempt, error, now);
@@ -530,32 +569,45 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     subscribe: subscribeQueue,
 
     start(startOptions = {}) {
-      if (stopControls) return stopControls;
-      const run = () => {
-        void engine.sync().catch((error: unknown) => {
-          console.error("Offline sync failed", error);
-        });
-      };
-      const onOnline = () => run();
-      const onVisible = () => {
-        if (typeof document !== "undefined" && !document.hidden) run();
-      };
-      const intervalMs = startOptions.intervalMs ?? 15_000;
-      const timer = typeof setInterval === "function" ? setInterval(run, intervalMs) : undefined;
-      if (typeof window !== "undefined") {
-        window.addEventListener("online", onOnline);
-        document.addEventListener("visibilitychange", onVisible);
-      }
-      if (startOptions.syncImmediately) run();
-      stopControls = () => {
+      // One set of timer/listeners per engine, leased by every caller. The
+      // provider leases it for the whole app; SyncStatus can lease it again on
+      // /settings without creating a second timer or duplicate handlers.
+      if (!stopControls) {
+        const run = () => {
+          void engine.sync().catch((error: unknown) => {
+            captureWebException(error, { operation: "sync" });
+            console.error("Offline sync failed", error);
+          });
+        };
+        const onOnline = () => run();
+        const onVisible = () => {
+          if (typeof document !== "undefined" && !document.hidden) run();
+        };
+        const intervalMs = startOptions.intervalMs ?? 15_000;
+        const timer = typeof setInterval === "function" ? setInterval(run, intervalMs) : undefined;
         if (typeof window !== "undefined") {
-          window.removeEventListener("online", onOnline);
-          document.removeEventListener("visibilitychange", onVisible);
+          window.addEventListener("online", onOnline);
+          document.addEventListener("visibilitychange", onVisible);
         }
-        if (timer !== undefined) clearInterval(timer);
-        stopControls = undefined;
+        if (startOptions.syncImmediately) run();
+        stopControls = () => {
+          if (typeof window !== "undefined") {
+            window.removeEventListener("online", onOnline);
+            document.removeEventListener("visibilitychange", onVisible);
+          }
+          if (timer !== undefined) clearInterval(timer);
+          stopControls = undefined;
+          activeLeases = 0;
+        };
+      }
+      activeLeases += 1;
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        activeLeases = Math.max(0, activeLeases - 1);
+        if (activeLeases === 0) stopControls?.();
       };
-      return stopControls;
     },
 
     stop() {

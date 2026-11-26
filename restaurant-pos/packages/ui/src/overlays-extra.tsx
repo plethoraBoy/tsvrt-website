@@ -246,6 +246,44 @@ export const DrawerTitle = SheetTitle;
 export const DrawerDescription = SheetDescription;
 
 /* -------------------------------------------------------------------------- */
+/* Bottom sheet                                                               */
+/* -------------------------------------------------------------------------- */
+
+/** Root and triggers alias the existing Sheet primitives; no second dialog engine. */
+export const BottomSheet = Sheet;
+export const BottomSheetTrigger = SheetTrigger;
+export const BottomSheetClose = SheetClose;
+
+export type BottomSheetContentProps = Omit<SheetContentProps, "side">;
+
+/**
+ * Bottom-docked sheet with safe-area padding. Radix keeps focus management,
+ * Escape and scroll locking; this wrapper only pins the side and reserves the
+ * home-indicator inset on mobile devices.
+ */
+export const BottomSheetContent = React.forwardRef<
+  React.ComponentRef<typeof SheetContent>,
+  BottomSheetContentProps
+>(({ className, ...props }, ref) => (
+  <SheetContent
+    ref={ref}
+    side="bottom"
+    data-slot="bottom-sheet-content"
+    className={cn(
+      "ui-bottom-sheet-content rounded-t-[var(--radius-xl)] pb-[calc(1rem+env(safe-area-inset-bottom))]",
+      className,
+    )}
+    {...props}
+  />
+));
+BottomSheetContent.displayName = "BottomSheetContent";
+
+export const BottomSheetHeader = SheetHeader;
+export const BottomSheetFooter = SheetFooter;
+export const BottomSheetTitle = SheetTitle;
+export const BottomSheetDescription = SheetDescription;
+
+/* -------------------------------------------------------------------------- */
 /* Popover                                                                    */
 /* -------------------------------------------------------------------------- */
 

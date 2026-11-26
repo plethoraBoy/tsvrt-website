@@ -105,3 +105,37 @@ If a redeploy is bad:
 - Monthly: full restore into a test database + this checklist.
 - After every schema migration: full restore drill before cutover.
 - Quarterly: rotate `BACKUP_ENCRYPTION_KEY` by re-encrypting one retained backup into a new object and verifying it (never discard the old key until the new copy verifies).
+
+## 10. Automated monthly drill (Phase 3)
+
+`.github/workflows/restore-test.yml` performs steps 1–3 of this guide automatically:
+
+- Trigger: `cron: '20 3 1 * *'` (monthly) or `workflow_dispatch` with `kind` (`daily`/`weekly`/`monthly`) and an optional exact `key`.
+- Target: a **new** `postgres:16-alpine` service container with database `skyview_restore_test`. The job explicitly blanks `DIRECT_URL`, `SUPABASE_DB_URL` and `DATABASE_URL`; the restore script also refuses any target matching a production URL unless `ALLOW_PRODUCTION_RESTORE=true` is set (never set it for a drill).
+- Installs `postgresql-client`, calls `node scripts/restore-postgres.mjs --kind <kind> [--key <key>] --target-url <service-db> --yes`.
+- Validates with `psql`: `to_regclass('public."<table>"') IS NOT NULL` and `SELECT count(*)` for `Order`, `Payment`, `Refund`, `Inventory`, `KitchenTicket`, `AuditLog`, `User`. Zero rows are allowed; missing tables are not.
+- Prints the script's JSON report and uploads it as the `restore-report` artifact; the script also uploads a copy to R2 under `metadata/restore-reports/`.
+- Failures post to `BACKUP_NOTIFY_WEBHOOK` if set.
+
+Required GitHub secrets: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `BACKUP_ENCRYPTION_KEY`; `BACKUP_NOTIFY_WEBHOOK` is optional. The workflow fails fast when any required secret is missing.
+
+Manual equivalents from `restaurant-pos/`:
+
+```bash
+yarn restore:test --kind monthly --verify-only
+yarn restore:test --kind monthly --target-url postgresql://postgres:postgres@127.0.0.1:5432/skyview_restore_test --yes
+psql postgresql://postgres:postgres@127.0.0.1:5432/skyview_restore_test -tAc 'SELECT count(*) FROM "Order";'
+```
+
+**Not verified live:** this workflow has not been executed in GitHub Actions and no production backup has been restored into a test database. Before treating a drill as successful, run the manual data checks in section 3 against the restored database and confirm the counts against a known-good period.
+
+## 11. Free-tier constraints during a real incident
+
+- Supabase Free projects pause after ~1 week of inactivity; unpause before attempting a restore or expecting `/health/ready` to pass.
+- R2 free storage/operation allowances are limited (~10 GB-month, 1M Class A / 10M Class B operations per month at the time of writing). Downloading a large backup repeatedly consumes Class B operations.
+- Render free instances sleep; allow for cold starts when verifying a restored service.
+- GitHub Actions minutes and Better Stack ingest volume are capped on free plans.
+
+## 12. Current verification status
+
+The backup, provisioning, restore-drill and monitoring code exists and passed local syntax checks. **No live Cloudflare, Supabase, Render, Vercel, GitHub Actions or Better Stack verification has been performed.** In particular, `scripts/restore-postgres.mjs` has a pre-existing missing `mkdtempSync` import that must be fixed by its owner before the automated drill can succeed. See `docs/PHASE_IMPLEMENTATION_STATUS.md` for the phase-by-phase status.

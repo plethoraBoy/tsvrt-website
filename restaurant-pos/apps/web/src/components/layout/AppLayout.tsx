@@ -154,27 +154,27 @@ function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
 
   const visual = (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#2563eb] shadow-sm">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[var(--app-chrome-accent)] shadow-sm">
         <BrandMark width={20} surface="dark" alt="" loading="eager" />
       </span>
       {!collapsed ? (
         <span className="min-w-0 flex-1 text-left">
-          <span className="block truncate text-[13px] font-semibold leading-tight text-white">
+          <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--app-chrome-fg)]">
             {t("app.name")}
           </span>
-          <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-white/70">
+          <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--app-chrome-muted)]">
             {t("app.shell.tagline")}
           </span>
         </span>
       ) : null}
       {!collapsed && canSwitch ? (
-        <ChevronsUpDown size={14} className="shrink-0 text-white/70" aria-hidden />
+        <ChevronsUpDown size={14} className="shrink-0 text-[var(--app-chrome-muted)]" aria-hidden />
       ) : null}
     </>
   );
 
   const shellClass = cn(
-    "flex min-w-0 items-center gap-2.5 rounded-[var(--radius-md)] border border-white/15 bg-white/[0.08] px-2 py-2 text-left text-white outline-none transition-colors duration-150 hover:bg-white/[0.16] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
+    "flex min-w-0 items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--app-chrome-line)] bg-[var(--app-chrome-hover)] px-2 py-2 text-left text-[var(--app-chrome-fg)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-active)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-[var(--app-chrome-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-chrome-bg)]",
     collapsed && "justify-center px-1.5",
   );
 
@@ -367,7 +367,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     [pathname, hash, visibleSections],
   );
   const currentLabel = activeEntry?.label ?? breadcrumb[breadcrumb.length - 1]?.label ?? "";
-  const branchLabel = user?.branchName ?? t("app.shell.mainBranch");
 
   const mobileEntries = useMemo(
     () =>
@@ -425,16 +424,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     // Hierarchy comes from the parent chevron + indented guide line on the
     // child <ul>, not from colour. Active only marks the current route.
     const className = cn(
-      "nav-link gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-[13px] leading-5 text-white/75 outline-none transition-colors duration-150 hover:bg-white/[0.1] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
+      "nav-link gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-[13px] leading-5 text-[var(--app-chrome-muted)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-hover)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-[var(--app-chrome-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-chrome-bg)]",
       active &&
-        "bg-white/[0.14] text-white shadow-[inset_3px_0_0_0_rgba(255,255,255,0.9)] hover:bg-white/[0.18] hover:text-white",
+        "bg-[var(--app-chrome-active)] text-[var(--app-chrome-fg)] shadow-[inset_3px_0_0_0_var(--app-chrome-fg)] hover:bg-[var(--app-chrome-hover)] hover:text-[var(--app-chrome-fg)]",
       collapsed && "justify-center px-2 py-2.5",
     );
     const content = (
       <>
         <Icon
           size={17}
-          className={cn("shrink-0 text-white/65", active && "text-white")}
+          className={cn("shrink-0 text-[var(--app-chrome-muted)]", active && "text-[var(--app-chrome-fg)]")}
           aria-hidden
         />
         {!collapsed ? (
@@ -443,7 +442,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </span>
         ) : null}
         {active && !collapsed ? (
-          <span className="ms-auto size-1.5 shrink-0 rounded-full bg-white" aria-hidden />
+          <span className="ms-auto size-1.5 shrink-0 rounded-full bg-[var(--app-chrome-fg)]" aria-hidden />
         ) : null}
         {collapsed && active ? <span className="sr-only">{item.label}</span> : null}
       </>
@@ -519,7 +518,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         data-collapsed={collapsed ? "true" : "false"}
         data-testid="app-sidebar"
         className={cn(
-          "sidebar fixed inset-y-0 left-0 z-40 flex w-[min(var(--layout-sidebar-mobile-width),var(--layout-sidebar-mobile-viewport-max))] flex-col border-r border-white/15 bg-[#0b0b0f] text-white transition-[width,transform] duration-[var(--theme-sidebar-collapse-ms)] md:static md:w-[var(--theme-sidebar-width)] md:translate-x-0",
+          "sidebar fixed inset-y-0 left-0 z-40 flex w-[min(var(--layout-sidebar-mobile-width),var(--layout-sidebar-mobile-viewport-max))] flex-col border-r border-[var(--app-chrome-line)] bg-[var(--app-chrome-bg)] text-[var(--app-chrome-fg)] transition-[width,transform] duration-[var(--theme-sidebar-collapse-ms)] md:static md:w-[var(--theme-sidebar-width)] md:translate-x-0",
           collapsed && "md:w-[var(--theme-sidebar-collapsed-width)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
@@ -527,7 +526,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* Brand + workspace switcher. Same behaviour as BranchSelector. */}
         <div
           className={cn(
-            "flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-4",
+            "flex shrink-0 items-center gap-2 border-b border-[var(--app-chrome-line)] px-4 py-4",
             collapsed && "justify-center px-2 py-3",
           )}
         >
@@ -536,7 +535,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <button
             type="button"
-            className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] text-white/70 outline-none transition-colors duration-150 hover:bg-white/[0.16] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f] md:hidden"
+            className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-md)] text-[var(--app-chrome-muted)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-active)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-[var(--app-chrome-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-chrome-bg)] md:hidden"
             onClick={() => setMobileOpen(false)}
             aria-label={t("common.actions.close")}
             title={t("common.actions.close")}
@@ -546,7 +545,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {!collapsed ? (
             <button
               type="button"
-              className="hidden size-9 shrink-0 place-items-center rounded-[var(--radius-md)] text-white/70 outline-none transition-colors duration-150 hover:bg-white/[0.16] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f] md:grid"
+              className="hidden size-9 shrink-0 place-items-center rounded-[var(--radius-md)] text-[var(--app-chrome-muted)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-active)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-[var(--app-chrome-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-chrome-bg)] md:grid"
               onClick={toggleCollapsed}
               aria-label={t("app.shell.collapseSidebar")}
               title={t("app.shell.collapseSidebar")}
@@ -557,7 +556,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 [scrollbar-color:rgba(255,255,255,0.2)_transparent]"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 [scrollbar-color:var(--app-chrome-line)_transparent]"
           aria-label={t("app.shell.primaryNavigation")}
         >
           {visibleSections.map((section) => {
@@ -576,9 +575,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       onClick={() => toggleSection(section.id)}
                       data-section-active={sectionHasActive ? "true" : undefined}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-left text-white outline-none transition-colors duration-150 hover:bg-white/[0.1] hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0f]",
+                        "flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[var(--app-chrome-fg)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-hover)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-[var(--app-chrome-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-chrome-bg)]",
                         sectionHasActive &&
-                          "bg-white/[0.06] shadow-[inset_3px_0_0_0_rgba(255,255,255,0.45)]",
+                          "bg-[var(--app-chrome-hover)] shadow-[inset_3px_0_0_0_var(--app-chrome-muted)]",
                       )}
                       aria-expanded={groupOpen}
                       title={section.label}
@@ -586,15 +585,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <GroupIcon
                         size={16}
                         className={cn(
-                          "shrink-0 text-white/60",
-                          sectionHasActive && "text-white/90",
+                          "shrink-0 text-[var(--app-chrome-muted)]",
+                          sectionHasActive && "text-[var(--app-chrome-strong)]",
                         )}
                         aria-hidden
                       />
                       <span
                         className={cn(
-                          "min-w-0 flex-1 text-[12px] font-medium leading-5 tracking-[0.01em] text-white/80 [overflow-wrap:anywhere]",
-                          sectionHasActive && "text-white",
+                          "min-w-0 flex-1 text-[12px] font-medium leading-5 tracking-[0.01em] text-[var(--app-chrome-muted)] [overflow-wrap:anywhere]",
+                          sectionHasActive && "text-[var(--app-chrome-fg)]",
                         )}
                       >
                         {section.label}
@@ -602,9 +601,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <ChevronRight
                         size={15}
                         className={cn(
-                          "shrink-0 text-white/55 transition-transform duration-200",
+                          "shrink-0 text-[var(--app-chrome-muted)] transition-transform duration-200",
                           groupOpen && "rotate-90",
-                          sectionHasActive && "text-white/85",
+                          sectionHasActive && "text-[var(--app-chrome-strong)]",
                         )}
                         aria-hidden
                       />
@@ -614,7 +613,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <ul
                         className={cn(
                           "ml-[20px] mt-1 space-y-1 border-l py-1 pl-3.5",
-                          sectionHasActive ? "border-white/30" : "border-white/12",
+                          sectionHasActive ? "border-[var(--app-chrome-line)]" : "border-[var(--app-chrome-line)]",
                         )}
                       >
                         {section.items.map(renderNavItem)}
@@ -623,7 +622,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   </>
                 ) : section.items.length > 0 ? (
                   <>
-                    <div className="mx-2 my-2 h-px bg-white/15" role="separator" />
+                    <div className="mx-2 my-2 h-px bg-[var(--app-chrome-line)]" role="separator" />
                     <ul className="space-y-0.5">{section.items.map(renderNavItem)}</ul>
                   </>
                 ) : null}
@@ -813,7 +812,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {mobileMode === "bottom" ? (
           <nav
             aria-label={t("app.shell.mobileNavigation")}
-            className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-white/15 bg-[#0b0b0f]/95 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur md:hidden"
+            className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-[var(--app-chrome-line)] bg-[var(--app-chrome-bg-blur)] pb-[env(safe-area-inset-bottom)] text-[var(--app-chrome-fg)] backdrop-blur md:hidden"
             style={{
               gridTemplateColumns: `repeat(${mobileEntries.length + 1}, minmax(0, 1fr))`,
             }}
@@ -828,9 +827,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-white/75 outline-none transition-colors duration-150 hover:bg-white/[0.12] hover:text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70",
+                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-[var(--app-chrome-muted)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-hover)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-chrome-fg)]",
                     active &&
-                      "bg-white/[0.16] text-white shadow-[inset_0_3px_0_0_rgba(255,255,255,0.9)] hover:bg-white/[0.2]",
+                      "bg-[var(--app-chrome-active)] text-[var(--app-chrome-fg)] shadow-[inset_0_3px_0_0_var(--app-chrome-fg)] hover:bg-[var(--app-chrome-hover)]",
                   )}
                 >
                   <Icon size={20} aria-hidden />
@@ -841,7 +840,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-white/75 outline-none transition-colors duration-150 hover:bg-white/[0.12] hover:text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
+              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 pt-2 text-micro font-semibold text-[var(--app-chrome-muted)] outline-none transition-colors duration-150 hover:bg-[var(--app-chrome-hover)] hover:text-[var(--app-chrome-fg)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-chrome-fg)]"
             >
               <Menu size={20} aria-hidden />
               <span className="max-w-full truncate">{t("app.shell.more")}</span>

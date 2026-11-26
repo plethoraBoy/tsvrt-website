@@ -1,3 +1,4 @@
+@config "../../../../packages/configuration/src/tailwind-preset.ts";
 @import "tailwindcss";
 @import "@restaurant-pos/ui/tokens.css";
 @import "@restaurant-pos/ui/print.css";
@@ -35,6 +36,21 @@
   height: 100dvh;
   min-height: 0;
   overscroll-behavior: none;
+
+  /* The application chrome is deliberately dark in BOTH themes. These aliases
+     shadow the light `--sidebar`/`--foreground` values for the shell only, and
+     fall back to the dark palette (RESTAURANT_PALETTE.dark.foreground) so light
+     mode never leaks a white sidebar. A theme can override any `--sidebar-chrome-*`
+     token without touching the component classes. */
+  --app-chrome-bg: var(--sidebar-chrome-bg, #0b0b0f);
+  --app-chrome-bg-blur: var(--sidebar-chrome-bg-blur, color-mix(in srgb, var(--app-chrome-bg) 95%, transparent));
+  --app-chrome-fg: var(--sidebar-chrome-fg, #f8fafc);
+  --app-chrome-muted: var(--sidebar-chrome-muted, color-mix(in srgb, var(--app-chrome-fg) 72%, transparent));
+  --app-chrome-strong: var(--sidebar-chrome-strong, color-mix(in srgb, var(--app-chrome-fg) 90%, transparent));
+  --app-chrome-line: var(--sidebar-chrome-line, color-mix(in srgb, var(--app-chrome-fg) 16%, transparent));
+  --app-chrome-hover: var(--sidebar-chrome-hover, color-mix(in srgb, var(--app-chrome-fg) 10%, transparent));
+  --app-chrome-active: var(--sidebar-chrome-active, color-mix(in srgb, var(--app-chrome-fg) 16%, transparent));
+  --app-chrome-accent: var(--sidebar-chrome-accent, #2563eb);
 }
 
 .app-shell main {

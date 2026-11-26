@@ -10,7 +10,8 @@ export function LoadingState({ label, className = "" }: PageStateProps) {
   return (
     <div
       role="status"
-      className={`card flex items-center gap-3 px-4 py-3 text-sm text-muted ${className}`}
+      aria-busy="true"
+      className={`card flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-sm text-muted ${className}`}
     >
       <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
         <Spinner size={16} />
@@ -38,7 +39,8 @@ export function ErrorState({ label, className = "" }: PageStateProps) {
 export function EmptyState({ label, className = "" }: PageStateProps) {
   return (
     <div
-      className={`card flex flex-col items-center justify-center gap-2 border-dashed bg-surface px-4 py-10 text-center text-sm text-muted ${className}`}
+      role="status"
+      className={`card flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border-dashed bg-surface p-4 text-center text-sm text-muted sm:py-10 ${className}`}
     >
       <Inbox size={20} className="text-muted" aria-hidden="true" />
       <span>{label}</span>

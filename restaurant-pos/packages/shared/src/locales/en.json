@@ -116,6 +116,9 @@
       "yes": "Yes",
       "no": "No"
     },
+    "fields": {
+      "actions": "Actions"
+    },
     "states": {
       "loading": "Loading…",
       "saving": "Saving…",
@@ -667,6 +670,83 @@
     },
     "confirm": {
       "delete": "Delete role \"{name}\"?"
+    },
+    "tabs": {
+      "roles": "Roles",
+      "pageAccess": "Page access"
+    },
+    "pageAccess": {
+      "title": "Page access control",
+      "subtitle": "Grant or deny actions for users, groups, departments and teams on each page.",
+      "searchPlaceholder": "Search page, user, group, department or team",
+      "page": "Page",
+      "subject": "User / group",
+      "subjectTypes": {
+        "all": "All subjects",
+        "USER": "Users",
+        "ROLE": "Groups & roles",
+        "BRANCH": "Teams & departments"
+      },
+      "actionLabels": {
+        "view": "View",
+        "create": "Create",
+        "edit": "Edit",
+        "delete": "Delete",
+        "approve": "Approve",
+        "assign": "Assign",
+        "revoke": "Revoke",
+        "export": "Export"
+      },
+      "status": {
+        "allowed": "Allowed",
+        "denied": "Denied",
+        "inherited": "Inherited",
+        "na": "Not applicable"
+      },
+      "states": {
+        "loading": "Loading access rules…",
+        "empty": "No access rules yet",
+        "error": "Could not load access rules",
+        "dirty": "Unsaved changes",
+        "saved": "Access rules saved",
+        "saveError": "Could not save access rules"
+      },
+      "actions": {
+        "grant": "Grant page access",
+        "remove": "Remove page access",
+        "copy": "Copy permissions",
+        "assignGroups": "Assign to groups",
+        "reset": "Reset permissions",
+        "history": "View permission history",
+        "save": "Save changes",
+        "cancel": "Cancel changes",
+        "close": "Close",
+        "apply": "Apply"
+      },
+      "fields": {
+        "user": "User",
+        "group": "Group / role",
+        "department": "Team / department",
+        "page": "Page",
+        "permission": "Permission",
+        "effect": "Effect"
+      },
+      "effects": {
+        "ALLOW": "Allow",
+        "DENY": "Deny"
+      },
+      "confirm": {
+        "remove": "Remove access for \"{name}\" on {page}?",
+        "reset": "Reset all page permissions for \"{name}\"?",
+        "resetDetail": "Every explicit allow and deny for this subject will be deleted. Role defaults remain in place."
+      },
+      "history": {
+        "title": "Permission history",
+        "empty": "No permission changes recorded",
+        "changedBy": "Changed by",
+        "when": "When"
+      },
+      "help": "User overrides win over group/team/department rules, which win over role defaults. An explicit deny always wins."
     }
   },
   "auth": {
@@ -801,7 +881,43 @@
       "selectTable": "Select table",
       "itemNotes": "Item notes",
       "orderType": "Order type",
-      "removeLine": "Remove {name}"
+      "removeLine": "Remove {name}",
+      "lineDiscount": "Discount",
+      "lineDiscountFor": "Discount for {name}",
+      "discountTooLarge": "Discount cannot exceed {max}",
+      "clearConfirm": "This also deletes the linked held draft, if one is active.",
+      "discountExceedsSubtotal": "Discount cannot exceed the subtotal ({max})."
+    },
+    "checkout": {
+      "title": "Checkout",
+      "methodLabel": "Payment method",
+      "method": {
+        "cash": "Cash",
+        "card": "Card",
+        "upi": "UPI"
+      },
+      "tender": "Cash tender",
+      "change": "Change",
+      "shortTender": "Tender is less than the total",
+      "tenderNotSaved": "Change is display-only; tender and change are not saved (no schema field).",
+      "paid": "Payment recorded",
+      "recordPayment": "Record {method} payment",
+      "awaitingOrder": "Place the order to enable payment.",
+      "split": "Split bill in Tables",
+      "amountMinor": "Total {amount}",
+      "pay": "Pay",
+      "paymentSaved": "Payment recorded",
+      "paymentFailed": "Payment could not be recorded"
+    },
+    "barcode": {
+      "placeholder": "Scan or enter SKU / barcode",
+      "add": "Add by code",
+      "loadMore": "Load more items",
+      "notFound": "No menu item found for {code}",
+      "unavailable": "{code} is currently unavailable"
+    },
+    "menu": {
+      "loadMore": "Load more items"
     },
     "setup": {
       "title": "Order setup"
@@ -842,13 +958,17 @@
       "orderPlaced": "Order placed",
       "orderFailed": "Order failed",
       "offlineQueued": "Offline: order queued for sync",
+      "offlinePaymentQueued": "Offline: payment queued for sync",
       "validationFailed": "Please check the order details",
       "orderHeld": "Order held",
       "orderResumed": "Order resumed",
       "draftRemoved": "Draft removed",
       "added": "{name} added to the order",
       "printed": "Sent to printer",
-      "printerOffline": "Printer offline; browser print dialog opened"
+      "printerOffline": "Printer offline; browser print dialog opened",
+      "paymentSaved": "Payment recorded",
+      "paymentFailed": "Payment could not be recorded",
+      "pdfOpened": "A4 invoice opened for printing"
     },
     "sync": {
       "online": "Live",
@@ -858,6 +978,8 @@
     },
     "print": {
       "title": "Printing and billing",
+      "format": "Receipt format",
+      "pdfOpened": "A4 invoice opened for printing",
       "kot": "Print kitchen ticket",
       "receipt": "Print customer receipt",
       "printer": "Receipt printer",
@@ -866,6 +988,16 @@
       "invoiceReady": "Invoice ready for order {order}",
       "invoicePending": "Record payment to enable the customer receipt",
       "order": "Order {number}",
+      "jobs": "Print queue",
+      "retry": "Retry print",
+      "reprint": "Reprint",
+      "reprinted": "Queued for reprint",
+      "job": {
+        "pending": "Pending",
+        "printing": "Printing",
+        "printed": "Printed",
+        "failed": "Failed"
+      },
       "status": {
         "online": "Online",
         "offline": "Offline",
@@ -2534,6 +2666,7 @@
     "lowStock": "{item} is below minimum stock",
     "syncComplete": "Sync completed",
     "syncFailed": "Sync failed — will retry",
+    "printFailed": "{count} print job(s) failed",
     "paymentRecorded": "Payment recorded",
     "markAllRead": "Mark all read",
     "clear": "Clear",

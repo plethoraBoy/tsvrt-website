@@ -13,6 +13,12 @@ const EMPTY_MENU: LooseMenuRecord[] = [];
 const EMPTY_FLOORS: FloorRecord[] = [];
 const EMPTY_CUSTOMERS: PosCustomer[] = [];
 
+/** Raw menu row as served by the catalogue API. */
+export interface PosMenuRecord extends LooseMenuRecord {
+  sku?: string | null;
+  barcode?: string | null;
+}
+
 export interface CategoryRecord {
   id: string;
   name: string;
@@ -50,9 +56,9 @@ export function usePosData(branchId?: string) {
 
   const menuItems = useQuery({
     queryKey: queryKeys.menu.items(),
-    queryFn: async () => (await api.get<LooseMenuRecord[]>("/menu-items")).data,
+    queryFn: async () => (await api.get<PosMenuRecord[]>("/menu-items")).data,
     // A stable empty array avoids re-rendering POS consumers on empty results.
-    select: (rows) => rows ?? EMPTY_MENU,
+    select: (rows) => rows ?? (EMPTY_MENU as PosMenuRecord[]),
     ...queryOptionsFor("menu"),
   });
 

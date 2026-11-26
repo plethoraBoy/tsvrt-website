@@ -24,10 +24,12 @@ import {
   TextInput,
   View,
   type ImageSourcePropType,
+  type ImageStyle,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import type { Locale } from "@restaurant-pos/configuration";
 import { formatNumber } from "@restaurant-pos/shared";
 import { formatMoney, formatQuantity } from "@/lib/money";
@@ -897,6 +899,9 @@ const listItemStyles = StyleSheet.create({
   },
 });
 
+/** Minimum accessible touch target shared by both stepper buttons. */
+export const STEPPER_TOUCH_TARGET = 44;
+
 export interface StepperProps {
   value: number;
   onValueChange: (value: number) => void;
@@ -933,7 +938,7 @@ export function Stepper({
   const resolvedDecreaseLabel = decreaseLabel ?? t("a11y.decreaseQuantity");
   const resolvedIncreaseLabel = increaseLabel ?? t("a11y.increaseQuantity");
   const [focusedButton, setFocusedButton] = useState<"decrease" | "increase" | null>(null);
-  const buttonSize = size === "sm" ? 36 : 40;
+  const buttonSize = STEPPER_TOUCH_TARGET;
   const canDecrease = !disabled && value - step >= min;
   const canIncrease = !disabled && value + step <= max;
   const formattedValue = formatQuantity(value, locale);
@@ -1022,6 +1027,11 @@ export interface BottomSheetProps {
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
+  /**
+   * Set to false when the children own their scrolling (e.g. a FlatList), so
+   * the sheet does not wrap a virtualized list in an unbounded ScrollView.
+   */
+  scroll?: boolean;
 }
 
 export function BottomSheet({
@@ -1032,6 +1042,7 @@ export function BottomSheet({
   accessibilityLabel,
   style,
   contentStyle,
+  scroll = true,
 }: BottomSheetProps) {
   const { colors, radii } = useAppTheme();
   const t = useT();
@@ -1077,14 +1088,21 @@ export function BottomSheet({
               <CloseButton size="sm" onPress={onClose} />
             </View>
           ) : null}
-          <KeyboardAvoidingView
-            style={{ flexShrink: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
-            <ScrollView style={contentStyle} keyboardShouldPersistTaps="handled">
-              {children}
-            </ScrollView>
-          </KeyboardAvoidingView>
+          <SafeAreaView edges={["bottom"]} style={overlayStyles.sheetSafeArea}>
+            <KeyboardAvoidingView
+              style={{ flex: 1 }}
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+              keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
+            >
+              {scroll ? (
+                <ScrollView style={contentStyle} keyboardShouldPersistTaps="handled">
+                  {children}
+                </ScrollView>
+              ) : (
+                <View style={[overlayStyles.sheetContent, contentStyle]}>{children}</View>
+              )}
+            </KeyboardAvoidingView>
+          </SafeAreaView>
         </View>
       </View>
     </Modal>
@@ -1307,6 +1325,8 @@ const overlayStyles = StyleSheet.create({
     paddingBottom: 20,
     maxHeight: "85%",
   },
+  sheetSafeArea: { flex: 1 },
+  sheetContent: { flex: 1 },
   handle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: 8 },
   header: {
     flexDirection: "row",
@@ -1779,6 +1799,56 @@ const trendStyles = StyleSheet.create({
 /* -------------------------------------------------------------------------- */
 /* Media                                                                       */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * Forward-compatible thumbnail resolution: prefer a backend-provided resized
+ * variant, then fall back to the full image. The current API only supplies
+ * `imageUrl`, so the extra keys are optional and harmless until it does.
+ */
+export interface ImageVariants {
+  imageUrl?: string | null;
+  thumbnailUrl?: string | null;
+  imageUrlSmall?: string | null;
+}
+
+export function menuThumbnailUri(item: ImageVariants): string | null {
+  return item.thumbnailUrl ?? item.imageUrlSmall ?? item.imageUrl ?? null;
+}
+
+const prefetchedUris = new Set<string>();
+
+/** Warm the native image cache for the first visible thumbnails only. */
+export function prefetchThumbnails(uris: (string | null | undefined)[], limit = 8): void {
+  if (Platform.OS === "web" || typeof Image.prefetch !== "function") return;
+  for (const uri of uris.slice(0, limit)) {
+    if (!uri || prefetchedUris.has(uri)) continue;
+    prefetchedUris.add(uri);
+    void Image.prefetch(uri).catch(() => {
+      prefetchedUris.delete(uri);
+    });
+  }
+}
+
+export interface ThumbnailImageProps {
+  uri: string;
+  style?: StyleProp<ImageStyle>;
+  accessibilityLabel?: string;
+}
+
+/** RN Image thumbnails with Android's decode-time downscale and a11y role. */
+export function ThumbnailImage({ uri, style, accessibilityLabel }: ThumbnailImageProps) {
+  return (
+    <Image
+      source={{ uri }}
+      resizeMode="cover"
+      resizeMethod="resize"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel}
+      style={style}
+    />
+  );
+}
 
 export type AvatarTone = "neutral" | "success" | "warning" | "danger" | "info";
 

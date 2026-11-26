@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { BRAND, BrandImage, type BrandSurface } from "./BrandLogo";
 import { cn } from "@/lib/cn";
 
@@ -28,9 +29,14 @@ export default function BrandMark({
       surface={surface}
       alt={alt}
       loading={loading}
-      className={cn("leading-none", className)}
+      className={cn("aspect-[var(--brand-aspect)] w-[var(--brand-width)] leading-none", className)}
       imageClassName={imageClassName}
-      style={{ width: width ?? size, aspectRatio: BRAND.symbolAspectRatio }}
+      // The caller's pixel width is dynamic; expose it as a CSS variable and
+      // let the utility classes own layout instead of a static inline style.
+      style={{
+        "--brand-width": `${width ?? size}px`,
+        "--brand-aspect": String(BRAND.symbolAspectRatio),
+      } as CSSProperties}
       onLightSrc={BRAND.assets.symbolOnLight}
       onDarkSrc={BRAND.assets.symbolOnDark}
     />

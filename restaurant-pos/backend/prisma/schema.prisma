@@ -25,6 +25,29 @@ model Permission {
   roles     RolePermission[]
 }
 
+/// Page-level grants extend (never replace) the role permission rows above.
+/// subjectType USER is a user override, ROLE is the existing role/group, and
+/// BRANCH is reused as the department/team scope. No parallel RBAC system.
+model PageAccessGrant {
+  id            String   @id @default(cuid())
+  pageKey       String
+  permissionKey String
+  subjectType   String
+  subjectId     String
+  /// ALLOW or DENY. An explicit DENY always wins over any ALLOW.
+  effect        String
+  createdById   String?
+  createdBy     User?    @relation("PageAccessGrantCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById   String?
+  updatedBy     User?    @relation("PageAccessGrantUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([pageKey, permissionKey, subjectType, subjectId])
+  @@index([subjectType, subjectId])
+  @@index([pageKey])
+}
+
 model RolePermission {
   roleId       String
   permissionId String
@@ -75,6 +98,8 @@ model User {
   refunds                    Refund[]                @relation("RefundUser")
   settingsCreated            Setting[]               @relation("SettingCreatedBy")
   settingsUpdated            Setting[]               @relation("SettingUpdatedBy")
+  pageAccessGrantsCreated    PageAccessGrant[]       @relation("PageAccessGrantCreatedBy")
+  pageAccessGrantsUpdated    PageAccessGrant[]       @relation("PageAccessGrantUpdatedBy")
   lastLoginAt  DateTime?
   deletedAt    DateTime?
 

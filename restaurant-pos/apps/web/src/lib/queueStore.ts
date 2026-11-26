@@ -14,16 +14,46 @@ export const QUEUE_DATABASE_VERSION = 1;
 export const QUEUE_STATUSES = ["pending", "syncing", "synced", "conflict", "failed"] as const;
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
+/** Supported outbox mutations. Both replay through the shared sync engine. */
+export const OUTBOX_OPERATIONS = ["CREATE_ORDER", "RECORD_PAYMENT"] as const;
+export type OutboxOperation = (typeof OUTBOX_OPERATIONS)[number];
+
+export type PaymentMethod = "CASH" | "UPI" | "QR" | "CARD" | "ONLINE" | "BANK_TRANSFER";
+
+/** Body accepted by the existing POST /payments endpoint (rupees, not paise). */
+export interface RecordPaymentBody {
+  orderId: string;
+  method: PaymentMethod | string;
+  amount: number;
+  reference?: string;
+}
+
+export type OutboxBody = BackendOrderBody | RecordPaymentBody;
+
+/** Discriminates payment entries without giving orders a new required field. */
+export function isRecordPaymentBody(body: OutboxBody): body is RecordPaymentBody {
+  const candidate = body as RecordPaymentBody;
+  return (
+    typeof candidate?.orderId === "string" &&
+    typeof candidate?.method === "string" &&
+    typeof candidate?.amount === "number" &&
+    !Array.isArray((body as BackendOrderBody).items)
+  );
+}
+
 /** Public shape kept from the original localStorage-backed module. */
 export interface QueuedOrder {
-  body: BackendOrderBody;
+  body: OutboxBody;
   idempotencyKey: string;
   queuedAt: number;
+  operation?: OutboxOperation;
+  /** Provisional reference shown to the cashier until the server receipt exists. */
+  localReceiptReference?: string;
 }
 
 /** Callers may omit queuedAt; the store stamps it on first persistence. */
 export type QueueInput = Pick<QueuedOrder, "body" | "idempotencyKey"> &
-  Partial<Pick<QueuedOrder, "queuedAt">>;
+  Partial<Pick<QueuedOrder, "queuedAt" | "operation" | "localReceiptReference">>;
 
 export interface ConflictMetadata {
   localVersion: number;
@@ -110,13 +140,25 @@ function readString(value: unknown): string | undefined {
 
 function normalizeLegacy(value: unknown): QueuedOrder | null {
   if (!isRecord(value)) return null;
-  const body = (value.body ?? value) as BackendOrderBody;
+  const body = (value.body ?? value) as OutboxBody;
   const idempotencyKey = value.idempotencyKey;
-  if (!body || !Array.isArray(body.items) || typeof idempotencyKey !== "string") return null;
+  if (!isRecord(body) || typeof idempotencyKey !== "string") return null;
+  const isPayment = isRecordPaymentBody(body);
+  if (!isPayment && !Array.isArray((body as BackendOrderBody).items)) return null;
+  const operation: OutboxOperation =
+    value.operation === "RECORD_PAYMENT" || value.operation === "CREATE_ORDER"
+      ? value.operation
+      : isPayment
+        ? "RECORD_PAYMENT"
+        : "CREATE_ORDER";
   return {
     body,
     idempotencyKey,
     queuedAt: readNumber(value.queuedAt, Date.now()),
+    operation,
+    ...(readString(value.localReceiptReference) === undefined
+      ? {}
+      : { localReceiptReference: readString(value.localReceiptReference) }),
   };
 }
 
@@ -286,6 +328,8 @@ function createEntry(input: QueueInput): QueueEntry {
     body: input.body,
     idempotencyKey: input.idempotencyKey,
     queuedAt: input.queuedAt ?? now,
+    operation: input.operation ?? (isRecordPaymentBody(input.body) ? "RECORD_PAYMENT" : "CREATE_ORDER"),
+    ...(input.localReceiptReference ? { localReceiptReference: input.localReceiptReference } : {}),
     id: createUuid(),
     status: "pending",
     attempts: 0,
@@ -433,10 +477,14 @@ export function clearQueueEntries(): void {
   });
 }
 
+/**
+ * Re-arms a failed/conflicted entry without granting a fresh retry budget.
+ * `attempts` is deliberately preserved so manual retries cannot bypass
+ * `maxAttempts` by repeatedly resetting the counter.
+ */
 export function retryQueueEntry(id: string): QueueEntry | undefined {
   return updateEntry(id, {
     status: "pending",
-    attempts: 0,
     lastError: undefined,
     nextAttemptAt: undefined,
     conflict: undefined,

@@ -1,7 +1,8 @@
 "use client";
 
-import { formatMinor, localizedItemName, type PosMenuItemView } from "@restaurant-pos/pos-core";
+import { localizedItemName, type PosMenuItemView } from "@restaurant-pos/pos-core";
 import {
+  Skeleton,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -9,11 +10,15 @@ import {
   VerticalTabsList,
   VerticalTabsTrigger,
 } from "@restaurant-pos/ui";
-import { AlertCircle, LoaderCircle, Plus, Search, UtensilsCrossed, X } from "lucide-react";
+import { AlertCircle, Barcode, LoaderCircle, Plus, Search, UtensilsCrossed, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { cn } from "@/lib/cn";
 import type { CategoryRecord } from "@/hooks/usePosData";
+import PosMenuItemTile from "./PosMenuItemTile";
+
+/** Chunk size keeps the DOM small on large catalogues without a virtualizer. */
+const PAGE_SIZE = 64;
 
 export interface PosMenuGridProps {
   items: PosMenuItemView[];
@@ -24,6 +29,11 @@ export interface PosMenuGridProps {
   onSearchChange: (value: string) => void;
   loading: boolean;
   error?: boolean;
+  onRetry?: () => void;
+  /** Server-side lookup is intentionally absent; the terminal matches locally. */
+  onBarcode?: (code: string) => void;
+  barcodeMessage?: string | null;
+  categoryCounts?: { all: number; byCategory: Record<string, number> };
   onSelect: (item: PosMenuItemView) => void;
   /** Immediate add for items that need no choices; falls back to onSelect. */
   onQuickAdd?: (item: PosMenuItemView) => void;
@@ -41,6 +51,10 @@ export default function PosMenuGrid({
   onSearchChange,
   loading,
   error = false,
+  onRetry,
+  onBarcode,
+  barcodeMessage,
+  categoryCounts,
   onSelect,
   onQuickAdd,
   cartCounts,
@@ -49,10 +63,13 @@ export default function PosMenuGrid({
 }: PosMenuGridProps) {
   const t = useTranslations();
   const locale = useLocale();
-  // Horizontal Tabs and the dedicated VerticalTabs component are separate
-  // controls. A vertical rail on a narrow touch screen eats the whole menu
-  // viewport, so only use the vertical component at the desktop breakpoint.
   const [verticalCategories, setVerticalCategories] = useState(false);
+  const [barcode, setBarcode] = useState("");
+  // Deriving the page from a filter key avoids a setState-in-effect cascade.
+  const filterKey = `${categoryId}|${search}`;
+  const [pageState, setPageState] = useState({ key: filterKey, count: PAGE_SIZE });
+  const visibleCount = pageState.key === filterKey ? pageState.count : PAGE_SIZE;
+
   useEffect(() => {
     const sync = () => setVerticalCategories(window.innerWidth >= 1024);
     sync();
@@ -60,22 +77,44 @@ export default function PosMenuGrid({
     return () => window.removeEventListener("resize", sync);
   }, []);
 
+  const visibleItems = useMemo(() => items.slice(0, visibleCount), [items, visibleCount]);
+  const hiddenCount = Math.max(0, items.length - visibleItems.length);
+  const activate = useCallback(
+    (item: PosMenuItemView) => (onQuickAdd ?? onSelect)(item),
+    [onQuickAdd, onSelect],
+  );
+
+  const submitBarcode = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const code = barcode.trim();
+    if (!code) return;
+    onBarcode?.(code);
+    setBarcode("");
+  };
+
+  const countLabel = (id: string | undefined) => {
+    const count = !id ? (categoryCounts?.all ?? items.length) : (categoryCounts?.byCategory[id] ?? 0);
+    return `${count}`;
+  };
+
   return (
     <section
-      aria-label={t("pos.title")}
+      aria-label={t("pos.title", { defaultValue: "Point of sale" })}
       className={cn(
-        "card grid min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[var(--layout-pos-menu-rail-width-md)_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[var(--layout-pos-menu-rail-width-lg)_minmax(0,1fr)]",
+        "card grid min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-cols-[var(--layout-pos-menu-rail-width-md)_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[var(--layout-pos-menu-rail-width-lg)_minmax(0,1fr)]",
         className,
       )}
     >
-      <div className="flex min-h-0 flex-col gap-3 border-b border-line bg-surface p-3 lg:border-b-0 lg:border-r lg:p-3">
-        <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-line bg-card px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+      <div className="flex min-h-0 min-w-0 flex-col gap-2 border-b border-line bg-surface p-3 lg:border-b-0 lg:border-r lg:p-3">
+        <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-line bg-card px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40">
           <Search size={largeControls ? 18 : 16} aria-hidden className="shrink-0 text-muted" />
           <input
+            data-pos-search
+            type="search"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder={t("pos.searchPlaceholder")}
-            aria-label={t("pos.searchPlaceholder")}
+            placeholder={t("pos.searchPlaceholder", { defaultValue: "Search menu" })}
+            aria-label={t("pos.searchPlaceholder", { defaultValue: "Search menu" })}
             className={cn(
               "min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted",
               largeControls ? "h-12 text-sm" : "h-10 text-sm",
@@ -85,13 +124,43 @@ export default function PosMenuGrid({
             <button
               type="button"
               onClick={() => onSearchChange("")}
-              aria-label={t("common.actions.close")}
-              className="btn-ghost size-8 shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              aria-label={t("common.actions.close", { defaultValue: "Clear search" })}
+              className="btn-ghost size-8 shrink-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <X size={16} aria-hidden />
             </button>
           )}
         </div>
+
+        {onBarcode && (
+          <form onSubmit={submitBarcode} className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-md)] border border-line bg-card px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40">
+              <Barcode size={largeControls ? 18 : 16} aria-hidden className="shrink-0 text-muted" />
+              <input
+                data-pos-barcode
+                inputMode="text"
+                autoComplete="off"
+                value={barcode}
+                onChange={(event) => setBarcode(event.target.value)}
+                placeholder={t("pos.barcode.placeholder", { defaultValue: "Scan or enter SKU / barcode" })}
+                aria-label={t("pos.barcode.placeholder", { defaultValue: "Scan or enter SKU / barcode" })}
+                className="h-10 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn-secondary h-10 shrink-0 px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              aria-label={t("pos.barcode.add", { defaultValue: "Add by code" })}
+            >
+              <Plus size={16} aria-hidden />
+            </button>
+          </form>
+        )}
+        {barcodeMessage && (
+          <p className="text-caption font-medium text-danger" role="status" aria-live="polite">
+            {barcodeMessage}
+          </p>
+        )}
 
         {verticalCategories ? (
           <VerticalTabs
@@ -99,22 +168,33 @@ export default function PosMenuGrid({
             onValueChange={(value) => onCategoryChange(value || undefined)}
             className="min-h-0"
           >
-            <VerticalTabsList label={t("pos.categories")} className="min-h-0 gap-1.5">
+            <VerticalTabsList label={t("pos.categories", { defaultValue: "Categories" })} className="min-h-0 gap-1.5">
               <VerticalTabsTrigger
                 value=""
-                className={cn("shrink-0", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
+                className={cn("shrink-0 justify-between", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
               >
-                {t("pos.all")}
+                <span>{t("pos.all", { defaultValue: "All" })}</span>
+                <span className="tabular-nums text-muted" aria-hidden>{countLabel(undefined)}</span>
               </VerticalTabsTrigger>
-              {categories.map((category) => (
-                <VerticalTabsTrigger
-                  key={category.id}
-                  value={category.id}
-                  className={cn("shrink-0", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
-                >
-                  {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
-                </VerticalTabsTrigger>
-              ))}
+              {categories.map((category) => {
+                const count = categoryCounts?.byCategory[category.id] ?? 0;
+                return (
+                  <VerticalTabsTrigger
+                    key={category.id}
+                    value={category.id}
+                    data-empty={count === 0 ? "true" : undefined}
+                    title={count === 0 ? t("common.states.noResults", { defaultValue: "No items" }) : undefined}
+                    className={cn("shrink-0 justify-between", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
+                  >
+                    <span className="truncate">
+                      {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                    </span>
+                    <span className={cn("tabular-nums", count === 0 ? "text-danger" : "text-muted")} aria-hidden>
+                      {count}
+                    </span>
+                  </VerticalTabsTrigger>
+                );
+              })}
             </VerticalTabsList>
           </VerticalTabs>
         ) : (
@@ -126,193 +206,119 @@ export default function PosMenuGrid({
             className="min-h-0"
           >
             <TabsList
-              label={t("pos.categories")}
+              label={t("pos.categories", { defaultValue: "Categories" })}
               className="min-h-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               <TabsTrigger
                 value=""
-                className={cn(
-                  "shrink-0 justify-start",
-                  largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs",
-                )}
+                className={cn("shrink-0 justify-start", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
               >
-                {t("pos.all")}
+                {t("pos.all", { defaultValue: "All" })}
+                <span className="ml-1 tabular-nums text-muted" aria-hidden>{countLabel(undefined)}</span>
               </TabsTrigger>
-              {categories.map((category) => (
-                <TabsTrigger
-                  key={category.id}
-                  value={category.id}
-                  className={cn(
-                    "shrink-0 justify-start",
-                    largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs",
-                  )}
-                >
-                  {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
-                </TabsTrigger>
-              ))}
+              {categories.map((category) => {
+                const count = categoryCounts?.byCategory[category.id] ?? 0;
+                return (
+                  <TabsTrigger
+                    key={category.id}
+                    value={category.id}
+                    data-empty={count === 0 ? "true" : undefined}
+                    title={count === 0 ? t("common.states.noResults", { defaultValue: "No items" }) : undefined}
+                    className={cn("shrink-0 justify-start", largeControls ? "h-12 px-4 text-sm" : "h-8 px-3 text-xs")}
+                  >
+                    <span className="truncate">
+                      {locale.startsWith("ta") && category.nameTa ? category.nameTa : category.name}
+                    </span>
+                    <span className={cn("ml-1 tabular-nums", count === 0 ? "text-danger" : "text-muted")} aria-hidden>
+                      {count}
+                    </span>
+                  </TabsTrigger>
+                );
+              })}
             </TabsList>
           </Tabs>
         )}
       </div>
 
-      <div className="min-h-0 overflow-y-auto bg-background p-2 sm:p-3">
+      <div className="min-h-0 min-w-0 overflow-y-auto bg-background p-2 sm:p-3">
         {error ? (
           <div
             className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-danger bg-danger-bg p-6 text-center text-danger"
             role="alert"
           >
             <AlertCircle size={18} aria-hidden />
-            <p className="text-sm font-semibold">{t("common.states.error")}</p>
+            <p className="text-sm font-semibold">
+              {t("common.states.error", { defaultValue: "Could not load the menu" })}
+            </p>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="btn-secondary h-11 px-4 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                {t("common.actions.retry", { defaultValue: "Retry" })}
+              </button>
+            )}
           </div>
         ) : loading ? (
           <div
-            className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-line bg-card text-muted"
+            className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(var(--layout-menu-tile-min-width),1fr))]"
             role="status"
-            aria-label={t("common.states.loading")}
+            aria-label={t("common.states.loading", { defaultValue: "Loading menu" })}
           >
-            <span className="grid size-9 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
-              <LoaderCircle className="animate-spin" size={18} aria-hidden />
-            </span>
-            <span className="text-xs font-semibold">{t("common.states.loading")}</span>
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="space-y-2 rounded-[var(--radius-md)] border border-line bg-card p-2" aria-hidden>
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-3 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            ))}
+            <LoaderCircle className="sr-only" aria-hidden />
           </div>
         ) : items.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-line bg-card p-6 text-center text-muted">
             <span className="grid size-9 place-items-center rounded-[var(--radius-md)] bg-accent text-primary">
               <UtensilsCrossed size={18} aria-hidden />
             </span>
-            <p className="text-sm font-semibold">{t("common.states.noResults")}</p>
+            <p className="text-sm font-semibold">
+              {t("common.states.noResults", { defaultValue: "No items match this filter" })}
+            </p>
           </div>
         ) : (
-          <div
-            className={cn(
-              "grid gap-1.5",
-              largeControls
-                ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
-                : "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(var(--layout-menu-tile-min-width),1fr))]",
-            )}
-          >
-            {items.map((item) => {
-              const name = localizedItemName(item, locale);
-              const count = cartCounts[item.id] ?? 0;
-              return (
+          <>
+            <div
+              className={cn(
+                "grid gap-1.5",
+                largeControls
+                  ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+                  : "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(var(--layout-menu-tile-min-width),1fr))]",
+              )}
+            >
+              {visibleItems.map((item) => (
+                <PosMenuItemTile
+                  key={item.id}
+                  item={item}
+                  name={localizedItemName(item, locale)}
+                  locale={locale}
+                  count={cartCounts[item.id] ?? 0}
+                  largeControls={largeControls}
+                  onActivate={activate}
+                />
+              ))}
+            </div>
+            {hiddenCount > 0 && (
+              <div className="flex justify-center py-3">
                 <button
                   type="button"
-                  key={item.id}
-                  disabled={!item.available}
-                  onClick={() => (onQuickAdd ?? onSelect)(item)}
-                  data-pos-action={onQuickAdd ? "quick-add" : "customize"}
-                  aria-label={`${name}, ${formatMinor(item.priceMinor, locale)}, ${t("pos.item.add")}`}
-                  className={cn(
-                    "pos-tile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50",
-                    largeControls && "p-0.5",
-                  )}
+                  onClick={() => setPageState({ key: filterKey, count: visibleCount + PAGE_SIZE })}
+                  className="btn-secondary h-11 min-w-44 px-4 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  aria-label={t("pos.menu.loadMore", { defaultValue: "Load more items" })}
                 >
-                  {/* No placeholder for items without an image: only render the
-                      media area when an image URL was set on the menu item. */}
-                  {item.imageUrl ? (
-                    <div
-                      className={cn(
-                        "theme-readable-media relative shrink-0 overflow-hidden bg-surface",
-                        largeControls ? "h-20" : "h-12",
-                      )}
-                    >
-                      {/* Menu images come from the configured backend; plain img avoids remote loader config. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.imageUrl}
-                        alt={name}
-                        loading="lazy"
-                        className="size-full object-cover"
-                      />
-                      <div data-theme-media-content className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
-                        {item.isBestseller && (
-                          <span className="status-badge status-warning px-1.5 py-0 text-micro">
-                            {t("pos.best")}
-                          </span>
-                        )}
-                        {!item.available && (
-                          <span className="status-badge status-danger px-1.5 py-0 text-micro">
-                            {t("pos.item.unavailable")}
-                          </span>
-                        )}
-                      </div>
-                      {count > 0 && (
-                        <span className="status-badge status-success absolute right-2 top-2 z-10 min-w-6 justify-center px-1.5 py-0 tabular-nums">
-                          {count}
-                        </span>
-                      )}
-                    </div>
-                  ) : null}
-
-                  <div className={cn("flex flex-1 flex-col gap-0.5", largeControls ? "p-2" : "p-1.5")}>
-                    {!item.imageUrl && (item.isBestseller || !item.available || count > 0) ? (
-                      <div className="flex flex-wrap gap-1">
-                        {item.isBestseller && (
-                          <span className="status-badge status-warning px-1.5 py-0 text-micro">
-                            {t("pos.best")}
-                          </span>
-                        )}
-                        {!item.available && (
-                          <span className="status-badge status-danger px-1.5 py-0 text-micro">
-                            {t("pos.item.unavailable")}
-                          </span>
-                        )}
-                        {count > 0 && (
-                          <span className="status-badge status-success min-w-6 justify-center px-1.5 py-0 tabular-nums">
-                            {count}
-                          </span>
-                        )}
-                      </div>
-                    ) : null}
-                    <div className="flex items-start gap-1.5">
-                      <span
-                        className={cn(
-                          "mt-0.5 grid size-3.5 shrink-0 place-items-center rounded-xs border-[length:var(--border-width-strong)]",
-                          item.isVeg ? "border-success text-success" : "border-danger text-danger",
-                        )}
-                        aria-label={item.isVeg ? t("pos.item.veg") : t("pos.item.nonVeg")}
-                      >
-                        <span className="size-1 rounded-full bg-current" />
-                      </span>
-                      <h3
-                        title={name}
-                        className={cn(
-                          "line-clamp-2 min-w-0 font-semibold leading-tight text-foreground",
-                          largeControls ? "text-xs" : "text-[11px]",
-                        )}
-                      >
-                        {name}
-                      </h3>
-                    </div>
-                    {item.description && (
-                      <p className="line-clamp-1 text-[10px] leading-snug text-muted">
-                        {item.description}
-                      </p>
-                    )}
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-1">
-                      <strong
-                        className={cn(
-                          "font-semibold tabular-nums text-foreground",
-                          largeControls ? "text-sm" : "text-xs",
-                        )}
-                      >
-                        {formatMinor(item.priceMinor, locale)}
-                      </strong>
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "grid shrink-0 place-items-center rounded-[var(--radius-sm)] bg-primary text-primary-contrast",
-                          largeControls ? "size-9" : "size-7",
-                        )}
-                      >
-                        <Plus size={largeControls ? 18 : 16} aria-hidden />
-                      </span>
-                    </div>
-                  </div>
+                  {t("pos.menu.loadMore", { defaultValue: "Load more" })} · {hiddenCount}
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>

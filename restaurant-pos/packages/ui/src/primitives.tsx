@@ -166,8 +166,9 @@ export interface EmptyStateProps {
 export function EmptyState({ title, label, description, action, className }: EmptyStateProps) {
   return (
     <div
+      role="status"
       className={cn(
-        "ui-empty-state flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-line p-10 text-center",
+        "ui-empty-state flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-line p-4 text-center sm:p-10",
         className
       )}
     >
@@ -188,7 +189,7 @@ export function ErrorState({ title, label, description, action, className }: Err
     <div
       role="alert"
       className={cn(
-        "ui-error-state flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-danger/30 bg-danger-bg p-10 text-center",
+        "ui-error-state flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-danger/30 bg-danger-bg p-4 text-center sm:p-10",
         className
       )}
     >

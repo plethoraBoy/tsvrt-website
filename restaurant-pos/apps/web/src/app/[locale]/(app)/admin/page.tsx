@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
@@ -9,6 +9,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   type DataTableColumn,
   useToast,
 } from "@restaurant-pos/ui";
@@ -18,6 +22,7 @@ import api from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { DialogActions } from "@/components/common/DialogActions";
 import { ErrorState, LoadingState } from "@/components/common/PageStates";
+import PageAccessMatrix from "@/components/admin/PageAccessMatrix";
 import { useApiErrorMessage } from "@/hooks/useApiErrorMessage";
 
 interface PermissionRecord {
@@ -58,6 +63,13 @@ export default function AdminPage() {
   const [editing, setEditing] = useState<RoleRecord | null>(null);
   const [form, setForm] = useState({ name: "", description: "" });
   const [selected, setSelected] = useState<string[]>([]);
+  // The permission-management nav entry points at /admin#permissions.
+  const [tab, setTab] = useState("roles");
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#permissions") return;
+    const frame = requestAnimationFrame(() => setTab("page-access"));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const rolesQuery = useQuery({
     queryKey: ["admin", "roles"],
@@ -147,7 +159,13 @@ export default function AdminPage() {
         ) : null}
       </div>
 
-      <section className="panel">
+      <Tabs value={tab} onValueChange={setTab} className="gap-4">
+        <TabsList label={t("tabs.roles")} className="w-fit max-w-full">
+          <TabsTrigger value="roles">{t("tabs.roles")}</TabsTrigger>
+          <TabsTrigger value="page-access">{t("tabs.pageAccess")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="roles" className="space-y-5">
+          <section className="panel">
         <div className="panel-header">
           <h2 className="section-title flex items-center gap-2">
             <ShieldCheck size={16} aria-hidden /> {t("roles.title")}
@@ -315,6 +333,11 @@ export default function AdminPage() {
         closeLabel={t("actions.close")}
         loading={remove.isPending}
       />
+        </TabsContent>
+        <TabsContent value="page-access">
+          <PageAccessMatrix />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

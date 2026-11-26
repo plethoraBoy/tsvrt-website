@@ -28,6 +28,12 @@ export async function assertEnterprisePermission(
   }
   if (descriptor.permission === "") return; // Action-only catalog entry; no data surface.
 
-  const grants = await resolveEffectivePermissions(prisma, context.user.roleId, roleName);
+  const grants = await resolveEffectivePermissions(
+    prisma,
+    context.user.roleId,
+    roleName,
+    context.user.id,
+    context.user.branchId,
+  );
   if (!hasPermission(grants, descriptor.permission)) throw new ForbiddenException("Forbidden");
 }

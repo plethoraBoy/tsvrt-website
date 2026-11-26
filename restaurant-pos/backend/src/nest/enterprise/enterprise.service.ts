@@ -49,7 +49,13 @@ export class EnterpriseService {
   async describeAll(context: EnterpriseContext | undefined) {
     if (!context?.user) throw new ForbiddenException("Unauthorized");
     const roleName = context.user.role?.name ?? "";
-    const grants = await resolveEffectivePermissions(this.prisma, context.user.roleId, roleName);
+    const grants = await resolveEffectivePermissions(
+      this.prisma,
+      context.user.roleId,
+      roleName,
+      context.user.id,
+      context.user.branchId,
+    );
     const superAdmin = isSuperAdminRole(roleName);
     const descriptors = ENTERPRISE_DESCRIPTORS.map((descriptor) => ({
       ...descriptor,

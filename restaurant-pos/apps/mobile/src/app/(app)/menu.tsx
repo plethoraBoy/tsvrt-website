@@ -3,18 +3,57 @@ import { API_ROUTES } from "@restaurant-pos/configuration";
 import { KITCHEN_STATIONS, type KitchenStation } from "@restaurant-pos/types";
 import { menuItemSchema } from "@restaurant-pos/validation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { FlatList, Modal, Text, View, type ListRenderItem } from "react-native";
 import { Alert, Button, Card, Chip, EmptyState, ErrorState, Input, KeyValue, LoadingState, Screen, ScreenTitle, SearchField, Segmented } from "@/components/ui";
 import { Can } from "@/components/designSystem";
 import { ACTION_PERMISSIONS } from "@/lib/access";
 import { api } from "@/lib/api";
 import { resolveLocalizedError, translateKnownMessage } from "@/lib/messages";
 import { formatMoney, formatQuantity } from "@/lib/money";
-import { useCategories, useMenuItems } from "@/hooks/useApiQueries";
+import { useCategories, useMenuItems, type MenuItemRecord } from "@/hooks/useApiQueries";
 import { useAccess } from "@/providers/AccessProvider";
 import { useLocale, useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
+
+const menuKeyExtractor = (item: MenuItemRecord) => item.id;
+
+/** Memoized row so filtering and unrelated screen state do not re-render cards. */
+const MenuRow = memo(function MenuRow({ item }: { item: MenuItemRecord }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const { colors } = useAppTheme();
+  const isTamil = locale.startsWith("ta");
+  return (
+    <Card>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, minWidth: 0 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: colors.foreground, fontWeight: "700" }} numberOfLines={2}>
+            {isTamil && item.nameTa ? item.nameTa : item.name}
+          </Text>
+          <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 3 }} numberOfLines={2}>
+            {isTamil && item.category?.nameTa ? item.category.nameTa : (item.category?.name ?? "")} · {item.station ?? t("menu.stations.MAIN")}
+          </Text>
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+          <Text style={{ color: colors.foreground, fontWeight: "700" }} numberOfLines={1}>
+            {formatMoney(Math.round(Number(item.price) * 100), locale)}
+          </Text>
+          <Chip
+            label={item.available ? t("menu.values.available") : t("menu.values.unavailable")}
+            tone={item.available ? "success" : "danger"}
+            dot
+          />
+        </View>
+      </View>
+      <KeyValue label={t("menu.fields.taxRate")} value={`${formatQuantity(Number(item.taxRate), locale)}%`} />
+      <KeyValue
+        label={t("menu.fields.prepTime")}
+        value={formatQuantity(Number(item.prepTime ?? 0), locale)}
+      />
+    </Card>
+  );
+});
 
 export default function MenuScreen() {
   const t = useT();
@@ -47,14 +86,72 @@ export default function MenuScreen() {
     },
   });
 
-  const rows = (menu.data ?? []).filter((item) => {
-    const matchesCategory = categoryId === "all" || item.categoryId === categoryId;
-    const query = search.trim().toLowerCase();
-    return (
-      matchesCategory &&
-      (!query || `${item.name} ${item.nameTa ?? ""}`.toLowerCase().includes(query))
-    );
-  });
+  const rows = useMemo(
+    () =>
+      (menu.data ?? []).filter((item) => {
+        const matchesCategory = categoryId === "all" || item.categoryId === categoryId;
+        const query = search.trim().toLowerCase();
+        return (
+          matchesCategory &&
+          (!query || `${item.name} ${item.nameTa ?? ""}`.toLowerCase().includes(query))
+        );
+      }),
+    [menu.data, categoryId, search],
+  );
+  const categoryOptions = useMemo(
+    () => [
+      { label: t("pos.all"), value: "all" },
+      ...(categories.data ?? []).map((category) => ({
+        label: isTamil && category.nameTa ? category.nameTa : category.name,
+        value: category.id,
+      })),
+    ],
+    [categories.data, isTamil, t],
+  );
+  const renderItem = useCallback<ListRenderItem<MenuItemRecord>>(
+    ({ item }) => <MenuRow item={item} />,
+    [],
+  );
+  const header = useMemo(
+    () => (
+      <>
+        <ScreenTitle
+          title={t("menu.title")}
+          subtitle={t("app.tagline")}
+          eyebrow={t("app.name")}
+          icon={<MaterialCommunityIcons name="silverware-fork-knife" size={22} color={colors.primary} />}
+          action={
+            <Can allowed={canManage}>
+              <Button label={t("menu.addItem")} onPress={() => setShowForm(true)} />
+            </Can>
+          }
+        />
+        <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
+        <Segmented options={categoryOptions} value={categoryId} onChange={setCategoryId} variant="primary" />
+        {menu.isLoading || categories.isLoading ? (
+          <LoadingState label={t("common.states.loading")} />
+        ) : null}
+        {menu.isError ? (
+          <ErrorState
+            message={t("common.states.error")}
+            description={t("common.states.offline")}
+            retryLabel={t("common.actions.retry")}
+            onRetry={() => void menu.refetch()}
+          />
+        ) : null}
+        {categories.isError ? (
+          <ErrorState
+            message={t("common.states.error")}
+            description={t("common.states.offline")}
+            retryLabel={t("common.actions.retry")}
+            onRetry={() => void categories.refetch()}
+          />
+        ) : null}
+      </>
+    ),
+    [canManage, categories, categoryId, categoryOptions, colors.primary, menu, search, t],
+  );
+  const empty = useMemo(() => <EmptyState message={t("common.states.noResults")} />, [t]);
 
   async function submit() {
     if (!canManage) return;
@@ -87,85 +184,18 @@ export default function MenuScreen() {
   }
 
   return (
-    <Screen>
-      <ScreenTitle
-        title={t("menu.title")}
-        subtitle={t("app.tagline")}
-        eyebrow={t("app.name")}
-        icon={<MaterialCommunityIcons name="silverware-fork-knife" size={22} color={colors.primary} />}
-        action={
-          <Can allowed={canManage}>
-            <Button label={t("menu.addItem")} onPress={() => setShowForm(true)} />
-          </Can>
-        }
+    <Screen scroll={false}>
+      <FlatList
+        data={rows}
+        keyExtractor={menuKeyExtractor}
+        renderItem={renderItem}
+        initialNumToRender={10}
+        windowSize={5}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       />
-      <SearchField value={search} onChangeText={setSearch} placeholder={t("pos.searchPlaceholder")} />
-      <Segmented
-        options={[
-          { label: t("pos.all"), value: "all" },
-          ...(categories.data ?? []).map((category) => ({
-            label: isTamil && category.nameTa ? category.nameTa : category.name,
-            value: category.id,
-          })),
-        ]}
-        value={categoryId}
-        onChange={setCategoryId}
-        variant="primary"
-      />
-
-      {menu.isLoading || categories.isLoading ? (
-        <LoadingState label={t("common.states.loading")} />
-      ) : null}
-      {menu.isError ? (
-        <ErrorState
-          message={t("common.states.error")}
-          description={t("common.states.offline")}
-          retryLabel={t("common.actions.retry")}
-          onRetry={() => void menu.refetch()}
-        />
-      ) : null}
-      {categories.isError ? (
-        <ErrorState
-          message={t("common.states.error")}
-          description={t("common.states.offline")}
-          retryLabel={t("common.actions.retry")}
-          onRetry={() => void categories.refetch()}
-        />
-      ) : null}
-      {!menu.isLoading && !menu.isError && rows.length === 0 ? (
-        <EmptyState message={t("common.states.noResults")} />
-      ) : null}
-
-      {rows.map((item) => (
-        <Card key={item.id}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, minWidth: 0 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: colors.foreground, fontWeight: "700" }} numberOfLines={2}>
-                {isTamil && item.nameTa ? item.nameTa : item.name}
-              </Text>
-              <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 3 }} numberOfLines={2}>
-                {isTamil && item.category?.nameTa ? item.category.nameTa : (item.category?.name ?? "")} · {item.station ?? t("menu.stations.MAIN")}
-              </Text>
-            </View>
-            <View style={{ alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
-              <Text style={{ color: colors.foreground, fontWeight: "700" }} numberOfLines={1}>
-                {formatMoney(Math.round(Number(item.price) * 100), locale)}
-              </Text>
-              <Chip
-                label={item.available ? t("menu.values.available") : t("menu.values.unavailable")}
-                tone={item.available ? "success" : "danger"}
-                dot
-              />
-            </View>
-          </View>
-          <KeyValue label={t("menu.fields.taxRate")} value={`${formatQuantity(Number(item.taxRate), locale)}%`} />
-          <KeyValue
-            label={t("menu.fields.prepTime")}
-            value={formatQuantity(Number(item.prepTime ?? 0), locale)}
-          />
-        </Card>
-      ))}
-
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowForm(false)}>
         <Screen keyboardAvoiding safeAreaEdges={["top", "bottom"]}>
           <ScreenTitle title={t("menu.addItem")} subtitle={t("menu.description")} />

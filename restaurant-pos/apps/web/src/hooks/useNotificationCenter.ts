@@ -8,6 +8,11 @@ import api from "@/lib/api";
 import { queryKeys, queryOptionsFor } from "@/lib/query/keys";
 import type { ExpiringBatchRecord } from "@/lib/inventory/types";
 import type { KitchenTicket } from "@/lib/kitchen/types";
+import {
+  getPrintJobSnapshot,
+  subscribePrintJobs,
+  type PrintJob,
+} from "@/lib/pos/printQueue";
 import type { DashboardReport } from "@/lib/reports/types";
 
 export interface NotificationCenterItem {
@@ -33,6 +38,7 @@ export interface UseNotificationCenterResult {
   isLoading: boolean;
 }
 
+const EMPTY_PRINT_JOBS: readonly PrintJob[] = [];
 const DISMISSED_STORAGE_KEY = "pos_notification_dismissed_v1";
 const MAX_DISMISSED_IDS = 200;
 const DISMISSED_ID_PATTERN = /^[a-zA-Z0-9:_-]{1,120}$/;
@@ -166,6 +172,11 @@ function isExpiringBatch(value: unknown): value is Record<string, unknown> {
 export function useNotificationCenter(can: NotificationCenterCan): UseNotificationCenterResult {
   const t = useTranslations();
   const { state, snapshot } = useConnectivity();
+  const printJobs = useSyncExternalStore(
+    subscribePrintJobs,
+    getPrintJobSnapshot,
+    () => EMPTY_PRINT_JOBS,
+  );
 
   const canView = typeof can === "function" ? can : () => false;
   const canViewDashboard = canView("dashboard.view") || canView("reports.view");
@@ -304,8 +315,28 @@ export function useNotificationCenter(can: NotificationCenterCan): UseNotificati
       });
     }
 
+    const failedPrints = printJobs.filter((job) => job.status === "failed");
+    if (failedPrints.length > 0) {
+      result.push({
+        id: "print-failures",
+        kind: "info",
+        title: t("notifications.printFailed", {
+          count: failedPrints.length,
+          defaultValue: "{count} print job(s) failed",
+        }),
+        description: uniqueLabels(failedPrints.map((job) => job.lastError), 3) || undefined,
+        href: "/pos",
+        ...(() => {
+          const created = failedPrints
+            .map((job) => job.createdAt)
+            .filter((value) => Number.isFinite(value));
+          return created.length > 0 ? { createdAt: new Date(Math.min(...created)).toISOString() } : {};
+        })(),
+      });
+    }
+
     return result;
-  }, [dashboardQuery.data, kitchenQuery.data, expiringQuery.data, snapshot, state, t]);
+  }, [dashboardQuery.data, kitchenQuery.data, expiringQuery.data, printJobs, snapshot, state, t]);
 
   const dismissed = useSyncExternalStore(
     subscribeDismissed,

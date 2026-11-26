@@ -3,8 +3,18 @@ import { APP_NAME, BRAND_COLORS, windowIconPath } from "./brand";
 import { resolveErrorPageLocale, writeErrorPage } from "./error-page";
 import { attachNavigationPolicy } from "./navigation";
 import type { DesktopServices } from "./services";
-import type { WebAppResolution } from "./web-loader";
+import { attachDesktopShortcuts } from "./shortcuts";
 import type { BrowserWindowLike, ElectronApi } from "../types/electron";
+import {
+  attachWindowStatePersistence,
+  DEFAULT_WINDOW_HEIGHT,
+  DEFAULT_WINDOW_WIDTH,
+  MIN_WINDOW_HEIGHT,
+  MIN_WINDOW_WIDTH,
+  readWindowState
+} from "./window-bounds";
+import { EVENTS } from "../shared/channels";
+import type { WebAppResolution } from "./web-loader";
 
 function errorPagePath(electron: ElectronApi): string {
   const processResources = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
@@ -19,11 +29,15 @@ export async function createMainWindow(
   resolution: WebAppResolution
 ): Promise<BrowserWindowLike> {
   const locale = resolveErrorPageLocale(services.preferences.get().locale);
+  const boundsFile = path.join(electron.app.getPath("userData"), "window-state.json");
+  const savedBounds = readWindowState(boundsFile);
   const window = new electron.BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
+    width: savedBounds?.width ?? DEFAULT_WINDOW_WIDTH,
+    height: savedBounds?.height ?? DEFAULT_WINDOW_HEIGHT,
+    ...(savedBounds?.x !== undefined ? { x: savedBounds.x } : {}),
+    ...(savedBounds?.y !== undefined ? { y: savedBounds.y } : {}),
+    minWidth: MIN_WINDOW_WIDTH,
+    minHeight: MIN_WINDOW_HEIGHT,
     show: false,
     backgroundColor:
       services.startup.theme === "dark" ? BRAND_COLORS.windowBackgroundDark : BRAND_COLORS.windowBackgroundLight,
@@ -47,6 +61,13 @@ export async function createMainWindow(
     ...(resolution.allowedFilePrefix ? { allowedFilePrefix: resolution.allowedFilePrefix } : {})
   });
 
+  // Native keys become validated, serializable descriptors on an allowlisted
+  // event channel. No Electron API or raw key event crosses the contextBridge.
+  attachDesktopShortcuts(window.webContents, (event) => services.broadcast(EVENTS.desktopShortcut, event));
+
+  const detachWindowState = attachWindowStatePersistence(window, boundsFile);
+  window.on("closed", detachWindowState);
+
   // Apply fullscreen after the window is ready: setting it at construction can
   // race the native window on some platforms, and a destroyed window must not
   // be shown from this lifecycle callback.
@@ -54,6 +75,7 @@ export async function createMainWindow(
     if (window.isDestroyed()) return;
     try {
       window.setFullScreen?.(services.startup.fullscreen);
+      if (!services.startup.fullscreen && savedBounds?.maximized) window.maximize?.();
     } catch {
       // The window is still usable in windowed mode if fullscreen is rejected.
     }

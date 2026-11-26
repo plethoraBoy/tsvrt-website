@@ -12,6 +12,8 @@ import type {
   ScannerConfigRequest,
   ScannerReportInput,
   SerializedOfflineOperation,
+  ShortcutBinding,
+  ShortcutEvent,
   StorageStatusView,
   SyncStatusView,
   UpdateStatusView
@@ -61,6 +63,11 @@ export interface DesktopApi {
   };
   scanner: {
     onScan(listener: (event: ScannerReportInput) => void): Unsubscribe;
+  };
+  /** Native key forwarding: no Electron object is ever passed across the bridge. */
+  shortcuts: {
+    getBindings(): Promise<ShortcutBinding[]>;
+    onShortcut(listener: (event: ShortcutEvent) => void): Unsubscribe;
   };
   sync: {
     getStatus(): Promise<SyncStatusView>;

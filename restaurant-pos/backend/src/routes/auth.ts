@@ -193,7 +193,7 @@ router.post("/login", controlledAuthRoute(async (req, res) => {
   res.json({
     user: {
       ...toPublicUser(activeUser),
-      permissions: await resolveEffectivePermissions(prisma as never, activeUser.roleId, activeUser.role.name),
+      permissions: await resolveEffectivePermissions(prisma as never, activeUser.roleId, activeUser.role.name, activeUser.id, activeUser.branchId),
     },
     accessToken: signAccess(payload),
     refreshToken,
@@ -306,7 +306,7 @@ router.get("/me", requireAuth, async (req: any, res) => {
   res.json({
     user: {
       ...toPublicUser(user),
-      permissions: await resolveEffectivePermissions(prisma as never, user.roleId, user.role?.name),
+      permissions: await resolveEffectivePermissions(prisma as never, user.roleId, user.role?.name, user.id, user.branchId),
     },
   });
 });

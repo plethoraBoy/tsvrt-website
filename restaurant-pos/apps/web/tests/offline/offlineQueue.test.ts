@@ -53,7 +53,7 @@ describe("durable offline queue", () => {
     const reloaded = getQueue();
     expect(reloaded).toHaveLength(1);
     expect(reloaded[0]?.idempotencyKey).toBe("key-1");
-    expect(reloaded[0]?.body.notes).toBe("first");
+    expect((reloaded[0]?.body as BackendOrderBody).notes).toBe("first");
     expect(localStorage.getItem(LEGACY_QUEUE_KEY)).toBeNull();
     expect(getQueueSnapshot().pending).toBe(1);
   });

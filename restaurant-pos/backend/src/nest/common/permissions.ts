@@ -31,6 +31,14 @@ export const PERMISSIONS = {
   approvals: { manage: "approvals.manage" },
   automation: { view: "automation.view", manage: "automation.manage" },
   integrations: { view: "integrations.view", manage: "integrations.manage" },
+  // Page-level access management keys. They extend the existing Role/Permission
+  // rows; they are not a second authorization system.
+  access: {
+    view: "access.view",
+    assign: "access.assign",
+    revoke: "access.revoke",
+    export: "access.export",
+  },
 } as const;
 
 /** Permissions that only a superadmin may hold, regardless of other grants. */
@@ -41,6 +49,9 @@ export const ADMIN_ONLY_PERMISSIONS: ReadonlySet<string> = new Set([
   PERMISSIONS.roles.delete,
   PERMISSIONS.permissions.view,
   PERMISSIONS.audit.view,
+  PERMISSIONS.access.view,
+  PERMISSIONS.access.assign,
+  PERMISSIONS.access.revoke,
 ]);
 
 /** Legacy "manage" grants also satisfy the granular view/create/update/delete checks. */

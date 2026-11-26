@@ -1,10 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { createOfflineOperation } from "@restaurant-pos/business-logic";
-import { TABLE_STATUSES, type TableStatus } from "@restaurant-pos/types";
-import { useEffect, useState } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { TABLE_STATUSES, type DiningTable, type TableStatus } from "@restaurant-pos/types";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { FlatList, RefreshControl, Text, useWindowDimensions, View, type ListRenderItem, type StyleProp, type ViewStyle } from "react-native";
 import { SyncBanner } from "@/components/SyncBanner";
-import { Can } from "@/components/designSystem";
 import {
   Alert,
   Button,
@@ -32,12 +31,81 @@ import { useAppTheme } from "@/providers/ThemeProvider";
 
 type PendingStatuses = Partial<Record<string, TableStatus>>;
 
+interface FloorSection {
+  id: string;
+  name: string;
+  tables: DiningTable[];
+}
+
 function tone(status: TableStatus): "success" | "warning" | "danger" | "info" | "neutral" {
   if (status === "AVAILABLE") return "success";
   if (status === "OCCUPIED") return "danger";
   if (status === "RESERVED") return "warning";
   return "info";
 }
+
+const sectionKeyExtractor = (section: FloorSection) => section.id;
+
+/** Memoized table card; status buttons are built from a stable status list. */
+const TableCard = memo(function TableCard({
+  table,
+  effectiveStatus,
+  queued,
+  canManage,
+  cardStyle,
+  onStatusChange,
+}: {
+  table: DiningTable;
+  effectiveStatus: TableStatus;
+  queued: boolean;
+  canManage: boolean;
+  cardStyle: StyleProp<ViewStyle>;
+  onStatusChange: (id: string, status: TableStatus) => void;
+}) {
+  const t = useT();
+  const { colors } = useAppTheme();
+  const statusOptions = useMemo(() => TABLE_STATUSES.filter((status) => status !== effectiveStatus), [effectiveStatus]);
+  const handleStatus = useCallback(
+    (status: TableStatus) => onStatusChange(table.id, status),
+    [onStatusChange, table.id],
+  );
+  return (
+    <Card style={cardStyle}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minWidth: 0 }}>
+        <Text
+          style={{ color: colors.foreground, fontWeight: "700", fontSize: 16, flexShrink: 1, minWidth: 0 }}
+          numberOfLines={1}
+        >
+          {t("tables.table", { number: table.number })}
+        </Text>
+        <Chip label={t(`tables.status.${effectiveStatus}`)} tone={tone(effectiveStatus)} dot style={{ flexShrink: 0 }} />
+      </View>
+      <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 6 }}>
+        {t("tables.capacity", { count: table.capacity })}
+      </Text>
+      {queued ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, minWidth: 0 }}>
+          <Chip label={t("common.states.offline")} tone="warning" variant="soft" dot style={{ flexShrink: 0 }} />
+          <Text style={{ color: colors.mutedForeground, fontSize: 11, flexShrink: 1, minWidth: 0 }} numberOfLines={1}>
+            {t("offline.pending", { count: 1 })}
+          </Text>
+        </View>
+      ) : null}
+      {canManage ? (
+        <ButtonGroup variant="secondary" size="sm" fullWidth style={{ marginTop: 12 }}>
+          {statusOptions.map((status) => (
+            <Button
+              key={status}
+              label={t(`tables.status.${status}`)}
+              onPress={() => handleStatus(status)}
+              style={{ flex: 1 }}
+            />
+          ))}
+        </ButtonGroup>
+      ) : null}
+    </Card>
+  );
+});
 
 export default function TablesScreen() {
   const t = useT();
@@ -54,14 +122,17 @@ export default function TablesScreen() {
   const [queueError, setQueueError] = useState<string | null>(null);
 
   const contentWidth = Math.max(0, width - spacing.page * 2);
-  const cardWidth = {
-    flexBasis: Math.min(320, contentWidth),
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 0,
-    maxWidth: "100%",
-    marginBottom: 8,
-  } as const;
+  const cardWidth = useMemo(
+    () => ({
+      flexBasis: Math.min(320, contentWidth),
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: 0,
+      maxWidth: "100%",
+      marginBottom: 8,
+    }),
+    [contentWidth],
+  );
 
   // Clear an optimistic status once the query reflects the confirmed value.
   useEffect(() => {
@@ -85,16 +156,16 @@ export default function TablesScreen() {
     });
   }, [floors.data, pendingStatuses]);
 
-  function clearPending(tableId: string) {
+  const clearPending = useCallback((tableId: string) => {
     setPendingStatuses((current) => {
       if (!(tableId in current)) return current;
       const next = { ...current };
       delete next[tableId];
       return next;
     });
-  }
+  }, []);
 
-  async function changeStatus(tableId: string, status: TableStatus) {
+  const changeStatus = useCallback(async (tableId: string, status: TableStatus) => {
     if (!canManageTables) return;
     // Show the requested status immediately; the card keeps this override while
     // the change is queued or in flight.
@@ -143,125 +214,107 @@ export default function TablesScreen() {
     } catch {
       // The status change is already durable; a failed notification is not fatal.
     }
-  }
+  }, [canManageTables, clearPending, floors, locale, online, t, update]);
+
+  const sections = useMemo<FloorSection[]>(
+    () =>
+      (floors.data ?? []).flatMap((floor) => {
+        const tables = (floor.tables ?? []).filter((table) => {
+          const effectiveStatus = pendingStatuses[table.id] ?? table.status;
+          return filter === "ALL" || effectiveStatus === filter;
+        });
+        return tables.length > 0 ? [{ id: floor.id, name: floor.name, tables }] : [];
+      }),
+    [floors.data, filter, pendingStatuses],
+  );
+  const handleStatusChange = useCallback(
+    (tableId: string, status: TableStatus) => void changeStatus(tableId, status),
+    [changeStatus],
+  );
+  const renderSection = useCallback<ListRenderItem<FloorSection>>(
+    ({ item }) => (
+      <View>
+        <SectionTitle title={item.name} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {item.tables.map((table) => {
+            const effectiveStatus = pendingStatuses[table.id] ?? table.status;
+            return (
+              <TableCard
+                key={table.id}
+                table={table}
+                effectiveStatus={effectiveStatus}
+                queued={Boolean(pendingStatuses[table.id])}
+                canManage={canManageTables}
+                cardStyle={cardWidth}
+                onStatusChange={handleStatusChange}
+              />
+            );
+          })}
+        </View>
+      </View>
+    ),
+    [canManageTables, cardWidth, handleStatusChange, pendingStatuses],
+  );
+  const header = useMemo(
+    () => (
+      <>
+        <ScreenTitle
+          title={t("tables.title")}
+          subtitle={t("tables.subtitle")}
+          eyebrow={t("app.name")}
+          icon={<MaterialCommunityIcons name="table-furniture" size={22} color={colors.primary} />}
+        />
+        <SyncBanner />
+        <Segmented
+          options={[
+            { label: t("orders.all"), value: "ALL" as const },
+            ...TABLE_STATUSES.map((value) => ({ label: t(`tables.status.${value}`), value })),
+          ]}
+          value={filter}
+          onChange={setFilter}
+          variant="primary"
+        />
+        {floors.isError ? (
+          <ErrorState
+            message={t("common.states.error")}
+            description={resolveLocalizedError(locale, floors.error, "common.states.offline")}
+            retryLabel={t("common.actions.retry")}
+            onRetry={() => void floors.refetch()}
+          />
+        ) : null}
+        {update.isError ? (
+          <Alert
+            tone="danger"
+            title={t("common.states.error")}
+            description={resolveLocalizedError(locale, update.error, "common.states.offline")}
+          />
+        ) : null}
+        {queueError ? <Alert tone="danger" title={queueError} /> : null}
+        {floors.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
+      </>
+    ),
+    [colors.primary, filter, floors, locale, queueError, t, update],
+  );
+  const empty = useMemo(() => <EmptyState message={t("common.states.empty")} />, [t]);
+  const refreshControl = useMemo(
+    () => <RefreshControl refreshing={floors.isFetching} onRefresh={() => void floors.refetch()} />,
+    [floors],
+  );
 
   return (
-    <Screen onRefresh={() => void floors.refetch()} refreshing={floors.isFetching}>
-      <ScreenTitle
-        title={t("tables.title")}
-        subtitle={t("tables.subtitle")}
-        eyebrow={t("app.name")}
-        icon={<MaterialCommunityIcons name="table-furniture" size={22} color={colors.primary} />}
+    <Screen scroll={false}>
+      <FlatList
+        data={sections}
+        keyExtractor={sectionKeyExtractor}
+        renderItem={renderSection}
+        initialNumToRender={6}
+        windowSize={5}
+        ListHeaderComponent={header}
+        ListEmptyComponent={!floors.isLoading && !floors.isError ? empty : undefined}
+        refreshControl={refreshControl}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       />
-      <SyncBanner />
-      <Segmented
-        options={[
-          { label: t("orders.all"), value: "ALL" as const },
-          ...TABLE_STATUSES.map((value) => ({ label: t(`tables.status.${value}`), value })),
-        ]}
-        value={filter}
-        onChange={setFilter}
-        variant="primary"
-      />
-
-      {floors.isLoading ? <LoadingState label={t("common.states.loading")} /> : null}
-      {floors.isError ? (
-        <ErrorState
-          message={t("common.states.error")}
-          description={resolveLocalizedError(locale, floors.error, "common.states.offline")}
-          retryLabel={t("common.actions.retry")}
-          onRetry={() => void floors.refetch()}
-        />
-      ) : null}
-      {update.isError ? (
-        <Alert
-          tone="danger"
-          title={t("common.states.error")}
-          description={resolveLocalizedError(locale, update.error, "common.states.offline")}
-        />
-      ) : null}
-      {queueError ? <Alert tone="danger" title={queueError} /> : null}
-
-      {!floors.isLoading && !floors.isError
-        ? (floors.data ?? []).map((floor) => {
-            const tables = (floor.tables ?? []).filter((table) => {
-              const effectiveStatus = pendingStatuses[table.id] ?? table.status;
-              return filter === "ALL" || effectiveStatus === filter;
-            });
-            if (tables.length === 0) return null;
-            return (
-              <View key={floor.id}>
-                <SectionTitle title={floor.name} />
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                  {tables.map((table) => {
-                    const effectiveStatus = pendingStatuses[table.id] ?? table.status;
-                    const queued = Boolean(pendingStatuses[table.id]);
-                    return (
-                      <Card key={table.id} style={cardWidth}>
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minWidth: 0 }}>
-                          <Text
-                            style={{
-                              color: colors.foreground,
-                              fontWeight: "700",
-                              fontSize: 16,
-                              flexShrink: 1,
-                              minWidth: 0,
-                            }}
-                            numberOfLines={1}
-                          >
-                            {t("tables.table", { number: table.number })}
-                          </Text>
-                          <Chip
-                            label={t(`tables.status.${effectiveStatus}`)}
-                            tone={tone(effectiveStatus)}
-                            dot
-                            style={{ flexShrink: 0 }}
-                          />
-                        </View>
-                        <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 6 }}>
-                          {t("tables.capacity", { count: table.capacity })}
-                        </Text>
-                        {queued ? (
-                          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, minWidth: 0 }}>
-                            <Chip
-                              label={t("common.states.offline")}
-                              tone="warning"
-                              variant="soft"
-                              dot
-                              style={{ flexShrink: 0 }}
-                            />
-                            <Text
-                              style={{ color: colors.mutedForeground, fontSize: 11, flexShrink: 1, minWidth: 0 }}
-                              numberOfLines={1}
-                            >
-                              {t("offline.pending", { count: 1 })}
-                            </Text>
-                          </View>
-                        ) : null}
-                        <Can allowed={canManageTables}>
-                          <ButtonGroup variant="secondary" size="sm" fullWidth style={{ marginTop: 12 }}>
-                            {TABLE_STATUSES.filter((status) => status !== effectiveStatus).map((status) => (
-                              <Button
-                                key={status}
-                                label={t(`tables.status.${status}`)}
-                                onPress={() => void changeStatus(table.id, status)}
-                                style={{ flex: 1 }}
-                              />
-                            ))}
-                          </ButtonGroup>
-                        </Can>
-                      </Card>
-                    );
-                  })}
-                </View>
-              </View>
-            );
-          })
-        : null}
-
-      {!floors.isLoading && !floors.isError && (floors.data ?? []).length === 0 ? (
-        <EmptyState message={t("common.states.empty")} />
-      ) : null}
     </Screen>
   );
 }

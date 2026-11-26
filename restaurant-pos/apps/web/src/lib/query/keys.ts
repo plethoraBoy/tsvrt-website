@@ -19,6 +19,10 @@ export const queryKeys = {
   branches: {
     all: () => ["branches"] as const,
   },
+  pageAccess: {
+    all: () => ["page-access"] as const,
+    matrix: () => ["page-access", "matrix"] as const,
+  },
   menu: {
     all: () => ["menu"] as const,
     categories: () => ["menu", "categories"] as const,
@@ -131,7 +135,8 @@ const policy = (
 
 /** Policies are declarative only until the matching domain is migrated. */
 export const queryPolicy: Record<keyof typeof queryKeys, QueryResourcePolicy> = {
-  auth: policy(60_000),
+  auth: policy(60_000, true),
+  pageAccess: policy(1_000, true),
   branches: policy(5 * 60_000),
   menu: policy(5 * 60_000),
   tables: policy(30_000, true),

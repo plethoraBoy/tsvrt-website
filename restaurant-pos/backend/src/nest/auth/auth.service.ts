@@ -231,7 +231,7 @@ export class AuthService {
           role: activeUser.role.name,
           branchId: activeUser.branchId,
           branchName: activeUser.branch?.name ?? null,
-          permissions: await resolveEffectivePermissions(this.prisma, activeUser.roleId, activeUser.role.name),
+          permissions: await resolveEffectivePermissions(this.prisma, activeUser.roleId, activeUser.role.name, activeUser.id, activeUser.branchId),
         },
         ...tokens,
       };
@@ -445,7 +445,7 @@ export class AuthService {
     return {
       user: {
         ...publicUser,
-        permissions: await resolveEffectivePermissions(this.prisma, user.roleId, publicUser.role),
+        permissions: await resolveEffectivePermissions(this.prisma, user.roleId, publicUser.role, user.id, user.branchId),
       },
     };
   }

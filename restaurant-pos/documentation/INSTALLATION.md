@@ -10,17 +10,22 @@ corepack enable
 corepack prepare yarn@4.18.1 --activate
 ```
 
-## Local development (SQLite demo)
+## Local development (PostgreSQL demo)
 
 ```bash
 cd restaurant-pos
 cp .env.example .env
-yarn install
-yarn prisma:generate
-yarn prisma:migrate
-yarn prisma:seed
-yarn dev
+docker compose up -d db            # PostgreSQL 16 on localhost:5432
+corepack yarn install
+corepack yarn prisma:generate
+corepack yarn workspace @restaurant-pos/backend exec prisma db push
+corepack yarn prisma:seed
+corepack yarn dev
 ```
+
+`.env.example` already points `DATABASE_URL` and `DIRECT_URL` at the local `docker-compose.yml`
+service (`pos` / `pos` / `restaurant_pos`). Dev uses `prisma db push` because the older migrations
+in `backend/prisma/migrations/` were authored in SQLite dialect; the schema is authoritative.
 
 Web: http://localhost:3000. Backend: http://localhost:4000. Swagger: http://localhost:4000/docs.
 Demo login: `admin@pos.com` / `password123`.
@@ -41,34 +46,26 @@ MAIL_FROM="Sky View <your-address@gmail.com>"
 Use a Google **App Password** (not the account password). Without these values the reset endpoint
 still responds generically, but no email is delivered.
 
-The active `backend/prisma/schema.prisma` is SQLite for local development and automated tests.
+The active `backend/prisma/schema.prisma` uses PostgreSQL in both development and production.
 Seeded data is demo-only; never use it in production.
 
 ## PostgreSQL production
 
-SQLite migration SQL in `backend/prisma/migrations/` and `database/migrations/` is not portable to
-PostgreSQL. For a real PostgreSQL deployment:
-
-1. Provision PostgreSQL 15+ and create the database/user.
-2. Keep `backend/prisma/schema.prisma` authoritative (SQLite provider, `Decimal` money) and use
-   `database/schema.postgres.prisma` only as an archived PostgreSQL provider reference when planning a
-   provider change. Do not copy it over the active schema without a reviewed migration and a verified
-   backup; see `backend/prisma/README.md` and `database/README.md`.
-3. Set `DATABASE_PROVIDER=postgresql`, `DATABASE_URL=postgresql://...`, and strong distinct values for
-   `JWT_SECRET` and `JWT_REFRESH_SECRET`.
-4. Against an empty database, generate the initial PostgreSQL migration with
-   `yarn workspace @restaurant-pos/backend exec prisma migrate dev --name init`, review it, and commit
-   the generated migration. The repository's existing `migration.sql` files are SQLite-flavoured.
-5. For additive migrations that include a `migration.postgres.sql` file (for example menu scheduling
-   and branch pricing), apply the PostgreSQL files in timestamp order with `psql -f` before starting
-   the API. Use `prisma migrate deploy` only with a PostgreSQL-generated migration history.
-6. In CI/CD use `yarn workspace @restaurant-pos/backend exec prisma migrate deploy` against that
-   PostgreSQL migration history.
-7. Seed only a fresh demo environment with `yarn prisma:seed`; production data must not be seeded.
-8. Build and start with `yarn build`, `yarn workspace @restaurant-pos/backend start`, and
+1. Provision PostgreSQL 15+ (Supabase is used in the hosted environment) and create the database/user.
+2. Keep `backend/prisma/schema.prisma` authoritative. `migration_lock.toml` now declares the
+   `postgresql` provider; new migrations (including page-level access) are PostgreSQL SQL.
+3. Set `DATABASE_PROVIDER=postgresql`, `DATABASE_URL` (transaction pooler, port 6543) and `DIRECT_URL`
+   (session connection, port 5432), plus strong distinct values for `JWT_SECRET` and
+   `JWT_REFRESH_SECRET`. See `.env.cloud.example`.
+4. `render.yaml` deliberately does **not** run migrations during build or deploy. The live Supabase
+   schema was synchronised once with `prisma db push`; future deploys must not migrate production
+   implicitly.
+5. The older `migration.sql` files were authored in SQLite dialect. A fresh `prisma migrate deploy`
+   must be validated on a staging database before anyone adopts it; it is not part of the deploy
+   pipeline. Development and tests use `prisma db push` against the schema directly.
+6. Seed only a fresh demo environment with `yarn prisma:seed`; production data must not be seeded.
+7. Build and start with `yarn build`, `yarn workspace @restaurant-pos/backend start`, and
    `yarn workspace @restaurant-pos/web start`.
-
-PostgreSQL migration execution against a live server is still pending final acceptance.
 
 ## Mobile
 

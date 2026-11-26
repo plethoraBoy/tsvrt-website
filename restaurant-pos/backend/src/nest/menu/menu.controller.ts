@@ -1,37 +1,93 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+  Res,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
+import { ReadCacheService, stableCacheKey } from "../common/cache.service";
+import { createdAtRange, parseDateFilter, resolvePagination } from "../common/dto/pagination";
+import {
+  CreateMenuCategoryDto,
+  CreateMenuItemDto,
+  UpdateMenuCategoryDto,
+  UpdateMenuItemDto,
+} from "../common/dto/menu.dto";
 
 type BodyValues = Record<string, unknown>;
+
+// Explicit DTOs for the four write routes below. expectedType guarantees the
+// body is validated against the enumerated DTO even if a caller changes the
+// handler signature; other menu write routes keep their existing raw bodies.
+const createCategoryPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: CreateMenuCategoryDto });
+const updateCategoryPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: UpdateMenuCategoryDto });
+const createItemPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: CreateMenuItemDto });
+const updateItemPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: UpdateMenuItemDto });
 
 @ApiTags("menu")
 @ApiBearerAuth()
 @Controller("categories")
 export class CategoriesController {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ReadCacheService) private readonly cache: ReadCacheService
+  ) {}
 
   @Get()
   @Permissions(PERMISSIONS.menu.view)
-  list() {
-    return this.prisma.menuCategory.findMany({
-      where: { deletedAt: null },
-      include: { children: true, items: true },
-      orderBy: { sortOrder: "asc" },
+  async list(
+    @Query("search") search: string | undefined,
+    @Query("from") from: string | undefined,
+    @Query("to") to: string | undefined,
+    @Query("page") page: string | undefined,
+    @Query("pageSize") pageSize: string | undefined,
+    @Res({ passthrough: true }) response: Response
+  ) {
+    const pagination = resolvePagination({ page, pageSize });
+    const where: Prisma.MenuCategoryWhereInput = {
+      deletedAt: null,
+      ...(search ? { name: { contains: search } } : {}),
+      ...createdAtRange(parseDateFilter(from, "from"), parseDateFilter(to, "to")),
+    };
+    const key = stableCacheKey({ search, from, to, page, pageSize });
+    const result = await this.cache.getOrSet("categories", key, async () => {
+      const [items, total] = await Promise.all([
+        this.prisma.menuCategory.findMany({
+          where,
+          include: { children: true, items: true },
+          orderBy: { sortOrder: "asc" },
+          ...(pagination ? { skip: pagination.skip, take: pagination.take } : {}),
+        }),
+        pagination ? this.prisma.menuCategory.count({ where }) : Promise.resolve(null),
+      ]);
+      return { items, total };
     });
+    if (pagination && result.total !== null) response.setHeader("X-Total-Count", String(result.total));
+    return result.items;
   }
 
   @Post()
   @Permissions(PERMISSIONS.menu.manage)
-  create(@Body() body: BodyValues) {
+  create(@Body(createCategoryPipe) body: CreateMenuCategoryDto) {
     return this.prisma.menuCategory.create({ data: body as unknown as Prisma.MenuCategoryUncheckedCreateInput });
   }
 
   @Put(":id")
   @Permissions(PERMISSIONS.menu.manage)
-  update(@Param("id") id: string, @Body() body: BodyValues) {
+  update(@Param("id") id: string, @Body(updateCategoryPipe) body: UpdateMenuCategoryDto) {
     return this.prisma.menuCategory.update({
       where: { id },
       data: body as unknown as Prisma.MenuCategoryUncheckedUpdateInput,
@@ -49,21 +105,45 @@ export class CategoriesController {
 @ApiBearerAuth()
 @Controller("menu-items")
 export class MenuItemsController {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ReadCacheService) private readonly cache: ReadCacheService
+  ) {}
 
   @Get()
   @ApiOperation({ summary: "Search the menu" })
   @Permissions(PERMISSIONS.menu.view)
-  list(@Query("categoryId") categoryId?: string, @Query("search") search?: string) {
-    return this.prisma.menuItem.findMany({
-      where: {
-        deletedAt: null,
-        ...(categoryId ? { categoryId } : {}),
-        ...(search ? { name: { contains: search } } : {}),
-      },
-      include: { category: true, variants: true, addonGroups: { include: { addonGroup: { include: { addons: true } } } } },
-      orderBy: { name: "asc" },
+  async list(
+    @Query("categoryId") categoryId: string | undefined,
+    @Query("search") search: string | undefined,
+    @Query("from") from: string | undefined,
+    @Query("to") to: string | undefined,
+    @Query("page") page: string | undefined,
+    @Query("pageSize") pageSize: string | undefined,
+    @Res({ passthrough: true }) response: Response
+  ) {
+    const pagination = resolvePagination({ page, pageSize });
+    const where: Prisma.MenuItemWhereInput = {
+      deletedAt: null,
+      ...(categoryId ? { categoryId } : {}),
+      ...(search ? { name: { contains: search } } : {}),
+      ...createdAtRange(parseDateFilter(from, "from"), parseDateFilter(to, "to")),
+    };
+    const key = stableCacheKey({ categoryId, search, from, to, page, pageSize });
+    const result = await this.cache.getOrSet("menu-items", key, async () => {
+      const [items, total] = await Promise.all([
+        this.prisma.menuItem.findMany({
+          where,
+          include: { category: true, variants: true, addonGroups: { include: { addonGroup: { include: { addons: true } } } } },
+          orderBy: { name: "asc" },
+          ...(pagination ? { skip: pagination.skip, take: pagination.take } : {}),
+        }),
+        pagination ? this.prisma.menuItem.count({ where }) : Promise.resolve(null),
+      ]);
+      return { items, total };
     });
+    if (pagination && result.total !== null) response.setHeader("X-Total-Count", String(result.total));
+    return result.items;
   }
 
   @Get("addon-groups")
@@ -136,13 +216,13 @@ export class MenuItemsController {
 
   @Post()
   @Permissions(PERMISSIONS.menu.manage)
-  create(@Body() body: BodyValues) {
+  create(@Body(createItemPipe) body: CreateMenuItemDto) {
     return this.prisma.menuItem.create({ data: body as unknown as Prisma.MenuItemUncheckedCreateInput });
   }
 
   @Put(":id")
   @Permissions(PERMISSIONS.menu.manage)
-  update(@Param("id") id: string, @Body() body: BodyValues) {
+  update(@Param("id") id: string, @Body(updateItemPipe) body: UpdateMenuItemDto) {
     return this.prisma.menuItem.update({
       where: { id },
       data: body as unknown as Prisma.MenuItemUncheckedUpdateInput,
@@ -174,6 +254,7 @@ export class MenuItemsController {
   }
 
   @Delete("variants/:vid")
+  @ApiOperation({ summary: "Delete a menu item variant" })
   @Permissions(PERMISSIONS.menu.manage)
   removeVariant(@Param("vid") vid: string) {
     return this.prisma.menuVariant.delete({ where: { id: vid } });

@@ -63,7 +63,7 @@ interface ScreenProps {
   onRefresh?: () => void;
   /** Wrap the content so form inputs stay above the on-screen keyboard. */
   keyboardAvoiding?: boolean;
-  /** Safe-area edges. Modals should pass `["top", "bottom"]`. */
+  /** Safe-area edges. Defaults to top + bottom; pass `["top"]` for legacy top-only screens. */
   safeAreaEdges?: Edge[];
 }
 
@@ -75,7 +75,7 @@ export function Screen({
   refreshing,
   onRefresh,
   keyboardAvoiding = false,
-  safeAreaEdges = ["top"],
+  safeAreaEdges = ["top", "bottom"],
 }: ScreenProps) {
   const { colors, spacing } = useAppTheme();
   const body = (

@@ -16,6 +16,8 @@ export type RealtimeEvent = (typeof REALTIME_EVENTS)[number];
 type Handler = (payload: unknown) => void;
 
 const listeners = new Map<RealtimeEvent, Set<Handler>>();
+/** Socket callbacks we installed, kept so logout can detach them completely. */
+const socketHandlers = new Map<RealtimeEvent, (payload: unknown) => void>();
 let attached = false;
 
 const clientId =
@@ -33,18 +35,20 @@ function attachOnce(): void {
   if (attached) return;
   attached = true;
   for (const event of REALTIME_EVENTS) {
-    socket.on(event, (payload: unknown) => {
+    const handler = (payload: unknown) => {
       if (isOwnEcho(payload)) return;
       const queue = listeners.get(event);
       if (!queue) return;
       // Batch a burst of events into one callback per animation frame tick.
       const pending = Array.from(queue);
       if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(() => pending.forEach((handler) => handler(payload)));
+        requestAnimationFrame(() => pending.forEach((listener) => listener(payload)));
       } else {
-        pending.forEach((handler) => handler(payload));
+        pending.forEach((listener) => listener(payload));
       }
-    });
+    };
+    socket.on(event, handler);
+    socketHandlers.set(event, handler);
   }
 }
 
@@ -71,7 +75,16 @@ export function connectRealtime(branchId?: string): void {
   connectSocket(branchId);
 }
 
-/** Drop all listeners; used on logout so no authenticated stream remains. */
+/**
+ * Drop all listeners and detach the socket callbacks we installed. Resetting
+ * `attached` is essential: without it, a new login would subscribe handlers to
+ * a socket with no listeners and would only work after a full reload.
+ */
 export function clearRealtimeSubscriptions(): void {
   listeners.clear();
+  for (const [event, handler] of socketHandlers) {
+    socket.off(event, handler);
+  }
+  socketHandlers.clear();
+  attached = false;
 }

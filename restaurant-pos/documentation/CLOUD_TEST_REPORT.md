@@ -69,3 +69,47 @@ node scripts/restore-postgres.mjs --key <objectKey> --target-url <TEST_DB_URL> -
 curl https://<api>/health
 curl https://<api>/health/ready
 ```
+
+## Added 2026-11-26 — code-only, no live verification
+
+New files and edits in this engagement (see `docs/PHASE_IMPLEMENTATION_STATUS.md`):
+
+| Area | File(s) | Check performed |
+|---|---|---|
+| R2 provisioning | `scripts/setup-r2.mjs`, `.github/workflows/r2-setup.yml` | `node --check` passed. No Cloudflare API call made. |
+| Restore drill | `.github/workflows/restore-test.yml`, `package.json` (`restore:test`) | YAML written; no GitHub Actions run. No restore performed. |
+| Monitoring | `scripts/monitor-stack.mjs`, `scripts/lib/telemetry.mjs`, `.github/workflows/monitoring.yml` | `node --check` passed. No HTTP probes or Better Stack pings made. |
+| Config/docs | `.env.cloud.example`, `BACKUP_AND_RESTORE.md`, `DISASTER_RECOVERY.md`, this report | Documentation only. |
+
+### What was explicitly NOT done
+
+- No Cloudflare bucket or API token was created; `setup-r2.mjs` has never been executed against `api.cloudflare.com`.
+- No GitHub secret was read or written; no workflow was dispatched.
+- No backup was downloaded, decrypted or restored; no `psql` validation ran against a restored database.
+- No Vercel/Render endpoint was probed; no Better Stack heartbeat or log event was sent.
+- No dependency was installed and no existing API contract was changed.
+
+### Known blocker found (pre-existing, not changed here)
+
+`scripts/restore-postgres.mjs` calls `mkdtempSync` at line ~132 but imports only `existsSync, mkdirSync, readFileSync, rmSync, writeFileSync` from `node:fs` at line 12. The restore drill will throw a `ReferenceError` at runtime until that file's owner adds the missing import. This file is outside this engagement's ownership, so it was deliberately left untouched.
+
+### Commands to run once credentials exist
+
+```bash
+# 1. Provision R2 locally (secret captured to a 0600 file, never to logs)
+cd restaurant-pos
+export CLOUDFLARE_API_TOKEN='...' CLOUDFLARE_ACCOUNT_ID='...'
+yarn r2:setup --out /secure/local/r2-credentials.json
+yarn r2:setup --verify-only
+
+# 2. In GitHub Actions: dispatch the restore drill (isolated postgres service)
+#    "Restore drill — isolated PostgreSQL" -> kind=monthly
+
+# 3. Local syntax gates (already passed here)
+node --check scripts/setup-r2.mjs
+node --check scripts/monitor-stack.mjs
+node --check scripts/lib/telemetry.mjs
+
+# 4. Monitoring dry run once secrets are configured
+yarn monitor:check
+```

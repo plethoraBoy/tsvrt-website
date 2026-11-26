@@ -201,17 +201,15 @@ describe("enhanced POS terminal submission", () => {
     const removeButton = screen.getByRole("button", { name: /Remove Masala Dosa/ });
     fireEvent.click(removeButton);
 
-    // Cancel keeps the held draft intact.
-    const cancelDialog = await screen.findByRole("dialog");
+    // Cancel keeps the held draft intact; the Radix sheet stays mounted.
+    const cancelDialog = await screen.findByRole("dialog", { name: /Remove Masala Dosa/i });
     fireEvent.click(within(cancelDialog).getByRole("button", { name: "common.actions.cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await listHeldDrafts()).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /Held orders/i }));
     expect(await screen.findByRole("button", { name: /Resume Masala Dosa/ })).toBeInTheDocument();
 
     // Confirm actually removes it.
     fireEvent.click(screen.getByRole("button", { name: /Remove Masala Dosa/ }));
-    const confirmDialog = await screen.findByRole("dialog");
+    const confirmDialog = await screen.findByRole("dialog", { name: /Remove Masala Dosa/i });
     fireEvent.click(within(confirmDialog).getByRole("button", { name: "common.actions.delete" }));
 
     await waitFor(async () => {

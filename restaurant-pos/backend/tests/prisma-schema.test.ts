@@ -24,10 +24,19 @@ function scriptsOf(packageJsonPath: string): Record<string, string> {
 }
 
 describe("Prisma schema governance (B-06)", () => {
-  it("declares sqlite as the active datasource provider", () => {
+  it("declares postgresql as the active datasource provider", () => {
     const datasource = activeSchema.match(/(?:^|\n)datasource\s+db\s*\{([\s\S]*?)\n\}/);
-    expect(datasource?.[1]).toMatch(/provider\s*=\s*"sqlite"/);
-    expect(activeSchema).not.toMatch(/provider\s*=\s*"postgresql"/);
+    expect(datasource?.[1]).toMatch(/provider\s*=\s*"postgresql"/);
+    expect(activeSchema).not.toMatch(/provider\s*=\s*"sqlite"/);
+    const lock = readFileSync(path.join(backendRoot, "prisma", "migrations", "migration_lock.toml"), "utf8");
+    expect(lock).toMatch(/provider\s*=\s*"postgresql"/);
+  });
+
+  it("keeps the page access grant model aligned with the global guard vocabulary", () => {
+    expect(fieldType("PageAccessGrant", "pageKey")).toBe("String");
+    expect(fieldType("PageAccessGrant", "permissionKey")).toBe("String");
+    expect(fieldType("PageAccessGrant", "subjectType")).toBe("String");
+    expect(fieldType("PageAccessGrant", "effect")).toBe("String");
   });
 
   it("keeps representative money fields as Decimal in the active schema", () => {

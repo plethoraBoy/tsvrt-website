@@ -98,8 +98,11 @@ export default function BrandLogo({
     <BrandImage
       {...rest}
       alt={alt}
-      className={className}
-      style={{ width, aspectRatio: BRAND.aspectRatio, ...style }}
+      className={cn("aspect-[var(--brand-aspect)] w-[var(--brand-width)]", className)}
+      // Width comes from the caller, so it is passed as a CSS variable; the
+      // Tailwind classes own the layout. The source aspect ratio is a config
+      // value rather than a token bypass.
+      style={{ "--brand-width": `${width}px`, "--brand-aspect": String(BRAND.aspectRatio), ...style } as CSSProperties}
       onLightSrc={BRAND.assets.fullOnLight}
       onDarkSrc={BRAND.assets.fullOnDark}
     />

@@ -153,7 +153,7 @@ export function ToastProvider({
         );
       })}
       <ToastPrimitive.Viewport
-        label={`${label} ({hotkey})`}
+        label={label}
         className="ui-toast-viewport fixed bottom-4 right-4 z-[var(--z-toast)] flex w-[var(--toast-width)] list-none flex-col gap-2 outline-none"
       />
     </ToastPrimitive.Provider>

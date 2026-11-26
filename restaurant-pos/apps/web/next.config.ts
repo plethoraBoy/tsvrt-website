@@ -72,8 +72,29 @@ const apiRouteGroups = [
   },
 ];
 
+// Defence-in-depth browser headers. The API sets its own helmet policy; these
+// apply to the Next.js shell and static assets. A strict CSP is deliberately not
+// set here because Next.js inline bootstrap scripts and next-intl would need a
+// nonce strategy that is outside this change.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-DNS-Prefetch-Control", value: "on" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=()",
+  },
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
+    : []),
+];
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   // Socket.IO negotiates on "/socket.io/". Next.js would otherwise 308 that to
   // "/socket.io" before rewrites run, which breaks the WebSocket handshake.
   skipTrailingSlashRedirect: true,

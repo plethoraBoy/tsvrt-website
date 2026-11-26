@@ -294,28 +294,28 @@ describe("AppLayout navigation chrome", () => {
 
     const active = sidebar!.querySelector('nav [data-active="true"]');
     expect(active).toBeTruthy();
-    // Lighter surface + left accent + bright text, not colour-only hierarchy.
-    expect(active!.className).toContain("bg-white/[0.16]");
-    expect(active!.className).toContain("shadow-[inset_3px_0_0_0_rgba(255,255,255,0.9)]");
-    expect(active!.className).toContain("text-white");
-    expect(active!.className).toContain("hover:bg-white/[0.2]");
-    expect(active!.className).toContain("focus-visible:ring-white/70");
+    // Token-driven chrome surface + left accent + bright text, not colour-only hierarchy.
+    expect(active!.className).toContain("bg-[var(--app-chrome-active)]");
+    expect(active!.className).toContain("shadow-[inset_3px_0_0_0_var(--app-chrome-fg)]");
+    expect(active!.className).toContain("text-[var(--app-chrome-fg)]");
+    expect(active!.className).toContain("hover:bg-[var(--app-chrome-hover)]");
+    expect(active!.className).toContain("focus-visible:ring-[var(--app-chrome-fg)]");
     const inactive = sidebar!.querySelector("nav a[data-nav-entry]:not([data-active])");
-    expect(inactive?.className).toContain("hover:bg-white/[0.12]");
+    expect(inactive?.className).toContain("hover:bg-[var(--app-chrome-hover)]");
 
     const parent = sidebar!.querySelector("nav button[data-section-active]");
     expect(parent).toBeTruthy();
-    expect(parent!.className).toContain("shadow-[inset_3px_0_0_0_rgba(255,255,255,0.55)]");
+    expect(parent!.className).toContain("shadow-[inset_3px_0_0_0_var(--app-chrome-muted)]");
     expect(parent!.getAttribute("aria-expanded")).toBe("true");
     expect(parent!.nextElementSibling?.tagName).toBe("UL");
     expect(parent!.nextElementSibling?.className).toContain("border-l");
-    expect(parent!.nextElementSibling?.className).toContain("border-white/35");
+    expect(parent!.nextElementSibling?.className).toContain("border-[var(--app-chrome-line)]");
 
     // Every parent exposes chevron state and a keyboard focus ring.
     const parents = sidebar!.querySelectorAll("nav button[aria-expanded]");
     expect(parents.length).toBeGreaterThan(0);
     for (const row of parents) {
-      expect(row.className).toContain("focus-visible:ring-white/70");
+      expect(row.className).toContain("focus-visible:ring-[var(--app-chrome-fg)]");
       expect(row.querySelector("svg:last-of-type")).toBeTruthy();
     }
 
@@ -326,7 +326,7 @@ describe("AppLayout navigation chrome", () => {
     expect(bottom).toBeTruthy();
     const activeBottom = bottom!.querySelector('a[aria-current="page"]');
     expect(activeBottom).toBeTruthy();
-    expect(activeBottom!.className).toContain("shadow-[inset_0_3px_0_0_rgba(255,255,255,0.9)]");
+    expect(activeBottom!.className).toContain("shadow-[inset_0_3px_0_0_var(--app-chrome-fg)]");
   });
 
   it("renders only one theme designer nav entry", () => {

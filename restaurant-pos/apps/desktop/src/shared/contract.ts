@@ -183,6 +183,23 @@ export const scannerConfigSchema = z.object({
   interKeyDelayMs: z.number().int().min(10).max(5000).default(200)
 });
 
+/** Native key forwarding. Renderer only ever receives these validated descriptors. */
+export const shortcutIdSchema = z.enum(["focusSearch", "pay", "closeModal", "print"]);
+export const shortcutModifierSchema = z.enum(["ctrl", "meta", "shift", "alt"]);
+export const shortcutModifiersSchema = z.array(shortcutModifierSchema).max(3);
+
+export const shortcutBindingSchema = z.object({
+  id: shortcutIdSchema,
+  key: z.string().min(1).max(24),
+  modifiers: shortcutModifiersSchema
+});
+
+export const shortcutBindingsSchema = z.array(shortcutBindingSchema).max(8);
+
+export const shortcutEventSchema = shortcutBindingSchema.extend({
+  at: z.string().min(1)
+});
+
 export const authTokensSchema = z.object({
   accessToken: z.string().min(1).max(8192),
   refreshToken: z.string().min(1).max(8192),
@@ -216,6 +233,10 @@ export type CustomerDisplayInput = z.infer<typeof customerDisplaySchema>;
 export type ScannerReportInput = z.infer<typeof scannerReportSchema>;
 export type ScannerConfigInput = z.infer<typeof scannerConfigSchema>;
 export type ScannerConfigRequest = z.input<typeof scannerConfigSchema>;
+export type ShortcutId = z.infer<typeof shortcutIdSchema>;
+export type ShortcutModifier = z.infer<typeof shortcutModifierSchema>;
+export type ShortcutBinding = z.infer<typeof shortcutBindingSchema>;
+export type ShortcutEvent = z.infer<typeof shortcutEventSchema>;
 export type AuthTokensInput = z.infer<typeof authTokensSchema>;
 export type UpdateStatusView = z.infer<typeof updateStatusSchema>;
 

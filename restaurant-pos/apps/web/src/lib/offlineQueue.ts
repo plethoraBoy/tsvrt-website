@@ -4,9 +4,12 @@ import {
   clearQueueEntries,
   enqueueEntry,
   getLegacyQueue,
+  isRecordPaymentBody,
   waitForQueueWrites,
+  type OutboxBody,
   type QueueEntry,
   type QueuedOrder,
+  type RecordPaymentBody,
 } from "./queueStore";
 import {
   createSyncEngine,
@@ -19,13 +22,18 @@ import {
 
 export type {
   ConflictMetadata,
+  OutboxBody,
+  OutboxOperation,
+  PaymentMethod,
   QueueEntry,
   QueueEntryPatch,
   QueueInput,
   QueueSnapshot,
   QueueStatus,
   QueuedOrder,
+  RecordPaymentBody,
 } from "./queueStore";
+export { isRecordPaymentBody, OUTBOX_OPERATIONS } from "./queueStore";
 export {
   closeQueueDatabase,
   EMPTY_QUEUE_SNAPSHOT,
@@ -51,6 +59,7 @@ export {
 } from "./queueStore";
 export {
   backoffDelayMs,
+  classifyIdempotencyConflict,
   createSyncEngine,
   createSyncReport,
   parseConflictError,
@@ -62,6 +71,7 @@ export {
   type BackoffOptions,
   type ConflictResolutionOutcome,
   type DetectedConflict,
+  type IdempotencyConflictKind,
   type RetryOptions,
   type SyncEngine,
   type SyncEngineOptions,
@@ -74,8 +84,8 @@ export {
   type VersionSnapshot,
 } from "./syncEngine";
 
-/** Original API: queue an order without blocking the caller. */
-export function enqueue(order: { body: BackendOrderBody; idempotencyKey: string }): void {
+/** Original API: queue an outbox mutation without blocking the caller. */
+export function enqueue(order: { body: OutboxBody; idempotencyKey: string }): void {
   enqueueEntry(order);
 }
 
@@ -110,18 +120,30 @@ export async function syncQueue(
 ): Promise<SyncReport> {
   const engine = createSyncEngine({
     transport: async (request: SyncRequest): Promise<SyncTransportResult> =>
-      toSyncTransportResult(await apiPost(request.body, request.idempotencyKey)),
+      toSyncTransportResult(
+        await apiPost(request.body as BackendOrderBody, request.idempotencyKey),
+      ),
     conflictResolution: options.conflictResolution,
     throwOnFailure: options.throwOnFailure,
   });
   return engine.sync({ force: options.force, throwOnFailure: options.throwOnFailure });
 }
 
-function webSyncTransport(request: SyncRequest): Promise<SyncTransportResult> {
+/**
+ * Replays an outbox entry against the existing HTTP endpoints. RECORD_PAYMENT
+ * uses the same Idempotency-Key contract as CREATE_ORDER; no new backend route
+ * is involved.
+ */
+export function webSyncTransport(request: SyncRequest): Promise<SyncTransportResult> {
+  const payment: RecordPaymentBody | undefined =
+    request.operation === "RECORD_PAYMENT" || isRecordPaymentBody(request.body)
+      ? (request.body as RecordPaymentBody)
+      : undefined;
+  const [url, body] = payment
+    ? ["/payments", payment as unknown as RecordPaymentBody]
+    : ["/orders", request.body];
   return api
-    .post("/orders", request.body, {
-      headers: { "Idempotency-Key": request.idempotencyKey },
-    })
+    .post(url, body, { headers: { "Idempotency-Key": request.idempotencyKey } })
     .then(toSyncTransportResult);
 }
 

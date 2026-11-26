@@ -28,7 +28,14 @@ export class PermissionsGuard implements CanActivate {
     const isAdminOnlyRoute = required.some((permission) => ADMIN_ONLY_PERMISSIONS.has(permission));
     if (isAdminOnlyRoute && !isSuperAdminRole(roleName)) throw new ForbiddenException("Superadmin access required");
 
-    const grants = await resolveEffectivePermissions(this.prisma, user.roleId, roleName);
+    // User override > branch (department/team) > role, with explicit deny winning.
+    const grants = await resolveEffectivePermissions(
+      this.prisma,
+      user.roleId,
+      roleName,
+      user.id,
+      user.branchId,
+    );
     const allowed = required.every((permission) => hasPermission(grants, permission));
     if (!allowed) throw new ForbiddenException("Forbidden");
     return true;

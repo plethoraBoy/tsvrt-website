@@ -22,6 +22,20 @@ interface MappedRequest {
   body: unknown;
 }
 
+interface NetworkEventSource {
+  addEventListener(type: "online" | "offline", listener: () => void): void;
+  removeEventListener(type: "online" | "offline", listener: () => void): void;
+}
+
+/** Electron's main process may not expose DOM events; probes without touching Electron APIs. */
+function networkEventSource(): NetworkEventSource | null {
+  const candidate = globalThis as unknown as Partial<NetworkEventSource>;
+  if (typeof candidate.addEventListener === "function" && typeof candidate.removeEventListener === "function") {
+    return candidate as NetworkEventSource;
+  }
+  return null;
+}
+
 function mapOperation(operation: SerializedOfflineOperation): MappedRequest {
   const payload = (operation.payload ?? {}) as Record<string, unknown>;
 
@@ -77,9 +91,18 @@ function messageFromError(_error: unknown, locale: Locale): string {
 /** Polls for queued operations and flushes them with credentialed API calls. */
 export class SyncService {
   private timer: NodeJS.Timeout | null = null;
+  private eventSource: NetworkEventSource | null = null;
   private inFlight: Promise<SyncStatusView> | null = null;
   private readonly api: ApiClient;
   private locale: Locale;
+
+  /** Reconnect triggers a flush; the offline event only refreshes the status banner. */
+  private readonly handleOnline = (): void => {
+    void this.flush();
+  };
+  private readonly handleOffline = (): void => {
+    this.emit();
+  };
 
   constructor(private readonly options: SyncServiceOptions) {
     this.locale = resolveLocale(options.locale);
@@ -106,11 +129,26 @@ export class SyncService {
       void this.flush();
     }, interval);
     if (typeof this.timer.unref === "function") this.timer.unref();
+
+    // Immediate reconnect flush; the 15s poll remains the backup. Both paths
+    // go through flush(), which deduplicates in-flight work and respects the
+    // queue's idempotency keys and exponential backoff.
+    const source = networkEventSource();
+    if (source) {
+      source.addEventListener("online", this.handleOnline);
+      source.addEventListener("offline", this.handleOffline);
+      this.eventSource = source;
+    }
   }
 
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.eventSource) {
+      this.eventSource.removeEventListener("online", this.handleOnline);
+      this.eventSource.removeEventListener("offline", this.handleOffline);
+      this.eventSource = null;
+    }
   }
 
   status(): SyncStatusView {

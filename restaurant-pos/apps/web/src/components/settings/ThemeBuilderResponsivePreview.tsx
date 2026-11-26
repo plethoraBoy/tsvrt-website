@@ -120,6 +120,8 @@ export default function ThemeBuilderResponsivePreview() {
           data-device={device}
           data-studio-preview="responsive"
           className="min-w-0 shrink-0 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-[var(--background)] text-[var(--foreground)]"
+          // Computed preview value: the device width comes from the selected
+          // breakpoint and theme variables from the live config, not a token bypass.
           style={previewStyle(config, mode, width)}
         >
           {/* Fixed min-height instead of the unrelated search-results token. */}
@@ -127,6 +129,8 @@ export default function ThemeBuilderResponsivePreview() {
             {showSidebar ? (
               <aside
                 className={`${surface === "transparent" ? "bg-transparent" : "bg-card"} min-w-0 border-r border-line p-2`}
+                // Computed preview geometry: the mock sidebar mirrors the
+                // currently selected compact/expanded layout, not static styling.
                 style={{ width: compactSidebar ? 56 : 148 }}
                 aria-label={label("responsive.sidebar")}
               >
@@ -135,7 +139,7 @@ export default function ThemeBuilderResponsivePreview() {
                     <UtensilsCrossed size={13} aria-hidden />
                   </span>
                   {compactSidebar ? null : (
-                    <span className="truncate text-xs font-semibold">Skyview</span>
+                    <span className="truncate text-xs font-semibold" title="Skyview">Skyview</span>
                   )}
                 </div>
                 <div className="space-y-1">
@@ -149,7 +153,7 @@ export default function ThemeBuilderResponsivePreview() {
                       className="flex min-h-7 items-center gap-2 rounded-[var(--radius-sm)] bg-primary-light px-2 text-micro font-medium text-primary"
                     >
                       <Icon size={13} aria-hidden />
-                      {compactSidebar ? null : <span className="truncate">{text}</span>}
+                      {compactSidebar ? null : <span className="truncate" title={text}>{text}</span>}
                     </div>
                   ))}
                 </div>
@@ -164,6 +168,8 @@ export default function ThemeBuilderResponsivePreview() {
 
               <div
                 className="mt-3 grid min-w-0 gap-2"
+                // Computed preview value: the column count comes from the
+                // responsive breakpoint selector, so it cannot be a static class.
                 style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
               >
                 {[

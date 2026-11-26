@@ -106,7 +106,8 @@ describeOffline("offline POS workflow", () => {
     const queued = await readOutbox(page);
     const pending = queued.filter((row) => row.status === "pending");
     expect(pending.length).toBeGreaterThan(0);
-    const key = pending[0].idempotencyKey;
+    const key = pending[0]?.idempotencyKey;
+    expect(key).toBeTruthy();
 
     await page.evaluate(() => {
       Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true });
@@ -175,6 +176,8 @@ describeOffline("offline POS workflow", () => {
       const token = await login(await context.newPage());
       const before = await orderCount(token);
       const pages = [await context.newPage(), await context.newPage()];
+      const firstPage = pages[0];
+      if (!firstPage) throw new Error("failed to create the first POS page");
 
       for (const page of pages) {
         await login(page);
@@ -208,7 +211,7 @@ describeOffline("offline POS workflow", () => {
         ).toHaveCount(0, { timeout: 15_000 });
       }
 
-      const queued = await readOutbox(pages[0]);
+      const queued = await readOutbox(firstPage);
       expect(queued.filter((row) => row.status === "pending").length).toBe(2);
 
       for (const page of pages) {
@@ -220,12 +223,12 @@ describeOffline("offline POS workflow", () => {
       }
 
       await expect
-        .poll(async () => (await readOutbox(pages[0])).filter((row) => row.status === "synced").length, {
+        .poll(async () => (await readOutbox(firstPage)).filter((row) => row.status === "synced").length, {
           timeout: 30_000,
         })
         .toBe(2);
       await expect.poll(async () => orderCount(token), { timeout: 20_000 }).toBe(before + 2);
-      await pages[0].waitForTimeout(2_000);
+      await firstPage.waitForTimeout(2_000);
       expect(await orderCount(token)).toBe(before + 2);
     } finally {
       await context.close();

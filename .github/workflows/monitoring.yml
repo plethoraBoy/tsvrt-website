@@ -1,0 +1,39 @@
+name: Monitoring — stack health and backup freshness
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read          # required to read the latest backup workflow run
+
+concurrency:
+  group: skyview-monitoring
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Frontend, backend and backup workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run stack checks
+        env:
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || 'https://tsvrt-web.vercel.app' }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://skyview-all-api.onrender.com' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BETTER_STACK_HEARTBEAT_URL: ${{ secrets.BETTER_STACK_HEARTBEAT_URL }}
+          BETTER_STACK_INGEST_HOST: ${{ vars.BETTER_STACK_INGEST_HOST || 'https://in.logs.betterstack.com' }}
+          BETTER_STACK_SOURCE_TOKEN: ${{ secrets.BETTER_STACK_SOURCE_TOKEN }}
+          BACKUP_NOTIFY_WEBHOOK: ${{ secrets.BACKUP_NOTIFY_WEBHOOK }}
+        run: node restaurant-pos/scripts/monitor-stack.mjs

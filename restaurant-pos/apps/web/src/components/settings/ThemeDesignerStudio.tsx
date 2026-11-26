@@ -406,6 +406,11 @@ export function getPreviewRuntimeAliases(config: ThemeBuilderConfig, mode: Studi
   };
 }
 
+/**
+ * Computed preview styling only: every variable is read from the live theme
+ * config and the width comes from the selected device. These are intentional
+ * runtime values for the sandbox, not static styles bypassing design tokens.
+ */
 function previewStyle(
   config: ThemeBuilderConfig,
   mode: StudioMode,
@@ -499,6 +504,9 @@ function ComponentPreview({
   const [tab, setTab] = useState("details");
   const [page, setPage] = useState(2);
 
+  // The inline styles below force a specific preview STATE (hover/focus/active)
+  // using the live component tokens; they are computed sandbox values, not
+  // static styling of production controls.
   switch (id) {
     case "button":
       if (state === "hover") {
@@ -1547,6 +1555,7 @@ export default function ThemeDesignerStudio() {
                   key={swatch}
                   type="button"
                   className="h-7 w-7 shrink-0 rounded-[var(--radius-sm)] border border-line"
+                  // Computed swatch value comes from the palette picker data.
                   style={{ background: swatch }}
                   aria-label={`${label("studio.colorSwatches")}: ${swatch}`}
                   title={swatch}
@@ -1743,6 +1752,7 @@ export default function ThemeDesignerStudio() {
                       data-theme={mode}
                       data-studio-preview={mode}
                       className="min-w-0 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-[var(--background)] p-3 text-[var(--foreground)]"
+                      // Computed from the live config and selected device width.
                       style={previewStyle(config, mode, activeWidth)}
                     >
                       <div className="min-w-0 overflow-x-auto">

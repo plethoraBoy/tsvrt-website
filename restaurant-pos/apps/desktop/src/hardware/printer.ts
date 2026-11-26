@@ -25,7 +25,38 @@ function resolveRestaurantName(request: { restaurantName?: string }): string {
 export interface PrintJob {
   text: string;
   html: string;
+  width: "58mm" | "80mm";
+  copies: number;
   deviceName?: string;
+}
+
+/** Electron measures page size and margins in microns (1mm = 1000µm). */
+const RECEIPT_PAGE_HEIGHT_MICRONS = 200_000;
+const RECEIPT_MARGIN_MICRONS = 2_000;
+
+export function thermalPageSize(width: "58mm" | "80mm"): { width: number; height: number } {
+  return {
+    width: width === "58mm" ? 58_000 : 80_000,
+    height: RECEIPT_PAGE_HEIGHT_MICRONS
+  };
+}
+
+/** Explicit Chromium print settings for silent thermal output. */
+export function thermalPrintOptions(job: PrintJob): Record<string, unknown> {
+  return {
+    silent: true,
+    printBackground: false,
+    copies: Math.max(1, Math.min(2, Math.trunc(job.copies) || 1)),
+    pageSize: thermalPageSize(job.width),
+    margins: {
+      marginType: "custom",
+      top: RECEIPT_MARGIN_MICRONS,
+      bottom: RECEIPT_MARGIN_MICRONS,
+      left: RECEIPT_MARGIN_MICRONS,
+      right: RECEIPT_MARGIN_MICRONS
+    },
+    ...(job.deviceName ? { deviceName: job.deviceName } : {})
+  };
 }
 
 export interface PrinterTransport {
@@ -119,8 +150,10 @@ function escapeHtml(value: string): string {
 }
 
 function printDocument(text: string, width: "58mm" | "80mm"): string {
-  const millimetres = width === "58mm" ? 58 : 80;
-  return `<!doctype html><html><head><meta charset="utf-8" /><style>@page{size:${millimetres}mm auto;margin:3mm}body{font-family:monospace;font-size:11px;margin:0;white-space:pre-wrap}pre{margin:0;break-inside:avoid}</style></head><body><pre>${escapeHtml(text)}</pre></body></html>`;
+  const pageSize = thermalPageSize(width);
+  // CSS page size matches the explicit webContents.print pageSize; margins are
+  // applied natively rather than relying on Chromium defaults.
+  return `<!doctype html><html><head><meta charset="utf-8" /><style>@page{size:${pageSize.width / 1000}mm ${pageSize.height / 1000}mm;margin:0}body{font-family:monospace;font-size:10px;margin:0;padding:0;white-space:pre-wrap}pre{margin:0;break-inside:avoid}</style></head><body><pre>${escapeHtml(text)}</pre></body></html>`;
 }
 
 class NativeElectronTransport implements PrinterTransport {
@@ -161,11 +194,7 @@ class NativeElectronTransport implements PrinterTransport {
       window.once("did-finish-load", () => {
         try {
           window.webContents.print(
-            {
-              silent: true,
-              printBackground: false,
-              ...(job.deviceName ? { deviceName: job.deviceName } : {})
-            },
+            thermalPrintOptions(job),
             (success) => {
               clear();
               finish(success, success ? undefined : translate(locale, "desktop.printer.nativeDialogFailed"));
@@ -270,6 +299,8 @@ export class PrinterManager {
       const result = await this.transport(input.connection, locale).print({
         text,
         html: printDocument(text, input.width),
+        width: input.width,
+        copies: input.copies ?? 1,
         ...(input.address ? { deviceName: input.address } : {})
       }, locale);
       return {
@@ -294,6 +325,8 @@ export class PrinterManager {
       const result = await this.transport(input.connection, locale).print({
         text,
         html: printDocument(text, input.width),
+        width: input.width,
+        copies: 1,
         ...(input.address ? { deviceName: input.address } : {})
       }, locale);
       return {

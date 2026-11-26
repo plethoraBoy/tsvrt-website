@@ -1,0 +1,166 @@
+name: Restore drill — isolated PostgreSQL
+
+# The ONLY database this workflow may touch is the ephemeral service container
+# below. Production connection variables are explicitly blanked out.
+on:
+  schedule:
+    - cron: '20 3 1 * *'          # monthly, after the 03:15 monthly backup
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Backup kind to restore
+        required: true
+        default: monthly
+        type: choice
+        options: [daily, weekly, monthly]
+      key:
+        description: Optional exact R2 object key (overrides kind)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skyview-restore-drill
+  cancel-in-progress: false
+
+jobs:
+  restore-drill:
+    name: Decrypt, restore and validate in a throwaway DB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: restaurant-pos
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: skyview_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+
+    env:
+      # Defensive: never let the restore script see a production connection.
+      DIRECT_URL: ''
+      SUPABASE_DB_URL: ''
+      DATABASE_URL: ''
+      TARGET_DB_URL: postgresql://postgres:postgres@127.0.0.1:5432/skyview_restore_test
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      BACKUP_NOTIFY_WEBHOOK: ${{ secrets.BACKUP_NOTIFY_WEBHOOK }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install PostgreSQL client (psql, pg_restore)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Determine backup selection
+        id: selection
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_KIND: ${{ inputs.kind }}
+          DISPATCH_KEY: ${{ inputs.key }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "kind=$DISPATCH_KIND" >> "$GITHUB_OUTPUT"
+          else
+            echo "kind=monthly" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$DISPATCH_KEY" ]; then
+            echo "key=$DISPATCH_KEY" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate required secrets
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          missing=0
+          for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME BACKUP_ENCRYPTION_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing secret for $name"; missing=1; fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+
+      - name: Restore into isolated test database
+        env:
+          RESTORE_KIND: ${{ steps.selection.outputs.kind }}
+          RESTORE_KEY: ${{ steps.selection.outputs.key }}
+        run: |
+          set -euo pipefail
+          args=(--target-url "$TARGET_DB_URL" --yes)
+          if [ -n "${RESTORE_KEY:-}" ]; then
+            args+=(--key "$RESTORE_KEY")
+          else
+            args+=(--kind "$RESTORE_KIND")
+          fi
+          node scripts/restore-postgres.mjs "${args[@]}"
+
+      - name: Validate schema and business data
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          failed=0
+          for table in Order Payment Refund Inventory KitchenTicket AuditLog User; do
+            exists=$(psql "$TARGET_DB_URL" -tAc "SELECT to_regclass('public.\"$table\"') IS NOT NULL;")
+            if [ "$exists" != "t" ]; then
+              echo "::error::Missing restored table: $table"
+              failed=1
+              continue
+            fi
+            count=$(psql "$TARGET_DB_URL" -tAc "SELECT count(*) FROM \"$table\";")
+            echo "$table rows: $count"
+          done
+          [ "$failed" -eq 0 ]
+
+      - name: Locate and print restore report
+        id: report
+        run: |
+          report=$(ls -t backups/restore-reports/restore-*.json 2>/dev/null | head -n 1 || true)
+          if [ -z "$report" ]; then echo "::error::No restore report was written"; exit 1; fi
+          echo "Restore report: $report"
+          cat "$report"
+          echo "path=$report" >> "$GITHUB_OUTPUT"
+
+      - name: Upload restore report
+        if: always() && steps.report.outputs.path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: restore-report
+          path: restaurant-pos/${{ steps.report.outputs.path }}
+          if-no-files-found: warn
+
+      - name: Failure alert
+        if: failure()
+        env:
+          BACKUP_NOTIFY_WEBHOOK: ${{ secrets.BACKUP_NOTIFY_WEBHOOK }}
+        run: |
+          node -e '
+            const url = process.env.BACKUP_NOTIFY_WEBHOOK;
+            if (!url) { console.log("BACKUP_NOTIFY_WEBHOOK not set; alert skipped"); process.exit(0); }
+            const run = `${process.env.GITHUB_SERVER_URL || "https://github.com"}/${process.env.GITHUB_REPOSITORY || ""}/actions/runs/${process.env.GITHUB_RUN_ID || ""}`;
+            fetch(url, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ ok: false, kind: "restore-drill", message: "SkyView POS restore drill FAILED", repository: process.env.GITHUB_REPOSITORY || "local", run }),
+              signal: AbortSignal.timeout(10000),
+            }).catch((error) => { console.warn(`alert delivery failed: ${error.message}`); });
+          '

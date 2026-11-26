@@ -41,6 +41,17 @@ export interface CreateOrderInput {
   interState?: boolean;
 }
 
+export interface OrderListQuery {
+  branchId?: string;
+  status?: string;
+  type?: string;
+  search?: string;
+  orderNumber?: string;
+  from?: Date;
+  to?: Date;
+  pagination?: { skip: number; take: number };
+}
+
 const ORDER_INCLUDE = {
   items: { include: { addons: true, menuItem: true } },
   table: true,
@@ -71,18 +82,36 @@ export class OrdersService {
     @Inject(AuditService) private readonly audit: AuditService
   ) {}
 
-  list(query: { branchId?: string; status?: string; type?: string }) {
-    return this.prisma.order.findMany({
-      where: {
-        deletedAt: null,
-        ...(query.branchId ? { branchId: query.branchId } : {}),
-        ...(query.status ? { status: query.status } : {}),
-        ...(query.type ? { type: query.type } : {}),
-      },
+  /** Absent pagination keeps the historical `take: 200` behaviour. */
+  list(query: OrderListQuery) {
+    const args: Prisma.OrderFindManyArgs = {
+      where: this.listWhere(query),
       include: ORDER_INCLUDE,
       orderBy: { createdAt: "desc" },
-      take: 200,
-    });
+      take: query.pagination ? query.pagination.take : 200,
+      ...(query.pagination ? { skip: query.pagination.skip } : {}),
+    };
+    return this.prisma.order.findMany(args);
+  }
+
+  count(query: OrderListQuery) {
+    return this.prisma.order.count({ where: this.listWhere(query) });
+  }
+
+  private listWhere(query: OrderListQuery): Prisma.OrderWhereInput {
+    const and: Prisma.OrderWhereInput[] = [];
+    if (query.search) and.push({ orderNumber: { contains: query.search } });
+    if (query.orderNumber) and.push({ orderNumber: query.orderNumber });
+    return {
+      deletedAt: null,
+      ...(query.branchId ? { branchId: query.branchId } : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.type ? { type: query.type } : {}),
+      ...(query.from || query.to
+        ? { createdAt: { ...(query.from ? { gte: query.from } : {}), ...(query.to ? { lte: query.to } : {}) } }
+        : {}),
+      ...(and.length ? { AND: and } : {}),
+    };
   }
 
   get(id: string) {

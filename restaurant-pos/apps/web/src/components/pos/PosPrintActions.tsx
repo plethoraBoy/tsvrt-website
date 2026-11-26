@@ -4,10 +4,23 @@ import { brandConfig } from "@restaurant-pos/brand";
 import { localizedItemName, type PosCartLine } from "@restaurant-pos/pos-core";
 import { ArrowUpRight, ChevronDown, HardDrive, Printer, ReceiptText } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import type { PrinterStatus } from "@/lib/pos/hardware";
+import {
+  enqueuePrintJob,
+  getPrintJobSnapshot,
+  markPrintJobFailed,
+  retryPrintJob,
+  subscribePrintJobs,
+  updatePrintJob,
+  type PrintJob,
+  type PrintJobStatus,
+} from "@/lib/pos/printQueue";
+
+const EMPTY_PRINT_JOBS: readonly PrintJob[] = [];
 
 export interface KitchenTicketInput {
   lines: PosCartLine[];
@@ -51,7 +64,11 @@ export function buildKitchenTicketText({
 }
 
 /** Opens a print-only document. Text is assigned via textContent, never HTML. */
-export function printTextDocument(title: string, body: string): boolean {
+export function printTextDocument(
+  title: string,
+  body: string,
+  paper: "58mm" | "80mm" = "80mm",
+): boolean {
   if (typeof window === "undefined") return false;
   // `noopener` makes window.open return null, which would leave an empty tab.
   // Open with a handle, detach the opener, then write a static shell and set
@@ -66,7 +83,7 @@ export function printTextDocument(title: string, body: string): boolean {
   win.document.open();
   win.document.write(
     '<!DOCTYPE html><html><head><meta charset="utf-8"><title></title>' +
-      "<style>@page{size:80mm auto;margin:4mm}body{margin:0;font:12px/1.4 monospace;color:#000;background:#fff}" +
+      `<style>@page{size:${paper} auto;margin:4mm}body{margin:0;font:12px/1.4 monospace;color:#000;background:#fff}` +
       "pre{white-space:pre-wrap;word-break:break-word;margin:0}</style></head><body><pre></pre></body></html>",
   );
   win.document.close();
@@ -103,6 +120,9 @@ export interface PosPrintActionsProps {
   largeControls?: boolean;
   /** Dense variant for the always-visible cart action bar. */
   compact?: boolean;
+  /** Selected receipt paper format; the terminal fetches it from the invoice API. */
+  receiptFormat?: "58mm" | "80mm" | "A4";
+  onReceiptFormatChange?: (format: "58mm" | "80mm" | "A4") => void;
 }
 
 export default function PosPrintActions({
@@ -119,6 +139,8 @@ export default function PosPrintActions({
   onPrintKot,
   largeControls = false,
   compact = false,
+  receiptFormat = "80mm",
+  onReceiptFormatChange,
 }: PosPrintActionsProps) {
   const t = useTranslations();
   const { can } = usePermissions();
@@ -128,15 +150,51 @@ export default function PosPrintActions({
   const source: PrintableTicket =
     lines.length > 0 ? { lines, orderNumber, tableName, orderType } : (ticket ?? { lines: [] });
 
+  const printJobs = useSyncExternalStore(
+    subscribePrintJobs,
+    getPrintJobSnapshot,
+    () => EMPTY_PRINT_JOBS,
+  );
+
   const printKot = () => {
     if (onPrintKot) {
+      // The owning terminal enqueues the job around its native bridge call.
       void onPrintKot();
       return;
     }
-    printTextDocument(
-      `KOT ${source.orderNumber ?? "draft"}`,
-      buildKitchenTicketText({ ...source, locale }),
-    );
+    const title = `KOT ${source.orderNumber ?? "draft"}`;
+    const text = buildKitchenTicketText({ ...source, locale });
+    const job = enqueuePrintJob({
+      type: "KOT",
+      payload: {
+        title,
+        text,
+        locale,
+        orderNumber: source.orderNumber,
+        tableName: source.tableName,
+        orderType: source.orderType,
+      },
+    });
+    if (printTextDocument(title, text)) {
+      void updatePrintJob(job.id, { status: "printed" });
+    } else {
+      markPrintJobFailed(job.id, new Error("Browser print dialog unavailable"));
+    }
+  };
+
+  const reprintJob = (job: PrintJob) => {
+    const updated = retryPrintJob(job.id);
+    if (!updated) return;
+    if (job.payload.text && job.type === "KOT") {
+      if (printTextDocument(job.payload.title ?? `KOT ${job.payload.orderNumber ?? "draft"}`, job.payload.text)) {
+        void updatePrintJob(job.id, { status: "printed" });
+      } else {
+        markPrintJobFailed(job.id, new Error("Browser print dialog unavailable"));
+      }
+      return;
+    }
+    // Receipt text is authoritative on the server; the parent fetches it again.
+    onPrintBill();
   };
 
   const statusLabel =
@@ -151,6 +209,15 @@ export default function PosPrintActions({
       : printer === "offline"
         ? "status-badge status-danger"
         : "status-badge border border-line bg-surface text-muted";
+  const recentJobs = printJobs.slice(-5);
+  const jobStatusLabel = (status: PrintJobStatus) =>
+    status === "printed"
+      ? t("pos.print.job.printed", { defaultValue: "Printed" })
+      : status === "failed"
+        ? t("pos.print.job.failed", { defaultValue: "Failed" })
+        : status === "printing"
+          ? t("pos.print.job.printing", { defaultValue: "Printing" })
+          : t("pos.print.job.pending", { defaultValue: "Pending" });
 
   return (
     <details
@@ -208,6 +275,21 @@ export default function PosPrintActions({
             {`${printLabel} receipt`}
           </button>
         </div>
+        <label className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted">
+          <span>{t("pos.print.format", { defaultValue: "Receipt format" })}</span>
+          <select
+            value={receiptFormat}
+            onChange={(event) =>
+              onReceiptFormatChange?.(event.target.value as "58mm" | "80mm" | "A4")
+            }
+            aria-label={t("pos.print.format", { defaultValue: "Receipt format" })}
+            className="control-input h-9 min-w-28 px-2 text-caption"
+          >
+            <option value="58mm">58mm thermal</option>
+            <option value="80mm">80mm thermal</option>
+            <option value="A4">A4</option>
+          </select>
+        </label>
         {!compact && (
           <p className="text-caption text-muted">
             {billReady
@@ -224,6 +306,46 @@ export default function PosPrintActions({
           <p className="truncate text-micro text-muted">{printerMessage}</p>
         )}
         {!compact && printerMessage && <p className="text-caption text-muted">{printerMessage}</p>}
+        {recentJobs.length > 0 && (
+          <div
+            data-testid="pos-print-jobs"
+            className="space-y-1.5 border-t border-line pt-2"
+            aria-label={t("pos.print.jobs", { defaultValue: "Durable print queue" })}
+          >
+            <p className="eyebrow">{t("pos.print.jobs", { defaultValue: "Durable print queue" })}</p>
+            {recentJobs.map((job) => (
+              <div
+                key={job.id}
+                data-testid="print-job"
+                data-job-type={job.type}
+                data-job-status={job.status}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-surface px-2 py-1.5 text-micro"
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="font-semibold text-foreground">{job.type}</span>
+                  <span className="text-muted">
+                    {jobStatusLabel(job.status)}
+                    {job.reprintedAt !== undefined
+                      ? ` · ${t("pos.print.reprinted", { defaultValue: "reprinted" })}`
+                      : ""}
+                  </span>
+                </span>
+                {(job.status === "failed" || job.status === "printed") && (
+                  <button
+                    type="button"
+                    className="btn-secondary h-7 px-2 text-micro"
+                    aria-label={`${job.status === "printed" ? t("pos.print.reprint", { defaultValue: "Reprint" }) : t("pos.print.retry", { defaultValue: "Retry" })} ${job.type}`}
+                    onClick={() => reprintJob(job)}
+                  >
+                    {job.status === "printed"
+                      ? t("pos.print.reprint", { defaultValue: "Reprint" })
+                      : t("pos.print.retry", { defaultValue: "Retry" })}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
         {(can("payments.view") || can("settings.manage")) && (
           <nav
             aria-label={t("pos.print.title", { defaultValue: "Printing and billing" })}

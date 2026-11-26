@@ -107,6 +107,7 @@ export function FloorEditor({
             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
             role="grid"
             aria-label={t("tables.editor.gridLabel")}
+            aria-busy={busy || undefined}
           >
             {sortedTables.map((table) => {
               const guest = isMergedGuest(groups, table.id);
@@ -126,10 +127,10 @@ export function FloorEditor({
                     role="gridcell"
                     tabIndex={0}
                     aria-selected={selected}
-                    className={`group relative flex min-w-0 flex-col rounded-[var(--radius-lg)] border bg-card p-4 text-left shadow-sm transition ${
+                    className={`group relative flex min-w-0 flex-col rounded-[var(--radius-lg)] border bg-card p-4 text-left shadow-sm outline-none transition hover:border-primary/30 hover:shadow-md active:shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--focus,var(--primary))] focus-visible:ring-offset-2 ${
                     selected
                       ? "border-primary ring-2 ring-primary/15"
-                      : "border-line hover:border-primary/30 hover:shadow-md"
+                      : "border-line"
                   } ${guest ? "border-dashed" : ""}`}
                   onClick={(event) => onToggleSelect(table.id, event.shiftKey || event.ctrlKey || event.metaKey)}
                   aria-label={`${t("tables.table", { number: table.number })} — ${t("tables.editor.gridLabel")}`}
@@ -157,7 +158,10 @@ export function FloorEditor({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusDot[displayStatus]}`} aria-hidden="true" />
-                        <div className="truncate text-base font-semibold text-foreground tabular-nums">
+                        <div
+                          className="truncate text-base font-semibold text-foreground tabular-nums"
+                          title={t("tables.table", { number: table.number })}
+                        >
                           {t("tables.table", { number: table.number })}
                         </div>
                       </div>
@@ -172,7 +176,7 @@ export function FloorEditor({
                       </span>
                       <button
                         type="button"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-line bg-surface text-muted transition hover:border-danger/30 hover:bg-danger/5 hover:text-danger disabled:opacity-50"
+                        className="inline-flex size-11 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-muted outline-none transition hover:border-danger/30 hover:bg-danger/5 hover:text-danger active:bg-danger/10 focus-visible:ring-2 focus-visible:ring-[var(--focus,var(--primary))] disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label={t("common.actions.delete")}
                         title={t("common.actions.delete")}
                         disabled={busy}
@@ -208,8 +212,7 @@ export function FloorEditor({
                     </label>
                     <select
                       id={`table-status-${table.id}`}
-                      className="control-input w-full min-w-0 px-3 text-sm"
-                      style={{ height: "2.5rem" }}
+                      className="control-input h-10 w-full min-w-0 px-3 text-sm"
                       value={displayStatus}
                       disabled={busy || guest}
                       onChange={(event) => {
@@ -229,7 +232,7 @@ export function FloorEditor({
                           <button
                             key={direction}
                             type="button"
-                            className="flex h-8 items-center justify-center rounded-[var(--radius-sm)] border border-line bg-surface text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-line bg-surface text-xs font-semibold text-muted outline-none transition hover:border-primary/40 hover:bg-accent hover:text-primary active:bg-primary/15 focus-visible:ring-2 focus-visible:ring-[var(--focus,var(--primary))] disabled:cursor-not-allowed disabled:opacity-40"
                             disabled={busy}
                             aria-label={`${t("tables.table", { number: table.number })} — ${direction}`}
                             data-testid={`table-move-${direction}-${table.id}`}

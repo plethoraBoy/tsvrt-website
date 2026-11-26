@@ -1,52 +1,31 @@
 // NativeWind build-time tokens for the Skyview POS design system.
 // Runtime light/dark values are supplied by src/providers/ThemeProvider.tsx;
-// these classes provide the stable utility vocabulary used by native screens.
+// the shared preset from @restaurant-pos/configuration owns the common token
+// vocabulary so web and mobile stay in sync. Only tokens the preset does not
+// expose (native-specific aliases and legacy utility names) are kept here.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   darkMode: "class",
-  presets: [require("nativewind/preset")],
+  presets: [
+    require("nativewind/preset"),
+    require("@restaurant-pos/configuration/tailwind-preset"),
+  ],
   theme: {
     extend: {
       colors: {
-        background: "#f8fafc",
-        foreground: "#0f172a",
-        card: "#ffffff",
+        // Kebab-case aliases used by older NativeWind class names.
         "card-foreground": "#0f172a",
-        surface: "#f1f5f9",
-        primary: "#2563eb",
         "primary-foreground": "#ffffff",
+        "muted-foreground": "#475569",
         "primary-hover": "#1d4ed8",
         "primary-light": "#eff6ff",
-        secondary: "#f1f5f9",
-        muted: "#f1f5f9",
-        "muted-foreground": "#475569",
-        subtle: "#64748b",
-        accent: "#eff6ff",
-        destructive: "#b91c1c",
+        surface: "#f1f5f9",
         danger: "#b91c1c",
-        border: "#e2e8f0",
-        input: "#e2e8f0",
-        ring: "#2563eb",
-        success: "#15803d",
-        warning: "#b45309",
-        info: "#0369a1",
         charcoal: "#111827",
         forest: "#1e293b",
         "forest-deep": "#111827",
         ivory: "#ffffff",
-        sand: "#f1f5f9",
-        terracotta: "#b91c1c",
-        gold: "#b45309",
-      },
-      borderRadius: {
-        none: "0px",
-        xs: "2px",
-        sm: "4px",
-        md: "6px",
-        lg: "8px",
-        xl: "12px",
-        "2xl": "16px",
       },
       spacing: {
         page: "16px",
@@ -57,13 +36,14 @@ module.exports = {
         section: "20px",
       },
       fontSize: {
-        micro: "11px",
-        caption: "12px",
         label: "13px",
-        body: "14px",
         "card-title": "15px",
         "section-title": "17px",
         "page-title": "22px",
+      },
+      borderRadius: {
+        none: "0px",
+        "2xl": "16px",
       },
       borderWidth: {
         strong: "1.5px",

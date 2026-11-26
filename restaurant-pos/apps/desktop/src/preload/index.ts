@@ -15,6 +15,8 @@ import type {
   ScannerConfigRequest,
   ScannerReportInput,
   SerializedOfflineOperation,
+  ShortcutBinding,
+  ShortcutEvent,
   StorageStatusView,
   SyncStatusView,
   UpdateStatusView
@@ -126,6 +128,10 @@ const api: DesktopApi = {
   },
   scanner: {
     onScan: (listener) => subscribe<ScannerReportInput>(EVENTS.scannerScan, listener)
+  },
+  shortcuts: {
+    getBindings: () => invoke<ShortcutBinding[]>(CHANNELS.shortcutGetBindings),
+    onShortcut: (listener) => subscribe<ShortcutEvent>(EVENTS.desktopShortcut, listener)
   },
   sync: {
     getStatus: () => invoke<SyncStatusView>(CHANNELS.syncGetStatus),

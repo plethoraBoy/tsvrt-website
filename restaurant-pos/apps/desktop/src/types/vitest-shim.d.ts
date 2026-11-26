@@ -5,6 +5,8 @@
 export interface Expectation {
   toBe(expected: unknown): void;
   toEqual(expected: unknown): void;
+  toMatchObject(expected: unknown): void;
+  toHaveProperty(key: string, value?: unknown): void;
   toBeTruthy(): void;
   toBeFalsy(): void;
   toBeNull(): void;
@@ -19,20 +21,26 @@ export interface Expectation {
   not: Omit<Expectation, "not">;
 }
 
-export interface MockFunction<T extends (...args: never[]) => unknown = (...args: never[]) => unknown> {
+export interface MockFunction<T extends (...args: any[]) => any = (...args: any[]) => any> {
   (...args: Parameters<T>): ReturnType<T>;
+  mock: { calls: Array<Parameters<T>> };
   mockClear(): this;
+  mockReset(): this;
   mockResolvedValue(value: Awaited<ReturnType<T>>): this;
+  mockResolvedValueOnce(value: Awaited<ReturnType<T>>): this;
   mockRejectedValueOnce(error: unknown): this;
+  mockImplementation(implementation: T): this;
 }
 
 export const vi: {
-  fn<T extends (...args: never[]) => unknown = (...args: never[]) => unknown>(
-    implementation?: T,
-  ): MockFunction<T>;
+  fn<T extends (...args: any[]) => any = (...args: any[]) => any>(implementation?: T): MockFunction<T>;
+  stubGlobal(name: string, value: unknown): void;
+  unstubAllGlobals(): void;
+  waitFor<T>(fn: () => T | Promise<T>, options?: { timeout?: number; interval?: number }): Promise<T>;
 };
 
 export function expect(value: unknown): Expectation;
 export function beforeEach(fn: () => void | Promise<void>): void;
+export function afterEach(fn: () => void | Promise<void>): void;
 export function describe(name: string, fn: () => void): void;
 export function it(name: string, fn: () => void | Promise<void>): void;

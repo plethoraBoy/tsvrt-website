@@ -54,7 +54,7 @@ export function requirePermission(key: string) {
     }
 
     try {
-      const grants = await resolveEffectivePermissions(prisma as never, user.roleId, roleName);
+      const grants = await resolveEffectivePermissions(prisma as never, user.roleId, roleName, user.id, user.branchId);
       const canonicalKey = LEGACY_PERMISSION_MAP[key] ?? key;
       if (!hasPermission(grants, canonicalKey)) return reject(res, 403, "api.errors.forbidden", locale);
       next();
