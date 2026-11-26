@@ -49,10 +49,10 @@ export function resolveNetworkModeStatus(input: NetworkModeInput): NetworkModeSt
 }
 
 export const NETWORK_STATUS_LABELS: Record<NetworkModeStatus, string> = {
-  connected: "Connected — Restaurant Server",
+  connected: "Connected to Restaurant Server",
   "network-required": "Restaurant Network Required",
-  "server-unavailable": "Server Unavailable — Contact Administrator",
-  "session-expired": "Session Expired — Login Again",
+  "server-unavailable": "Server Unavailable. Contact Administrator",
+  "session-expired": "Session Expired. Login Again",
 };
 
 export const NETWORK_STATUS_DETAILS: Record<NetworkModeStatus, string> = {
