@@ -5,6 +5,7 @@ import { resolveRequestLocale, type LocaleRequest } from "../common/i18n";
 import { scopedBranchId } from "../common/branch-scope";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { Permissions } from "../common/decorators/permissions.decorator";
+import { RequiresPlanFeature } from "../common/decorators/plan-feature.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { isReportFile, type ReportFile } from "./exports";
 import type { ReportQuery } from "./filters";
@@ -62,6 +63,7 @@ export class ReportsController {
   @Get("sales/export")
   @ApiOperation({ summary: "Export filtered sales as CSV, XLSX or PDF (default CSV)" })
   @Permissions(PERMISSIONS.reports.export)
+  @RequiresPlanFeature("reports.view")
   async salesExport(
     @Query() query: ReportQuery,
     @Res({ passthrough: true }) res: Response,
@@ -95,6 +97,7 @@ export class ReportsController {
   @Get("inventory/export")
   @ApiOperation({ summary: "Export filtered inventory as CSV, XLSX or PDF (default CSV)" })
   @Permissions(PERMISSIONS.reports.export)
+  @RequiresPlanFeature("reports.view")
   async inventoryExport(
     @Query() query: ReportQuery,
     @Res({ passthrough: true }) res: Response,
@@ -128,6 +131,7 @@ export class ReportsController {
   @Get("staff/export")
   @ApiOperation({ summary: "Export filtered staff report as CSV, XLSX or PDF (default CSV)" })
   @Permissions(PERMISSIONS.reports.export)
+  @RequiresPlanFeature("reports.view")
   async staffExport(
     @Query() query: ReportQuery,
     @Res({ passthrough: true }) res: Response,
@@ -154,6 +158,7 @@ export class ReportsController {
   @Get("summary/export")
   @ApiOperation({ summary: "Export the all-in-one business summary as CSV, XLSX or PDF (default CSV)" })
   @Permissions(PERMISSIONS.reports.export)
+  @RequiresPlanFeature("reports.view")
   async summaryExport(
     @Query() query: ReportQuery,
     @Res({ passthrough: true }) res: Response,
