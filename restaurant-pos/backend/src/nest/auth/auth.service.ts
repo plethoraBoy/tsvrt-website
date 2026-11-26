@@ -9,7 +9,7 @@ import {
 
 import { createHash, randomInt, randomUUID } from "crypto";
 import { comparePassword, hashPassword } from "../../utils/password.js";
-import { normalizeLoginIdentifier } from "../../utils/user-identifier.js";
+import { normalizeLoginIdentifier, normalizeUsername } from "../../utils/user-identifier.js";
 import { signAccess, signRefresh, verifyAccess, verifyRefresh } from "../../utils/jwt.js";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService, AuditContext } from "../audit/audit.service";
@@ -251,6 +251,88 @@ export class AuthService {
         }
       }
       await this.recordAudit("LOGIN_ERROR", "User", null, { identifier: normalized }, context);
+      throw invalid;
+    }
+  }
+
+  /**
+   * Mobile kiosk sign-in with an optional short PIN. The response shape is the
+   * same as password login, and the token pair comes from the same issuer so
+   * refresh/reuse detection and permissions behave identically.
+   */
+  async pinLogin(
+    userId: string | undefined,
+    username: string | undefined,
+    pin: string,
+    context: AuditContext = {}
+  ): Promise<AuthResponse> {
+    const invalid = new UnauthorizedException("api.errors.invalidCredentials");
+    const throttled = new HttpException("api.errors.invalidCredentials", 429);
+    const id = userId?.trim() || normalizeUsername(username ?? "");
+    if (!id) throw new BadRequestException("validation.pinLogin.identifierRequired");
+
+    const accountKey = this.rateKey("pin-login", context, id);
+    const ipKey = `pin-login-ip:${context.ip ?? "unknown-ip"}`;
+    if (!this.rateAllowed(accountKey, LOGIN_MAX_ATTEMPTS) || !this.rateAllowed(ipKey, LOGIN_IP_MAX_ATTEMPTS)) {
+      await this.recordAudit("PIN_LOGIN_BLOCKED", "User", null, { identifier: id }, context);
+      throw throttled;
+    }
+
+    let familyId: string | null = null;
+    try {
+      const include = { role: true, branch: true } as const;
+      const user = userId
+        ? await this.prisma.user.findFirst({ where: { id: userId.trim() }, include })
+        : await this.prisma.user.findFirst({ where: { username: normalizeUsername(username ?? "") }, include });
+      const activeUser = user && user.active && !user.deletedAt && user.pinHash ? user : undefined;
+      // Equalise bcrypt cost for unknown/disabled accounts and accounts without a PIN.
+      let matches = false;
+      try {
+        matches = await comparePassword(pin ?? "", activeUser?.pinHash ?? (await this.dummyHash));
+      } catch {
+        // A malformed stored hash is treated like a failed PIN check.
+      }
+      if (!activeUser || !matches) {
+        for (const key of [accountKey, ipKey]) this.rateFailed(key, key === ipKey ? LOGIN_IP_MAX_ATTEMPTS : LOGIN_MAX_ATTEMPTS);
+        await this.recordAudit(
+          "PIN_LOGIN_FAILED",
+          "User",
+          user?.id ?? null,
+          { identifier: id, accountState: user ? (activeUser ? "pin" : "inactive") : "unknown" },
+          { ...context, userId: user?.id ?? null },
+        );
+        throw invalid;
+      }
+
+      familyId = randomUUID();
+      const tokens = await this.issueTokenPair(activeUser, familyId, context);
+      await this.prisma.user.update({ where: { id: activeUser.id }, data: { lastLoginAt: new Date() } });
+      for (const key of [accountKey, ipKey]) this.rateCleared(key);
+      await this.recordAudit("PIN_LOGIN", "User", activeUser.id, { identifier: id }, { ...context, userId: activeUser.id });
+
+      const publicUser = toPublicUser(activeUser);
+      return {
+        user: {
+          ...publicUser,
+          role: activeUser.role.name,
+          permissions: await resolveEffectivePermissions(this.prisma, activeUser.roleId, activeUser.role.name, activeUser.id, activeUser.branchId),
+        },
+        ...tokens,
+      };
+    } catch (error) {
+      if (error === invalid || error === throttled) throw error;
+      this.logger.warn(`PIN login failed unexpectedly: ${String(error)}`);
+      if (familyId) {
+        try {
+          await this.prisma.refreshToken.updateMany({
+            where: { familyId, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        } catch (revokeError) {
+          this.logger.warn(`Could not roll back PIN login token family: ${String(revokeError)}`);
+        }
+      }
+      await this.recordAudit("PIN_LOGIN_ERROR", "User", null, { identifier: id }, context);
       throw invalid;
     }
   }

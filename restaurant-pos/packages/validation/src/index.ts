@@ -39,6 +39,23 @@ export const usernameSchema = z
   .toLowerCase()
   .regex(/^[a-z0-9._-]{3,30}$/, "validation.username.invalid");
 
+/** Mobile kiosk login: identify a staff member by id or username, then a 4-8 digit PIN. */
+export const pinLoginSchema = z
+  .object({
+    userId: z.string().min(1, "validation.id.required").optional(),
+    username: usernameSchema.optional(),
+    pin: z.string().regex(/^\d{4,8}$/, "validation.pin.invalid")
+  })
+  .superRefine((value, context) => {
+    if (!value.userId && !value.username) {
+      context.addIssue({
+        code: "custom",
+        path: ["userId"],
+        message: "validation.pinLogin.identifierRequired"
+      });
+    }
+  });
+
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20, "validation.refreshToken.invalid")
 });
@@ -67,6 +84,8 @@ export const createOrderSchema = z.object({
   branchId: id,
   tableId: id.optional(),
   customerId: id.optional(),
+  /** Mobile-generated UUID, also reused as the default idempotency key. */
+  clientId: z.string().uuid("validation.clientId.invalid").optional(),
   type: z.enum(["DINE_IN", "TAKEAWAY", "PICKUP", "DELIVERY", "COUNTER", "ONLINE"]),
   items: z.array(orderItemInputSchema).min(1, "validation.order.itemsRequired"),
   orderDiscountMinor: moneyMinor.optional(),
@@ -137,6 +156,7 @@ export const preferencesSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+export type PinLoginInput = z.infer<typeof pinLoginSchema>;
 export type RequestPasswordResetInput = z.infer<typeof requestPasswordResetSchema>;
 export type ConfirmPasswordResetInput = z.infer<typeof confirmPasswordResetSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

@@ -8,6 +8,7 @@ import {
   Headers,
   Inject,
   NotFoundException,
+  Optional,
   Param,
   Post,
   Put,
@@ -21,6 +22,7 @@ import { ReceiptExportService, type ReceiptRequestOptions } from "./receipt-expo
 import type { InvoiceFormat, PaperWidth } from "./receipt-export.types";
 import { resolveReceiptLabels } from "./receipt-labels";
 import { PrismaService } from "../prisma/prisma.service";
+import { parseDateFilter } from "../common/dto/pagination";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { assertBranchAccess } from "../common/branch-scope";
 import { Permissions } from "../common/decorators/permissions.decorator";
@@ -52,7 +54,10 @@ function toOptions(placeOfSupply: string | undefined, hsnSac: string | undefined
 @ApiBearerAuth()
 @Controller("payments")
 export class PaymentsController {
-  constructor(@Inject(PaymentsService) private readonly payments: PaymentsService) {}
+  constructor(
+    @Inject(PaymentsService) private readonly payments: PaymentsService,
+    @Optional() @Inject(PrismaService) private readonly prisma?: PrismaService
+  ) {}
 
   @Post()
   @ApiOperation({ summary: "Record a payment with Idempotency-Key replay protection" })
@@ -97,8 +102,15 @@ export class PaymentsController {
 
   @Get("tax-configs")
   @Permissions(PERMISSIONS.payments.view)
-  taxConfigs() {
-    return this.payments.taxConfigs();
+  async taxConfigs(@Query("updatedSince") updatedSince?: string) {
+    const since = parseDateFilter(updatedSince, "updatedSince" as never);
+    const configs = this.prisma
+      ? await this.prisma.taxConfig.findMany({
+          ...(since ? { where: { updatedAt: { gt: since } } } : {}),
+        })
+      : await this.payments.taxConfigs();
+    // updatedAt backs incremental sync but was never part of the API shape.
+    return configs.map(({ updatedAt: _updatedAt, ...config }) => config);
   }
 
   @Post("tax-configs")

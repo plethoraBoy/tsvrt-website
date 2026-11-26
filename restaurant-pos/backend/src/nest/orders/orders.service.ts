@@ -30,6 +30,8 @@ interface OrderItemInput {
 
 export interface CreateOrderInput {
   branchId: string;
+  /** Client-generated UUID from the mobile POS; unique so retries cannot duplicate an order. */
+  clientId?: string | null;
   tableId?: string | null;
   customerId?: string | null;
   type?: string;
@@ -282,6 +284,7 @@ export class OrdersService {
               data: {
                 orderNumber: generateOrderNumber(),
                 branchId: input.branchId,
+                clientId: input.clientId ?? null,
                 tableId: input.tableId ?? null,
                 customerId: input.customerId ?? null,
                 type: input.type ?? "DINE_IN",

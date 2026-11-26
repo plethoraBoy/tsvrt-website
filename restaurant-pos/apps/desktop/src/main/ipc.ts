@@ -14,6 +14,7 @@ import {
   drawerSchema,
   hardwareStatusSchema,
   kitchenTicketSchema,
+  lanInfoSchema,
   localeRequestSchema,
   noPayloadSchema,
   openExternalSchema,
@@ -149,6 +150,14 @@ export function registerIpcHandlers(electron: ElectronApi, services: DesktopServ
       failedOperations: getStorageFailureSequence(),
       ...(last ? { scope: last.scope, lastError: last.message } : {})
     };
+  });
+
+  // Only the configured pairing token and process status are exposed — never
+  // database secrets. Older harnesses without a backend manager keep their
+  // previous response shape.
+  register(CHANNELS.appGetLanInfo, noPayloadSchema, lanInfoSchema, () => {
+    const info = services.webLoader.getLanInfo();
+    return services.backend ? { ...info, backendStatus: services.backend.status() } : info;
   });
 
   register(CHANNELS.appOpenExternal, openExternalSchema, null, ({ url }) => {

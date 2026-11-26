@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolveLocale, translate, type Locale } from "@restaurant-pos/shared";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { StartupConfig } from "../shared/contract";
@@ -21,6 +22,8 @@ export interface WebAppLoaderOptions {
   locale?: () => Locale;
   /** Override for tests and diagnostics; production uses the 15s default below. */
   webStartupTimeoutMs?: number;
+  /** Override for tests; production uses `os.networkInterfaces()`. */
+  networkInterfaces?: () => LanNetworkInterfaces;
 }
 
 function originOf(value: string): string | undefined {
@@ -42,6 +45,98 @@ function isLoopback(value: string): boolean {
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Bundled web server listens on every interface so phones on the LAN can reach `/api`. */
+export const DEFAULT_WEB_PORT = 3000;
+
+/** Structured subset of `os.networkInterfaces()` so selection stays testable. */
+export interface LanNetworkInterface {
+  address: string;
+  internal: boolean;
+  family: string | number;
+}
+
+export type LanNetworkInterfaces = Record<string, LanNetworkInterface[] | undefined>;
+
+export interface LanAddress {
+  ip: string;
+  interfaceName: string;
+}
+
+export interface LanInfo {
+  url: string;
+  ip: string;
+  port: number;
+  pairingToken: string;
+  status: "running" | "no-lan";
+  interfaceName: string;
+}
+
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** 0 = 192.168/16, 1 = 10/8, 2 = 172.16-31/12; everything else is not a LAN. */
+function privateIpv4Rank(address: string): number | undefined {
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    return undefined;
+  }
+  const [first, second] = parts;
+  if (first === 192 && second === 168) return 0;
+  if (first === 10) return 1;
+  if (first === 172 && second !== undefined && second >= 16 && second <= 31) return 2;
+  return undefined;
+}
+
+/**
+ * Deterministically picks one private LAN IPv4. Internal/loopback, IPv6,
+ * link-local (169.254) and public addresses are ignored; ties break by
+ * interface name and then address so results do not depend on enumeration order.
+ */
+export function selectLanAddress(interfaces: LanNetworkInterfaces): LanAddress | undefined {
+  const candidates: Array<LanAddress & { rank: number }> = [];
+  for (const interfaceName of Object.keys(interfaces).sort(compareStrings)) {
+    for (const entry of interfaces[interfaceName] ?? []) {
+      if (entry.internal || (entry.family !== "IPv4" && entry.family !== 4)) continue;
+      const rank = privateIpv4Rank(entry.address);
+      if (rank === undefined) continue;
+      candidates.push({ ip: entry.address, interfaceName, rank });
+    }
+  }
+  candidates.sort(
+    (a, b) => a.rank - b.rank || compareStrings(a.interfaceName, b.interfaceName) || compareStrings(a.ip, b.ip)
+  );
+  const selected = candidates[0];
+  return selected ? { ip: selected.ip, interfaceName: selected.interfaceName } : undefined;
+}
+
+/** POS_DESKTOP_WEB_PORT overrides the default; out-of-range values fall back. */
+export function resolveWebPort(env: NodeJS.ProcessEnv): number {
+  const configured = Number(env.POS_DESKTOP_WEB_PORT);
+  return Number.isInteger(configured) && configured >= 1024 && configured <= 65535 ? configured : DEFAULT_WEB_PORT;
+}
+
+/** Environment handed to the bundled Next standalone server. */
+export function buildWebServerEnv(env: NodeJS.ProcessEnv, apiBaseUrl: string, port: number): NodeJS.ProcessEnv {
+  return {
+    ...env,
+    ELECTRON_RUN_AS_NODE: "1",
+    HOSTNAME: "0.0.0.0",
+    PORT: String(port),
+    POS_API_BASE_URL: apiBaseUrl
+  };
+}
+
+function portFromUrl(value: string): number {
+  try {
+    const url = new URL(value);
+    if (url.port) return Number(url.port);
+    return url.protocol === "https:" ? 443 : 80;
+  } catch {
+    return DEFAULT_WEB_PORT;
+  }
 }
 
 /** Standalone output is nested under the tracing root in monorepos (for example, apps/web). */
@@ -93,7 +188,7 @@ export class WebAppLoader {
       const origin = originOf(webUrl);
       return {
         url: webUrl,
-        allowedOrigins: origin ? [origin] : [],
+        allowedOrigins: [...(origin ? [origin] : []), ...this.lanOrigins(portFromUrl(webUrl))],
         dispose: () => undefined
       };
     }
@@ -105,7 +200,7 @@ export class WebAppLoader {
       (fs.existsSync(path.join(webRoot, "server.js")) ? path.join(webRoot, "server.js") : undefined);
 
     if (serverPath) {
-      const port = this.resolvePort();
+      const port = resolveWebPort(this.options.env);
       const server = this.startNextServer(serverPath, path.dirname(serverPath), port);
       const url = `http://127.0.0.1:${port}`;
       try {
@@ -121,7 +216,7 @@ export class WebAppLoader {
       }
       return {
         url,
-        allowedOrigins: [`http://127.0.0.1:${port}`],
+        allowedOrigins: [`http://127.0.0.1:${port}`, ...this.lanOrigins(port)],
         dispose: () => this.stopServer(server)
       };
     }
@@ -140,21 +235,38 @@ export class WebAppLoader {
     throw new Error(translate(locale, "desktop.web.notFound"));
   }
 
-  private resolvePort(): number {
-    const configured = Number(this.options.env.POS_DESKTOP_WEB_PORT);
-    return Number.isInteger(configured) && configured >= 1024 && configured <= 65535 ? configured : 4310;
+  private networkInterfaces(): LanNetworkInterfaces {
+    return this.options.networkInterfaces?.() ?? os.networkInterfaces();
+  }
+
+  /** Origins the renderer may navigate to; the Electron load URL stays loopback. */
+  private lanOrigins(port: number): string[] {
+    const lan = selectLanAddress(this.networkInterfaces());
+    return lan ? [`http://${lan.ip}:${port}`] : [];
+  }
+
+  /** Data shown by the admin mobile-server page; tokens come from env only. */
+  getLanInfo(): LanInfo {
+    const port = resolveWebPort(this.options.env);
+    const pairingToken = typeof this.options.env.POS_PAIRING_TOKEN === "string" ? this.options.env.POS_PAIRING_TOKEN : "";
+    const lan = selectLanAddress(this.networkInterfaces());
+    if (!lan) {
+      return { url: "", ip: "", port, pairingToken, status: "no-lan", interfaceName: "" };
+    }
+    return {
+      url: `http://${lan.ip}:${port}`,
+      ip: lan.ip,
+      port,
+      pairingToken,
+      status: "running",
+      interfaceName: lan.interfaceName
+    };
   }
 
   private startNextServer(serverPath: string, workingDirectory: string, port: number): ChildProcess {
     return spawn(process.execPath, [serverPath], {
       cwd: workingDirectory,
-      env: {
-        ...process.env,
-        ELECTRON_RUN_AS_NODE: "1",
-        HOSTNAME: "127.0.0.1",
-        PORT: String(port),
-        POS_API_BASE_URL: this.options.config.apiBaseUrl
-      },
+      env: buildWebServerEnv(process.env, this.options.config.apiBaseUrl, port),
       stdio: "ignore",
       windowsHide: true
     });

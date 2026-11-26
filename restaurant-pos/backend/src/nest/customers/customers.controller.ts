@@ -6,6 +6,7 @@ import { D, str } from "../common/money";
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { parseBody } from "../common/input-validation";
+import { parseDateFilter } from "../common/dto/pagination";
 import { customerCreateSchema, customerUpdateSchema, feedbackSchema, loyaltySchema } from "../common/write-schemas";
 
 @ApiTags("customers")
@@ -16,11 +17,13 @@ export class CustomersController {
 
   @Get()
   @Permissions(PERMISSIONS.customers.view)
-  list(@Query("search") search?: string) {
+  list(@Query("search") search?: string, @Query("updatedSince") updatedSince?: string) {
+    const since = parseDateFilter(updatedSince, "updatedSince" as never);
     return this.prisma.customer.findMany({
       where: {
         deletedAt: null,
         ...(search ? { OR: [{ name: { contains: search } }, { phone: { contains: search } }] } : {}),
+        ...(since ? { updatedAt: { gt: since } } : {}),
       },
       orderBy: { createdAt: "desc" },
       take: 100,

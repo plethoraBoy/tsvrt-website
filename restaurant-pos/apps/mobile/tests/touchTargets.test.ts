@@ -16,11 +16,11 @@ describe("mobile touch targets", () => {
     expect(kit).toContain("height: buttonSize");
   });
 
-  it("keypad keys are at least 48x48", () => {
-    const keypad = read("src/components/NumericKeypad.tsx");
-    expect(keypad).toContain("minWidth: 48");
-    expect(keypad).toContain("minHeight: 48");
-    expect(keypad).toContain("hitSlop={4}");
+  it("new design-system keypad keys are at least 56x56", () => {
+    const keypad = read("src/components/design-system/NumericKeypad.tsx");
+    expect(keypad).toContain("min-h-14 min-w-14");
+    expect(keypad).toContain("haptic=\"selection\"");
+    expect(keypad).toContain("accessibilityRole=\"button\"");
   });
 
   it("bottom sheet applies bottom safe area and keyboard offset", () => {
@@ -45,13 +45,11 @@ describe("mobile touch targets", () => {
     expect(config.ios.enableHermes).toBe(true);
   });
 
-  it("uses Android resizeMethod and prefetches thumbnails", () => {
-    const kit = read("src/components/kit.tsx");
-    expect(kit).toContain('resizeMethod="resize"');
-    expect(kit).toContain("Image.prefetch(uri)");
-    const pos = read("src/app/(app)/pos.tsx");
-    expect(pos).toContain("prefetchThumbnails(");
-    expect(pos).toContain("<ThumbnailImage");
+  it("new ProductCard uses Android image resizing and graceful fallback", () => {
+    const card = read("src/components/design-system/ProductCard.tsx");
+    expect(card).toContain('resizeMethod="resize"');
+    expect(card).toContain("imageFailed");
+    expect(card).toContain("placeholder");
   });
 
   it("shares the Tailwind preset from configuration", () => {

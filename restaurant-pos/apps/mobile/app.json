@@ -10,6 +10,7 @@
     "primaryColor": "#0E7C86",
     "plugins": [
       "expo-router",
+      "expo-camera",
       [
         "expo-notifications",
         {
@@ -21,7 +22,8 @@
         "expo-build-properties",
         {
           "android": {
-            "enableHermes": true
+            "enableHermes": true,
+            "usesCleartextTraffic": true
           },
           "ios": {
             "enableHermes": true
@@ -42,7 +44,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.skyview.pos.mobile"
+      "bundleIdentifier": "com.skyview.pos.mobile",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Connect to your restaurant's POS server on the same Wi-Fi network.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
       "package": "com.skyview.pos.mobile",

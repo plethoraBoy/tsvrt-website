@@ -79,6 +79,25 @@ export const storageStatusSchema = z.object({
   lastError: z.string().optional()
 });
 
+/** Lifecycle of the desktop-managed local backend process. */
+export const BACKEND_STATUSES = ["running", "starting", "failed", "stopped"] as const;
+export const backendStatusSchema = z.enum(BACKEND_STATUSES);
+
+/**
+ * LAN pairing details for the mobile app; never sourced from DB secrets.
+ * `backendStatus` is optional so older bridges/fixtures stay valid; the real
+ * `app:getLanInfo` handler always fills it from the managed backend.
+ */
+export const lanInfoSchema = z.object({
+  url: z.string().max(2048),
+  ip: z.string().max(64),
+  port: z.number().int().min(1024).max(65535),
+  pairingToken: z.string().max(8192),
+  status: z.enum(["running", "no-lan"]),
+  interfaceName: z.string().max(256),
+  backendStatus: backendStatusSchema.optional()
+});
+
 export const openExternalSchema = z.object({
   url: z.string().url().max(2048)
 });
@@ -239,6 +258,8 @@ export type StartupConfig = z.infer<typeof startupConfigSchema>;
 export type PublicStartupConfig = z.infer<typeof publicStartupConfigSchema>;
 export type AppInfo = z.infer<typeof appInfoSchema>;
 export type StorageStatusView = z.infer<typeof storageStatusSchema>;
+export type LanInfo = z.infer<typeof lanInfoSchema>;
+export type BackendStatusView = z.infer<typeof backendStatusSchema>;
 export type PreferencesInput = z.infer<typeof preferencesSchema>;
 export type QueueOperationInput = z.infer<typeof queueOperationSchema>;
 export type QueueOperationRequest = z.input<typeof queueOperationSchema>;

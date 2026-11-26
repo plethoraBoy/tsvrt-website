@@ -8,6 +8,7 @@ import type {
   DrawerRequest,
   HardwareStatusView,
   KitchenTicketRequest,
+  LanInfo,
   PublicStartupConfig,
   QueueOperationRequest,
   ReceiptRequest,
@@ -32,6 +33,8 @@ export interface DesktopApi {
     getInfo(): Promise<AppInfo>;
     getStartupConfig(): Promise<PublicStartupConfig>;
     getStorageStatus(): Promise<StorageStatusView>;
+    /** LAN origin plus `backendStatus` of the desktop-managed local gateway. */
+    getLanInfo(): Promise<LanInfo>;
     onStorageError(listener: (failure: StorageStatusView) => void): Unsubscribe;
     openExternal(url: string): Promise<void>;
   };

@@ -35,14 +35,14 @@ afterEach(() => {
 });
 
 describe("android cleartext config plugin", () => {
-  it("disables cleartext in the release manifest by default", async () => {
+  it("enables cleartext in the release manifest for trusted LAN POS use", async () => {
     const config = plugin({ mods: {} });
     const result = await config.mods.android.manifest({
       modResults: { manifest: { application: [{ $: { "android:usesCleartextTraffic": "true" } }] } },
     });
 
     expect(result.modResults.manifest.application[0].$?.["android:usesCleartextTraffic"]).toBe(
-      "false",
+      "true",
     );
   });
 

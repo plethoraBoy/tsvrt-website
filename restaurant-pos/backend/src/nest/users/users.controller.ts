@@ -22,6 +22,7 @@ import { CurrentUser, type AuthenticatedUser } from "../common/decorators/curren
 import { Permissions } from "../common/decorators/permissions.decorator";
 import { ADMIN_ROLES, isSuperAdminRole, PERMISSIONS } from "../common/permissions";
 import { parseBody } from "../common/input-validation";
+import { parseDateFilter } from "../common/dto/pagination";
 import { clockInSchema, shiftCreateSchema, shiftUpdateSchema, userCreateSchema, userUpdateSchema } from "../common/write-schemas";
 
 @ApiTags("users")
@@ -69,8 +70,22 @@ export class UsersController {
   @Get()
   @ApiOperation({ summary: "List staff" })
   @Permissions(PERMISSIONS.staff.view)
-  list(@Query("branchId") branchId: string | undefined, @CurrentUser() user?: AuthenticatedUser) {
-    return this.users.list(scopedBranchId(user, branchId));
+  async list(
+    @Query("branchId") branchId: string | undefined,
+    @Query("updatedSince") updatedSince: string | undefined,
+    @CurrentUser() user?: AuthenticatedUser
+  ) {
+    const scope = scopedBranchId(user, branchId);
+    const since = parseDateFilter(updatedSince, "updatedSince" as never);
+    const users = since
+      ? await this.prisma.user.findMany({
+          where: { deletedAt: null, ...(scope ? { branchId: scope } : {}), updatedAt: { gt: since } },
+          include: { role: true, branch: true },
+          orderBy: { name: "asc" },
+        })
+      : await this.users.list(scope);
+    // pinHash is a credential: never let the new column leak through staff list.
+    return users.map(({ pinHash: _pinHash, ...safe }) => safe);
   }
 
   @Get("roles")

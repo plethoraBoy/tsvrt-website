@@ -10,6 +10,7 @@ import type {
   HardwareStatusView,
   IpcResult,
   KitchenTicketRequest,
+  LanInfo,
   PreferencesInput,
   PublicStartupConfig,
   QueueOperationRequest,
@@ -91,6 +92,9 @@ const api: DesktopApi = {
     getInfo: () => invoke<AppInfo>(CHANNELS.appGetInfo),
     getStartupConfig: () => invoke<PublicStartupConfig>(CHANNELS.appGetStartupConfig),
     getStorageStatus: () => invoke<StorageStatusView>(CHANNELS.appGetStorageStatus),
+    // Validated `LanInfo` now carries the backend process status alongside the
+    // LAN origin; no secret/key material is crossed through this bridge.
+    getLanInfo: () => invoke<LanInfo>(CHANNELS.appGetLanInfo),
     onStorageError: (listener) => subscribe<StorageStatusView>(EVENTS.storageError, listener),
     openExternal: (url) => invoke<void>(CHANNELS.appOpenExternal, { url })
   },

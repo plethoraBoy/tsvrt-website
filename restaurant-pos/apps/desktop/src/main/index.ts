@@ -43,15 +43,20 @@ function installRendererCsp(): void {
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     "img-src 'self' data: https:",
-    "connect-src 'self' https://skyview-all-api.onrender.com wss://skyview-all-api.onrender.com",
+    // API/socket traffic is same-origin through the Next `/api` rewrite; the
+    // loopback entries cover the dev web server and the managed local backend.
+    "connect-src 'self' http://127.0.0.1:3000 http://127.0.0.1:4000 ws://127.0.0.1:4000 https://skyview-all-api.onrender.com wss://skyview-all-api.onrender.com",
   ].join("; ");
-  webRequest.onHeadersReceived({ urls: ["http://localhost:3000/*", "file:///*"] }, (details, callback) => {
-    const headers = { ...(details.responseHeaders ?? {}) };
-    const key = Object.keys(headers).find((name) => name.toLowerCase() === "content-security-policy");
-    if (key) headers[key] = csp;
-    else headers["Content-Security-Policy"] = csp;
-    callback({ responseHeaders: headers });
-  });
+  webRequest.onHeadersReceived(
+    { urls: ["http://localhost:3000/*", "http://127.0.0.1:3000/*", "file:///*"] },
+    (details, callback) => {
+      const headers = { ...(details.responseHeaders ?? {}) };
+      const key = Object.keys(headers).find((name) => name.toLowerCase() === "content-security-policy");
+      if (key) headers[key] = csp;
+      else headers["Content-Security-Policy"] = csp;
+      callback({ responseHeaders: headers });
+    }
+  );
 }
 
 function logAppEvent(event: string, details: Record<string, unknown> = {}): void {
@@ -122,7 +127,9 @@ if (!hasLock) {
     });
     installRendererCsp();
     try {
-      services = createServices({
+      // This awaits the managed backend's health check so the bundled Next
+      // server always starts with a live `/api` upstream.
+      services = await createServices({
         electron,
         env: process.env,
         userDataPath: electron.app.getPath("userData"),

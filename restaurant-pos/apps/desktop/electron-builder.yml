@@ -18,6 +18,14 @@ extraResources:
     to: web
     filter:
       - "**/*"
+  # Bundled local gateway for mobile LAN clients; the desktop manager runs
+  # `backend-dist/gateway.js` on 127.0.0.1:4000 and Next proxies `/api` to it.
+  # `scripts/bundle-backend-runtime.mjs` stages compiled code + production-only
+  # node_modules + generated Prisma client; secrets stay in the user's env file.
+  - from: resources/backend-runtime
+    to: backend-dist
+    filter:
+      - "**/*"
   - from: resources/error.html
     to: error.html
   - from: assets

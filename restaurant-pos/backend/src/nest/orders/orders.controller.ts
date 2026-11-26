@@ -15,6 +15,7 @@ import {
   ValidationPipe,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { IsOptional, IsString, IsUUID } from "class-validator";
 import type { Request, Response } from "express";
 import { OrdersService, type CreateOrderInput } from "./orders.service";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
@@ -31,9 +32,19 @@ import {
 import { CreateOrderDto, UpdateOrderStatusDto } from "../common/dto/order.dto";
 import { parseDateFilter, resolvePagination } from "../common/dto/pagination";
 
+/**
+ * Mobile extends the legacy create payload with a client-generated UUID and an
+ * in-body idempotency key. Keeping the extension here leaves the shared DTO and
+ * all existing web/desktop payloads untouched.
+ */
+class MobileCreateOrderDto extends CreateOrderDto {
+  @IsOptional() @IsUUID() clientId?: string;
+  @IsOptional() @IsString() idempotencyKey?: string;
+}
+
 // DTO-scoped pipes. Parameter-level (not method-level) pipes avoid validating
 // @Param/@CurrentUser arguments against the body DTO.
-const createOrderPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: CreateOrderDto });
+const createOrderPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: MobileCreateOrderDto });
 const updateStatusPipe = new ValidationPipe({ whitelist: true, transform: true, expectedType: UpdateOrderStatusDto });
 
 @ApiTags("orders")
@@ -96,21 +107,19 @@ export class OrdersController {
   @ApiOperation({ summary: "Create an order (transactional, idempotent)" })
   @Permissions(PERMISSIONS.orders.create)
   create(
-    @Body(createOrderPipe) body: CreateOrderDto,
+    @Body(createOrderPipe) body: MobileCreateOrderDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: Request
   ) {
-    const key = request.headers["idempotency-key"];
+    const headerKey = request.headers["idempotency-key"];
+    const bodyKey = body.idempotencyKey;
+    // Header wins; mobile may supply the key in the body (usually == clientId).
+    const key = typeof headerKey === "string" && headerKey ? headerKey : typeof bodyKey === "string" && bodyKey ? bodyKey : undefined;
     const scopedBody: CreateOrderInput = {
       ...body,
       branchId: scopedBranchId(user, body.branchId) ?? body.branchId,
     };
-    return this.orders.create(
-      scopedBody,
-      user,
-      typeof key === "string" ? key : undefined,
-      { ip: request.ip, userAgent: request.headers["user-agent"] }
-    );
+    return this.orders.create(scopedBody, user, key, { ip: request.ip, userAgent: request.headers["user-agent"] });
   }
 
   @Patch(":id/status")

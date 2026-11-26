@@ -3,8 +3,9 @@ const path = require("node:path");
 const { withAndroidManifest, withDangerousMod } = require("@expo/config-plugins");
 
 /**
- * Cleartext is a debug-only affordance for LAN backend discovery. The main
- * (release) manifest explicitly disables it; only the debug source set opts in.
+ * POS devices talk to the desktop-hosted backend over plain HTTP on a trusted
+ * LAN, so cleartext must be enabled in release builds too. Keep the app on a
+ * private Wi-Fi network; pairing tokens and short-lived JWTs protect the API.
  * No keystore, password, or backend secret is stored in this plugin.
  */
 const DEBUG_MANIFEST = `<?xml version="1.0" encoding="utf-8"?>
@@ -35,7 +36,7 @@ module.exports = function withCleartextTraffic(config) {
       throw new Error("withCleartextTraffic: Android manifest has no <application> element.");
     }
     application.$ = application.$ || {};
-    application.$["android:usesCleartextTraffic"] = "false";
+    application.$["android:usesCleartextTraffic"] = "true";
     return modConfig;
   });
 

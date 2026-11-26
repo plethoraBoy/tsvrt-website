@@ -1,109 +1,153 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Redirect, Tabs, usePathname } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Redirect, useRouter } from "expo-router";
+import { useMemo, useState, type ComponentProps } from "react";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  MAX_VISIBLE_TABS,
-  overflowTabsForGrants,
-  permissionForRoute,
-  visibleTabsForGrants,
-} from "@/lib/access";
+import { Badge, Button, Chip, ConnectionBadge, EmptyState, LoadingDots } from "@/components/design-system";
+import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
+import { canUseScreen, type ScreenKey } from "@/features/settings/screenAccess";
 import { useAccess } from "@/providers/AccessProvider";
-import { useAuth } from "@/providers/AuthProvider";
-import { useT } from "@/providers/LocaleProvider";
 import { useAppTheme } from "@/providers/ThemeProvider";
+import { useSessionStore } from "@/store/session";
+import OrdersScreen from "./orders";
+import PosScreen from "./pos";
+import ProductsScreen from "./products";
+import ReportsScreen from "./reports";
+import SettingsScreen from "./settings";
+import ShiftScreen from "./shift";
 
-export default function AppTabLayout() {
-  const { authenticated } = useAuth();
-  const { can, ready, permissions } = useAccess();
-  const pathname = usePathname();
-  const t = useT();
-  const { colors } = useAppTheme();
+const TABS: readonly {
+  key: ScreenKey;
+  label: string;
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  title: string;
+  description: string;
+}[] = [
+  { key: "sell", label: "Sell", icon: "cart-outline", title: "Sell", description: "Build and pay for an order." },
+  { key: "orders", label: "Orders", icon: "receipt-outline", title: "Orders", description: "History, details and refunds." },
+  { key: "products", label: "Products", icon: "silverware-fork-knife", title: "Products & stock", description: "Prices, ingredient stock and SKU lookup." },
+  { key: "reports", label: "Reports", icon: "chart-bar", title: "Reports", description: "Today's sales and shift summary." },
+  { key: "shift", label: "Shift", icon: "cash-register", title: "Shift", description: "Open, count and close shifts." },
+  { key: "settings", label: "Settings", icon: "cog-outline", title: "Settings", description: "Server, printer, theme and account." },
+];
+
+/** Tablet-friendly POS shell wired to the five new screens plus Sell. */
+export default function AppShellLayout() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const { permissions, ready: accessReady } = useAccess();
+  const status = useSessionStore((state) => state.status);
+  const configured = useSessionStore((state) => state.configured);
+  const authenticated = useSessionStore((state) => state.authenticated);
+  const serverUrl = useSessionStore((state) => state.serverUrl);
+  const connectionStatus = useSessionStore((state) => state.connectionStatus);
+  const pendingSync = useSessionStore((state) => state.pendingSync);
+  const signOut = useSessionStore((state) => state.signOut);
+  const [active, setActive] = useState<ScreenKey>("sell");
 
-  if (!authenticated) return <Redirect href="/sign-in" />;
+  // Navigation is derived from backend grants only; unknown roles fail closed.
+  const visibleTabs = useMemo(() => TABS.filter((tab) => canUseScreen(permissions, tab.key)), [permissions]);
 
-  // Permissions come from the backend. While they are unknown we show a loader
-  // instead of a navigation bar that might expose unauthorized modules.
-  if (!ready) {
+  const decision = decideRoute({ status: status as SessionStatus, configured, authenticated });
+  if (decision === "loading" || !accessReady) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14 }}>{t("common.states.loading")}</Text>
+      <View className="flex-1 items-center justify-center bg-background" style={{ backgroundColor: colors.background }}>
+        <LoadingDots colorClass="bg-primary" />
       </View>
     );
   }
+  if (decision !== "app") return <Redirect href={decisionTarget(decision) as never} />;
 
-  // Unknown grants are a hard denial, never an implicit allow.
-  if (!permissions || permissions.length === 0) return <Redirect href="/access-denied" />;
+  const effectiveTab = visibleTabs.find((tab) => tab.key === active) ?? visibleTabs[0];
 
-  const required = permissionForRoute(pathname);
-  if (required && !can(required)) return <Redirect href="/access-denied" />;
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace("/login");
+  };
 
-  const visibleTabs = visibleTabsForGrants(permissions, MAX_VISIBLE_TABS);
-  const overflow = overflowTabsForGrants(permissions);
-
-  const screenOptions = {
-    headerShown: false,
-    tabBarStyle: {
-      backgroundColor: colors.card,
-      borderTopColor: colors.border,
-      borderTopWidth: 1,
-      height: 58 + insets.bottom,
-      paddingBottom: Math.max(insets.bottom, 6),
-      paddingTop: 6,
-      elevation: 8,
-    },
-    tabBarActiveTintColor: colors.primary,
-    tabBarInactiveTintColor: colors.mutedForeground,
-    tabBarLabelStyle: { fontSize: 11, fontWeight: "600" as const, paddingBottom: 2 },
-    tabBarItemStyle: { minHeight: 48 },
-    tabBarHideOnKeyboard: true,
+  const renderScreen = (key: ScreenKey | undefined) => {
+    switch (key) {
+      case "sell":
+        return <PosScreen />;
+      case "orders":
+        return <OrdersScreen />;
+      case "products":
+        return <ProductsScreen />;
+      case "reports":
+        return <ReportsScreen />;
+      case "shift":
+        return <ShiftScreen />;
+      case "settings":
+        return <SettingsScreen />;
+      default:
+        return (
+          <View style={{ maxWidth: 1100, alignSelf: "center" }}>
+            <EmptyState
+              title="No screens available"
+              description="Your account has no authorized modules. Ask an administrator to review your role."
+              icon={<MaterialCommunityIcons name="lock-outline" size={32} color={colors.mutedForeground} />}
+            />
+          </View>
+        );
+    }
   };
 
   return (
-    <Tabs screenOptions={screenOptions}>
-      {visibleTabs.map((module) => (
-        <Tabs.Screen
-          key={module.route}
-          name={module.route.slice(1)}
-          options={{
-            title: t(module.labelKey),
-            tabBarLabel: t(module.shortLabelKey ?? module.labelKey),
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons
-                name={module.icon as never}
-                size={Math.min(size, 22)}
-                color={typeof color === "string" ? color : colors.primary}
-              />
-            ),
-          }}
-        />
-      ))}
-      <Tabs.Screen
-        name="more"
-        options={{
-          title: t("app.shell.more"),
-          tabBarLabel: t("app.shell.more"),
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="dots-horizontal"
-              size={Math.min(size, 22)}
-              color={typeof color === "string" ? color : colors.primary}
+    <View className="flex-1 bg-background" style={{ backgroundColor: colors.background }}>
+      <View
+        className="border-b border-border bg-surface"
+        style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+      >
+        <View className="w-full flex-row items-center justify-between gap-3 px-4" style={{ maxWidth: 1100, alignSelf: "center" }}>
+          <View className="min-w-0 flex-1 gap-1">
+            <Text className="text-title font-bold text-foreground">Skyview POS</Text>
+            <Text className="text-caption text-muted-foreground" numberOfLines={1}>
+              {serverUrl ?? "Not connected"}
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-2">
+            <ConnectionBadge compact online={connectionStatus === "online"} />
+            <Badge
+              label={`${pendingSync} pending`}
+              tone={pendingSync > 0 ? "warning" : "neutral"}
+              accessibilityLabel={`${pendingSync} changes pending sync`}
             />
-          ),
-        }}
-      />
-      {/* Authorized-but-overflow modules stay routable from the More screen. */}
-      {overflow.map((module) => (
-        <Tabs.Screen
-          key={`hidden-${module.route}`}
-          name={module.route.slice(1)}
-          options={{ href: null, title: t(module.labelKey) }}
-        />
-      ))}
-      <Tabs.Screen name="notifications" options={{ href: null, title: t("app.shell.notifications") }} />
-      <Tabs.Screen name="order-detail" options={{ href: null, title: t("orders.details") }} />
-    </Tabs>
+            <Button label="Sign out" variant="ghost" size="sm" onPress={() => void handleSignOut()} />
+          </View>
+        </View>
+      </View>
+
+      <View className="flex-1" style={{ width: "100%", alignSelf: "center" }}>
+        {renderScreen(effectiveTab?.key)}
+      </View>
+
+      <View
+        className="border-t border-border bg-surface"
+        style={{ paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) }}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="w-full flex-row"
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 12, maxWidth: 1100, alignSelf: "center" }}
+          accessibilityRole="tablist"
+          accessibilityLabel="Main navigation"
+        >
+          {visibleTabs.map((tab) => (
+            <View key={tab.key} style={{ minWidth: 112 }}>
+              <Chip
+                label={tab.label}
+                selected={effectiveTab?.key === tab.key}
+                onPress={() => setActive(tab.key)}
+                icon={<MaterialCommunityIcons name={tab.icon} size={18} />}
+                accessibilityLabel={`${tab.label} tab`}
+                style={{ width: "100%" }}
+              />
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
   );
 }

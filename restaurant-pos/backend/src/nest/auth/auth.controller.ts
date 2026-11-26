@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { AuthService } from "./auth.service";
 import { ConfirmPasswordResetDto, LoginDto, RefreshDto, RequestPasswordResetDto } from "./dto/auth.dto";
+import { PinLoginDto } from "./dto/pin-login.dto";
 import { Public } from "../common/decorators/public.decorator";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 
@@ -26,6 +27,19 @@ export class AuthController {
       throw new BadRequestException("validation.identifier.required");
     }
     return this.auth.login(identifier, body.password, this.context(request));
+  }
+
+  @Public()
+  @Post("pin-login")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Issue the normal token pair using a staff id/username and a short PIN" })
+  pinLogin(@Body(new ValidationPipe({ whitelist: true, expectedType: PinLoginDto })) body: PinLoginDto, @Req() request: Request) {
+    const userId = typeof body.userId === "string" ? body.userId.trim() : "";
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    if (!userId && !username) {
+      throw new BadRequestException("validation.pinLogin.identifierRequired");
+    }
+    return this.auth.pinLogin(userId || undefined, username || undefined, body.pin, this.context(request));
   }
 
   @Public()

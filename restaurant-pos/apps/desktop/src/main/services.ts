@@ -1,6 +1,7 @@
 import path from "node:path";
 import { resolveLocale, type Locale } from "@restaurant-pos/shared";
 import { resolveStartupConfig, sanitizeStartupConfig } from "../config/startup";
+import { BackendProcess, readBackendEnvFile, resolveBackendEnvFilePath } from "./backend-process";
 import { DesktopApiClient } from "./api-client";
 import { HardwareManager } from "../hardware/manager";
 import { OfflineQueue } from "../offline/queue";
@@ -17,6 +18,7 @@ import { WebAppLoader } from "./web-loader";
 
 export interface DesktopServices {
   startup: StartupConfig;
+  backend: BackendProcess;
   api: DesktopApiClient;
   store: SqliteStore;
   secureStore: SecureStore;
@@ -39,13 +41,31 @@ export interface ServiceOptions {
   resourcesPath: string;
 }
 
-export function createServices(options: ServiceOptions): DesktopServices {
+export async function createServices(options: ServiceOptions): Promise<DesktopServices> {
   const { electron } = options;
   const startup = resolveStartupConfig({
     isPackaged: electron.app.isPackaged,
     env: options.env,
     userDataPath: options.userDataPath
   });
+
+  // Packaged installs keep DB/JWT/pairing settings in a userData env file so
+  // no secret is baked into the installer. The same merged values drive the
+  // gateway and the desktop's LAN status page (pairing token display).
+  const envFilePath = resolveBackendEnvFilePath(options.env, options.userDataPath);
+  const runtimeEnv = { ...options.env, ...readBackendEnvFile(envFilePath) };
+
+  // Own the local gateway here so every consumer below — including the Next
+  // standalone server and its `/api` rewrite — sees a live upstream before
+  // WebAppLoader resolves. `start()` never rejects; failure is reported via
+  // `backend.status()` and the app still opens.
+  const backend = new BackendProcess({
+    isPackaged: electron.app.isPackaged,
+    env: runtimeEnv,
+    envFilePath,
+    resourcesPath: options.resourcesPath
+  });
+  await backend.start();
 
   const broadcast = (channel: string, payload: unknown): void => {
     for (const window of electron.BrowserWindow.getAllWindows()) {
@@ -140,7 +160,7 @@ export function createServices(options: ServiceOptions): DesktopServices {
     isPackaged: electron.app.isPackaged,
     config: startup,
     resourcesPath: options.resourcesPath,
-    env: options.env,
+    env: runtimeEnv,
     locale: getLocale
   });
 
@@ -175,6 +195,7 @@ export function createServices(options: ServiceOptions): DesktopServices {
 
   return {
     startup,
+    backend,
     api,
     store,
     secureStore,
@@ -191,6 +212,7 @@ export function createServices(options: ServiceOptions): DesktopServices {
       sync.stop();
       if (cacheTimer) clearInterval(cacheTimer);
       cacheTimer = null;
+      backend.stop();
       store.close();
     }
   };

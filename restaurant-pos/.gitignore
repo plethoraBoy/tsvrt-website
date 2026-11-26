@@ -29,4 +29,6 @@ release/
 *.db-shm
 backups/
 dist-installers/
+# Generated production backend bundle staged for electron-builder.
+apps/desktop/resources/backend-runtime/
 !.gitkeep

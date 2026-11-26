@@ -3,6 +3,7 @@ export const CHANNELS = {
   appGetInfo: "app:getInfo",
   appGetStartupConfig: "app:getStartupConfig",
   appGetStorageStatus: "app:getStorageStatus",
+  appGetLanInfo: "app:getLanInfo",
   appOpenExternal: "app:openExternal",
   apiRequest: "api:request",
 

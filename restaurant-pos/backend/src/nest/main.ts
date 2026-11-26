@@ -8,6 +8,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { resolveRequestLocale, translate, type LocaleRequest } from "./common/i18n";
+import { PairingTokenMiddleware } from "./common/pairing-token.middleware";
 import { decimalReplacer } from "./common/money";
 import { resolveCorsOrigins } from "../config/runtime.js";
 import { initSocket, socket } from "../lib/socket.js";
@@ -89,6 +90,11 @@ export async function createNestApp(options: CreateNestAppOptions = {}) {
   );
 
   app.setGlobalPrefix("api");
+
+  // Express middleware runs before Nest routing and therefore before the
+  // global JWT/permission guards. Unset token => no enforcement at all.
+  const pairing = new PairingTokenMiddleware(process.env.POS_PAIRING_TOKEN);
+  app.use((req: Request, res: Response, next: NextFunction) => pairing.use(req, res, next));
 
   // Strip undeclared DTO properties globally. `forbidNonWhitelisted` stays off
   // because legacy clients send harmless extra fields on older DTO routes.

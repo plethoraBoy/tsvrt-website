@@ -63,6 +63,8 @@ model User {
   username     String?  @unique
   name         String
   passwordHash String
+  /// Optional short PIN for kiosk-style mobile sign-in; bcrypt hash, never logged.
+  pinHash      String?
   phone        String?
   /// Fixed monthly gross salary used for payroll reporting.
   monthlySalary Decimal @default(0)
@@ -518,6 +520,8 @@ model Order {
   deliveryCharge Decimal   @default(0)
   total         Decimal    @default(0)
   notes         String?
+  /** Client-generated id (UUID) used by mobile devices for create retries. */
+  clientId      String?  @unique
   createdById   String?
   createdBy     User?    @relation("CreatedBy", fields: [createdById], references: [id])
   items         OrderItem[]
@@ -618,6 +622,8 @@ model TaxConfig {
   serviceCharge Decimal @default(0)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  /// Added for mobile incremental sync; the GET controller keeps the legacy response shape.
+  updatedAt DateTime @default(now()) @updatedAt
 }
 
 model Discount {

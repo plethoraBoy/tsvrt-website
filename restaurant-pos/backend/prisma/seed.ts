@@ -190,6 +190,8 @@ async function main() {
   const kitchenRole = roles["Kitchen Staff"];
   const invRole = roles["Inventory Manager"];
 
+  // Development-only mobile PIN. Deliberately never printed to stdout/logs.
+  const devPinHash = await hashPassword("1234");
   const users = [
     { email: "admin@pos.com", username: "admin", name: "Admin User", role: adminRole, branch: null, monthlySalary: 90000 },
     { email: "manager@pos.com", username: "manager", name: "Branch Manager", role: managerRole, branch, monthlySalary: 70000 },
@@ -202,14 +204,18 @@ async function main() {
     const user = await prisma.user.upsert({
       where: { email: u.email },
       update: {},
-      create: { email: u.email, username: u.username, name: u.name, monthlySalary: u.monthlySalary, passwordHash: await hashPassword("password123"), roleId: u.role.id, branchId: u.branch?.id },
+      create: { email: u.email, username: u.username, name: u.name, monthlySalary: u.monthlySalary, passwordHash: await hashPassword("password123"), pinHash: devPinHash, roleId: u.role.id, branchId: u.branch?.id },
     });
-    // Keep usernames and default salaries on accounts created before those
-    // columns existed, without overwriting values an administrator customised.
-    if (!user.username || Number(user.monthlySalary) === 0) {
+    // Keep usernames, default salaries and the dev PIN on accounts created
+    // before those columns existed, without overwriting customised values.
+    if (!user.username || Number(user.monthlySalary) === 0 || !user.pinHash) {
       await prisma.user.update({
         where: { id: user.id },
-        data: { ...(!user.username ? { username: u.username } : {}), ...(Number(user.monthlySalary) === 0 ? { monthlySalary: u.monthlySalary } : {}) },
+        data: {
+          ...(!user.username ? { username: u.username } : {}),
+          ...(Number(user.monthlySalary) === 0 ? { monthlySalary: u.monthlySalary } : {}),
+          ...(!user.pinHash ? { pinHash: devPinHash } : {}),
+        },
       });
     }
   }
@@ -221,7 +227,7 @@ async function main() {
   // customer sample
   await prisma.customer.upsert({ where: { phone: "9999999999" }, update: {}, create: { name: "Sample Customer", phone: "9999999999", email: "cust@example.com" } });
 
-  console.log("Seed complete. Login: admin@pos.com / password123");
+  console.log("Seed complete. Login: admin@pos.com / password123 (dev PIN available in seed.ts)");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

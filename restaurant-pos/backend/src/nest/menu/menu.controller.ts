@@ -52,17 +52,21 @@ export class CategoriesController {
     @Query("search") search: string | undefined,
     @Query("from") from: string | undefined,
     @Query("to") to: string | undefined,
+    @Query("updatedSince") updatedSince: string | undefined,
     @Query("page") page: string | undefined,
     @Query("pageSize") pageSize: string | undefined,
     @Res({ passthrough: true }) response: Response
   ) {
     const pagination = resolvePagination({ page, pageSize });
+    // Same parser as from/to; the cast only supplies a meaningful error label.
+    const since = parseDateFilter(updatedSince, "updatedSince" as never);
     const where: Prisma.MenuCategoryWhereInput = {
       deletedAt: null,
       ...(search ? { name: { contains: search } } : {}),
       ...createdAtRange(parseDateFilter(from, "from"), parseDateFilter(to, "to")),
+      ...(since ? { updatedAt: { gt: since } } : {}),
     };
-    const key = stableCacheKey({ search, from, to, page, pageSize });
+    const key = stableCacheKey({ search, from, to, updatedSince, page, pageSize });
     const result = await this.cache.getOrSet("categories", key, async () => {
       const [items, total] = await Promise.all([
         this.prisma.menuCategory.findMany({
@@ -118,18 +122,21 @@ export class MenuItemsController {
     @Query("search") search: string | undefined,
     @Query("from") from: string | undefined,
     @Query("to") to: string | undefined,
+    @Query("updatedSince") updatedSince: string | undefined,
     @Query("page") page: string | undefined,
     @Query("pageSize") pageSize: string | undefined,
     @Res({ passthrough: true }) response: Response
   ) {
     const pagination = resolvePagination({ page, pageSize });
+    const since = parseDateFilter(updatedSince, "updatedSince" as never);
     const where: Prisma.MenuItemWhereInput = {
       deletedAt: null,
       ...(categoryId ? { categoryId } : {}),
       ...(search ? { name: { contains: search } } : {}),
       ...createdAtRange(parseDateFilter(from, "from"), parseDateFilter(to, "to")),
+      ...(since ? { updatedAt: { gt: since } } : {}),
     };
-    const key = stableCacheKey({ categoryId, search, from, to, page, pageSize });
+    const key = stableCacheKey({ categoryId, search, from, to, updatedSince, page, pageSize });
     const result = await this.cache.getOrSet("menu-items", key, async () => {
       const [items, total] = await Promise.all([
         this.prisma.menuItem.findMany({
