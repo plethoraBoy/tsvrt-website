@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { StartupConfig } from "../shared/contract";
+import { withoutNodeIpcEnv } from "./child-env";
 
 export interface WebAppResolution {
   url: string;
@@ -121,7 +122,7 @@ export function resolveWebPort(env: NodeJS.ProcessEnv): number {
 /** Environment handed to the bundled Next standalone server. */
 export function buildWebServerEnv(env: NodeJS.ProcessEnv, apiBaseUrl: string, port: number): NodeJS.ProcessEnv {
   return {
-    ...env,
+    ...withoutNodeIpcEnv(env),
     ELECTRON_RUN_AS_NODE: "1",
     HOSTNAME: "0.0.0.0",
     PORT: String(port),

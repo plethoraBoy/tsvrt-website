@@ -2,6 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { BACKEND_STATUSES, type BackendStatusView } from "../shared/contract";
+import { withoutNodeIpcEnv } from "./child-env";
 
 /** Managed local gateway: Next listens on 3000 and proxies `/api` here. */
 export const DEFAULT_BACKEND_PORT = 4000;
@@ -103,7 +104,7 @@ export function buildBackendEnv(
   port: number = DEFAULT_BACKEND_PORT,
   isPackaged = false
 ): NodeJS.ProcessEnv {
-  const childEnv: NodeJS.ProcessEnv = { ...env, PORT: String(port), HOSTNAME: "0.0.0.0" };
+  const childEnv: NodeJS.ProcessEnv = { ...withoutNodeIpcEnv(env), PORT: String(port), HOSTNAME: "0.0.0.0" };
   if (isPackaged) childEnv.ELECTRON_RUN_AS_NODE = "1";
   return childEnv;
 }

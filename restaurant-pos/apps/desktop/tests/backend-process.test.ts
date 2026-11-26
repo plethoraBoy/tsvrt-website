@@ -298,8 +298,11 @@ describe("packaged backend runtime configuration", () => {
     expect(resolveBackendEnvFilePath({ POS_BACKEND_ENV_FILE: "  custom.env " }, "/data/user")).toBe(
       path.join("/data/user", "custom.env"),
     );
-    expect(resolveBackendEnvFilePath({ POS_BACKEND_ENV_FILE: "C:/secrets/backend.env" }, "/data/user")).toBe(
-      "C:/secrets/backend.env",
+    // Use a platform-neutral absolute path: "C:/..." is absolute on Windows but
+    // relative on Linux/macOS, which made this test fail in GitHub Actions.
+    const absolutePath = path.resolve(path.sep, "secrets", "backend.env");
+    expect(resolveBackendEnvFilePath({ POS_BACKEND_ENV_FILE: absolutePath }, "/data/user")).toBe(
+      absolutePath,
     );
     expect(resolveBackendEnvFilePath({})).toBeUndefined();
   });
@@ -345,5 +348,17 @@ describe("packaged backend runtime configuration", () => {
     } finally {
       fs.rmSync(path.dirname(file), { recursive: true, force: true });
     }
+  });
+
+  it("never lets spawned servers inherit the runner's Node IPC channel", () => {
+    const inherited = { PATH: "/bin", NODE_CHANNEL_FD: "7", NODE_CHANNEL_DEBUG: "1" };
+    const backendEnv = buildBackendEnv(inherited, 4000, true);
+    expect(backendEnv.NODE_CHANNEL_FD).toBeUndefined();
+    expect(backendEnv.NODE_CHANNEL_DEBUG).toBeUndefined();
+
+    const webEnv = buildWebServerEnv(inherited, "http://127.0.0.1:4000/api", 3000);
+    expect(webEnv.NODE_CHANNEL_FD).toBeUndefined();
+    expect(webEnv.NODE_CHANNEL_DEBUG).toBeUndefined();
+    expect(webEnv.PORT).toBe("3000");
   });
 });

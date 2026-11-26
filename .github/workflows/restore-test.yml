@@ -64,7 +64,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22.20.0'
 
       - name: Install PostgreSQL client (psql, pg_restore)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
