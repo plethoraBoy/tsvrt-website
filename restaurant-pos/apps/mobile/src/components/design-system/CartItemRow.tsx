@@ -64,7 +64,7 @@ export const CartItemRow = memo(function CartItemRow({
   return (
     <View
       className="min-h-12 flex-row items-center gap-3 border-b border-border py-2"
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={`${name}, quantity ${formatQuantity(quantity)}, ${formatMoney(lineTotalMinor)}`}
       style={style}
     >

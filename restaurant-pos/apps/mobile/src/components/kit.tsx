@@ -377,7 +377,7 @@ export function InputOTP({
     <View
       style={[otpStyles.row, style]}
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={resolvedLabel}
     >
       <TextInput
@@ -992,7 +992,7 @@ export function Stepper({
     <View
       style={[stepperStyles.row, style]}
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={accessibilityLabel ?? label}
     >
       {renderButton("decrease", "−", canDecrease, -step, resolvedDecreaseLabel)}
@@ -1400,7 +1400,7 @@ export function TagGroup({
     <View
       style={style}
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={accessibilityLabel ?? label}
     >
       {label ? <Label style={{ marginBottom: 6 }}>{label}</Label> : null}
@@ -1876,7 +1876,7 @@ export function AvatarGroup({ avatars, max = 4, size = 36, style }: AvatarGroupP
     <View
       style={[avatarGroupStyles.row, style]}
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={t("a11y.people")}
     >
       {shown.map((avatar, index) => {

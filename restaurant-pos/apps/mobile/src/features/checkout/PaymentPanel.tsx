@@ -76,7 +76,7 @@ export const PaymentPanel = memo(function PaymentPanel({
             accessibilityLabel="Cash received in rupees"
             helperText="Enter rupees; paise are stored as integer minor units."
           />
-          <View className="flex-row flex-wrap gap-2" accessibilityRole="group" accessibilityLabel="Quick cash amounts">
+          <View className="flex-row flex-wrap gap-2" accessibilityRole="none" accessibilityLabel="Quick cash amounts">
             {quickAmounts.map((minor) => (
               <Chip
                 key={minor}

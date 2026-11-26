@@ -83,7 +83,7 @@ export function NumericKeypad({
   return (
     <View
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={label}
       className="w-full gap-2 sm:w-80"
       style={style}

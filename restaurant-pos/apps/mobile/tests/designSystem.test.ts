@@ -118,6 +118,22 @@ describe("design-system configuration", () => {
   });
 });
 
+describe("Android-safe accessibility roles", () => {
+  it("never uses the unsupported 'group' role that crashes React Native on Android", () => {
+    const files = [
+      "src/components/NumericKeypad.tsx",
+      "src/components/kit.tsx",
+      "src/components/design-system/ProductCard.tsx",
+      "src/components/design-system/NumericKeypad.tsx",
+      "src/components/design-system/CartItemRow.tsx",
+      "src/features/checkout/PaymentPanel.tsx",
+    ];
+    for (const file of files) {
+      expect(read(file)).not.toContain('accessibilityRole="group"');
+    }
+  });
+});
+
 describe("design-system component exports", () => {
   const expected = [
     "Button",

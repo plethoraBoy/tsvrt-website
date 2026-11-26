@@ -41,7 +41,7 @@ export const ProductCard = memo(function ProductCard({
       className="w-full max-w-md gap-2 rounded-2xl border border-border bg-surface p-3 shadow-sm hover:shadow-md md:p-4"
       style={style}
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={`${name}, ${price}${soldOut ? ", sold out" : ""}`}
     >
       <PressableScale

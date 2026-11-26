@@ -91,7 +91,7 @@ export function NumericKeypad({
   return (
     <View
       accessible
-      accessibilityRole="group"
+      accessibilityRole="none"
       accessibilityLabel={label ?? t("common.labels.quantity")}
       style={[{ gap: 6, alignSelf: "flex-start" }, style]}
     >
