@@ -21,7 +21,7 @@
     "build": "yarn workspaces foreach --all --topological run build",
     "build:web": "yarn workspace @restaurant-pos/web build",
     "build:backend": "yarn workspace @restaurant-pos/backend build",
-    "build:desktop": "yarn workspace @restaurant-pos/web build && yarn workspace @restaurant-pos/desktop build:win",
+    "build:desktop": "node scripts/build-desktop-prod.mjs",
     "build:apk": "yarn workspace @restaurant-pos/mobile build:apk",
     "build:aab": "yarn workspace @restaurant-pos/mobile build:aab",
     "test": "yarn workspaces foreach --all --topological run test",
