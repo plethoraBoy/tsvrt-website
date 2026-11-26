@@ -81,6 +81,8 @@ export function ProfileScreen() {
         ) : null}
       </View>
 
+      <Button label="A2UI connection" variant="secondary" onPress={() => router.push("/a2ui")} block />
+
       <View className="flex-row gap-2">
         <View className="min-w-0 flex-1">
           <Button label="Open full settings" variant="outline" onPress={() => router.push("/settings")} block />
