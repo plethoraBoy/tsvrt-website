@@ -43,18 +43,18 @@ const TABS: readonly TabDefinition[] = [
   {
     key: "home",
     label: "Home",
-    route: "/pos",
+    route: "/dashboard",
     icon: "home-outline",
-    title: "Sell",
-    description: "Build and pay for an order.",
+    title: "Dashboard",
+    description: "Today's sales, orders and kitchen activity.",
   },
   {
-    key: "cart",
-    label: "Cart",
-    route: "/cart",
-    icon: "cart-outline",
-    title: "Cart",
-    description: "Review the current bill.",
+    key: "tables",
+    label: "Tables",
+    route: "/tables",
+    icon: "table-furniture",
+    title: "Tables",
+    description: "Floor map, table states and transfers.",
   },
   {
     key: "products",
@@ -83,9 +83,9 @@ const TABS: readonly TabDefinition[] = [
 ];
 
 const SECONDARY_TITLES: Record<string, string> = {
-  "/dashboard": "Dashboard",
+  "/pos": "Sell",
+  "/cart": "Cart",
   "/orders": "Orders",
-  "/tables": "Tables",
   "/kitchen": "Kitchen",
   "/customers": "Customers",
   "/inventory": "Inventory",
@@ -147,9 +147,9 @@ export default function AppShellLayout() {
 
   // Secondary routes are reached from Profile; the footer keeps Home selected.
   const secondaryScreens: Record<string, ReactNode> = {
-    "/dashboard": <DashboardScreen />,
+    "/pos": <PosScreen />,
+    "/cart": <CartScreen />,
     "/orders": <OrdersScreenContent />,
-    "/tables": <TablesScreen />,
     "/kitchen": <KitchenScreen />,
     "/customers": <CustomersScreen />,
     "/inventory": <InventoryScreen />,
@@ -165,7 +165,9 @@ export default function AppShellLayout() {
     }
     switch (key) {
       case "home":
-        return <PosScreen />;
+        return <DashboardScreen />;
+      case "tables":
+        return <TablesScreen />;
       case "cart":
         return <CartScreen />;
       case "products":

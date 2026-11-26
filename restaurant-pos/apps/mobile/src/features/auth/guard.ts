@@ -23,7 +23,7 @@ export function canEnterApp(input: GuardInput): boolean {
 export const ROUTES = {
   connect: "/connect",
   login: "/login",
-  app: "/pos",
+  app: "/dashboard",
 } as const;
 
 export const APP_ROUTES = [

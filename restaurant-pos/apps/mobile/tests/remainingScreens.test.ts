@@ -307,8 +307,8 @@ describe("new screen wiring", () => {
   it("wires the five-item footer and keeps secondary screens reachable", () => {
     const layout = read("src/app/(app)/_layout.tsx");
     const footerRoutes: Record<string, string> = {
-      "/pos": "PosScreen",
-      "/cart": "CartScreen",
+      "/dashboard": "DashboardScreen",
+      "/tables": "TablesScreen",
       "/products": "ProductsScreenContent",
       "/profile": "ProfileScreen",
       "/settings": "SettingsScreenContent",
@@ -318,14 +318,15 @@ describe("new screen wiring", () => {
       expect(layout).toContain(`route: "${route}"`);
     }
     for (const route of [
-      "/dashboard",
+      "/pos",
+      "/cart",
       "/orders",
-      "/tables",
       "/kitchen",
       "/customers",
       "/inventory",
       "/reports",
       "/shift",
+      "/checkout",
     ]) {
       expect(layout).toContain(`"${route}":`);
     }

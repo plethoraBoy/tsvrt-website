@@ -156,7 +156,7 @@ describe("auth guard decision", () => {
     const ready = { status: "ready" as const, configured: true, authenticated: true };
     expect(decideRoute(ready)).toBe("app");
     expect(canEnterApp(ready)).toBe(true);
-    expect(decisionTarget("app")).toBe("/pos");
+    expect(decisionTarget("app")).toBe("/dashboard");
     expect(decisionTarget("connect")).toBe("/connect");
   });
 });
