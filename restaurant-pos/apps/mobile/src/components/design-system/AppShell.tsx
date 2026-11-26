@@ -79,19 +79,19 @@ export function AppFooterNav<T extends string>({
               accessibilityRole="tab"
               accessibilityLabel={item.label}
               accessibilityState={{ selected }}
-              className="min-h-16 flex-1 items-center justify-center gap-1 px-1 pt-2"
+              className="min-h-16 flex-1 items-center justify-center"
             >
               {selected ? (
-                <View className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
+                <View className="absolute top-1 h-0.5 w-6 rounded-full bg-primary" />
               ) : null}
-              <View className={selected ? "text-primary" : "text-muted-foreground"}>{item.icon}</View>
-              <Text
-                className={`text-caption ${selected ? "font-bold text-primary" : "font-medium text-muted-foreground"}`}
-                numberOfLines={1}
+              <View
+                className={[
+                  "h-11 w-11 items-center justify-center rounded-full",
+                  selected ? "bg-primary-light shadow-sm" : "bg-transparent",
+                ].join(" ")}
               >
-                {item.label}
-              </Text>
-              {selected ? <View className="h-1 w-1 rounded-full bg-primary" /> : null}
+                {item.icon}
+              </View>
             </PressableScale>
           );
         })}
