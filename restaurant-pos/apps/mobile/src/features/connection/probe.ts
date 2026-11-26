@@ -63,9 +63,10 @@ async function isPairingRejected(response: Response): Promise<boolean> {
 }
 
 /**
- * First confirm the LAN server answers `/health`, then confirm the pairing
- * header is accepted by a protected route (a missing bearer token is expected
- * and still proves the pairing secret was accepted).
+ * Probe a protected API route through the desktop's `/api` proxy. A 401 is the
+ * expected response without a bearer token and proves the proxy and pairing
+ * header are working. The Next standalone server does not expose `/health`, so
+ * probing it would always fail on a correctly paired desktop.
  */
 export async function probeConnection(serverUrl: string, token: string | null, options: ProbeOptions = {}): Promise<ProbeResult> {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -73,20 +74,19 @@ export async function probeConnection(serverUrl: string, token: string | null, o
   const attempts = Math.max(1, options.attempts ?? DEFAULT_PROBE_ATTEMPTS);
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const base = serverUrl.replace(/\/+$/, "");
-  // `/health` is served at the origin root; API routes live under `/api`.
-  const origin = base.replace(/\/api\/?$/, "");
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (attempt > 0) await sleep(backoffDelay(attempt));
     try {
-      const health = await fetchWithTimeout(fetchImpl, `${origin}/health`, token, timeoutMs);
-      if (!health.ok) throw new Error(`Health check failed (${health.status})`);
-
       const protectedCheck = await fetchWithTimeout(fetchImpl, `${base}/auth/me`, token, timeoutMs);
       if (await isPairingRejected(protectedCheck)) {
         return { status: "pairing-invalid", attempts: attempt + 1 };
       }
-      return { status: "online", attempts: attempt + 1 };
+      // 401 (no bearer token yet) and 2xx both prove the API proxy is reachable.
+      if (protectedCheck.ok || protectedCheck.status === 401) {
+        return { status: "online", attempts: attempt + 1 };
+      }
+      throw new Error(`API probe failed (${protectedCheck.status})`);
     } catch {
       // Network/timeout failures are retryable; a pairing rejection is final.
     }

@@ -132,15 +132,14 @@ describe("connection retry backoff", () => {
     expect(backoffDelay(20)).toBe(5000);
   });
 
-  it("reports a valid pairing token as online after two failures", async () => {
-    let healthCalls = 0;
+  it("reports a reachable proxy as online after two failures", async () => {
+    let probeCalls = 0;
     const fetchImpl = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
-      if (url.endsWith("/health")) {
-        healthCalls += 1;
-        if (healthCalls < 3) throw new Error("offline");
-        return new Response('{"status":"ok"}', { status: 200 });
-      }
+      expect(url).toBe("http://192.168.1.5:3000/api/auth/me");
+      probeCalls += 1;
+      if (probeCalls < 3) throw new Error("offline");
+      // No bearer token yet: 401 is the expected, healthy response.
       return new Response("{}", { status: 401 });
     }) as unknown as typeof fetch;
 
@@ -152,12 +151,9 @@ describe("connection retry backoff", () => {
   });
 
   it("detects a rejected pairing token separately from an offline server", async () => {
-    let lastUrl = "";
-    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
-      lastUrl = String(input);
-      if (lastUrl.endsWith("/health")) return new Response('{"status":"ok"}', { status: 200 });
-      return new Response(JSON.stringify({ code: "pairing.invalid" }), { status: 401 });
-    }) as unknown as typeof fetch;
+    const fetchImpl = vi.fn(async () =>
+      new Response(JSON.stringify({ code: "pairing.invalid" }), { status: 401 }),
+    ) as unknown as typeof fetch;
 
     await expect(
       probeConnection("http://192.168.1.5:3000/api", "wrong", { fetchImpl, sleep: async () => undefined }),
