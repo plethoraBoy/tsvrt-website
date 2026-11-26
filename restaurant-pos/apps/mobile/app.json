@@ -62,6 +62,7 @@
         "backgroundColor": "#0B2B33",
         "monochromeImage": "./assets/icons/notification-icon-white.png"
       },
+      "permissions": ["ACCESS_NETWORK_STATE"],
       "predictiveBackGestureEnabled": false
     },
     "web": {
