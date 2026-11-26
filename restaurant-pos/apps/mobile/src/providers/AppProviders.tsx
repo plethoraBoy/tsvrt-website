@@ -7,6 +7,7 @@ import { ToastProvider } from "@/components/design-system";
 import { getApiBaseUrl, setApiBaseUrl } from "@/lib/api";
 import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
 import { installUnhandledRejectionReporter, reportBootFailure } from "@/lib/bootSafety";
+import { RealtimeProvider } from "@/features/realtime/RealtimeProvider";
 import { queryClient } from "@/lib/queryClient";
 import { translate } from "@/lib/i18n";
 import { registerForPushNotifications } from "@/lib/notifications";
@@ -146,7 +147,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
               <AuthProvider initialOfflineAccess={offlineAccess}>
                 <AccessProvider>
                   <ToastProvider>
-                    <SyncProvider>{children}</SyncProvider>
+                    <SyncProvider>
+                      <RealtimeProvider>{children}</RealtimeProvider>
+                    </SyncProvider>
                   </ToastProvider>
                 </AccessProvider>
               </AuthProvider>

@@ -75,6 +75,16 @@ No approval gates were used.
   app and locked, so no new package download or version was introduced; this
   only declares the dependency explicitly for the native bundle.
 
+## Component render tests
+
+- Decision: did not add Jest, `react-test-renderer` or React Native Testing
+  Library in this run; verification uses the repository's existing Vitest
+  source/pure-logic suite.
+- Reason: none of those packages are installed, and adding a second test runner
+  plus a React Native renderer would be a large, unrelated toolchain change.
+  Native component rendering is therefore NOT VERIFIED and is listed in the
+  manual device checklist.
+
 ## Device verification
 
 - Decision: treat all hardware-dependent behavior as NOT VERIFIED in this run.

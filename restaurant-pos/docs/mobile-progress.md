@@ -38,7 +38,16 @@ results are appended here.
 
 ## Phase 3 — Navigation and screen rebuild
 
-- [ ] Rebuild screens one at a time and delete old UI code.
+- [x] Auth connect/login rebuilt in Night Service visual language.
+- [x] POS shell replaced local tab state with URL-synced Expo Router tabs and
+      added Dashboard/Home plus Tables, Kitchen, Customers and Inventory tabs.
+- [x] `APP_ROUTES` and `SCREEN_PERMISSIONS` extended for all shipped screens.
+- [x] POS/cart/checkout rebuilt; double-submit fixed and fake walk-in customer
+      attachment removed.
+- [x] Orders, Products, Reports, Settings and Shift screens rebuilt with the
+      new visual language, layout-matched skeletons and accessible states;
+      logic and permissions preserved.
+- [ ] Missing feature screens workstream in progress.
 
 ## Phase 4 — Reactive state management
 
