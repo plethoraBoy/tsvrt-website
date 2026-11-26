@@ -78,4 +78,13 @@ results are appended here.
 
 ## Phase 7 — Final verification
 
-- [ ] Run full verification, compare to baseline, remove dead code, final report.
+- [x] Typecheck PASS; lint PASS; tests PASS (29 files / 178 tests).
+- [x] expo-doctor PASS, 20/20 checks.
+- [x] Metro bundle export PASS (Android Hermes bundle ~6.6MB).
+- [x] Release APK `BUILD SUCCESSFUL`, 43,005,909 bytes.
+- [x] APK bundle contains rebuilt strings (`Sign out?`, `Sync status`,
+      `Review conflict`, `join:kitchen`, `Print via desktop`).
+- [x] Removed 19 legacy route/component files and 8,160 lines of legacy UI.
+- [x] No `StyleSheet.create` or `useAppTheme().colors/radii/spacing` remains in
+      `apps/mobile/src`.
+- [x] Working tree clean on `feat/native-pos-rebuild`; `main` untouched.
