@@ -221,10 +221,11 @@ export default function MobileServerPage() {
         <div className="panel-body flex flex-col items-center gap-3 text-center">
           {pairingPayload ? (
             <>
+              <p className="text-label font-semibold text-foreground">{info?.url}</p>
               <div className="rounded-[var(--radius-lg)] border border-line bg-white p-3">
                 <QRCodeSVG
                   value={pairingPayload}
-                  size={176}
+                  size={200}
                   level="M"
                   title="Sky View POS pairing code"
                 />
@@ -233,17 +234,30 @@ export default function MobileServerPage() {
                 In the mobile app, tap <strong>Connect</strong> and scan this code. The server
                 address and pairing token are included; no typing is needed.
               </p>
-              <button
-                type="button"
-                className="btn-secondary px-3 py-2 text-sm"
-                onClick={() => {
-                  if (navigator.clipboard?.writeText) {
-                    void navigator.clipboard.writeText(pairingPayload).catch(() => undefined);
-                  }
-                }}
-              >
-                Copy pairing code
-              </button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary px-3 py-2 text-sm"
+                  onClick={() => {
+                    if (navigator.clipboard?.writeText && info?.url) {
+                      void navigator.clipboard.writeText(info.url).catch(() => undefined);
+                    }
+                  }}
+                >
+                  Copy server address
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary px-3 py-2 text-sm"
+                  onClick={() => {
+                    if (navigator.clipboard?.writeText) {
+                      void navigator.clipboard.writeText(pairingPayload).catch(() => undefined);
+                    }
+                  }}
+                >
+                  Copy pairing code
+                </button>
+              </div>
             </>
           ) : (
             <p className="muted max-w-md text-sm">
