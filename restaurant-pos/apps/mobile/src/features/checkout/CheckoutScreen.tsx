@@ -2,19 +2,16 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { API_ROUTES } from "@restaurant-pos/configuration";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import {
-  AppHeader,
   Badge,
   Button,
-  ConnectionBadge,
   EmptyState,
   SkeletonLine,
   StatusBadge,
   haptic,
   useToast,
 } from "@/components/design-system";
-import { useClampedSafeAreaInsets } from "@/hooks/useClampedSafeArea";
 import { sqliteQueueDatabase } from "@/features/offline/db";
 import { buildOfflineSaleRows, enqueueOfflineSale } from "@/features/offline/queue";
 import { classifyFailure } from "@/features/offline/worker";
@@ -76,7 +73,6 @@ export function CheckoutScreen({ onBack }: CheckoutScreenProps) {
   const toast = useToast();
   const { locale } = useLocale();
   const palette = useResolvedPalette();
-  const safeArea = useClampedSafeAreaInsets();
   const connectionStatus = useSessionStore((state) => state.connectionStatus);
   const setPendingSync = useSessionStore((state) => state.setPendingSync);
 
@@ -269,27 +265,26 @@ export function CheckoutScreen({ onBack }: CheckoutScreenProps) {
   }
 
   return (
-    <View className="flex-1 bg-background">
-      <AppHeader
-        title="Checkout"
-        subtitle={`${STEPS[step]} · ${totals.itemCount} items · ${formatMoney(totals.totalMinor, locale)}`}
-        topInset={safeArea.top}
-        actions={
-          <>
-            <ConnectionBadge compact online={connectionStatus === "online"} />
-            {onBack ? (
-              <Button
-                label="Back"
-                variant="ghost"
-                size="sm"
-                iconLeft={<MaterialCommunityIcons name="arrow-left" size={18} color={palette.foreground} />}
-                onPress={onBack}
-                accessibilityLabel="Back to selling"
-              />
-            ) : null}
-          </>
-        }
-      />
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={8}
+    >
+      <View className="flex-row items-center justify-between gap-2 px-4 pt-2">
+        <Text className="min-w-0 flex-1 text-caption text-muted-foreground" numberOfLines={1}>
+          {STEPS[step]} · {totals.itemCount} items · {formatMoney(totals.totalMinor, locale)}
+        </Text>
+        {onBack ? (
+          <Button
+            label="Back"
+            variant="ghost"
+            size="sm"
+            iconLeft={<MaterialCommunityIcons name="arrow-left" size={18} color={palette.foreground} />}
+            onPress={onBack}
+            accessibilityLabel="Back to selling"
+          />
+        ) : null}
+      </View>
 
       {connectionStatus === "offline" ? (
         <View
@@ -539,7 +534,7 @@ export function CheckoutScreen({ onBack }: CheckoutScreenProps) {
           </View>
         </>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -238,7 +238,7 @@ describe("design-system component exports", () => {
 
     const card = read("src/components/design-system/ProductCard.tsx");
     expect(card).toContain("tabular-nums");
-    expect(card).toContain("min-h-12");
+    expect(card).toContain("h-12");
 
     const cart = read("src/components/design-system/CartItemRow.tsx");
     expect(cart).toContain("min-h-12 min-w-12");

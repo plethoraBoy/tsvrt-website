@@ -19,7 +19,7 @@ export interface ProductCardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Menu tile with a 48dp detail target and a separate 48dp quick-add target. */
+/** Menu tile: square image, two-line name, and a bottom-aligned price row. */
 export const ProductCard = memo(function ProductCard({
   id,
   name,
@@ -38,7 +38,7 @@ export const ProductCard = memo(function ProductCard({
 
   return (
     <View
-      className="w-full max-w-md gap-2 rounded-2xl border border-border bg-surface p-3 shadow-sm hover:shadow-md md:p-4"
+      className="w-full gap-2 rounded-2xl border border-border bg-surface p-3 shadow-sm md:p-4"
       style={style}
       accessible
       accessibilityRole="none"
@@ -58,14 +58,14 @@ export const ProductCard = memo(function ProductCard({
             source={{ uri: imageUri }}
             resizeMode="cover"
             resizeMethod="resize"
-            className="h-24 w-full rounded-xl bg-muted md:h-32"
+            className="aspect-square w-full rounded-xl bg-muted"
             accessibilityRole="image"
             accessibilityLabel={name}
             onError={() => setImageFailed(true)}
           />
         ) : (
           <View
-            className="h-24 w-full items-center justify-center rounded-xl bg-muted md:h-32"
+            className="aspect-square w-full items-center justify-center rounded-xl bg-muted"
             accessibilityRole="image"
             accessibilityLabel={`${name} placeholder`}
           >
@@ -74,13 +74,13 @@ export const ProductCard = memo(function ProductCard({
         )}
       </PressableScale>
 
-      <View className="flex-row items-start justify-between gap-2">
+      <View className="min-h-10 flex-row items-start justify-between gap-2">
         <View className="min-w-0 flex-1">
-          <Text className="text-card-title font-semibold text-foreground md:text-title" numberOfLines={2}>
+          <Text className="text-card-title font-bold text-foreground" numberOfLines={2}>
             {name}
           </Text>
           {description ? (
-            <Text className="mt-0.5 text-caption text-muted-foreground" numberOfLines={2}>
+            <Text className="mt-0.5 text-caption text-muted-foreground" numberOfLines={1}>
               {description}
             </Text>
           ) : null}
@@ -88,7 +88,7 @@ export const ProductCard = memo(function ProductCard({
         {badge ? <Badge label={badge} tone={soldOut ? "danger" : "primary"} /> : null}
       </View>
 
-      <View className="flex-row items-center justify-between gap-2">
+      <View className="mt-auto flex-row items-center justify-between gap-2">
         <Text className="text-price font-bold tabular-nums text-foreground" accessibilityRole="text">
           {price}
         </Text>
@@ -100,7 +100,7 @@ export const ProductCard = memo(function ProductCard({
             accessibilityRole="button"
             accessibilityLabel={`Add ${name} to cart`}
             accessibilityState={{ disabled: soldOut }}
-            className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-primary bg-primary px-3 hover:bg-primary-hover active:bg-primary-hover focus:border-ring disabled:opacity-disabled"
+            className="h-12 min-w-12 items-center justify-center rounded-xl border border-primary bg-primary px-3 hover:bg-primary-hover active:bg-primary-hover focus:border-ring disabled:opacity-disabled"
           >
             <MaterialCommunityIcons name="plus" size={20} color={palette.primaryForeground} />
           </PressableScale>

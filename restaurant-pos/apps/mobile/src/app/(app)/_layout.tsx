@@ -5,11 +5,9 @@ import { View } from "react-native";
 import {
   AppFooterNav,
   AppHeader,
-  Button,
   ConfirmationDialog,
   EmptyState,
   LoadingState,
-  StatusBadge,
 } from "@/components/design-system";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
 import { CartScreen } from "@/features/cart/CartScreen";
@@ -84,6 +82,18 @@ const TABS: readonly TabDefinition[] = [
   },
 ];
 
+const SECONDARY_TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/orders": "Orders",
+  "/tables": "Tables",
+  "/kitchen": "Kitchen",
+  "/customers": "Customers",
+  "/inventory": "Inventory",
+  "/reports": "Reports",
+  "/shift": "Shift",
+  "/checkout": "Checkout",
+};
+
 function tabForRoute(pathname: string): TabDefinition | undefined {
   return TABS.find((tab) => tab.route === pathname);
 }
@@ -104,8 +114,6 @@ export default function AppShellLayout() {
   const permissions = sessionPermissions ?? legacyPermissions;
   const accessIsReady = Boolean(sessionPermissions) || accessReady;
   const serverUrl = useSessionStore((state) => state.serverUrl);
-  const connectionStatus = useSessionStore((state) => state.connectionStatus);
-  const pendingSync = useSessionStore((state) => state.pendingSync);
   const signOut = useSessionStore((state) => state.signOut);
   const [signOutOpen, setSignOutOpen] = useState(false);
 
@@ -179,27 +187,12 @@ export default function AppShellLayout() {
     }
   };
 
-  const connectionTone =
-    connectionStatus === "online" ? "online" : connectionStatus === "unknown" ? "checking" : "offline";
-
   return (
     <View className="flex-1 bg-background">
       <AppHeader
-        title={effectiveTab?.title ?? "Skyview POS"}
+        title={SECONDARY_TITLES[pathname] ?? effectiveTab?.title ?? "Skyview POS"}
         subtitle={serverUrl ?? "Not connected"}
         topInset={safeArea.top}
-        actions={
-          <>
-            <StatusBadge status={connectionTone} compact />
-            <StatusBadge
-              status={pendingSync > 0 ? "pending" : "synced"}
-              label={`${pendingSync} pending`}
-              compact
-              accessibilityLabel={`${pendingSync} changes pending sync`}
-            />
-            <Button label="Sign out" variant="ghost" size="sm" onPress={() => setSignOutOpen(true)} />
-          </>
-        }
       />
 
       <View className="min-h-0 w-full max-w-[1100px] flex-1 self-center">

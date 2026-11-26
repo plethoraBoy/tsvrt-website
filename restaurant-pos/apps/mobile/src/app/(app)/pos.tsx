@@ -3,14 +3,12 @@ import { FlashList, type ListRenderItem } from "@shopify/flash-list";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
-  AppHeader,
   AppInput,
   Badge,
   BottomSheet,
   Button,
   Chip,
   ConfirmationDialog,
-  ConnectionBadge,
   EmptyState,
   NumericKeypad,
   PressableScale,
@@ -21,7 +19,6 @@ import {
   ToastProvider,
   useToast,
 } from "@/components/design-system";
-import { useClampedSafeAreaInsets } from "@/hooks/useClampedSafeArea";
 import {
   BarCodeScanner,
   CartPanel,
@@ -30,7 +27,6 @@ import {
   cartPresentationForWidth,
   parseMoneyInputToMinor,
   productColumnsForWidth,
-  sellLayoutForWidth,
   toCartLine,
   useSellCategories,
   useSellProducts,
@@ -85,10 +81,8 @@ function SellScreen() {
   const toast = useToast();
   const { locale } = useLocale();
   const palette = useResolvedPalette();
-  const safeArea = useClampedSafeAreaInsets();
   const { can } = useAccess();
   const { width } = useWindowDimensions();
-  const layout = sellLayoutForWidth(width);
   const columns = productColumnsForWidth(width);
   const presentation = cartPresentationForWidth(width);
 
@@ -325,41 +319,6 @@ function SellScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <AppHeader
-        title="Sell"
-        subtitle={`${visibleProducts.length} products · ${layout === "tablet" ? "Tablet" : "Phone"} layout`}
-        topInset={safeArea.top}
-        actions={
-          <>
-            <ConnectionBadge compact online={connectionStatus === "online"} />
-            <Button
-              label="Scan barcode"
-              variant="secondary"
-              size="sm"
-              iconLeft={<MaterialCommunityIcons name="barcode-scan" size={18} color={palette.foreground} />}
-              onPress={() => setScannerOpen(true)}
-              accessibilityLabel="Scan barcode"
-            />
-            <Button
-              label="Checkout"
-              size="sm"
-              iconLeft={<MaterialCommunityIcons name="cash-register" size={18} color={palette.primaryForeground} />}
-              onPress={handleCheckout}
-              accessibilityLabel="Go to checkout"
-            />
-            <PressableScale
-              onPress={() => void productsQuery.refetch()}
-              haptic="selection"
-              accessibilityRole="button"
-              accessibilityLabel="Refresh products"
-              className="min-h-12 min-w-12 items-center justify-center rounded-xl border border-border bg-surface"
-            >
-              <MaterialCommunityIcons name="refresh" size={18} color={palette.foreground} />
-            </PressableScale>
-          </>
-        }
-      />
-
       {cart.held ? (
         <View className="mx-4 mt-3 min-h-12 flex-row items-center gap-2 rounded-xl border border-warning bg-surface px-3 py-2">
           <MaterialCommunityIcons name="pause-circle-outline" size={18} color={palette.warning} />
@@ -409,12 +368,34 @@ function SellScreen() {
         <View className="min-h-0 min-w-0 flex-1">
           {presentation === "sheet" ? (
             <View className="gap-3 px-4 pt-3">
-              <SearchBar
-                value={search}
-                onChangeText={setSearch}
-                placeholder="Search products"
-                accessibilityLabel="Search products"
-              />
+              <View className="flex-row items-center gap-2">
+                <View className="min-w-0 flex-1">
+                  <SearchBar
+                    value={search}
+                    onChangeText={setSearch}
+                    placeholder="Search products"
+                    accessibilityLabel="Search products"
+                  />
+                </View>
+                <PressableScale
+                  onPress={() => setScannerOpen(true)}
+                  haptic="selection"
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan barcode"
+                  className="h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface"
+                >
+                  <MaterialCommunityIcons name="barcode-scan" size={20} color={palette.foreground} />
+                </PressableScale>
+                <PressableScale
+                  onPress={() => void productsQuery.refetch()}
+                  haptic="selection"
+                  accessibilityRole="button"
+                  accessibilityLabel="Refresh products"
+                  className="h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface"
+                >
+                  <MaterialCommunityIcons name="refresh" size={20} color={palette.foreground} />
+                </PressableScale>
+              </View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -434,13 +415,33 @@ function SellScreen() {
               </ScrollView>
             </View>
           ) : (
-            <View className="px-6 pt-3">
-              <SearchBar
-                value={search}
-                onChangeText={setSearch}
-                placeholder="Search products"
-                accessibilityLabel="Search products"
-              />
+            <View className="flex-row items-center gap-2 px-6 pt-3">
+              <View className="min-w-0 flex-1">
+                <SearchBar
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Search products"
+                  accessibilityLabel="Search products"
+                />
+              </View>
+              <PressableScale
+                onPress={() => setScannerOpen(true)}
+                haptic="selection"
+                accessibilityRole="button"
+                accessibilityLabel="Scan barcode"
+                className="h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface"
+              >
+                <MaterialCommunityIcons name="barcode-scan" size={20} color={palette.foreground} />
+              </PressableScale>
+              <PressableScale
+                onPress={() => void productsQuery.refetch()}
+                haptic="selection"
+                accessibilityRole="button"
+                accessibilityLabel="Refresh products"
+                className="h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface"
+              >
+                <MaterialCommunityIcons name="refresh" size={20} color={palette.foreground} />
+              </PressableScale>
             </View>
           )}
 

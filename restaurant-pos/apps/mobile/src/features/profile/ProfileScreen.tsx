@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Text, View } from "react-native";
-import { AppCard, Badge, Button, PressableScale } from "@/components/design-system";
+import { AppCard, Badge, Button, ConfirmationDialog, PressableScale } from "@/components/design-system";
 import { canUseScreen, type ScreenKey } from "@/features/settings/screenAccess";
 import { useResolvedPalette } from "@/theme/useResolvedPalette";
 import { useSessionStore } from "@/store/session";
@@ -28,6 +29,8 @@ export function ProfileScreen() {
   const palette = useResolvedPalette();
   const user = useSessionStore((state) => state.user);
   const permissions = useSessionStore((state) => state.user?.permissions ?? null);
+  const signOut = useSessionStore((state) => state.signOut);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const visible = MODULES.filter((module) => canUseScreen(permissions, module.key));
 
   return (
@@ -78,7 +81,26 @@ export function ProfileScreen() {
         ) : null}
       </View>
 
-      <Button label="Open full settings" variant="outline" onPress={() => router.push("/settings")} />
+      <View className="flex-row gap-2">
+        <View className="min-w-0 flex-1">
+          <Button label="Open full settings" variant="outline" onPress={() => router.push("/settings")} block />
+        </View>
+        <View className="min-w-0 flex-1">
+          <Button label="Sign out" variant="danger" onPress={() => setSignOutOpen(true)} block />
+        </View>
+      </View>
+
+      <ConfirmationDialog
+        visible={signOutOpen}
+        title="Sign out?"
+        description="You will need your PIN to sign back in."
+        confirmLabel="Sign out"
+        onCancel={() => setSignOutOpen(false)}
+        onConfirm={() => {
+          setSignOutOpen(false);
+          void signOut().then(() => router.replace("/login"));
+        }}
+      />
     </View>
   );
 }
