@@ -16,6 +16,11 @@
     --brass-bright: 212 168 83;
     --brass-soft: 224 194 122;
     --on-brass: 26 23 19;
+    /* Text-safe brass: >=4.8:1 on every light surface (canvas, canvas-2,
+       surface), so small brass text and focus rings pass AA. Fills keep the
+       brighter --brass. */
+    --brass-ink: 130 95 29;
+    --brass-deep: 111 78 21;
 
     /* Luxury hospitality tokens: champagne gold ramp and warm ivory ink. */
     --luxury-ivory: 245 239 230;
@@ -65,6 +70,9 @@
     --brass-bright: 212 168 83;
     --brass-soft: 224 194 122;
     --on-brass: 18 16 13;
+    /* Dark canvas already gives brass 7:1, so text tokens reuse the fill ramp. */
+    --brass-ink: 197 145 53;
+    --brass-deep: 212 168 83;
 
     /* Luxury hospitality tokens — champagne gold ramp and warm ivory ink. */
     --luxury-ivory: 245 239 230;
@@ -159,7 +167,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--brass));
+    outline: 2px solid rgb(var(--brass-ink));
     outline-offset: 3px;
   }
 
@@ -206,7 +214,7 @@
   }
 
   .eyebrow {
-    @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass;
+    @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass-ink;
   }
 
   .eyebrow-line {
@@ -238,7 +246,7 @@
   }
 
   .field {
-    @apply min-h-[48px] w-full rounded-xl border border-line/15 bg-surface px-4 text-sm text-ink placeholder:text-muted transition-colors duration-200 hover:border-line/25 focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/25;
+    @apply min-h-[48px] w-full rounded-xl border border-line/15 bg-surface px-4 text-sm text-ink placeholder:text-muted transition-colors duration-200 hover:border-line/25 focus:border-brass-ink focus:outline-none focus:ring-2 focus:ring-brass/25;
   }
 
   .field-dark {

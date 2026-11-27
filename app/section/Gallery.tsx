@@ -119,14 +119,14 @@ export default function GallerySection() {
             title={
               <>
                 A glimpse of the{" "}
-                <em className="signature not-italic text-brass">skyline.</em>
+                <em className="signature not-italic text-brass-ink">skyline.</em>
               </>
             }
             description="Sunset, dinner, the city after dark. A few frames from the rooftop."
             className="max-w-2xl"
           />
           <GsapReveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
-            <Expand className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
+            <Expand className="h-3.5 w-3.5 text-brass-ink" aria-hidden="true" />
             Tap any frame to open
           </GsapReveal>
         </div>

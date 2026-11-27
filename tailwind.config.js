@@ -38,6 +38,9 @@ module.exports = {
           DEFAULT: "rgb(var(--brass) / <alpha-value>)",
           bright: "rgb(var(--brass-bright) / <alpha-value>)",
           soft: "rgb(var(--brass-soft) / <alpha-value>)",
+          // Text/focus variants: AA-safe on light canvas, same as brass on dark.
+          ink: "rgb(var(--brass-ink) / <alpha-value>)",
+          deep: "rgb(var(--brass-deep) / <alpha-value>)",
         },
         luxury: {
           DEFAULT: "rgb(var(--luxury-gold) / <alpha-value>)",

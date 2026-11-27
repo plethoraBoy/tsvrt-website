@@ -39,7 +39,7 @@ export function SectionHeading({
         className={cn("eyebrow", align === "center" && "justify-center")}
         data-gsap="heading-eyebrow"
       >
-        <span className="text-brass">{index}</span>
+        <span className="text-brass-ink">{index}</span>
         <span className="eyebrow-line" aria-hidden="true" />
         <span>{label}</span>
       </p>

@@ -51,7 +51,7 @@ const variantStyles: Record<
   info: {
     icon: Info,
     ring: "border-brass/30",
-    iconClass: "text-brass",
+    iconClass: "text-brass-ink",
   },
 };
 

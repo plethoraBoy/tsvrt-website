@@ -60,7 +60,7 @@ export default function BanquetSection() {
           title={
             <>
               Your occasion, under the{" "}
-              <em className="signature not-italic text-brass">open sky.</em>
+              <em className="signature not-italic text-brass-ink">open sky.</em>
             </>
           }
           description="The SkyView banquet floor is a private room with a public view, built for the moments that deserve more than a regular table."
@@ -127,13 +127,13 @@ export default function BanquetSection() {
                 aria-label={`Plan a ${title.toLowerCase()}`}
                 className="group gsap-hover-lift flex min-h-[180px] flex-col justify-between rounded-[2rem] border border-line/10 bg-surface p-5 text-left transition-colors hover:border-brass/30"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass transition-transform duration-300 group-hover:rotate-6">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink transition-transform duration-300 group-hover:rotate-6">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="mt-6">
                   <h3 className="text-lg font-semibold text-ink">{title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted">{copy}</p>
-                  <span className="mt-4 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass">
+                  <span className="mt-4 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-ink">
                     Plan this
                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>
@@ -149,7 +149,7 @@ export default function BanquetSection() {
         >
           {amenities.map(({ icon: Icon, label }) => (
             <div key={label} className="flex items-center gap-3 px-2 py-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brass/10 text-brass">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brass/10 text-brass-ink">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="text-sm font-medium text-ink">{label}</span>

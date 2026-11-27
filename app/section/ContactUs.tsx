@@ -19,7 +19,7 @@ export default function ContactSection() {
           title={
             <>
               Find us above{" "}
-              <em className="signature not-italic text-brass">Ambattur.</em>
+              <em className="signature not-italic text-brass-ink">Ambattur.</em>
             </>
           }
           description="Questions about the menu, a reservation or a celebration? Call us, send an email, or simply come up."
@@ -29,7 +29,7 @@ export default function ContactSection() {
         <div className="mt-10 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
           <div className="grid gap-4">
             <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
                 <MapPin className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-5 text-lg font-semibold text-ink">Visit us</h3>
@@ -44,7 +44,7 @@ export default function ContactSection() {
                 href={site.mapLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-brass-bright"
+                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-ink transition-colors hover:text-brass-deep"
               >
                 Get directions
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -53,7 +53,7 @@ export default function ContactSection() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-5 text-lg font-semibold text-ink">Hours</h3>
@@ -62,7 +62,7 @@ export default function ContactSection() {
               </GsapReveal>
 
               <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
                   <Phone className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-5 text-lg font-semibold text-ink">Talk to us</h3>

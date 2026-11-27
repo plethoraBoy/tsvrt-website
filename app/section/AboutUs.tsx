@@ -94,8 +94,7 @@ export default function AboutUsSection() {
                 />
               </motion.div>
 
-              <div className="absolute -left-3 top-8 hidden items-center gap-2 rounded-full border border-line/15 bg-surface px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted shadow-lg sm:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
+              <div className="absolute -left-3 top-8 hidden items-center rounded-full border border-line/15 bg-surface px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted shadow-lg sm:flex">
                 Rooftop dining
               </div>
             </div>
@@ -108,7 +107,7 @@ export default function AboutUsSection() {
               title={
                 <>
                   A table with a view, and a reason to{" "}
-                  <em className="signature not-italic text-brass">linger.</em>
+                  <em className="signature not-italic text-brass-ink">linger.</em>
                 </>
               }
               description="SkyView was built around a simple idea: the best evenings are the ones that take their time. A long dinner, a changing skyline and a kitchen that can move from Chennai to Mexico without missing a beat."
@@ -131,7 +130,7 @@ export default function AboutUsSection() {
                   transition={springs.soft}
                   className="rounded-2xl border border-line/10 bg-surface/70 p-4"
                 >
-                  <Icon className="h-4 w-4 text-brass" aria-hidden="true" />
+                  <Icon className="h-4 w-4 text-brass-ink" aria-hidden="true" />
                   <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">{copy}</p>
                 </motion.div>

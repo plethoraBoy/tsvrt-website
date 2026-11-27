@@ -202,7 +202,7 @@ export default function Navbar() {
         <MotionLink
           href="#home"
           aria-label="The SkyView Rooftop, back to top"
-          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass"
+          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-ink"
         >
           <span
             className={cn(
@@ -455,19 +455,19 @@ export default function Navbar() {
                       className="group flex min-h-[58px] items-center justify-between gap-4 border-b border-line/10 py-3 text-ink"
                     >
                       <span className="flex items-baseline gap-4">
-                        <span className="w-5 text-[10px] font-semibold tracking-[0.16em] text-brass">
+                        <span className="w-5 text-[10px] font-semibold tracking-[0.16em] text-brass-ink">
                           {item.index}
                         </span>
                         <span
                           className={cn(
-                            "display text-[2rem] leading-none transition-colors group-hover:text-brass",
-                            active ? "text-brass" : "text-ink",
+                            "display text-[2rem] leading-none transition-colors group-hover:text-brass-ink",
+                            active ? "text-brass-ink" : "text-ink",
                           )}
                         >
                           {item.label}
                         </span>
                       </span>
-                      <ArrowUpRight className="h-5 w-5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass" />
+                      <ArrowUpRight className="h-5 w-5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass-ink" />
                     </motion.a>
                   );
                 })}

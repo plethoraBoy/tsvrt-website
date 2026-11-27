@@ -27,7 +27,7 @@ export default function BookingSection() {
       <div className="container-x relative z-10 grid gap-8 lg:grid-cols-[1fr_0.95fr] lg:items-center lg:gap-12">
         <GsapReveal variant="slide-left">
           <p className="eyebrow text-[#C59135]">
-            <span className="text-[#C59135]/60">07</span>
+            <span className="text-[#C59135]/80">07</span>
             <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
             Reservations
           </p>

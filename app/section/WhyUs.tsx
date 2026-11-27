@@ -32,14 +32,14 @@ export default function WhyUsSection() {
             title={
               <>
                 More than a meal.{" "}
-                <em className="signature not-italic text-brass">A whole evening.</em>
+                <em className="signature not-italic text-brass-ink">A whole evening.</em>
               </>
             }
             description="The food is the reason you come. The rooftop, the music and the people are the reason you stay."
             className="max-w-2xl"
           />
           <GsapReveal delay={0.1} className="hidden shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted md:flex">
-            <Sparkles className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-brass-ink" aria-hidden="true" />
             Rooftop · Live music · Private dining
           </GsapReveal>
         </div>
@@ -86,7 +86,7 @@ export default function WhyUsSection() {
            
           >
             <div className="flex items-start justify-between">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
                 <Music2 className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="flex h-8 items-end gap-1" aria-hidden="true">
@@ -116,7 +116,7 @@ export default function WhyUsSection() {
             className="rounded-[2rem] border border-line/10 bg-surface p-6 md:col-span-1 lg:row-span-1"
            
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
               <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
             </span>
             <h3 className="mt-5 text-lg font-semibold text-ink">Five cuisines</h3>
@@ -164,7 +164,7 @@ export default function WhyUsSection() {
             className="rounded-[2rem] border border-line/10 bg-surface p-6 md:col-span-1 lg:row-span-1"
            
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
               <HeartHandshake className="h-5 w-5" aria-hidden="true" />
             </span>
             <h3 className="mt-5 text-lg font-semibold text-ink">Warm service</h3>

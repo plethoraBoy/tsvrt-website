@@ -1,8 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowUpRight, Clock, MapPin, UtensilsCrossed, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Clock,
+  MapPin,
+  Pause,
+  Play,
+  UtensilsCrossed,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { FlipWords } from "../components/ui/flip-words";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Magnetic } from "../components/ui/Magnetic";
@@ -18,7 +28,32 @@ const restaurantWords = [
 
 export default function HeroSection() {
   const [isMuted, setIsMuted] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const reduceMotion = useReducedMotion();
+
+  // The hero video loops indefinitely, so it needs a pause control, and it
+  // must not autoplay for visitors who prefer reduced motion.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !reduceMotion) return;
+    video.pause();
+    setIsPaused(true);
+  }, [reduceMotion]);
+
+  const togglePlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      video
+        .play()
+        .then(() => setIsPaused(false))
+        .catch(() => {});
+    } else {
+      video.pause();
+      setIsPaused(true);
+    }
+  };
 
   return (
     <section
@@ -27,6 +62,7 @@ export default function HeroSection() {
       className="relative min-h-[100svh] overflow-hidden bg-[#0c0b09] text-white"
     >
       <video
+        ref={videoRef}
         src="/assets/video/TheSkyviewRooftop.mp4"
         poster="/assets/restuarant-img/night_view.jpg"
         autoPlay
@@ -66,7 +102,7 @@ export default function HeroSection() {
             </span>
             <span className="block" data-gsap="hero-line">
               the{" "}
-              <em className="signature not-signature not-italic text-[#C59135]">ordinary.</em>
+              <em className="signature not-italic text-[#C59135]">ordinary.</em>
             </span>
           </h1>
 
@@ -130,6 +166,26 @@ export default function HeroSection() {
                   />
                 </span>
               </a>
+
+              <button
+                type="button"
+                onClick={togglePlayback}
+                aria-label={isPaused ? "Play background video" : "Pause background video"}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:border-white/40 hover:bg-black/70"
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isPaused ? "paused" : "playing"}
+                    initial={{ opacity: 0, scale: 0.7 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.7 }}
+                    transition={eases.quick}
+                    className="block"
+                  >
+                    {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </motion.span>
+                </AnimatePresence>
+              </button>
 
               <button
                 type="button"

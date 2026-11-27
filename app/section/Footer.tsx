@@ -10,7 +10,7 @@ import {
   MapPin,
   Phone,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
@@ -62,6 +62,26 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [policy, setPolicy] = useState<PolicyKey | null>(null);
   const [policyOpen, setPolicyOpen] = useState(false);
+  const [openNow, setOpenNow] = useState<boolean | null>(null);
+
+  // Live open/closed state, evaluated in the restaurant's own timezone so the
+  // status dot marks a real state instead of decoration.
+  useEffect(() => {
+    const check = () => {
+      const hour = Number(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          hourCycle: "h23",
+        }).format(new Date()),
+      );
+      const { openHour, closeHour } = site.hoursRange;
+      setOpenNow(hour >= openHour && hour < closeHour);
+    };
+    check();
+    const id = window.setInterval(check, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const activePolicy = policy ? policies[policy] : null;
   const closePolicy = useCallback(() => setPolicyOpen(false), []);
@@ -90,7 +110,7 @@ export default function Footer() {
           <div className="relative z-10 flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="eyebrow text-[#C59135]">
-                <span className="text-[#C59135]/60">09</span>
+                <span className="text-[#C59135]/80">09</span>
                 <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
                 One last thing
               </p>
@@ -135,7 +155,7 @@ export default function Footer() {
           <div className="lg:col-span-5">
             <a
               href="#home"
-              className="inline-flex min-h-[44px] items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass"
+              className="inline-flex min-h-[44px] items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-ink"
               aria-label="The SkyView Rooftop, back to top"
             >
               <span className="relative h-11 w-11 overflow-hidden rounded-full border border-line/15">
@@ -169,17 +189,26 @@ export default function Footer() {
               skyline views and a room for the moments that matter.
             </p>
 
-            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-line/15 bg-surface px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              </span>
-              {site.hoursLabel} · {site.hours}
+            <div
+              className="mt-6 inline-flex items-center gap-2 rounded-full border border-line/15 bg-surface px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted"
+              title={`${site.hoursLabel} · ${site.hours}`}
+            >
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  openNow ? "bg-emerald-500" : "bg-muted/70"
+                }`}
+                aria-hidden="true"
+              />
+              {openNow === null
+                ? `${site.hoursLabel} · ${site.hours}`
+                : openNow
+                  ? `Open now · closes ${site.hoursRange.closesAt}`
+                  : `Closed · opens ${site.hoursRange.opensAt}`}
             </div>
           </div>
 
           <nav className="lg:col-span-3" aria-label="Footer">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink">
               Explore
             </h3>
             <GsapStagger className="mt-4 flex flex-col" stagger={0.05}>
@@ -197,7 +226,7 @@ export default function Footer() {
                     {item.label}
                   </span>
                   <ArrowUpRight
-                    className="h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass"
+                    className="h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass-ink"
                     aria-hidden="true"
                   />
                 </motion.a>
@@ -206,7 +235,7 @@ export default function Footer() {
           </nav>
 
           <div className="lg:col-span-2">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink">
               Visit
             </h3>
             <address className="mt-4 space-y-1 text-sm not-italic leading-relaxed text-muted">
@@ -218,7 +247,7 @@ export default function Footer() {
               href={site.mapLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:text-brass-bright"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-ink transition-colors hover:text-brass-deep"
             >
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               Get directions
@@ -226,7 +255,7 @@ export default function Footer() {
           </div>
 
           <div className="lg:col-span-2">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink">
               Contact
             </h3>
             <ul className="mt-4 space-y-2 text-sm">
@@ -235,7 +264,7 @@ export default function Footer() {
                   href={site.phoneHref}
                   className="group flex min-h-[44px] items-center gap-2.5 text-muted transition-colors hover:text-ink"
                 >
-                  <Phone className="h-3.5 w-3.5 text-brass" aria-hidden="true" />
+                  <Phone className="h-3.5 w-3.5 text-brass-ink" aria-hidden="true" />
                   <span className="link-underline">{site.phone}</span>
                 </a>
               </li>
@@ -244,12 +273,12 @@ export default function Footer() {
                   href={site.emailHref}
                   className="group flex min-h-[44px] items-center gap-2.5 text-muted transition-colors hover:text-ink"
                 >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-brass" aria-hidden="true" />
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-brass-ink" aria-hidden="true" />
                   <span className="link-underline break-all">{site.email}</span>
                 </a>
               </li>
               <li className="flex min-h-[44px] items-center gap-2.5 text-muted">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-brass" aria-hidden="true" />
+                <Clock className="h-3.5 w-3.5 shrink-0 text-brass-ink" aria-hidden="true" />
                 <span>{site.hours}</span>
               </li>
             </ul>

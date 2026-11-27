@@ -40,7 +40,7 @@ export function EventsSection() {
             title={
               <>
                 Made for the moments{" "}
-                <em className="signature not-italic text-brass">that matter.</em>
+                <em className="signature not-italic text-brass-ink">that matter.</em>
               </>
             }
             description="A birthday, a proposal, a team dinner or just a Tuesday that deserves better. Tell us the occasion and we will build the evening around it."

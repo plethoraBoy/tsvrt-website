@@ -19,12 +19,12 @@ export default function NotFound() {
       />
       <div className="relative z-10 max-w-xl text-center">
         <p className="eyebrow justify-center">
-          <span className="text-brass">404</span>
+          <span className="text-brass-ink">404</span>
           <span className="eyebrow-line" aria-hidden="true" />
           Off the map
         </p>
         <h1 className="display mt-6 text-5xl leading-[0.98] text-ink sm:text-7xl">
-          This table doesn&apos;t <em className="signature not-italic text-brass">exist.</em>
+          This table doesn&apos;t <em className="signature not-italic text-brass-ink">exist.</em>
         </h1>
         <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-muted">
           The page you were looking for has moved, or never made it past the

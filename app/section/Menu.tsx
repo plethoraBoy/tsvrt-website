@@ -56,7 +56,7 @@ export default function MenuSection() {
             title={
               <>
                 Five cuisines. One{" "}
-                <em className="signature not-italic text-brass">skyline.</em>
+                <em className="signature not-italic text-brass-ink">skyline.</em>
               </>
             }
             description="A menu built for sharing, grazing and long conversations. Search for a dish, or follow a cuisine."
@@ -137,7 +137,7 @@ export default function MenuSection() {
             <button
               type="button"
               onClick={clearFilters}
-              className="min-h-[44px] font-medium text-brass transition-colors hover:text-brass-bright"
+              className="min-h-[44px] font-medium text-brass-ink transition-colors hover:text-brass-deep"
             >
               Clear filters
             </button>
@@ -219,7 +219,7 @@ export default function MenuSection() {
                     <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
                       {item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
                     </span>
-                    <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass">
+                    <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-ink">
                       Reserve
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                     </span>

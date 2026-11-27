@@ -403,7 +403,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
                             <span
                               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
                                 active
-                                  ? "border-brass/30 bg-brass/10 text-brass"
+                                  ? "border-brass/30 bg-brass/10 text-brass-ink"
                                   : "border-line/10 bg-ink/[0.03] text-muted"
                               }`}
                             >

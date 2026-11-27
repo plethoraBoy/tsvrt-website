@@ -3,7 +3,7 @@
   legalName: "The SkyView Rooftop Multicuisine Restaurant",
   tagline: "Dining above the ordinary",
   description:
-    "A rooftop multicuisine restaurant above Ambattur, Chennai â€” five cuisines, skyline views, live music and private celebrations.",
+    "A rooftop multicuisine restaurant above Ambattur, Chennai. Five cuisines, skyline views, live music and private celebrations.",
   phone: "+91 9080 226 632",
   phoneHref: "tel:+919080226632",
   whatsapp: "+91 9080 226 632",
@@ -16,8 +16,10 @@
     line3: "Tamil Nadu 600053",
     full: "No. 22, 3rd Floor, Ambattur Red Hills Road, Ambattur, Chennai, Tamil Nadu 600053",
   },
-  hours: "12:00 PM â€“ 11:00 PM",
+  hours: "12:00 PM to 11:00 PM",
   hoursLabel: "Open every day",
+  // Source for the live "open now" chip in the footer; mirrors the schema hours in app/page.tsx.
+  hoursRange: { openHour: 12, closeHour: 23, opensAt: "12:00 PM", closesAt: "11:00 PM" },
   mapEmbed:
     "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3885.5290633073746!2d80.1532915402157!3d13.128993087254305!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a5263ce30c1aded%3A0xb73ad5e084920af!2sThe%20SkyView%20Rooftop%20Multicuisine%20Restaurant!5e0!3m2!1sen!2sin!4v1748901270309!5m2!1sen!2sin",
   mapLink:
