@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight, Clock, MapPin, UtensilsCrossed, Volume2, Volu
 import { FlipWords } from "../components/ui/flip-words";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Magnetic } from "../components/ui/Magnetic";
-import { eases, springs } from "@/lib/motion";
+import { eases } from "@/lib/motion";
 import { site } from "@/lib/site";
 
 const restaurantWords = [
@@ -59,7 +59,7 @@ export default function HeroSection() {
             data-gsap="hero-title"
           >
             <span className="sr-only">
-              The SkyView Rooftop Multicuisine Restaurant —{" "}
+              The SkyView Rooftop Multicuisine Restaurant,{" "}
             </span>
             <span className="block" data-gsap="hero-line">
               Dining above
@@ -93,7 +93,7 @@ export default function HeroSection() {
               </ButtonLink>
             </Magnetic>
             <ButtonLink href="#menu" variant="light" className="group px-7">
-              Explore the menu
+              Browse the menu
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </ButtonLink>
           </div>
@@ -135,7 +135,7 @@ export default function HeroSection() {
                 type="button"
                 onClick={() => setIsMuted((muted) => !muted)}
                 aria-label={isMuted ? "Unmute background video" : "Mute background video"}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-black/55"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:border-white/40 hover:bg-black/70"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span

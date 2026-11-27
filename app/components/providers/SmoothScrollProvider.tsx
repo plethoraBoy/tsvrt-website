@@ -1,10 +1,17 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import Lenis from "lenis";
-import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { ScrollTrigger } from "@/lib/gsap";
 
-const SmoothScrollContext = createContext<Lenis | null>(null);
+const SmoothScrollContext = createContext<RefObject<Lenis | null> | null>(null);
 
 export const useSmoothScroll = () => useContext(SmoothScrollContext);
 
@@ -15,7 +22,7 @@ export const useSmoothScroll = () => useContext(SmoothScrollContext);
  * instance at all.
  */
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
-  const [lenis, setLenis] = useState<Lenis | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -29,7 +36,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       touchMultiplier: 2,
       autoRaf: true,
     });
-    setLenis(instance);
+    lenisRef.current = instance;
 
     instance.on("scroll", ScrollTrigger.update);
     ScrollTrigger.refresh();
@@ -37,11 +44,11 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     return () => {
       instance.off("scroll", ScrollTrigger.update);
       instance.destroy();
-      setLenis(null);
+      lenisRef.current = null;
     };
   }, []);
 
   return (
-    <SmoothScrollContext.Provider value={lenis}>{children}</SmoothScrollContext.Provider>
+    <SmoothScrollContext.Provider value={lenisRef}>{children}</SmoothScrollContext.Provider>
   );
 }

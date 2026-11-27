@@ -72,6 +72,9 @@ export function EventsSection() {
         ref={railRef}
         data-gsap="rail"
         onScroll={handleScroll}
+        tabIndex={0}
+        role="region"
+        aria-label="Occasions carousel"
         className="no-scrollbar mt-9 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 lg:px-10"
       >
         {occasions.map((item, index) => (
@@ -100,7 +103,7 @@ export function EventsSection() {
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
-                <span className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-md">
+                <span className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/85">
                   {item.category}
                 </span>
                 <span className="absolute right-5 top-5 text-[10px] font-semibold tracking-[0.16em] text-white/80">

@@ -63,7 +63,7 @@ export default function BanquetSection() {
               <em className="signature not-italic text-brass">open sky.</em>
             </>
           }
-          description="The SkyView banquet floor is a private room with a public view — built for the moments that deserve more than a regular table."
+          description="The SkyView banquet floor is a private room with a public view, built for the moments that deserve more than a regular table."
           className="max-w-3xl"
         />
 

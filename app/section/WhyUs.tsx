@@ -121,7 +121,7 @@ export default function WhyUsSection() {
             </span>
             <h3 className="mt-5 text-lg font-semibold text-ink">Five cuisines</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Continental, Chinese, Italian, Mexican and Indian — one kitchen,
+              Continental, Chinese, Italian, Mexican and Indian, one kitchen,
               no compromises.
             </p>
           </GsapReveal>
@@ -169,7 +169,7 @@ export default function WhyUsSection() {
             </span>
             <h3 className="mt-5 text-lg font-semibold text-ink">Warm service</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              A team that remembers how you like your evening — and makes sure
+              A team that remembers how you like your evening, and makes sure
               the table feels like yours.
             </p>
           </GsapReveal>

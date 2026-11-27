@@ -305,7 +305,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {isOpen ? (
           <motion.div
-            className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[12vh] backdrop-blur-md sm:pt-[16vh]"
+            className="fixed inset-0 z-[80] flex items-start justify-center bg-black/60 px-4 pt-[12vh] sm:pt-[16vh]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -323,7 +323,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
               transition={springs.modal}
               onClick={(event) => event.stopPropagation()}
               onKeyDown={onPanelKeyDown}
-              className="w-full max-w-xl overflow-hidden rounded-3xl border border-line/15 bg-surface/95 shadow-2xl shadow-black/40 backdrop-blur-2xl"
+              className="w-full max-w-xl overflow-hidden rounded-3xl border border-line/15 bg-surface shadow-2xl shadow-black/40"
             >
               <div className="flex items-center gap-3 border-b border-line/10 px-4">
                 <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />

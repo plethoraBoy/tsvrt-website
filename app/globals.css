@@ -18,7 +18,7 @@
     --brass-soft: 224 194 122;
     --on-brass: 26 23 19;
 
-    /* Luxury hospitality tokens — champagne gold ramp and warm ivory ink. */
+    /* Luxury hospitality tokens: champagne gold ramp and warm ivory ink. */
     --luxury-ivory: 245 239 230;
     --luxury-ink: 12 11 9;
     --luxury-gold: 201 169 106;
@@ -102,6 +102,14 @@
 
   * {
     @apply border-line/10;
+  }
+
+  :where(a[href], button, summary, select, label[for], [role="button"], [role="tab"], [role="switch"]) {
+    cursor: pointer;
+  }
+
+  :where(button:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
   }
 
   html {
@@ -190,7 +198,7 @@
     line-height: 0.98;
   }
 
-  /* Restaurant signature face — wordmark and headline flourishes. */
+  /* Restaurant signature face for wordmark and headline flourishes. */
   .signature {
     font-family: var(--font-signature), Georgia, Cambria, serif;
     font-weight: 400;
@@ -263,20 +271,6 @@
     mix-blend-mode: overlay;
   }
 
-  /* Luxury hospitality utilities. */
-  .luxury-text {
-    @apply bg-clip-text text-transparent;
-    background-image: var(--luxury-gold-gradient);
-  }
-
-  .glass-card {
-    @apply rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-2xl;
-  }
-
-  .luxury-glow {
-    box-shadow: 0 0 40px rgba(201, 169, 106, 0.12);
-  }
-
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -319,6 +313,11 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .gsap-hover-lift,
+  .gsap-hover-lift:hover {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 @layer utilities {
@@ -327,13 +326,5 @@
   }
   .gsap-hover-lift:hover {
     transform: translateY(-4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gsap-hover-lift,
-  .gsap-hover-lift:hover {
-    transition: none !important;
-    transform: none !important;
   }
 }

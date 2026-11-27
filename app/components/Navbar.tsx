@@ -201,7 +201,7 @@ export default function Navbar() {
       <div className="container-x flex h-[72px] items-center justify-between gap-4">
         <MotionLink
           href="#home"
-          aria-label="The SkyView Rooftop — back to top"
+          aria-label="The SkyView Rooftop, back to top"
           className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass"
         >
           <span

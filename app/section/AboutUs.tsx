@@ -5,7 +5,6 @@ import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
 import { useRef } from "react";
 import { Compass, Leaf, Sparkles } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
-import { GsapParallax } from "../components/motion/GsapParallax";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Counter } from "../components/ui/Counter";
@@ -95,7 +94,7 @@ export default function AboutUsSection() {
                 />
               </motion.div>
 
-              <div className="absolute -left-3 top-8 hidden items-center gap-2 rounded-full border border-line/15 bg-surface/90 px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted shadow-lg backdrop-blur-md sm:flex">
+              <div className="absolute -left-3 top-8 hidden items-center gap-2 rounded-full border border-line/15 bg-surface px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted shadow-lg sm:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
                 Rooftop dining
               </div>
@@ -108,7 +107,7 @@ export default function AboutUsSection() {
               label="Our story"
               title={
                 <>
-                  A table with a view — and a reason to{" "}
+                  A table with a view, and a reason to{" "}
                   <em className="signature not-italic text-brass">linger.</em>
                 </>
               }

@@ -164,7 +164,7 @@ export default function GallerySection() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                 <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
                   <span className="text-xs font-medium text-white">{item.caption}</span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-md">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white">
                     <Expand className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </div>
@@ -180,7 +180,7 @@ export default function GallerySection() {
             role="dialog"
             aria-modal="true"
             aria-label={`Photo viewer: ${activeItem.caption}`}
-            className="fixed inset-0 z-[75] flex flex-col bg-black/95 backdrop-blur-md"
+            className="fixed inset-0 z-[75] flex flex-col bg-black/95"
             variants={overlayVariants}
             initial="hidden"
             animate="visible"

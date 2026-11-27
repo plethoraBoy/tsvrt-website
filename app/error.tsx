@@ -32,7 +32,7 @@ export default function Error({
           A small hiccup in the <em className="signature not-italic text-brass">kitchen.</em>
         </h1>
         <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-muted">
-          Something went wrong while loading this page. Please try again — if it
+          Something went wrong while loading this page. Please try again. If it
           keeps happening, call us on +91 9080 226 632.
         </p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

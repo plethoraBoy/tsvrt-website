@@ -86,7 +86,7 @@ export function Modal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[85] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-6"
+          className="fixed inset-0 z-[85] flex items-end justify-center bg-black/65 sm:items-center sm:p-6"
           variants={overlayVariants}
           initial="hidden"
           animate="visible"

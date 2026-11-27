@@ -27,7 +27,7 @@ function targetTop(element: HTMLElement) {
  * because it fights scripted scroll positioning and ScrollTrigger refreshes.
  */
 export function HashScroll() {
-  const lenis = useSmoothScroll();
+  const lenisRef = useSmoothScroll();
 
   useEffect(() => {
     registerGsap();
@@ -50,6 +50,7 @@ export function HashScroll() {
       gsap.killTweensOf(window);
 
       const scrollTo = (top: number) => {
+        const lenis = lenisRef?.current;
         if (reduceMotion || !lenis) {
           window.scrollTo({ top, behavior: "auto" });
           return;
@@ -150,7 +151,7 @@ export function HashScroll() {
       window.clearTimeout(initialTimer);
       gsap.killTweensOf(window);
     };
-  }, []);
+  }, [lenisRef]);
 
   return null;
 }

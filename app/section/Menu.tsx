@@ -4,7 +4,6 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Search, SearchX, Sparkles, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
-import { Reveal } from "../components/motion/Reveal";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
@@ -143,7 +142,7 @@ export default function MenuSection() {
               Clear filters
             </button>
           ) : (
-            <span className="hidden sm:block">Select a dish to start a reservation</span>
+            <span className="hidden sm:block">Tap a dish to plan your table</span>
           )}
         </div>
 
@@ -181,11 +180,11 @@ export default function MenuSection() {
                     className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-                  <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-black/40 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/90 backdrop-blur-md">
+                  <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/90">
                     {item.category}
                   </span>
                   {item.signature ? (
-                    <span className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-[#C59135]/30 bg-black/40 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#C59135] backdrop-blur-md">
+                    <span className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-[#C59135]/30 bg-black/65 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#C59135]">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       Signature
                     </span>
@@ -245,7 +244,7 @@ export default function MenuSection() {
               </span>
               <h3 className="mt-4 text-lg font-semibold text-ink">No dishes found</h3>
               <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted">
-                Try a different dish or cuisine — or clear the filters to see the
+                Try a different dish or cuisine, or clear the filters to see the
                 full menu.
               </p>
               <button
@@ -272,7 +271,7 @@ export default function MenuSection() {
                 Can&apos;t decide? Let the kitchen guide you.
               </h3>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
-                Tell us what you like and we will build a table around it — from
+                Tell us what you like and we will build a table around it, from
                 a light rooftop dinner to a full celebration menu.
               </p>
             </div>

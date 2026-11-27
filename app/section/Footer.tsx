@@ -136,7 +136,7 @@ export default function Footer() {
             <a
               href="#home"
               className="inline-flex min-h-[44px] items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass"
-              aria-label="The SkyView Rooftop — back to top"
+              aria-label="The SkyView Rooftop, back to top"
             >
               <span className="relative h-11 w-11 overflow-hidden rounded-full border border-line/15">
                 <Image

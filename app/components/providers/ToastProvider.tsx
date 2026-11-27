@@ -110,7 +110,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0, y: 8, scale: 0.97, transition: eases.quick }}
                 transition={springs.snappy}
                 role={item.variant === "error" ? "alert" : "status"}
-                className={`pointer-events-auto flex w-full items-start gap-3 rounded-2xl border ${styles.ring} bg-surface/95 p-4 shadow-2xl shadow-black/20 backdrop-blur-xl`}
+                className={`pointer-events-auto flex w-full items-start gap-3 rounded-2xl border ${styles.ring} bg-surface p-4 shadow-2xl shadow-black/20`}
               >
                 <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${styles.iconClass}`} aria-hidden="true" />
                 <div className="min-w-0 flex-1">

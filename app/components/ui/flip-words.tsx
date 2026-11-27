@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useSyncExternalStore, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/utils/utils";
 import { eases } from "@/lib/motion";
+
+const subscribeNever = () => () => {};
+const getClientMounted = () => true;
 
 export const FlipWords = ({
   words,
@@ -16,12 +19,8 @@ export const FlipWords = ({
 }) => {
   const [index, setIndex] = useState(0);
   const reduceMotion = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeNever, getClientMounted, () => false);
   const currentWord = words[index] ?? words[0] ?? "";
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // One interval, cleaned up on unmount and whenever inputs change.
   useEffect(() => {
