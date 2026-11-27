@@ -2,7 +2,6 @@
 
 # dependencies
 /node_modules
-**/node_modules/
 /.pnp
 .pnp.js
 .yarn/install-state.gz
@@ -13,8 +12,6 @@
 # next.js
 /.next/
 /out/
-/pos-web/.next/
-/backend/dist/
 
 # production
 /build
@@ -22,7 +19,6 @@
 # misc
 .DS_Store
 *.pem
-.idea/
 
 # debug
 npm-debug.log*

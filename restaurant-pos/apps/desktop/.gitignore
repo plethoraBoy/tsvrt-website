@@ -1,7 +1,0 @@
-dist/
-dist-installers/
-resources/web/*
-!resources/web/.gitkeep
-coverage/
-.verification/
-*.log

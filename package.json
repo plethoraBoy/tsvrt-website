@@ -1,68 +1,39 @@
 {
-  "name": "@restaurant-pos/root",
-  "version": "1.0.0",
+  "name": "next-svrt",
+  "version": "0.1.0",
   "private": true,
-  "packageManager": "yarn@4.18.1",
-  "engines": {
-    "node": ">=22.13.0"
-  },
-  "dependenciesMeta": {
-    "better-sqlite3": {
-      "built": false
-    }
-  },
-  "workspaces": [
-    "backend",
-    "pos-web",
-    "restaurant-pos/apps/*",
-    "restaurant-pos/packages/*",
-    "restaurant-pos/tests"
-  ],
   "scripts": {
-    "dev": "yarn workspaces foreach --all --parallel --interlaced --include @restaurant-pos/backend --include @restaurant-pos/web run dev",
-    "dev:web": "yarn workspace @restaurant-pos/web dev",
-    "dev:backend": "yarn workspace @restaurant-pos/backend dev",
-    "dev:mobile": "yarn workspace @restaurant-pos/mobile start",
-    "dev:desktop": "yarn workspace @restaurant-pos/desktop dev",
-    "build": "yarn workspaces foreach --all --topological run build",
-    "build:web": "yarn workspace @restaurant-pos/web build",
-    "build:backend": "yarn workspace @restaurant-pos/backend build",
-    "build:desktop": "node restaurant-pos/scripts/build-desktop-prod.mjs",
-    "build:apk": "yarn workspace @restaurant-pos/mobile build:apk",
-    "build:aab": "yarn workspace @restaurant-pos/mobile build:aab",
-    "test": "yarn workspaces foreach --all --topological run test",
-    "test:workflow": "yarn workspace @restaurant-pos/tests test:workflow",
-    "test:enterprise:coverage": "node restaurant-pos/tests/enterprise-coverage.test.mjs",
-    "test:data:integrity": "node restaurant-pos/tests/data-integrity-audit.mjs",
-    "test:enterprise:responsive": "node restaurant-pos/tests/enterprise-responsive.mjs",
-    "test:enterprise:browser": "node restaurant-pos/scripts/enterprise-browser-qa.mjs",
-    "test:enterprise:browser:merge": "node restaurant-pos/scripts/merge-browser-qa.mjs",
-    "report:matrix": "yarn workspace @restaurant-pos/backend exec tsx restaurant-pos/scripts/generate-enterprise-matrix.ts",
-    "report:matrix:verified": "yarn workspace @restaurant-pos/backend exec tsx restaurant-pos/scripts/generate-enterprise-matrix.ts verified",
-    "verify:phase2": "node restaurant-pos/scripts/verify-phase2.mjs",
-    "lint": "yarn workspaces foreach --all run lint",
-    "typecheck": "yarn workspaces foreach --all run typecheck",
-    "prisma:generate": "yarn workspace @restaurant-pos/backend prisma:generate",
-    "prisma:migrate": "yarn workspace @restaurant-pos/backend prisma:migrate",
-    "prisma:seed": "yarn workspace @restaurant-pos/backend prisma:seed",
-    "backup:db": "node restaurant-pos/scripts/backup-db.mjs",
-    "r2:setup": "node restaurant-pos/scripts/setup-r2.mjs",
-    "restore:test": "node restaurant-pos/scripts/restore-postgres.mjs",
-    "monitor:check": "node restaurant-pos/scripts/monitor-stack.mjs",
-    "security:audit": "node restaurant-pos/scripts/security-audit.mjs",
-    "i18n:audit": "node restaurant-pos/scripts/i18n-audit.mjs && node restaurant-pos/scripts/i18n-usage-audit.mjs",
-    "design:audit": "node restaurant-pos/scripts/design-system-audit.mjs",
-    "clean": "yarn workspaces foreach --all exec rimraf .next dist node_modules"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^1.2.2",
+    "@vercel/speed-insights": "^1.0.10",
+    "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.28",
+    "lucide-react": "^0.488.0",
+    "motion": "^14.14.0",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.5",
+    "tailwind-merge": "^2.4.0"
   },
   "devDependencies": {
-    "rimraf": "^6.0.1",
-    "typescript": "^5.9.3",
-    "vitest": "4.1.11"
-  },
-  "resolutions": {
-    "tar": "^7.5.21",
-    "tinypool": "^2.1.2",
-    "deepmerge-ts": "^8.0.0",
-    "effect": "^3.22.1"
+    "@types/node": "^20.14.10",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.17",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "postcss": "^8.5.33",
+    "prettier": "^3.2.5",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3"
   }
 }
