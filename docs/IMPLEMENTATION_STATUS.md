@@ -1,4 +1,4 @@
-# SKYVIEW POS — Implementation status
+﻿# SKYVIEW POS â€” Implementation status
 
 Branch: `repair/fork-hardening`.<br>
 Base: `origin/main` `30aeb48548dd606b1756fa82b398e542462e5f13` (unchanged).<br>
@@ -24,46 +24,46 @@ Final state: verified integration work committed locally on `repair/fork-hardeni
 
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
-| T-01–T-04, T-21 | Theme workspace, isolation, validation, mode authority | Verified locally | 37 targeted tests; browser isolation and light/dark checks |
-| T-05–T-10 | Previously reported POS criticals | Verified at baseline | Lead code verification; unchanged behavior preserved |
+| T-01â€“T-04, T-21 | Theme workspace, isolation, validation, mode authority | Verified locally | 37 targeted tests; browser isolation and light/dark checks |
+| T-05â€“T-10 | Previously reported POS criticals | Verified at baseline | Lead code verification; unchanged behavior preserved |
 | T-10b, T-18 | Backend hardening | Verified locally | 35 files / 199 backend tests; UUID idempotency, staff branch pinning, allowlists, socket auth |
-| T-11–T-13 | Mobile crash, login, RBAC nav, APK | Verified locally | 18 files / 65 mobile tests; rebuilt APKs and `apksigner verify` |
-| T-14–T-16, T-22–T-23 | Web confirmation/audit/dashboard/nav/shell/i18n/tables | Verified locally | 56 files / 280 web tests; live browser QA |
+| T-11â€“T-13 | Mobile crash, login, RBAC nav, APK | Verified locally | 18 files / 65 mobile tests; rebuilt APKs and `apksigner verify` |
+| T-14â€“T-16, T-22â€“T-23 | Web confirmation/audit/dashboard/nav/shell/i18n/tables | Verified locally | 56 files / 280 web tests; live browser QA |
 | T-17 | Full regression | Pass | 141 files / 681 tests across 13 root suites; builds and audits pass |
-| T-18b–T-20 | Ops, backup, desktop | Verified locally | Backup credential hygiene; desktop 36/36 tests and unpacked package |
-| T-24–T-25 | Automation + Integrations primary modules | Verified locally | 4 web files / 23 tests, 2 backend module suites, 9 migrations, live 200s and deep-link QA |
+| T-18bâ€“T-20 | Ops, backup, desktop | Verified locally | Backup credential hygiene; desktop 36/36 tests and unpacked package |
+| T-24â€“T-25 | Automation + Integrations primary modules | Verified locally | 4 web files / 23 tests, 2 backend module suites, 9 migrations, live 200s and deep-link QA |
 
 ## Automated verification executed after integration
 
 | Gate | Result |
 |---|---|
-| `yarn lint` | 0 errors, 1 known warning (`apps/mobile/src/hooks/useSyncEngine.ts:25`, unused `operations`) |
-| `yarn typecheck` | Pass |
-| `yarn test` | **141 files / 681 tests pass** across 13 workspace suites |
+| `bun run lint` | 0 errors, 1 known warning (`apps/mobile/src/hooks/useSyncEngine.ts:25`, unused `operations`) |
+| `bun run typecheck` | Pass |
+| `bun run test` | **141 files / 681 tests pass** across 13 workspace suites |
 | Web suite | 56 files / 280 tests pass |
 | Backend suite | 35 files / 199 tests pass |
 | Mobile suite | 18 files / 65 tests pass |
 | Desktop suite | 11 files / 36 tests pass |
 | Other workspace suites | Shared/config/validation/business-logic suites pass |
-| `yarn build:web` | Pass — Next.js 16.4.6 production build, 75 static pages, no TypeScript errors |
-| `yarn build:backend` | Pass — backend `dist/` emitted |
-| Desktop build | Pass — `dist/main/index.js`, `dist/preload/index.js`, and `dist-installers/win-unpacked/Restaurant POS.exe` |
-| APK builds | Pass — release SHA-256 `FD6ACE126C34C7B3D8FB4B6B1F48FABC26E1EB4C466BB8427B6A16E9462066EB`; debug and mapping refreshed |
-| `yarn security:audit` | No audit suggestions |
-| `yarn design:audit` | Pass |
-| `yarn i18n:audit` | Pass — 2069 catalog keys, 752 static web keys, 22 dynamic namespaces |
-| `yarn backup:db` | Timestamped SQLite backup; `sqlite3` CLI absent, guarded fallback used; PostgreSQL path keeps credentials out of argv |
+| `bun run build:web` | Pass â€” Next.js 16.4.6 production build, 75 static pages, no TypeScript errors |
+| `bun run build:backend` | Pass â€” backend `dist/` emitted |
+| Desktop build | Pass â€” `dist/main/index.js`, `dist/preload/index.js`, and `dist-installers/win-unpacked/Restaurant POS.exe` |
+| APK builds | Pass â€” release SHA-256 `FD6ACE126C34C7B3D8FB4B6B1F48FABC26E1EB4C466BB8427B6A16E9462066EB`; debug and mapping refreshed |
+| `bun security:audit` | No audit suggestions |
+| `bun design:audit` | Pass |
+| `bun i18n:audit` | Pass â€” 2069 catalog keys, 752 static web keys, 22 dynamic namespaces |
+| `bun backup:db` | Timestamped SQLite backup; `sqlite3` CLI absent, guarded fallback used; PostgreSQL path keeps credentials out of argv |
 | `prisma migrate status` | 9 migrations found; local SQLite schema up to date |
-| `POS_E2E_BASE_URL=http://localhost:4000 yarn test:workflow` | 1/1 pass |
+| `POS_E2E_BASE_URL=http://localhost:4000 bun run test:workflow` | 1/1 pass |
 | `node tests/viewport-regression.mjs` | 39/39 states match baseline at 390/768/1440 |
 | Live API checks | Automation and Integrations routes return 200 through backend and Next proxy with admin token; `/en/integrations` loading state resolves |
 
 ## Browser and functional verification
 
-- Login with `admin@pos.com / password123`; real POS order `ORD-20261123-044431494-NUVNK` (₹336) persisted.
+- Login with `admin@pos.com / password123`; real POS order `ORD-20261123-044431494-NUVNK` (â‚¹336) persisted.
 - Unified theme workspace, component token isolation, light/dark authority, toast-in-Feedback, presets/import validation verified.
 - Audit dashboard filters, CSV, pagination and real audit rows verified.
-- Live destructive confirmation: create → Delete opens dialog → Cancel keeps row → Delete removes row.
+- Live destructive confirmation: create â†’ Delete opens dialog â†’ Cancel keeps row â†’ Delete removes row.
 - Navigation search and real notification center verified.
 - 8 Automation + 11 Integrations deep-linked tabs activate the expected panels; transient loading resolves with no console errors.
 - Responsive regression passed for all 39 route/width states.
@@ -80,3 +80,4 @@ Final state: verified integration work committed locally on `repair/fork-hardeni
 ## Final Git status
 
 After the final local commit on `repair/fork-hardening`: working tree clean; `origin/main` remains at `30aeb48`; branch contains the preserved WIP commit plus the verified integration commit. No push or deployment was performed.
+

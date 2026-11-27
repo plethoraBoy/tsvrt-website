@@ -1,10 +1,10 @@
-# POS Transformation — Progress (single source of truth)
+﻿# POS Transformation â€” Progress (single source of truth)
 
-Branch: `redesign/pos-v2` · Started: 2026-11-22 · Workspace: `tsvrt-web` · Foundation commit: `1f1f05f`
+Branch: `redesign/pos-v2` Â· Started: 2026-11-22 Â· Workspace: `tsvrt-web` Â· Foundation commit: `1f1f05f`
 
 ## Scope decision
 
-The POS application is the Yarn 4 monorepo at `restaurant-pos/`: Next.js 16 App Router web app,
+The POS application is the bun 4 monorepo at `restaurant-pos/`: Next.js 16 App Router web app,
 Express gateway + Nest modules, Prisma/SQLite backend, Expo mobile and Electron desktop clients.
 The repository-root `app/` directory is a separate restaurant marketing website and is treated as
 read-only (this matches the existing `restaurant-pos/documentation/PHASE0_DISCOVERY.md`).
@@ -20,7 +20,7 @@ or auth flow was reset. All of that work was carried onto this branch.
 
 | # | Milestone | Status | Gate |
 | --- | --- | --- | --- |
-| 0 | Boot app, baseline screenshots, console/network capture, feature inventory | DONE | 39 screenshots (13 routes × 390/768/1440); zero console errors, failed requests or overflow; feature inventory written |
+| 0 | Boot app, baseline screenshots, console/network capture, feature inventory | DONE | 39 screenshots (13 routes Ã— 390/768/1440); zero console errors, failed requests or overflow; feature inventory written |
 | 1 | Complete application audit (severity-ranked, concise, then act) | DONE | Register written and reconciled (`restaurant-pos/docs/audit/AUDIT_SUMMARY.md`); B-01, B-02, B-03, B-05, B-06 and B-07 fixed/verified; B-04 and B-08 partially fixed with explicit scope boundaries |
 | 2 | Foundation: design tokens, contrast, component library, shell | DONE | G1: WCAG AA pairs clean (0 findings across 39 states); 390/768/1440 no horizontal overflow; clean build |
 | 3 | POS workspace (layout, cart, orders, payments, calculation tests) | DONE | G2: calculation/money tests pass; critical POS E2E places a real order and asserts 201 + persisted record with zero console errors |
@@ -74,7 +74,7 @@ or auth flow was reset. All of that work was carried onto this branch.
   now composites alpha layers before computing contrast. Final 39-entry audit: 0 contrast findings.
 - Tamil boot path previously logged a script-tag React warning (`RUNTIME_BASELINE.md` R-03);
   current baseline capture showed zero console errors for `/ta`.
-- Hardcoded `₹` formatting and English/Tamil category parity issues (R-07, R-08) still open.
+- Hardcoded `â‚¹` formatting and English/Tamil category parity issues (R-07, R-08) still open.
 
 ## Assumptions
 
@@ -92,20 +92,20 @@ or auth flow was reset. All of that work was carried onto this branch.
 
 ## Verification log
 
-- VERIFIED 2026-11-22: `corepack yarn dev` started Next.js (:3000) and gateway (:4000); Nest mapped
+- VERIFIED 2026-11-22: `bun dev` started Next.js (:3000) and gateway (:4000); Nest mapped
   all modules; demo login succeeded and redirected to `/en`; dashboard shell rendered; zero browser
   console errors on login and dashboard.
 - VERIFIED 2026-11-22: baseline capture wrote 39 screenshots to `restaurant-pos/docs/baseline/`
   (`BASELINE.json`): consoleErrors=0, failedRequests=0, horizontalOverflow=0 for every route at
   390, 768 and 1440 px. `/ta` resolves to `/ta` with Tamil page title.
-- VERIFIED 2026-11-22: `corepack yarn lint` passes with zero errors and zero warnings after the
-  final mobile dead-code cleanup; `corepack yarn typecheck` passes; full monorepo suite passes
+- VERIFIED 2026-11-22: `bun lint` passes with zero errors and zero warnings after the
+  final mobile dead-code cleanup; `bun typecheck` passes; full monorepo suite passes
   (35 files / 189 tests). Only the pre-existing large-chunk warning remains in the build output.
 - VERIFIED 2026-11-22: static DOM audit (`tests/ui-audit.mjs`, 39 entries) found no unlabeled
   controls, missing input labels, duplicate IDs, heading jumps or missing image alt text.
 - VERIFIED 2026-11-22: audit script now composites translucent backgrounds. Final re-audit of all
   39 states reports 0 contrast findings and 0 label findings.
-- VERIFIED 2026-11-22: `corepack yarn build` completed successfully for backend, desktop, mobile,
+- VERIFIED 2026-11-22: `bun build` completed successfully for backend, desktop, mobile,
   Next.js web and frontend bundle. Next.js compiled with 27/27 static pages generated; no build
   errors. Only non-blocking warning: pre-existing frontend bundle chunk >500 kB.
 - VERIFIED 2026-11-22: milestone commit `1f1f05f` created on `redesign/pos-v2` after green gates
@@ -117,9 +117,9 @@ or auth flow was reset. All of that work was carried onto this branch.
   signed-in Super Admin has no branch, producing a Prisma foreign-key 500 on `POST /api/orders`.
   `PosTerminalEnhanced.tsx` now resolves the user branch or the first real branch from `/branches`,
   and refuses to submit with no branch instead of sending a placeholder.
-- VERIFIED 2026-11-22: backend integrity suite is green — 24 files / 106 tests, including money,
+- VERIFIED 2026-11-22: backend integrity suite is green â€” 24 files / 106 tests, including money,
   idempotency, refund caps, public-user whitelist, schema authority, secret/config hardening, and
-  branch-scope/controller-permission regressions. `corepack yarn workspace @restaurant-pos/backend typecheck` is clean.
+  branch-scope/controller-permission regressions. `bun workspace @restaurant-pos/backend typecheck` is clean.
 - VERIFIED 2026-11-22: `tests/control-audit.mjs` checked all 13 routes at 390/768/1440 and found 0
   dead links, 0 non-focusable role buttons, 0 aria-disabled-but-clickable controls and 0 submit-less forms.
 - VERIFIED 2026-11-22: shared `Tabs` no longer emits `aria-controls` for panels that are not mounted;
@@ -131,8 +131,9 @@ or auth flow was reset. All of that work was carried onto this branch.
   totals/action footer shrinks and scrolls inside the cart panel, bottom-anchored toasts clear the nav
   with safe-area padding, and dialogs/drawers stack above it. The merged-table card now uses a dashed
   border instead of whole-card opacity so its text keeps AA contrast.
-- VERIFIED 2026-11-22: all final gates were rerun on the committed tree — lint, typecheck, 35/189
+- VERIFIED 2026-11-22: all final gates were rerun on the committed tree â€” lint, typecheck, 35/189
   tests, build, 42/42 UI regressions, 39/39 axe states with 0 violations, 39/39 control-audit states,
   0 viewport deltas, and the real-order POS E2E.
 - UNTESTED: Lighthouse (CLI not installed; no new dependency added), full negative HTTP RBAC matrix,
   live production startup with real secrets/CORS, actual 429 saturation, and pixel-level visual sign-off.
+

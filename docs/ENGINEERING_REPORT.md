@@ -1,4 +1,4 @@
-# SKYVIEW POS — Engineering report
+﻿# SKYVIEW POS â€” Engineering report
 
 Branch: `repair/fork-hardening` (from `origin/main` `30aeb48548dd606b1756fa82b398e542462e5f13`)<br>
 Status: **final local integration and verification complete**. No push, force-push, deploy or live schema mutation was performed.
@@ -13,15 +13,15 @@ Status: **final local integration and verification complete**. No push, force-pu
 | 4 | POS business-logic audit | Orders, payments, KOT, inventory, RBAC | Completed |
 | 5 | Backend/database/security audit | Auth, RBAC, branch scope, migrations | Completed |
 | 6 | Web frontend/design-system audit | Theme designer, shared components, responsive UI | Completed |
-| 7 | Agent A — Theme & Component Studio | Implementation | Complete |
-| 8 | Agent B — Backend/DB/Security | Implementation | Complete |
-| 9 | Agent C — Mobile/Android | Implementation | Complete |
-| 10 | Agent D — Web CRUD/Audit/Dashboard/Shell | Implementation | Complete |
-| 11 | Agent E — Automation/Integrations Backend | Implementation | Complete |
-| 12 | Agent F — Automation/Integrations Web | Implementation | Complete |
+| 7 | Agent A â€” Theme & Component Studio | Implementation | Complete |
+| 8 | Agent B â€” Backend/DB/Security | Implementation | Complete |
+| 9 | Agent C â€” Mobile/Android | Implementation | Complete |
+| 10 | Agent D â€” Web CRUD/Audit/Dashboard/Shell | Implementation | Complete |
+| 11 | Agent E â€” Automation/Integrations Backend | Implementation | Complete |
+| 12 | Agent F â€” Automation/Integrations Web | Implementation | Complete |
 | 00 | Lead Architect/Orchestrator | Contracts, ownership, integration, builds, QA, docs, commit | Complete |
 
-The environment exposed general/explore subagents rather than 28 named roles, so the mandated 01–27 responsibilities were consolidated under the owners mapped in `docs/AGENT_OWNERSHIP.md`. Strict file ownership was enforced; no agent overwrote another agent's files.
+The environment exposed general/explore subagents rather than 28 named roles, so the mandated 01â€“27 responsibilities were consolidated under the owners mapped in `docs/AGENT_OWNERSHIP.md`. Strict file ownership was enforced; no agent overwrote another agent's files.
 
 ## 2. Repository audit summary
 
@@ -38,13 +38,13 @@ The environment exposed general/explore subagents rather than 28 named roles, so
 
 | Check | Result |
 |---|---|
-| `yarn lint` | Pass |
-| `yarn typecheck` | Pass |
-| `yarn test` | 113 files / 559 tests pass |
-| `yarn build:web` | 71 pages |
-| `yarn security:audit` | No high/critical audit suggestions |
+| `bun run lint` | Pass |
+| `bun run typecheck` | Pass |
+| `bun run test` | 113 files / 559 tests pass |
+| `bun run build:web` | 71 pages |
+| `bun security:audit` | No high/critical audit suggestions |
 | Live web + backend | Login and real order flow succeeded |
-| Real POS order | `ORD-20261123-044431494-NUVNK` — Butter Chicken ×1, ₹336 |
+| Real POS order | `ORD-20261123-044431494-NUVNK` â€” Butter Chicken Ã—1, â‚¹336 |
 
 ## 4. Lead changes
 
@@ -108,22 +108,22 @@ All 13 primary modules are implemented against real pages/routes: Overview; Serv
 
 | Gate | Final result |
 |---|---|
-| Root `yarn lint` | 0 errors, 1 known warning (`useSyncEngine.ts:25`) |
-| Root `yarn typecheck` | Pass |
-| Root `yarn test` | 13 suites, 141 files / 681 tests pass |
+| Root `bun run lint` | 0 errors, 1 known warning (`useSyncEngine.ts:25`) |
+| Root `bun run typecheck` | Pass |
+| Root `bun run test` | 13 suites, 141 files / 681 tests pass |
 | Web suite | 56 files / 280 tests pass |
 | Backend suite | 35 files / 199 tests pass |
 | Mobile suite | 18 files / 65 tests pass |
 | Desktop suite | 11 files / 36 tests pass |
 | Theme targeted suite | 4 files / 37 tests pass |
 | New module web tests | 4 files / 23 tests pass |
-| `yarn build:web` | Pass, 75 pages |
-| `yarn build:backend` | Pass |
+| `bun run build:web` | Pass, 75 pages |
+| `bun run build:backend` | Pass |
 | Desktop build / unpacked package | Pass |
 | APK builds | Pass; release signature verified |
-| `yarn security:audit` | No audit suggestions |
-| `yarn design:audit` | Pass |
-| `yarn i18n:audit` | Pass, 2069 keys |
+| `bun security:audit` | No audit suggestions |
+| `bun design:audit` | Pass |
+| `bun i18n:audit` | Pass, 2069 keys |
 | Prisma migrate status | 9 migrations, up to date |
 | `test:workflow` | 1/1 pass |
 | Viewport regression | 39/39 states pass |
@@ -149,16 +149,16 @@ Representative source areas: `apps/web/src/app/[locale]/(app)/{automation,integr
 
 ## 9. Defects and conflict resolutions
 
-1. **High** — Missing/non-UUID payment idempotency key accepted; routed to Agent B, fixed and contract-tested.
-2. **High** — Branch-bound users could manage staff across branches; fixed with authenticated branch context.
-3. **High** — Legacy Express user/shift/attendance routes spread `req.body` into Prisma; fixed with allowlisted schemas.
-4. **Medium** — Theme `resolvedMode` went stale on OS theme changes; Agent A replaced it with `useSyncExternalStore`.
-5. **Medium** — PostgreSQL backup dropped DB username and exposed password in argv; lead fixed env-based credential passing.
-6. **Low** — Desktop orphan cleanup lacked a test; lead added a real-process `WebAppLoader` test.
-7. **High** — Integrations 500s under `tsx`; lead diagnosed missing decorator metadata and applied explicit DI.
-8. **High** — Automation runs/retry and `approvals.manage` were contract gaps; Agent E added routes, service method, registry, alias and seed wiring.
-9. **Medium** — Automation/integration test fixtures and shared test DB pollution produced false failures; corrected to green.
-10. **Medium** — Transient live 500s during backend source reload were observed; direct backend/proxy rechecks after watcher settled returned 200.
+1. **High** â€” Missing/non-UUID payment idempotency key accepted; routed to Agent B, fixed and contract-tested.
+2. **High** â€” Branch-bound users could manage staff across branches; fixed with authenticated branch context.
+3. **High** â€” Legacy Express user/shift/attendance routes spread `req.body` into Prisma; fixed with allowlisted schemas.
+4. **Medium** â€” Theme `resolvedMode` went stale on OS theme changes; Agent A replaced it with `useSyncExternalStore`.
+5. **Medium** â€” PostgreSQL backup dropped DB username and exposed password in argv; lead fixed env-based credential passing.
+6. **Low** â€” Desktop orphan cleanup lacked a test; lead added a real-process `WebAppLoader` test.
+7. **High** â€” Integrations 500s under `tsx`; lead diagnosed missing decorator metadata and applied explicit DI.
+8. **High** â€” Automation runs/retry and `approvals.manage` were contract gaps; Agent E added routes, service method, registry, alias and seed wiring.
+9. **Medium** â€” Automation/integration test fixtures and shared test DB pollution produced false failures; corrected to green.
+10. **Medium** â€” Transient live 500s during backend source reload were observed; direct backend/proxy rechecks after watcher settled returned 200.
 
 No unresolved ownership conflict remained. Generated artifacts and secrets were reviewed and excluded from the commit.
 
@@ -177,3 +177,4 @@ No unresolved ownership conflict remained. Generated artifacts and secrets were 
 Local readiness: **ready for staging verification** once the external PostgreSQL, signing, device and deployment prerequisites are supplied. No unresolved high/critical defect is known. Production deployment is not approved and was not performed.
 
 Final Git state after the verified local commit: branch `repair/fork-hardening`, working tree clean, `origin/main` unchanged at `30aeb48`, branch containing the preserved WIP commit `463f721` plus the final integration commit. No push, force-push, deploy or live schema mutation was executed.
+

@@ -1,4 +1,4 @@
-# SKYVIEW POS — Security audit
+﻿# SKYVIEW POS â€” Security audit
 
 Branch: `repair/fork-hardening`.<br>
 Scope: authentication, effective permissions from Role Management, page/action RBAC, branch isolation, validation allowlists, audit immutability, secret handling, idempotency, webhook verification and destructive confirmations.<br>
@@ -25,13 +25,13 @@ Baseline: read-only inspection before Phase 2 remediation. Status: **final local
 6. **Destructive UI actions:** resource archive/delete and Theme Designer reset/delete require explicit confirmation dialogs.
 7. **Workflow claims:** only handlers with real transactional side effects report them. All other workflows report `sideEffects: "NONE"` rather than fabricating device, provider or payment success.
 
-## Executed security checks — results
+## Executed security checks â€” results
 
 | Check | Evidence | Result |
 |---|---|---|
-| Permission/catalog coverage | `yarn test:enterprise:coverage`, gate 5 | **8/8 pass**. 164 entries / 13 ordered sections; 68/1/39/46/10 surfaces; every non-sentinel permission in both shared and backend graphs; `superadmin` exempted as a role sentinel; exact catalog ↔ backend registry parity including internal `themeProfiles` |
-| Backend enterprise API suite | `tests/enterprise-api.test.ts` inside gate 4 (`yarn test`) | **11/11 pass**. Includes cashier denial for resources/audit reports/system state, JWT-branch pinning, unknown-key 404 with no arbitrary table names, audit rows on resource lifecycle, secret-free system payloads, transactional stock transfer, finance workflow persistence and truthful `NONE` side effects |
-| Dependency/design/i18n audits | Gates 8, 9 and 10 | All exit 0. `yarn security:audit` printed `➤ YN0001: No audit suggestions`; `yarn design:audit` pass; `yarn i18n:audit` catalogs match |
+| Permission/catalog coverage | `bun run test:enterprise:coverage`, gate 5 | **8/8 pass**. 164 entries / 13 ordered sections; 68/1/39/46/10 surfaces; every non-sentinel permission in both shared and backend graphs; `superadmin` exempted as a role sentinel; exact catalog â†” backend registry parity including internal `themeProfiles` |
+| Backend enterprise API suite | `tests/enterprise-api.test.ts` inside gate 4 (`bun run test`) | **11/11 pass**. Includes cashier denial for resources/audit reports/system state, JWT-branch pinning, unknown-key 404 with no arbitrary table names, audit rows on resource lifecycle, secret-free system payloads, transactional stock transfer, finance workflow persistence and truthful `NONE` side effects |
+| Dependency/design/i18n audits | Gates 8, 9 and 10 | All exit 0. `bun security:audit` printed `âž¤ YN0001: No audit suggestions`; `bun design:audit` pass; `bun i18n:audit` catalogs match |
 | Data integrity | Gate 6 and `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json` | **14/14 OK, 0 findings**; includes 0 duplicate active idempotency keys, 0 missing audit actors, 0 unknown role-permission keys and 0 unknown enterprise catalog keys |
 | Lint / typecheck | Gates 2 and 3 | Pass; 0 errors, 1 known non-blocking mobile warning |
 | Transactional side effects | Gate 4 enterprise API tests + `enterprise-workflows.ts` | Implemented for stock transfer, stock count, cash movement and finance records; API suite verifies the stock transfer (both branch inventories), finance persistence and the `NONE` case |
@@ -62,3 +62,4 @@ Baseline: read-only inspection before Phase 2 remediation. Status: **final local
 - The security audit tool reported no suggestions, but no live production secret scan, penetration test or cloud configuration review was performed; secret-free behavior is verified at the API/contract level and by the system-payload test.
 - PostgreSQL deployment remains blocked: the runtime honors `POSTGRES_URL`, Prisma CLI/migrate reads `DATABASE_URL`, and manual `migration.postgres.sql` files are not invoked by `prisma migrate deploy`. No live PostgreSQL migration was performed, so database-side security controls were exercised only against the local test database.
 - Historical reports (`docs/ENGINEERING_REPORT.md`, `docs/FINAL_QA_REPORT.md`) contain pre-Phase-2 counts (for example backend 35/199 tests and 75 web pages). Current Phase 2 gate figures come from `docs/PHASE2_VERIFICATION_LOG.md`.
+

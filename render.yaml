@@ -1,5 +1,5 @@
-# Render Blueprint — SkyView POS deployed as five API services.
-# Deploy with: Render Dashboard → New → Blueprint → select this repo/root file.
+﻿# Render Blueprint â€” SkyView POS deployed as five API services.
+# Deploy with: Render Dashboard â†’ New â†’ Blueprint â†’ select this repo/root file.
 # All services share your external Supabase Postgres database and the same
 # built artifact.
 # API_SERVICE decides which Nest modules each process loads; "all" exposes
@@ -17,20 +17,20 @@ services:
     rootDir: .
     branch: main
     # Do not run `corepack enable` here: /usr/bin is read-only on Render and the
-    # command fails with EROFS. `corepack yarn` resolves the version from
+    # command fails with EROFS. `bun` resolves the version from
     # package.json's packageManager field without it.
     buildCommand: &build
-      corepack yarn install --immutable &&
-      corepack yarn workspace @restaurant-pos/backend prisma:generate &&
-      corepack yarn build:backend
-    startCommand: &start corepack yarn workspace @restaurant-pos/backend start
+      bun install --immutable &&
+      bun workspace @restaurant-pos/backend prisma:generate &&
+      bun build:backend
+    startCommand: &start bun workspace @restaurant-pos/backend start
     healthCheckPath: /health
     buildFilter: &backendFilter
       paths:
         - backend/**
         - restaurant-pos/packages/**
         - package.json
-        - yarn.lock
+        - bun.lock
     envVars:
       - key: NODE_ENV
         value: production
@@ -179,4 +179,5 @@ envVarGroups:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+
 

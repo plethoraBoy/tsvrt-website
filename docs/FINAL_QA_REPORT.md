@@ -1,4 +1,4 @@
-# SKYVIEW POS — Final QA report
+﻿# SKYVIEW POS â€” Final QA report
 
 Status: **final local verification passed**. Production deployment is not approved or performed.
 
@@ -10,40 +10,40 @@ Web, backend, database, desktop, mobile/Android, design system, navigation, audi
 
 | Check | Command / observation | Result |
 |---|---|---|
-| Baseline lint | `yarn lint` at `463f721` | Pass |
-| Baseline typecheck | `yarn typecheck` at `463f721` | Pass |
-| Baseline tests | `yarn test` at `463f721` | 113 files / 559 tests pass |
-| Baseline web build | `yarn build:web` at `463f721` | Pass, 71 pages |
-| Root lint | `yarn lint` after integration | 0 errors, 1 known warning: `apps/mobile/src/hooks/useSyncEngine.ts:25` unused `operations` |
-| Root typecheck | `yarn typecheck` after integration | Pass |
-| Root test suite | `yarn test` after integration | **13 suites, 141 files / 681 tests pass** |
-| Web full suite | `yarn workspace @restaurant-pos/web test` | 56 files / 280 tests pass |
+| Baseline lint | `bun run lint` at `463f721` | Pass |
+| Baseline typecheck | `bun run typecheck` at `463f721` | Pass |
+| Baseline tests | `bun run test` at `463f721` | 113 files / 559 tests pass |
+| Baseline web build | `bun run build:web` at `463f721` | Pass, 71 pages |
+| Root lint | `bun run lint` after integration | 0 errors, 1 known warning: `apps/mobile/src/hooks/useSyncEngine.ts:25` unused `operations` |
+| Root typecheck | `bun run typecheck` after integration | Pass |
+| Root test suite | `bun run test` after integration | **13 suites, 141 files / 681 tests pass** |
+| Web full suite | `bun workspace @restaurant-pos/web test` | 56 files / 280 tests pass |
 | Web lint/typecheck | workspace scripts | 0 errors, 0 warnings; typecheck pass |
 | New module tests | targeted automation/integration suites | 4 files / 23 web tests pass |
-| Backend full suite | `yarn workspace @restaurant-pos/backend test` | 35 files / 199 tests pass |
+| Backend full suite | `bun workspace @restaurant-pos/backend test` | 35 files / 199 tests pass |
 | Backend build/typecheck | workspace scripts | Pass |
 | Theme tests | targeted Vitest on theme suites | 4 files / 37 tests pass |
-| Desktop tests | `yarn workspace @restaurant-pos/desktop test` | 11 files / 36 tests pass |
+| Desktop tests | `bun workspace @restaurant-pos/desktop test` | 11 files / 36 tests pass |
 | Desktop typecheck/build | workspace scripts | Pass; main, preload and unpacked Windows package emitted |
-| Mobile tests | `yarn workspace @restaurant-pos/mobile test` | 18 files / 65 tests pass after payment idempotency-key follow-up |
+| Mobile tests | `bun workspace @restaurant-pos/mobile test` | 18 files / 65 tests pass after payment idempotency-key follow-up |
 | Mobile typecheck | workspace script | Pass |
 | Android debug APK | mobile build script | `apps/mobile/dist-apk/Restaurant-POS-1.0.0-debug.apk` rebuilt after idempotency changes; `usesCleartextTraffic=true`; SHA-256 `4B2E8A5C746D9E353813BA8840CE8811E0163BD4EB54E3F670234153F76DCA53` |
 | Android release APK | mobile build script | `apps/mobile/dist-apk/Restaurant-POS-1.0.0.apk` rebuilt; `apksigner verify` pass; SHA-256 `FD6ACE126C34C7B3D8FB4B6B1F48FABC26E1EB4C466BB8427B6A16E9462066EB`; `usesCleartextTraffic=false` |
 | Published APK | build script publication | `apps/web/public/downloads/restaurant-pos.apk` matches release SHA-256 exactly |
 | R8 mapping | mobile build script | `apps/mobile/dist-apk/Restaurant-POS-1.0.0-mapping.txt` |
-| Desktop package | `yarn workspace @restaurant-pos/desktop build:unpacked` | `apps/desktop/dist-installers/win-unpacked/Restaurant POS.exe`; unsigned, default icon; SHA-256 `DE48813A4DD3CDFA4CF3881EE7EF57D2837F8F38478F547416813BACF647C316` |
-| Dependency audit | `yarn security:audit` | No audit suggestions |
-| Design audit | `yarn design:audit` | Pass |
-| i18n catalogs | `yarn i18n:audit` | Pass: 2069 catalog keys, 752 static web keys, 22 dynamic namespaces |
-| Web production build | `yarn build:web` | Pass; Next.js 16.4.6, 75 static pages, no TypeScript errors |
-| Backend production build | `yarn build:backend` | Pass |
+| Desktop package | `bun workspace @restaurant-pos/desktop build:unpacked` | `apps/desktop/dist-installers/win-unpacked/Restaurant POS.exe`; unsigned, default icon; SHA-256 `DE48813A4DD3CDFA4CF3881EE7EF57D2837F8F38478F547416813BACF647C316` |
+| Dependency audit | `bun security:audit` | No audit suggestions |
+| Design audit | `bun design:audit` | Pass |
+| i18n catalogs | `bun i18n:audit` | Pass: 2069 catalog keys, 752 static web keys, 22 dynamic namespaces |
+| Web production build | `bun run build:web` | Pass; Next.js 16.4.6, 75 static pages, no TypeScript errors |
+| Backend production build | `bun run build:backend` | Pass |
 | Database | Prisma generate + 8 original migrations + seed + additive migration; `prisma migrate status` | 9 migrations found; local SQLite schema up to date |
-| Backup | `DATABASE_URL=file:./dev.db yarn backup:db` | Timestamped backup created; `sqlite3` CLI absent, guarded fallback used; PostgreSQL credential hygiene fixed |
-| Workflow API | `POS_E2E_BASE_URL=http://localhost:4000 yarn test:workflow` | 1/1 test pass (login, branches, menu, order, kitchen, payment, reports) |
+| Backup | `DATABASE_URL=file:./dev.db bun backup:db` | Timestamped backup created; `sqlite3` CLI absent, guarded fallback used; PostgreSQL credential hygiene fixed |
+| Workflow API | `POS_E2E_BASE_URL=http://localhost:4000 bun run test:workflow` | 1/1 test pass (login, branches, menu, order, kitchen, payment, reports) |
 | Responsive regression | `node tests/viewport-regression.mjs` | 39/39 route-width states match baseline at 390/768/1440 |
 | Live API status | admin token against backend and Next proxy | Automation and Integrations routes return 200 |
 | Live login | Browser at `http://localhost:3000` | `admin@pos.com / password123` succeeded |
-| Live POS workflow | POS Terminal UI | Butter Chicken ×1, ₹320 + ₹16 tax = ₹336; order `ORD-20261123-044431494-NUVNK` persisted |
+| Live POS workflow | POS Terminal UI | Butter Chicken Ã—1, â‚¹320 + â‚¹16 tax = â‚¹336; order `ORD-20261123-044431494-NUVNK` persisted |
 
 ## Functional findings
 
@@ -52,7 +52,7 @@ Web, backend, database, desktop, mobile/Android, design system, navigation, audi
 - Strict import validation, component token isolation, dead-token aliasing and a single theme mode authority were implemented and verified.
 - Live component-isolation QA: changing Button `Background` to `#ff0000` changed only `--button-primary-bg`; card, input, table and toast tokens were unchanged; restoring `#2563eb` produced a clean reload.
 - Live theme-authority QA: `localStorage.theme='dark'` produced `data-theme='dark'`; restoring `'light'` produced `data-theme='light'` with zero console errors.
-- Theme preset QA: 7 presets; export produced `balanced.json` (14,286 bytes); importing `{"bad":true}` showed “That file is not a valid theme.”
+- Theme preset QA: 7 presets; export produced `balanced.json` (14,286 bytes); importing `{"bad":true}` showed â€œThat file is not a valid theme.â€
 - Audit Log QA: cards, module filter, search, pagination and CSV export render; real rows include the live order and related kitchen/invoice/login events.
 - Destructive confirmation QA: a temporary reservation was created through the live UI; Delete opened a dialog with record name/ID/module and warning; Cancel preserved the row; Delete removed it. Temporary QA records were cleaned from the local DB.
 - Navigation QA: 13 primary sections including Automation & Workflows and Integrations & Connectivity; keyword `design` returns Theme Designer; notification button opens the real `NotificationCenterDialog`.
@@ -93,3 +93,4 @@ No blocking local verification remains. Deployment approval, provider credential
 ## Release readiness
 
 **Locally ready for staging; production release blocked by the external limitations above.** All local gates pass, no unresolved high/critical defect is known, and the real POS lifecycle succeeded against the running backend. Any deployment, push, live schema mutation or distribution-signer change requires explicit authorization.
+

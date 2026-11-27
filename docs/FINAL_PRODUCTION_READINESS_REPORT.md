@@ -1,4 +1,4 @@
-# SKYVIEW POS — Final production readiness report
+﻿# SKYVIEW POS â€” Final production readiness report
 
 Branch: `repair/fork-hardening`.<br>
 Base: `origin/main` `30aeb48548dd606b1756fa82b398e542462e5f13`.<br>
@@ -24,7 +24,7 @@ No deployment, push, force-push, live schema mutation or secret creation was per
 4. **No generic enterprise persistence existed.** An allowlisted, branch-scoped, soft-deletable `EnterpriseRecord` contract with Zod validation, audit before/after and idempotent-safe mutations was added.
 5. **Reports and system pages risked fake data.** Report endpoints derive values from persisted data only; system endpoints read real runtime/DB/config state and screen out secrets, tokens, connection strings and raw stacks.
 6. **Theme Designer had competing mode authorities and preview-only tokens.** Mode is now owned by `useThemeModeAuthority()`, real shared components render in the preview, import/export is strict/versioned, and saved profiles use the internal allowlisted `themeProfiles` resource.
-7. **Design-system violations remained.** Arbitrary `max-w-[20rem]`, `max-w-[18rem]` and `max-h-[90vh]` utilities were replaced with token classes; `yarn design:audit` passes.
+7. **Design-system violations remained.** Arbitrary `max-w-[20rem]`, `max-w-[18rem]` and `max-h-[90vh]` utilities were replaced with token classes; `bun design:audit` passes.
 8. **A transient Windows Prisma engine lock broke generation.** The retry logic in `scripts/verify-phase2.mjs` handles the specific `EPERM ... query_engine-windows.dll.node.tmp` rename lock, and the final clean log records Prisma generate exit 0.
 
 ## Newly implemented scope
@@ -40,7 +40,7 @@ No deployment, push, force-push, live schema mutation or secret creation was per
 
 - API contract summary: `docs/API_CONTRACTS.md`; executed integration evidence: `docs/API_INTEGRATION_REPORT.md`.
 - Database additive change: `docs/DATABASE_CHANGE_REPORT.md`.
-- Read-only data integrity authority: `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json` — 14 checks, 14 OK, 0 issues, 0 unavailable, 0 errors, findingCount 0.
+- Read-only data integrity authority: `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json` â€” 14 checks, 14 OK, 0 issues, 0 unavailable, 0 errors, findingCount 0.
 - No production records were inserted, reset, truncated or repaired to make a check pass. Empty states remain honest.
 
 ## Theme Designer evidence
@@ -58,19 +58,19 @@ Final mechanical browser QA evidence is still being generated. It will be append
 
 | Gate | Command | Result |
 |---|---|---|
-| Prisma generate | `yarn prisma:generate` | exit 0 |
-| Lint | `yarn lint` | exit 0; 0 errors, 1 known warning |
-| Typecheck | `yarn typecheck` | exit 0 |
-| Unit/integration | `yarn test` | exit 0; 151 files / 730 tests |
-| Coverage contract | `yarn test:enterprise:coverage` | exit 0; 8/8 |
-| Data integrity | `yarn test:data:integrity` | exit 0; 14/14, zero findings |
-| Responsive manifest | `yarn test:enterprise:responsive` | exit 0; manifest only |
-| i18n | `yarn i18n:audit` | exit 0; 2,406 keys |
-| Design system | `yarn design:audit` | exit 0 |
-| Security | `yarn security:audit` | exit 0; no audit suggestions |
-| Workflow E2E | `yarn test:workflow` | exit 0; single test SKIPPED |
-| Web build | `yarn build:web` | exit 0; 265 static pages |
-| Backend build | `yarn build:backend` | exit 0 |
+| Prisma generate | `bun prisma:generate` | exit 0 |
+| Lint | `bun run lint` | exit 0; 0 errors, 1 known warning |
+| Typecheck | `bun run typecheck` | exit 0 |
+| Unit/integration | `bun run test` | exit 0; 151 files / 730 tests |
+| Coverage contract | `bun run test:enterprise:coverage` | exit 0; 8/8 |
+| Data integrity | `bun run test:data:integrity` | exit 0; 14/14, zero findings |
+| Responsive manifest | `bun run test:enterprise:responsive` | exit 0; manifest only |
+| i18n | `bun i18n:audit` | exit 0; 2,406 keys |
+| Design system | `bun design:audit` | exit 0 |
+| Security | `bun security:audit` | exit 0; no audit suggestions |
+| Workflow E2E | `bun run test:workflow` | exit 0; single test SKIPPED |
+| Web build | `bun run build:web` | exit 0; 265 static pages |
+| Backend build | `bun run build:backend` | exit 0 |
 
 Raw command output is in `docs/PHASE2_VERIFICATION_LOG.md`. Build artifact hashes and limitations are in `docs/BUILD_REPORT.md`.
 
@@ -97,3 +97,4 @@ At this snapshot the implementation is committed and pushed to `origin/main`. Th
 ## Disposition
 
 Local implementation and automated verification are complete and evidence-backed. Production rollout is **not authorized and not performed**. Release blockers above must be resolved in a separately authorized environment before a production claim is made.
+

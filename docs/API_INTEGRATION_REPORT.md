@@ -1,8 +1,8 @@
-# SKYVIEW POS — API integration report
+﻿# SKYVIEW POS â€” API integration report
 
 Branch: `repair/fork-hardening`.<br>
 Scope: every new enterprise resource/report/system endpoint plus all existing module APIs used by the 164-item navigation.<br>
-Status: **final local verification complete**. Executed evidence: `docs/PHASE2_VERIFICATION_LOG.md` (all 13 Phase 2 gates exit 0), the frozen shapes in `docs/API_CONTRACTS.md`, and the enterprise API suite recorded inside the `yarn test` gate. No deploy, push or live schema mutation was performed.
+Status: **final local verification complete**. Executed evidence: `docs/PHASE2_VERIFICATION_LOG.md` (all 13 Phase 2 gates exit 0), the frozen shapes in `docs/API_CONTRACTS.md`, and the enterprise API suite recorded inside the `bun run test` gate. No deploy, push or live schema mutation was performed.
 
 ## Contract summary
 
@@ -44,23 +44,23 @@ All 13 gates in `docs/PHASE2_VERIFICATION_LOG.md` exited **0 (pass)**. The log i
 
 | # | Gate | Command | Exit | Recorded result |
 |---|---|---|---|---|
-| 1 | Prisma generate | `yarn prisma:generate` | 0 | Prisma Client v6.19.3 generated |
-| 2 | Lint | `yarn lint` | 0 | 0 errors, 1 known warning (`useSyncEngine.ts:25`) |
-| 3 | Typecheck | `yarn typecheck` | 0 | Pass |
-| 4 | Unit and integration tests | `yarn test` | 0 | All workspace suites pass; backend 36 files / 210 tests (includes `tests/enterprise-api.test.ts`, 11 tests), web 65 files / 318 tests, mobile 18 files / 65 tests, desktop 11 files / 36 tests |
-| 5 | Enterprise coverage contract | `yarn test:enterprise:coverage` | 0 | 8/8 assertions pass |
-| 6 | Read-only data integrity audit | `yarn test:data:integrity` | 0 | 14/14 checks OK, 0 findings |
-| 7 | Enterprise responsive manifest | `yarn test:enterprise:responsive` | 0 | Manifest generated; `execution.executed: false`, `visualPass: null` |
-| 8 | i18n audits | `yarn i18n:audit` | 0 | Catalogs match (2406 keys in this run); 752 static web keys, 22 dynamic namespaces |
-| 9 | Design system audit | `yarn design:audit` | 0 | Pass |
-| 10 | Security audit | `yarn security:audit` | 0 | `➤ YN0001: No audit suggestions` |
-| 11 | Workflow E2E | `yarn test:workflow` | 0 | Exit 0 with 1 test skipped in this run (no live E2E base URL configured) |
-| 12 | Web production build | `yarn build:web` | 0 | Next.js 16.4.6 compiled; 265 static pages generated; standalone server prepared |
-| 13 | Backend production build | `yarn build:backend` | 0 | Static assets copied into `dist/assets` |
+| 1 | Prisma generate | `bun prisma:generate` | 0 | Prisma Client v6.19.3 generated |
+| 2 | Lint | `bun run lint` | 0 | 0 errors, 1 known warning (`useSyncEngine.ts:25`) |
+| 3 | Typecheck | `bun run typecheck` | 0 | Pass |
+| 4 | Unit and integration tests | `bun run test` | 0 | All workspace suites pass; backend 36 files / 210 tests (includes `tests/enterprise-api.test.ts`, 11 tests), web 65 files / 318 tests, mobile 18 files / 65 tests, desktop 11 files / 36 tests |
+| 5 | Enterprise coverage contract | `bun run test:enterprise:coverage` | 0 | 8/8 assertions pass |
+| 6 | Read-only data integrity audit | `bun run test:data:integrity` | 0 | 14/14 checks OK, 0 findings |
+| 7 | Enterprise responsive manifest | `bun run test:enterprise:responsive` | 0 | Manifest generated; `execution.executed: false`, `visualPass: null` |
+| 8 | i18n audits | `bun i18n:audit` | 0 | Catalogs match (2406 keys in this run); 752 static web keys, 22 dynamic namespaces |
+| 9 | Design system audit | `bun design:audit` | 0 | Pass |
+| 10 | Security audit | `bun security:audit` | 0 | `âž¤ YN0001: No audit suggestions` |
+| 11 | Workflow E2E | `bun run test:workflow` | 0 | Exit 0 with 1 test skipped in this run (no live E2E base URL configured) |
+| 12 | Web production build | `bun run build:web` | 0 | Next.js 16.4.6 compiled; 265 static pages generated; standalone server prepared |
+| 13 | Backend production build | `bun run build:backend` | 0 | Static assets copied into `dist/assets` |
 
-### Catalog and registry parity — 8/8
+### Catalog and registry parity â€” 8/8
 
-`yarn test:enterprise:coverage` passed every assertion recorded in the log:
+`bun run test:enterprise:coverage` passed every assertion recorded in the log:
 
 | Assertion | Result |
 |---|---|
@@ -75,9 +75,9 @@ All 13 gates in `docs/PHASE2_VERIFICATION_LOG.md` exited **0 (pass)**. The log i
 
 The backend allowlist in `backend/src/nest/enterprise/enterprise.registry.ts` mirrors the canonical 164-entry/13-section catalog in `packages/shared/src/enterpriseCatalog.ts`. `themeProfiles` is an internal, non-navigation resource key guarded by `settings.manage`; it is not a 165th catalog entry.
 
-### Enterprise API suite — 11/11
+### Enterprise API suite â€” 11/11
 
-The `yarn test` gate records `tests/enterprise-api.test.ts` with 11 tests, all passing. Test names below are taken from the test source; no per-endpoint response bodies or sample rows were captured in the evidence, so none are invented here.
+The `bun run test` gate records `tests/enterprise-api.test.ts` with 11 tests, all passing. Test names below are taken from the test source; no per-endpoint response bodies or sample rows were captured in the evidence, so none are invented here.
 
 | # | Test case | Area verified |
 |---|---|---|
@@ -100,26 +100,26 @@ Response shapes below are the frozen shapes from `docs/API_CONTRACTS.md`, not ne
 | Surface | Frozen contract | Executed evidence | Status |
 |---|---|---|---|
 | Descriptors | `GET /api/enterprise/descriptors`, `GET /api/enterprise/descriptors/:key` | API test 2; coverage test 8/8 | Pass |
-| Resource list/detail | `{ items, total, page, pageSize, descriptor }`; detail branch-checked | API tests 2–4 | Pass |
+| Resource list/detail | `{ items, total, page, pageSize, descriptor }`; detail branch-checked | API tests 2â€“4 | Pass |
 | Resource create/update/archive/restore | Created/updated/archived/restored item; soft archive, audited restore | API test 3 | Pass |
 | Report | `{ reportKey, period, branchId, rows, summary }` from persisted data | API tests 2, 7, 10 | Pass |
 | System | `{ key, status, generatedAt, sections }`, no secrets | API tests 2, 8 | Pass |
 | Theme profiles | Same resource contract, internal key `themeProfiles`, `settings.manage` | Coverage test 8/8; registry key present | Pass |
-| Existing module APIs | Auth, users/roles/permissions, branches, menu, orders, kitchen, payments, inventory, customers, reports, settings, drafts, automation, integrations | Backend suite pass (36 files / 210 tests); `yarn test` exit 0 | Pass |
+| Existing module APIs | Auth, users/roles/permissions, branches, menu, orders, kitchen, payments, inventory, customers, reports, settings, drafts, automation, integrations | Backend suite pass (36 files / 210 tests); `bun run test` exit 0 | Pass |
 | Payment/refund idempotency | Valid UUID `Idempotency-Key`; replays return original result | `payments-idempotency-contract.test.ts` and web `paymentIdempotency.test.ts` pass in gate 4 | Pass for recorded tests |
 
-### Acceptance rules — evidence mapping
+### Acceptance rules â€” evidence mapping
 
 | Rule from the baseline section | Status | Evidence |
 |---|---|---|
 | 1. Allowlisted catalog keys only | Pass | Coverage 8/8; API tests 1 and 6 |
-| 2. Client Zod validation rechecked with server Zod | Pass (API/backend) | `parseBody(...)` on every enterprise route that takes a request body or query object in `enterprise.controller.ts`; `yarn test` exit 0 |
+| 2. Client Zod validation rechecked with server Zod | Pass (API/backend) | `parseBody(...)` on every enterprise route that takes a request body or query object in `enterprise.controller.ts`; `bun run test` exit 0 |
 | 3. Branch-bound callers pinned to JWT branch | Pass (API) | API test 4 |
 | 4. Management actions hidden by `usePermissions()` and enforced server-side | Backend pass; browser UI sweep still running | API test 5; page-guard tests pass in gate 4 |
 | 5. Cache invalidation and real toasts, no fake rows | Web suite pass; no browser assertion here | Gate 4 web results (65 files / 318 tests) |
 | 6. Reports from persisted data with honest empty states | Pass | API tests 7 and 10 |
 | 7. Secret-free system payloads | Pass | API test 8; redaction in `enterprise-system.service.ts` |
-| 8. Truthful workflow `sideEffects` | Pass | API tests 9–11; `enterprise-workflows.ts` |
+| 8. Truthful workflow `sideEffects` | Pass | API tests 9â€“11; `enterprise-workflows.ts` |
 | 9. Stable UUID `Idempotency-Key` for payments/refunds | Pass for recorded contract tests | Gate 4 contract tests; no new live payment replay executed in this run |
 | 10. Audit row on every mutation | Pass | API test 3; audit writes in enterprise services |
 
@@ -132,3 +132,4 @@ Response shapes below are the frozen shapes from `docs/API_CONTRACTS.md`, not ne
 - PostgreSQL deployment remains blocked: the runtime honors `POSTGRES_URL`, Prisma CLI/migrate reads `DATABASE_URL`, and manual `migration.postgres.sql` files are not invoked by `prisma migrate deploy`. No live PostgreSQL migration was performed.
 - Nest logged `ContextUtils` warnings about missing decorator metadata under `tsx`/esbuild during the test boot. Enterprise routes still validate through explicit `parseBody(...)` Zod schemas, and the integration controllers use explicit `@Inject(...)`. The raw warnings remain in the verification log for review.
 - Test-count and page-count figures in `docs/ENGINEERING_REPORT.md` / `docs/FINAL_QA_REPORT.md` predate the Phase 2 additions (backend 35/199 vs 36/210 here; 75 web pages vs 265 generated here). Treat `docs/PHASE2_VERIFICATION_LOG.md` as the current Phase 2 evidence.
+

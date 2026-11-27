@@ -1,4 +1,4 @@
-# SKYVIEW POS — Implementation Tracker (fork hardening)
+﻿# SKYVIEW POS â€” Implementation Tracker (fork hardening)
 
 Branch: `repair/fork-hardening` @ `463f721` plus final verified integration commit
 Base: `origin/main` `30aeb48`
@@ -9,13 +9,13 @@ Status: final local verification passed; no push/deploy performed
 
 | Agent | Owns (write) | Must not touch |
 |---|---|---|
-| A — Theme & Component Studio | `apps/web/src/app/[locale]/(app)/theme-designer/**`, `apps/web/src/app/[locale]/(app)/theme-builder/**`, `apps/web/src/components/settings/Theme*`, `apps/web/src/components/layout/ThemeBuilderDrawer.tsx`, `apps/web/src/store/theme*.ts`, `apps/web/src/lib/theme/**`, `packages/shared/src/theme/**` (if present) | All other web app files, backend, mobile |
-| B — Backend / DB / Security | `backend/src/**`, `backend/prisma/**`, `backend/tests/**`, `packages/validation/src/index.ts` | Web, mobile, desktop |
-| C — Mobile / Android | `apps/mobile/**` | Web, backend, desktop |
-| D — Web CRUD / Audit / Dashboard | `apps/web/src/app/**` except theme/new module pages, `apps/web/src/components/**` except Theme*/new module components, `apps/web/src/config/navigation.ts`, existing web tests | Theme/new module files, locale JSON, backend, mobile |
-| E — Automation/Integrations Backend | New `backend/src/**` automation/integration files, `backend/prisma/**`, new backend tests | Web, mobile, desktop, docs |
-| F — Automation/Integrations Web | `apps/web/src/app/[locale]/(app)/automation/**`, `.../integrations/**`, `apps/web/src/components/automation/**`, `.../integrations/**`, matching new tests | Navigation, locales, existing web files, backend |
-| Lead | `docs/**`, `.github/**`, root `.gitignore`, `restaurant-pos/scripts/**`, `restaurant-pos/documentation/**`, locale JSON, `apps/desktop/**`, integration, commits, validation | — |
+| A â€” Theme & Component Studio | `apps/web/src/app/[locale]/(app)/theme-designer/**`, `apps/web/src/app/[locale]/(app)/theme-builder/**`, `apps/web/src/components/settings/Theme*`, `apps/web/src/components/layout/ThemeBuilderDrawer.tsx`, `apps/web/src/store/theme*.ts`, `apps/web/src/lib/theme/**`, `packages/shared/src/theme/**` (if present) | All other web app files, backend, mobile |
+| B â€” Backend / DB / Security | `backend/src/**`, `backend/prisma/**`, `backend/tests/**`, `packages/validation/src/index.ts` | Web, mobile, desktop |
+| C â€” Mobile / Android | `apps/mobile/**` | Web, backend, desktop |
+| D â€” Web CRUD / Audit / Dashboard | `apps/web/src/app/**` except theme/new module pages, `apps/web/src/components/**` except Theme*/new module components, `apps/web/src/config/navigation.ts`, existing web tests | Theme/new module files, locale JSON, backend, mobile |
+| E â€” Automation/Integrations Backend | New `backend/src/**` automation/integration files, `backend/prisma/**`, new backend tests | Web, mobile, desktop, docs |
+| F â€” Automation/Integrations Web | `apps/web/src/app/[locale]/(app)/automation/**`, `.../integrations/**`, `apps/web/src/components/automation/**`, `.../integrations/**`, matching new tests | Navigation, locales, existing web files, backend |
+| Lead | `docs/**`, `.github/**`, root `.gitignore`, `restaurant-pos/scripts/**`, `restaurant-pos/documentation/**`, locale JSON, `apps/desktop/**`, integration, commits, validation | â€” |
 
 ## Contracts frozen before implementation
 - Auth response: `{ accessToken, refreshToken, user: { id, email, role, permissions[] } }`
@@ -49,7 +49,7 @@ Status: final local verification passed; no push/deploy performed
 | T-17 | QA | Full regression (typecheck/lint/test/build) after integration | Pass | Root typecheck pass; lint 0 errors/1 warning; 141 files / 681 tests; web/backend/desktop builds pass |
 | T-18 | Backend | BE-01 default password, BE-03/04/05/18 branch scope, BE-06 validation, BE-10/13 hardening | Verified locally (Agent B) | Idempotency UUID enforcement, staff branch pinning, legacy API allowlists; final backend suite 35 files / 199 tests pass |
 | T-18b | Backend/Ops | Backup script honors `POSTGRES_URL`; no DB password in argv | Verified locally (lead) | `scripts/backup-db.mjs`; `node --check` + SQLite backup pass |
-| T-19 | DevOps | CI workflow, env docs, backup credential hygiene | Verified locally | `.github/workflows/ci.yml`, `documentation/DEPLOYMENT_READINESS.md`, `scripts/backup-db.mjs`; `yarn security:audit` clean |
+| T-19 | DevOps | CI workflow, env docs, backup credential hygiene | Verified locally | `.github/workflows/ci.yml`, `documentation/DEPLOYMENT_READINESS.md`, `scripts/backup-db.mjs`; `bun security:audit` clean |
 | T-20 | Desktop | Kill orphaned bundled Next child on startup failure; recover stale `SYNCING` queue entries | Verified locally | `apps/desktop/src/main/web-loader.ts`, `src/offline/queue.ts`; desktop 36/36 tests + typecheck pass, including new web-loader cleanup test |
 | T-21 | Theme | Strict theme import validation; single light/dark authority; drawer class styling; toast token aliases; OS theme subscription | Verified locally (Agent A) | `validateThemeBuilderImport`, `useThemeModeAuthority`, drawer utility classes, `useSyncExternalStore` OS subscription; 37 targeted theme tests pass; web typecheck pass |
 | T-22 | Web | One nav registry; superadmin admin links; navigation preferences applied to shell; real notification center + rich search wired | Verified locally (Agent D) | 13 nav sections; `design` search returns Theme Designer; real notification center opens; web suite pass |
@@ -58,14 +58,15 @@ Status: final local verification passed; no push/deploy performed
 | T-25 | Integrations | Additive backend status/connections/logs/webhooks APIs and real web workspace | Verified locally (Agents E/F) | Explicit DI fix; 23 new web tests; live API 200s; 11 deep-link tabs verified |
 
 ## Baseline (already verified at 463f721)
-- `yarn typecheck` pass, `yarn lint` pass, `yarn test` 559/559 pass, `yarn build:web` pass (71 pages)
+- `bun run typecheck` pass, `bun run lint` pass, `bun run test` 559/559 pass, `bun run build:web` pass (71 pages)
 - Live: web `http://localhost:3000`, backend `http://localhost:4000`
-- Real POS order created through UI: `ORD-20261123-044431494-NUVNK` (₹336)
+- Real POS order created through UI: `ORD-20261123-044431494-NUVNK` (â‚¹336)
 
 ## Final verification
-- `yarn typecheck` pass; `yarn lint` 0 errors / 1 known warning; `yarn test` 141 files / 681 tests pass across 13 suites
-- `yarn build:web` pass (75 pages); `yarn build:backend` pass; desktop main/preload and unpacked Windows package built
+- `bun run typecheck` pass; `bun run lint` 0 errors / 1 known warning; `bun run test` 141 files / 681 tests pass across 13 suites
+- `bun run build:web` pass (75 pages); `bun run build:backend` pass; desktop main/preload and unpacked Windows package built
 - APKs rebuilt; release `apksigner verify` pass and hash recorded in `docs/FINAL_QA_REPORT.md`
-- `yarn security:audit`, `yarn design:audit`, `yarn i18n:audit`, `prisma migrate status`, `test:workflow`, viewport regression and live API checks all pass
+- `bun security:audit`, `bun design:audit`, `bun i18n:audit`, `prisma migrate status`, `test:workflow`, viewport regression and live API checks all pass
 - 19 Automation/Integrations deep-link tabs and 39 responsive states verified in browser
 - Final local commit on `repair/fork-hardening`; no push, deploy or live schema mutation performed
+

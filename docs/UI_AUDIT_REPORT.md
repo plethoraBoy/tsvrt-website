@@ -1,4 +1,4 @@
-# SKYVIEW POS — UI audit report
+﻿# SKYVIEW POS â€” UI audit report
 
 Branch: `repair/fork-hardening`.<br>
 Scope: all 164 catalogued screens, shared layout, forms, tables, modals and navigation surfaces.<br>
@@ -16,7 +16,7 @@ Items such as `ingredientManagement`, `supplierManagement`, `batchManagement`, `
 
 ### 3. Navigation label keys and i18n parity were incomplete for the 164-item list
 
-Only the legacy 58-entry key set existed in `packages/shared/src/locales/en.json` and `ta.json`. Every new `nav.<key>` and group label was added to both catalogs and verified by `yarn i18n:audit`; data-only label keys are not caught by the static `t()` usage audit, so the coverage test checks them directly.
+Only the legacy 58-entry key set existed in `packages/shared/src/locales/en.json` and `ta.json`. Every new `nav.<key>` and group label was added to both catalogs and verified by `bun i18n:audit`; data-only label keys are not caught by the static `t()` usage audit, so the coverage test checks them directly.
 
 ### 4. Theme nav preferences covered only 38 keys
 
@@ -24,7 +24,7 @@ Only the legacy 58-entry key set existed in `packages/shared/src/locales/en.json
 
 ### 5. Mobile bottom navigation must remain compact
 
-`mobilePrimaryNavIds` pins four entries (`dashboard`, `pos`, `orders`, `kitchen`); the remaining items belong in the drawer/More surface. Adding all 164 items to the bottom bar would break the layout at 320–430px. The catalog-driven registry keeps the four pins unchanged.
+`mobilePrimaryNavIds` pins four entries (`dashboard`, `pos`, `orders`, `kitchen`); the remaining items belong in the drawer/More surface. Adding all 164 items to the bottom bar would break the layout at 320â€“430px. The catalog-driven registry keeps the four pins unchanged.
 
 ### 6. Legacy SPA shell remains a separate navigation model
 
@@ -55,22 +55,22 @@ Several stored theme tokens were written but not consumed by real CSS (`--theme-
 
 | # | Acceptance area | Executed evidence | Result |
 |---:|---|---|---|
-| 1 | Catalog and routes | `yarn test:enterprise:coverage`: 164 entries across 13 uniquely ordered sections; frozen 68 existing / 1 action / 39 resource / 46 report / 10 system surface counts; unique keys and route uniqueness with an explicit allowlist. Responsive manifest: 163 navigable catalog entries (the action has no URL) collapsed into 158 unique routes, including 95 new enterprise routes. | PASS |
-| 2 | Locale and description parity | Coverage test asserts every `nav.<key>`, section label and required `enterprise.common.*` key exists in `en` and `ta`. Direct locale-catalog check: both `en.json` and `ta.json` contain all 164 `enterprise.descriptions.<key>` values; the single unmatched `define()` entry is the internal `themeProfiles` key, not a navigation item. `yarn i18n:audit` passed (2406 keys matched, 752 static web keys, 22 dynamic namespaces). | PASS |
+| 1 | Catalog and routes | `bun run test:enterprise:coverage`: 164 entries across 13 uniquely ordered sections; frozen 68 existing / 1 action / 39 resource / 46 report / 10 system surface counts; unique keys and route uniqueness with an explicit allowlist. Responsive manifest: 163 navigable catalog entries (the action has no URL) collapsed into 158 unique routes, including 95 new enterprise routes. | PASS |
+| 2 | Locale and description parity | Coverage test asserts every `nav.<key>`, section label and required `enterprise.common.*` key exists in `en` and `ta`. Direct locale-catalog check: both `en.json` and `ta.json` contain all 164 `enterprise.descriptions.<key>` values; the single unmatched `define()` entry is the internal `themeProfiles` key, not a navigation item. `bun i18n:audit` passed (2406 keys matched, 752 static web keys, 22 dynamic namespaces). | PASS |
 | 3 | Real page files and backend surfaces | Coverage test asserts every non-action catalog surface resolves to a real web page file (including hash base pages), backend enterprise module files exist, and shared catalog keys exactly match backend registry keys (164 nav keys plus internal `themeProfiles`). | PASS |
 | 4 | Enterprise workspaces and data source | `EnterpriseResourceWorkspace`, `EnterpriseResourceForm`, `EnterpriseReportWorkspace`, `EnterpriseSystemWorkspace`, `EnterprisePageShell` and `EnterpriseFilters` under `src/components/enterprise`; automated tests `resourceWorkspace.test.tsx` (7), `reportWorkspace.test.tsx` (3), `systemWorkspace.test.tsx` (2) passed. Resources use persisted `EnterpriseRecord`, reports use real persisted aggregates, system pages use frozen runtime/DB state. No fake rows or placeholder pages; UI empty states derive from persisted data only. | PASS (automated) |
 | 5 | Permission parity | Coverage test: every unique catalog permission except the reserved `superadmin` role sentinel exists in both shared and backend permission graphs. Data-integrity audit known-key set includes documented `LEGACY_PERMISSION_MAP` aliases; global superadmin/owner users with blank `branchId` are informational by design (0 unexpected). | PASS |
 | 6 | Theme route and controls | `/theme-designer` is canonical; `/theme-builder` is redirect-only. Toast authoring stays in Feedback Components; `useThemeModeAuthority()` is the sole light/dark/system authority. 9 theme test files / 58 theme tests passed in the web suite. Details in `THEME_DESIGNER_TEST_REPORT.md`. | PASS (automated) |
-| 7 | Design system | `yarn design:audit`: web design-system audit passed (2 source roots). | PASS |
-| 8 | Security/dependency gate | `yarn security:audit`: no audit suggestions. | PASS |
-| 9 | Builds | `yarn build:web` exit 0 (Next.js 16.4.6 production build, 265 static pages); `yarn build:backend` exit 0 (dist assets emitted). | PASS |
-| 10 | Root suite | `yarn test` exit 0; web suite 65 files / 318 tests passed, frontend suite 4 files / 8 tests passed. Lint and typecheck passed (one known non-blocking mobile unused-variable warning). | PASS |
+| 7 | Design system | `bun design:audit`: web design-system audit passed (2 source roots). | PASS |
+| 8 | Security/dependency gate | `bun security:audit`: no audit suggestions. | PASS |
+| 9 | Builds | `bun run build:web` exit 0 (Next.js 16.4.6 production build, 265 static pages); `bun run build:backend` exit 0 (dist assets emitted). | PASS |
+| 10 | Root suite | `bun run test` exit 0; web suite 65 files / 318 tests passed, frontend suite 4 files / 8 tests passed. Lint and typecheck passed (one known non-blocking mobile unused-variable warning). | PASS |
 
 ## Visual and responsive status
 
 | Item | Status | Evidence / next step |
 |---|---|---|
-| Responsive fixture manifest | EXECUTED (manifest only) | 163 navigable items, 17 required widths (320–2560), 4 theme/sidebar states, en+ta; 632 fixtures / 21,488 viewport fixtures. Recorded in `RESPONSIVE_AUDIT.md` and the Phase 2 log. |
+| Responsive fixture manifest | EXECUTED (manifest only) | 163 navigable items, 17 required widths (320â€“2560), 4 theme/sidebar states, en+ta; 632 fixtures / 21,488 viewport fixtures. Recorded in `RESPONSIVE_AUDIT.md` and the Phase 2 log. |
 | Manifest execution flags | HONEST / NOT VISUAL | `execution.executed: false`, `execution.status: PENDING_EXECUTION`, `execution.visualPass: null` in the recorded manifest. |
 | Full browser mechanical sweep | RUNNING SEPARATELY | A separate mechanical sweep is in progress; no result or visual assertion is recorded in this report. `--execute` mode collects metrics only and still leaves `visualPass: null`. |
 | Human visual review of alignment, clipping, grids, modals, tables, forms, POS, dashboard and Theme Designer | NOT COMPLETE | `VISUAL_QA_REPORT.md` review log remains pending; no visual pass is claimed. |
@@ -92,3 +92,4 @@ Several stored theme tokens were written but not consumed by real CSS (`--theme-
   not used as a pass signal here.
 - No production deployment or live-data mutation was performed. Empty states and
   reports derive from persisted data only; no sample or fake rows are used.
+

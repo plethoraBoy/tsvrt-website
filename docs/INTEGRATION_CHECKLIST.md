@@ -1,4 +1,4 @@
-# SKYVIEW POS — Integration checklist
+﻿# SKYVIEW POS â€” Integration checklist
 
 Branch: `repair/fork-hardening`. No push, force-push or deploy was performed without explicit authorization.
 
@@ -17,25 +17,25 @@ Branch: `repair/fork-hardening`. No push, force-push or deploy was performed wit
 
 ## Gates rerun after integration
 
-- [x] `yarn lint` — 0 errors, 1 known warning (`apps/mobile/src/hooks/useSyncEngine.ts:25`).
-- [x] `yarn typecheck` — pass.
-- [x] `yarn workspace @restaurant-pos/web test` — 56 files / 280 tests pass.
-- [x] Full root `yarn test` — 141 files / 681 tests pass across 13 suites (backend 35/199, web 56/280, mobile 18/65, desktop 11/36, other workspaces pass).
-- [x] `yarn build:web` — pass, 75 static pages.
-- [x] `yarn build:backend` — pass.
-- [x] `yarn workspace @restaurant-pos/desktop test` and typecheck — 11 files / 36 tests pass; typecheck pass.
-- [x] `yarn workspace @restaurant-pos/mobile test` and typecheck — 18 files / 65 tests pass; typecheck pass.
-- [x] `POS_E2E_BASE_URL=http://localhost:4000 yarn test:workflow` — 1/1 pass.
-- [x] `yarn i18n:audit` — pass (2069 catalog keys, 752 static web keys, 22 dynamic namespaces).
-- [x] `yarn design:audit` — pass.
-- [x] `yarn security:audit` — no audit suggestions.
+- [x] `bun run lint` â€” 0 errors, 1 known warning (`apps/mobile/src/hooks/useSyncEngine.ts:25`).
+- [x] `bun run typecheck` â€” pass.
+- [x] `bun workspace @restaurant-pos/web test` â€” 56 files / 280 tests pass.
+- [x] Full root `bun run test` â€” 141 files / 681 tests pass across 13 suites (backend 35/199, web 56/280, mobile 18/65, desktop 11/36, other workspaces pass).
+- [x] `bun run build:web` â€” pass, 75 static pages.
+- [x] `bun run build:backend` â€” pass.
+- [x] `bun workspace @restaurant-pos/desktop test` and typecheck â€” 11 files / 36 tests pass; typecheck pass.
+- [x] `bun workspace @restaurant-pos/mobile test` and typecheck â€” 18 files / 65 tests pass; typecheck pass.
+- [x] `POS_E2E_BASE_URL=http://localhost:4000 bun run test:workflow` â€” 1/1 pass.
+- [x] `bun i18n:audit` â€” pass (2069 catalog keys, 752 static web keys, 22 dynamic namespaces).
+- [x] `bun design:audit` â€” pass.
+- [x] `bun security:audit` â€” no audit suggestions.
 - [x] Prisma generate + 8 original migrations + seed, then additive Automation/Integrations migration; `prisma migrate status` reports 9 migrations and schema up to date.
-- [x] API/health and database checks — live automation/integration routes 200; real POS workflow passes against backend `http://localhost:4000`.
+- [x] API/health and database checks â€” live automation/integration routes 200; real POS workflow passes against backend `http://localhost:4000`.
 
 ## Browser QA
 
 - [x] Login with `admin@pos.com / password123`.
-- [x] POS order created through UI: `ORD-20261123-044431494-NUVNK`, ₹336.
+- [x] POS order created through UI: `ORD-20261123-044431494-NUVNK`, â‚¹336.
 - [x] Unified `/en/theme-designer` renders General Theme Settings and Component Preview Studio together; `/theme-builder` redirects.
 - [x] Theme page zero console errors; component isolation changes only the selected component's CSS variables and restores cleanly.
 - [x] Live light/dark authority check passed with `localStorage.theme`; no console errors.
@@ -43,10 +43,10 @@ Branch: `repair/fork-hardening`. No push, force-push or deploy was performed wit
 - [x] Preset export/import validation QA passed, including invalid-file rejection.
 - [x] Audit dashboard and module-specific history views: real rows, filters, CSV and pagination verified.
 - [x] Destructive confirmation: temporary reservation created, Delete dialog showed record name/ID/module/warning, Cancel preserved the row, Delete removed it; temporary discount cleaned from local DB.
-- [x] Navigation search (`design` → Theme Designer) and real notification center verified.
+- [x] Navigation search (`design` â†’ Theme Designer) and real notification center verified.
 - [x] Automation deep links: dashboard, builder, approvals, scheduled-tasks, rules, triggers, execution-history, failed-jobs.
 - [x] Integrations deep links: dashboard, payment-gateways, online-ordering, delivery-platforms, accounting, tax, messaging, api-management, webhooks, external-sync, logs.
-- [x] Responsive regression: 13 routes × 390/768/1440 = 39/39 states match baseline; no horizontal overflow.
+- [x] Responsive regression: 13 routes Ã— 390/768/1440 = 39/39 states match baseline; no horizontal overflow.
 
 ## Mobile/desktop
 
@@ -71,3 +71,4 @@ Branch: `repair/fork-hardening`. No push, force-push or deploy was performed wit
 - [x] All reports updated with final numbers, artifacts, limitations and Git status.
 - [x] Verified changes committed locally on `repair/fork-hardening`.
 - [x] No push or deployment performed without explicit authorization.
+

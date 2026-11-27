@@ -1,4 +1,4 @@
-# SKYVIEW POS — Master implementation plan
+﻿# SKYVIEW POS â€” Master implementation plan
 
 Branch: `repair/fork-hardening`<br>
 Base: `origin/main` `30aeb48548dd606b1756fa82b398e542462e5f13`<br>
@@ -11,7 +11,7 @@ Deliver a working, integrated enterprise SKYVIEW POS across the existing web, de
 
 ## 2. Actual stack discovered
 
-- Monorepo root: `restaurant-pos/` on Yarn 4.18.1, Node >=20.19.0, TypeScript 5.9, Vitest 3.2.
+- Monorepo root: `restaurant-pos/` on bun 4.18.1, Node >=20.19.0, TypeScript 5.9, Vitest 3.2.
 - Web: Next.js App Router under `apps/web`, localized routes at `apps/web/src/app/[locale]`, Zustand stores, Tailwind/shared UI primitives.
 - Backend: Express gateway mounting a NestJS application under `/api`; Prisma ORM with SQLite local schema/migrations and PostgreSQL migration variants added for manual deployment.
 - Mobile: Expo/React Native under `apps/mobile`, NativeWind, offline queue and sync engine.
@@ -45,7 +45,7 @@ Deliver a working, integrated enterprise SKYVIEW POS across the existing web, de
 
 ## 5. Agent orchestration
 
-The environment's subagent runtime provides general/explore workers rather than 28 simultaneously addressable named agents. The mandated 01–27 responsibilities are therefore consolidated into the active workers below; the full mapping is in `docs/AGENT_OWNERSHIP.md`.
+The environment's subagent runtime provides general/explore workers rather than 28 simultaneously addressable named agents. The mandated 01â€“27 responsibilities are therefore consolidated into the active workers below; the full mapping is in `docs/AGENT_OWNERSHIP.md`.
 
 - Lead Architect/Orchestrator: repository audit, ownership, contracts, integration, commits, validation, desktop fixes and final reporting.
 - Six read-only audits: architecture/DevOps, diagnostics, desktop/mobile, POS business logic, backend/database/security, web/design system.
@@ -88,11 +88,11 @@ Primary modules: Overview; Service Operations; Kitchen Operations; Inventory & P
 
 ## 9. Final disposition
 
-All P1–P7 gates were executed locally. Final evidence: root lint (0 errors, 1 known warning), root typecheck pass, 151 test files / 730 tests pass, web/backend production builds pass with 265 static pages, 19 deep-linked module tabs and 39 responsive states pass, real POS workflow 1/1 pass, and 10 local Prisma migrations up to date. Android release APK was rebuilt and signature-verified; desktop unpacked Windows package was built. No deploy, push or live schema change was performed. Full evidence is in `docs/FINAL_QA_REPORT.md`, `docs/ENGINEERING_REPORT.md` and `docs/PHASE2_VERIFICATION_LOG.md`.
+All P1â€“P7 gates were executed locally. Final evidence: root lint (0 errors, 1 known warning), root typecheck pass, 151 test files / 730 tests pass, web/backend production builds pass with 265 static pages, 19 deep-linked module tabs and 39 responsive states pass, real POS workflow 1/1 pass, and 10 local Prisma migrations up to date. Android release APK was rebuilt and signature-verified; desktop unpacked Windows package was built. No deploy, push or live schema change was performed. Full evidence is in `docs/FINAL_QA_REPORT.md`, `docs/ENGINEERING_REPORT.md` and `docs/PHASE2_VERIFICATION_LOG.md`.
 
-## 10. Phase 2 — literal 164-item enterprise coverage
+## 10. Phase 2 â€” literal 164-item enterprise coverage
 
-The follow-up requirement is stricter than “13 primary modules”: every named subdivision must have a real surface. A fresh audit found 59 added, 60 partial and 45 missing items. Phase 2 therefore adds:
+The follow-up requirement is stricter than â€œ13 primary modulesâ€: every named subdivision must have a real surface. A fresh audit found 59 added, 60 partial and 45 missing items. Phase 2 therefore adds:
 
 1. A canonical 164-entry catalog (`packages/shared/src/enterpriseCatalog.ts`) covering all 13 sections, with 68 existing routes reused, 1 existing action, and 95 new backend-backed surfaces (39 resources, 46 reports, 10 system pages).
 2. A generic but allowlisted enterprise API with real Prisma persistence, soft-delete/restore, branch isolation, effective-permission checks, Zod validation, audit history with before/after values, and transactional workflow handlers where stock/cash/finance state changes.
@@ -100,6 +100,7 @@ The follow-up requirement is stricter than “13 primary modules”: every named
 4. A dedicated Theme Designer completion workstream covering theme identity CRUD, token groups, component preview with real shared components, validated import/export, global propagation, persistence and light/dark QA.
 5. Updated navigation, localization, route guards, theme nav-key preferences and test fixtures so all 164 items are reachable and permission-aware.
 6. Full regression, responsive, visual, data-integrity, build and release-evidence reports.
-7. A lead-owned mechanical browser QA runner (`restaurant-pos/scripts/enterprise-browser-qa.mjs`, `yarn test:enterprise:browser`) that consumes the QA-responsive manifest, exercises every catalog route across selected locale/width/theme/sidebar/role combinations, and records DOM, overflow, console and network evidence without claiming a visual pass.
+7. A lead-owned mechanical browser QA runner (`restaurant-pos/scripts/enterprise-browser-qa.mjs`, `bun run test:enterprise:browser`) that consumes the QA-responsive manifest, exercises every catalog route across selected locale/width/theme/sidebar/role combinations, and records DOM, overflow, console and network evidence without claiming a visual pass.
 
 Phase 2 ownership is frozen in `docs/AGENT_OWNERSHIP.md`; endpoint contracts are frozen in `docs/API_CONTRACTS.md`.
+

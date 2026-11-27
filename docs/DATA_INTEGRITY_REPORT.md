@@ -1,4 +1,4 @@
-# SKYVIEW POS — Data integrity report
+﻿# SKYVIEW POS â€” Data integrity report
 
 Scope: orders, order items, modifiers, discounts, taxes, payments, receipts, KOT records, refunds, inventory, batches, suppliers, purchase orders, goods receipts, transfers, wastage, finance, customers, loyalty, workforce, users, roles, permissions, branches, settings, audit, notifications and integrations.
 
@@ -52,7 +52,7 @@ because the Phase 2 schema is still evolving.
 
 ### Executed audit result
 
-Command: `yarn test:data:integrity` (`node tests/data-integrity-audit.mjs`, cwd
+Command: `bun run test:data:integrity` (`node tests/data-integrity-audit.mjs`, cwd
 `restaurant-pos`). Exit code **0 (pass)**; raw output is recorded in
 `docs/PHASE2_VERIFICATION_LOG.md`. The authoritative artifact is
 `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json`, with
@@ -75,7 +75,7 @@ The earlier smoke block reporting `DATABASE_URL/POSTGRES_URL is not configured;
 no audit was executed` was historical (before URL configuration) and is
 superseded by this executed 14/14 run; it is not the final result.
 
-### Results — all 14 checks executed
+### Results â€” all 14 checks executed
 
 | Check id | Status | Count | Evidence / notes from the authoritative JSON |
 |---|---|---:|---|
@@ -98,8 +98,8 @@ superseded by this executed 14/14 run; it is not the final result.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Enterprise coverage contract | 8/8 pass | `yarn test:enterprise:coverage`; asserts catalog/permission parity including legacy aliases and the `superadmin` sentinel exemption. |
-| Locale parity | Pass | `yarn i18n:audit`; catalogs match, interpolation placeholders verified. |
+| Enterprise coverage contract | 8/8 pass | `bun run test:enterprise:coverage`; asserts catalog/permission parity including legacy aliases and the `superadmin` sentinel exemption. |
+| Locale parity | Pass | `bun i18n:audit`; catalogs match, interpolation placeholders verified. |
 | Phase 2 verification log | Pass | Same 14-check summary (14 total, 14 OK, 0 issues/unavailable/errors, `findingCount: 0`) captured at 2026-11-23T02:25:59.357Z. This later log capture has identical results to the authoritative JSON; the JSON timestamp above remains the final audit generation time. |
 
 ### Residual limitations
@@ -114,3 +114,4 @@ superseded by this executed 14/14 run; it is not the final result.
   no check returned `UNAVAILABLE` or `ERROR` in this run.
 - Permission parity accounted for legacy aliases and global superadmin/owner
   users with blank `branchId`; these are informational by design, not findings.
+

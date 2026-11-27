@@ -1,8 +1,8 @@
-# SKYVIEW POS — Database change report
+﻿# SKYVIEW POS â€” Database change report
 
 Branch: `repair/fork-hardening`.<br>
 Scope: local Prisma schema, migrations, indexes, constraints, relations, transaction safety and data repair scripts.<br>
-Status: **final local verification complete**. No production schema is mutated. All changes are local migrations reviewed with Prisma generate, the local test-database setup in `yarn test`, tests and the read-only integrity audit. Executed evidence: `docs/PHASE2_VERIFICATION_LOG.md`, `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json` and `docs/DATA_INTEGRITY_REPORT.md`. No deploy, push or live schema mutation was performed.
+Status: **final local verification complete**. No production schema is mutated. All changes are local migrations reviewed with Prisma generate, the local test-database setup in `bun run test`, tests and the read-only integrity audit. Executed evidence: `docs/PHASE2_VERIFICATION_LOG.md`, `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json` and `docs/DATA_INTEGRITY_REPORT.md`. No deploy, push or live schema mutation was performed.
 
 ## Baseline schema state
 
@@ -11,14 +11,14 @@ Authoritative schema: `restaurant-pos/backend/prisma/schema.prisma`. Archived `d
 Existing forward migrations before Phase 2:
 
 1. `20261120205845_init`
-2. `20261121000000_nest_architecture` — audit `before/after/ip/userAgent`, soft deletes
+2. `20261121000000_nest_architecture` â€” audit `before/after/ip/userAgent`, soft deletes
 3. `20261121010000_menu_scheduling_branch_pricing`
 4. `20261121120000_ingredient_batches`
 5. `20261122130000_username_password_reset`
 6. `20261122140000_staff_salary`
 7. `20261122150000_business_expansion`
-8. `20261122215702_monthly_salary_decimal` — `User.monthlySalary` Float → Decimal
-9. `20261123002333_automation_integrations` — workflow, approval, scheduled task and integration tables
+8. `20261122215702_monthly_salary_decimal` â€” `User.monthlySalary` Float â†’ Decimal
+9. `20261123002333_automation_integrations` â€” workflow, approval, scheduled task and integration tables
 
 ## Phase 2 additive change
 
@@ -45,7 +45,7 @@ The migration is additive: no existing row is rewritten, dropped or truncated. R
 - Indexes created: `EnterpriseRecord_key_branchId_idx`, `EnterpriseRecord_key_status_idx`, `EnterpriseRecord_branchId_deletedAt_idx`.
 - Foreign keys point to `Branch.id`, `User.id` (created by) and `User.id` (updated by) with `ON DELETE SET NULL ON UPDATE CASCADE`. The authoritative `schema.prisma` uses explicit relation names `EnterpriseRecordBranch`, `EnterpriseRecordCreatedBy` and `EnterpriseRecordUpdatedBy` to avoid ambiguity.
 - The migration is additive: no existing row is rewritten, dropped or truncated.
-- The local test database setup in the `yarn test` gate applied **10 migrations**: the 9 pre-existing migrations plus `20261123014810_enterprise_coverage`, then reported "All migrations have been successfully applied", seeded the DB and reported "Test database ready: prisma/test.db".
+- The local test database setup in the `bun run test` gate applied **10 migrations**: the 9 pre-existing migrations plus `20261123014810_enterprise_coverage`, then reported "All migrations have been successfully applied", seeded the DB and reported "Test database ready: prisma/test.db".
 - No `migration.postgres.sql` file exists for `20261123014810_enterprise_coverage`; only the eight earlier migration directories carry that manual PostgreSQL variant. `prisma migrate deploy` does not invoke those manual files.
 
 ## Executed verification results
@@ -54,7 +54,7 @@ All 13 Phase 2 gates in `docs/PHASE2_VERIFICATION_LOG.md` exited **0 (pass)**. D
 
 | Check | Evidence | Result |
 |---|---|---|
-| Prisma generate | `yarn prisma:generate`, gate 1 | Pass; Prisma Client v6.19.3 generated from `prisma/schema.prisma` |
+| Prisma generate | `bun prisma:generate`, gate 1 | Pass; Prisma Client v6.19.3 generated from `prisma/schema.prisma` |
 | Lint / typecheck | Gates 2 and 3 | Pass (0 errors, 1 known mobile warning) |
 | Local test DB + migrations | Gate 4 setup output | Pass; 10 migrations applied to `file:./test.db`, seed complete |
 | Unit and integration tests | Gate 4 | Pass; backend 36 files / 210 tests including all 11 enterprise API tests |
@@ -64,7 +64,7 @@ All 13 Phase 2 gates in `docs/PHASE2_VERIFICATION_LOG.md` exited **0 (pass)**. D
 | Workflow E2E | Gate 11 | Exit 0 with 1 test skipped in this run; no live migration or live database mutation involved |
 | Web/backend production builds | Gates 12 and 13 | Pass |
 
-## Read-only data integrity audit — 14/14
+## Read-only data integrity audit â€” 14/14
 
 Two executed runs are on record. `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.json` was generated at `2026-11-23T02:14:26.018Z`; the verification log run was generated at `2026-11-23T02:25:59.357Z`. Both report `fatalErrors: []`, `summary.checksTotal: 14`, `ok: 14`, `issues: 0`, `unavailable: 0`, `errors: 0` and `findingCount: 0`. The runs used a configured `DATABASE_URL` with provider reported as `unspecified` and the Prisma client at `node_modules/@prisma/client`. No production records were inserted, reset or truncated.
 
@@ -96,4 +96,5 @@ Two executed runs are on record. `restaurant-pos/docs/DATA_INTEGRITY_AUDIT_RUN.j
 - Integrity results reflect the configured local database used by the two executed runs; they are not a statement about production data. The provider was reported as `unspecified`.
 - The migration is forward-only; no down/rollback migration was part of this work, and no backup/restore rehearsal was executed as part of the Phase 2 gates.
 - The workflow E2E gate skipped its single test in this run; both-sides-of-a-transfer verification comes from the API test, not a live POS workflow run in the Phase 2 log.
-- `docs/DATA_INTEGRITY_REPORT.md` now records the executed 14/14 result; the earlier Agent 05 “no audit executed / PENDING” section is historical and superseded.
+- `docs/DATA_INTEGRITY_REPORT.md` now records the executed 14/14 result; the earlier Agent 05 â€œno audit executed / PENDINGâ€ section is historical and superseded.
+
