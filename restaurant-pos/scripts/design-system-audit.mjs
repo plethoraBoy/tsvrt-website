@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const webRoot = resolve(root, "apps", "web");
+const webRoot = resolve(root, "..", "pos-web");
 const scanRoots = [
   resolve(webRoot, "src", "app"),
   resolve(webRoot, "src", "components")

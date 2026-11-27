@@ -28,7 +28,7 @@ function loadEnvFile(relative) {
     process.env[key] = value;
   }
 }
-loadEnvFile('backend/.env');
+loadEnvFile('../backend/.env');
 loadEnvFile('.env');
 
 function resolveDatabaseUrl(env = process.env) {
@@ -48,7 +48,7 @@ function redact(value) {
 }
 
 function loadPrismaClient() {
-  for (const relative of ['backend/node_modules/@prisma/client', 'node_modules/@prisma/client']) {
+  for (const relative of ['../backend/node_modules/@prisma/client', 'node_modules/@prisma/client']) {
     try {
       return { client: require(path.join(ROOT, relative)), source: relative };
     } catch {
@@ -95,7 +95,7 @@ function catalogKeys() {
 }
 
 function legacyPermissionKeys() {
-  const source = readText('backend/src/nest/common/permissions.ts');
+  const source = readText('../backend/src/nest/common/permissions.ts');
   const start = source.indexOf('export const LEGACY_PERMISSION_MAP');
   if (start < 0) return [];
   const end = source.indexOf('\n};', start);
@@ -492,7 +492,7 @@ if (prisma) {
     const danglingLinks = links.filter((link) => !permissionById.has(link.permissionId)).length;
     const known = new Set([
       ...quotedLiterals(readText('packages/shared/src/permissions.ts')),
-      ...quotedLiterals(readText('backend/src/nest/common/permissions.ts')),
+      ...quotedLiterals(readText('../backend/src/nest/common/permissions.ts')),
       ...legacyPermissionKeys(),
       ...catalog,
       '*',

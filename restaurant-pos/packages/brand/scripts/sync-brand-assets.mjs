@@ -23,7 +23,7 @@ const canonicalDirectories = ["svg", "png", "icons"];
 const canonicalFiles = ["brand.config.json"];
 
 const targets = [
-  "apps/web/public/brand",
+  "../pos-web/public/brand",
   "apps/desktop/assets/brand",
   "apps/mobile/assets/brand",
 ];

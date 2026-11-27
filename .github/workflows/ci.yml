@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: restaurant-pos
+        working-directory: .
     services:
       postgres:
         image: postgres:16-alpine
@@ -105,7 +105,7 @@ jobs:
       - name: Upload web build summary
         if: always()
         run: |
-          if [ -f apps/web/.next/standalone/apps/web/server.js ]; then
+          if [ -f pos-web/.next/standalone/pos-web/server.js ]; then
             echo "Web standalone server generated"
           else
             echo "Web standalone server was not generated"

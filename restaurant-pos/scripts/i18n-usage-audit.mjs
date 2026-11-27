@@ -17,7 +17,7 @@ function flatten(value, prefix = "", out = new Set()) {
 }
 
 const knownKeys = flatten(catalog);
-const scanRoots = [resolve(root, "apps", "web", "src")];
+const scanRoots = [resolve(root, "..", "pos-web", "src")];
 const extensions = new Set([".ts", ".tsx"]);
 const literalPattern = /\bt\(\s*(["'])([^"'\n]+)\1\s*[,)]/g;
 const templatePattern = /\bt\(\s*`([^`\n]+)`\s*[,)]/g;

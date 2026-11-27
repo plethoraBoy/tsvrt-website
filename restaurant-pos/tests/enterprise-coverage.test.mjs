@@ -13,11 +13,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = {
   catalog: 'packages/shared/src/enterpriseCatalog.ts',
   sharedPermissions: 'packages/shared/src/permissions.ts',
-  backendPermissions: 'backend/src/nest/common/permissions.ts',
+  backendPermissions: '../backend/src/nest/common/permissions.ts',
   en: 'packages/shared/src/locales/en.json',
   ta: 'packages/shared/src/locales/ta.json',
-  webAppRoot: 'apps/web/src/app/[locale]/(app)',
-  enterpriseDir: 'backend/src/nest/enterprise',
+  webAppRoot: '../pos-web/src/app/[locale]/(app)',
+  enterpriseDir: '../backend/src/nest/enterprise',
 };
 
 // The catalog intentionally reuses a handful of routes for several labelled

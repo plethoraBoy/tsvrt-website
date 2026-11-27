@@ -4,7 +4,7 @@ import {
   buildCsvWithBom,
   CSV_UTF8_BOM,
   escapeCsvCell,
-} from "../../../../backend/src/nest/reports/csv";
+} from "../../../backend/src/nest/reports/csv";
 
 describe("report CSV builder", () => {
   it("quotes commas, quotes and newlines", () => {

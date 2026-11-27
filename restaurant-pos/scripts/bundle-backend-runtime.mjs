@@ -18,8 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const yarnRelease = path.join(root, ".yarn", "releases", "yarn-4.18.1.cjs");
-const backendRoot = path.join(root, "backend");
+const yarnRelease = path.join(root, "..", ".yarn", "releases", "yarn-4.18.1.cjs");
+const backendRoot = path.join(root, "..", "backend");
 const staging = path.join(root, "apps", "desktop", "resources", "backend-runtime");
 
 function run(command, args, cwd) {
@@ -57,8 +57,8 @@ await writeFile(
   ),
 );
 await cp(yarnRelease, path.join(staging, ".yarn", "releases", path.basename(yarnRelease)));
-await cp(path.join(root, ".yarnrc.yml"), path.join(staging, ".yarnrc.yml"));
-await cp(path.join(root, "yarn.lock"), path.join(staging, "yarn.lock"));
+await cp(path.join(root, "..", ".yarnrc.yml"), path.join(staging, ".yarnrc.yml"));
+await cp(path.join(root, "..", "yarn.lock"), path.join(staging, "yarn.lock"));
 await cp(
   path.join(backendRoot, "prisma", "schema.prisma"),
   path.join(staging, "backend", "prisma", "schema.prisma"),

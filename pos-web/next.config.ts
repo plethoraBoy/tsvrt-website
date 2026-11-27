@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-const workspaceRoot = fileURLToPath(new URL("../../", import.meta.url));
+// The Yarn workspace root is restaurant-pos/, but pos-web is a sibling, so the
+// common file-tracing root is the repository root containing both.
+const workspaceRoot = fileURLToPath(new URL("../", import.meta.url));
 
 // Server-side rewrite targets. NEXT_PUBLIC_API_BASE_URL is a browser-relative
 // path ("/api") and cannot be used as a rewrite destination, so deployments

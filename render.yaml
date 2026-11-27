@@ -14,7 +14,7 @@ services:
     runtime: node
     region: virginia
     plan: 0.5c-512mb
-    rootDir: restaurant-pos
+    rootDir: .
     branch: main
     # Do not run `corepack enable` here: /usr/bin is read-only on Render and the
     # command fails with EROFS. `corepack yarn` resolves the version from
@@ -27,9 +27,10 @@ services:
     healthCheckPath: /health
     buildFilter: &backendFilter
       paths:
-        - restaurant-pos/backend/**
-        - restaurant-pos/package.json
-        - restaurant-pos/yarn.lock
+        - backend/**
+        - restaurant-pos/packages/**
+        - package.json
+        - yarn.lock
     envVars:
       - key: NODE_ENV
         value: production
@@ -54,7 +55,7 @@ services:
     runtime: node
     region: virginia
     plan: 0.5c-512mb
-    rootDir: restaurant-pos
+    rootDir: .
     branch: main
     buildCommand: *build
     startCommand: *start
@@ -84,7 +85,7 @@ services:
     runtime: node
     region: virginia
     plan: 0.5c-512mb
-    rootDir: restaurant-pos
+    rootDir: .
     branch: main
     buildCommand: *build
     startCommand: *start
@@ -114,7 +115,7 @@ services:
     runtime: node
     region: virginia
     plan: 0.5c-512mb
-    rootDir: restaurant-pos
+    rootDir: .
     branch: main
     buildCommand: *build
     startCommand: *start
@@ -144,7 +145,7 @@ services:
     runtime: node
     region: virginia
     plan: 0.5c-512mb
-    rootDir: restaurant-pos
+    rootDir: .
     branch: main
     buildCommand: *build
     startCommand: *start

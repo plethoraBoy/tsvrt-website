@@ -170,7 +170,7 @@ export class EnterpriseSystemService {
 
   private async backupSection(): Promise<SystemSection> {
     const roots = [
-      path.resolve(__dirname, "../../../../backups"),
+      path.resolve(__dirname, "../../../../restaurant-pos/backups"),
       path.resolve(__dirname, "../../../backups"),
     ];
     const backups = new Map<string, Row>();
