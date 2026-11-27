@@ -56,7 +56,7 @@ const restaurantSchema = {
         "Sunday",
       ],
       opens: "12:00",
-      closes: "23:00",
+      closes: "02:00",
     },
   ],
   hasMenu: `${siteUrl}/#menu`,

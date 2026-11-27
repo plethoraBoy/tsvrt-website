@@ -76,7 +76,12 @@ export default function Footer() {
         }).format(new Date()),
       );
       const { openHour, closeHour } = site.hoursRange;
-      setOpenNow(hour >= openHour && hour < closeHour);
+      // closeHour < openHour when closing happens after midnight (e.g. 2 AM).
+      const isOpen =
+        closeHour > openHour
+          ? hour >= openHour && hour < closeHour
+          : hour >= openHour || hour < closeHour;
+      setOpenNow(isOpen);
     };
     check();
     const id = window.setInterval(check, 60_000);
