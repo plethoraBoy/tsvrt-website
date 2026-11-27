@@ -44,7 +44,7 @@ function renderDialog(
     <ConfirmationDialog
       open
       onOpenChange={onOpenChange}
-      onConfirm={onConfirm}
+      onConfirm={onConfirm as () => void}
       recordName="Main branch"
       recordId="branch-1"
       module="Branches"
