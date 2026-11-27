@@ -1,15 +1,16 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, usePathname, useRouter } from "expo-router";
 import { useCallback, useMemo, useState, type ComponentProps, type ReactNode } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import {
   AppFooterNav,
   AppHeader,
   ConfirmationDialog,
   EmptyState,
   LoadingState,
+  StatusBadge,
 } from "@/components/design-system";
-import { A2uiScreen } from "@/features/a2ui/A2uiScreen";
+import { useNetworkMode } from "@/features/network/useNetworkMode";
 import { decisionTarget, decideRoute, type SessionStatus } from "@/features/auth/guard";
 import { CartScreen } from "@/features/cart/CartScreen";
 import { CustomersScreen } from "@/features/customers/CustomersScreen";
@@ -93,7 +94,6 @@ const SECONDARY_TITLES: Record<string, string> = {
   "/reports": "Reports",
   "/shift": "Shift",
   "/checkout": "Checkout",
-  "/a2ui": "A2UI",
 };
 
 function tabForRoute(pathname: string): TabDefinition | undefined {
@@ -106,6 +106,7 @@ export default function AppShellLayout() {
   const pathname = usePathname();
   const palette = useResolvedPalette();
   const safeArea = useClampedSafeAreaInsets();
+  const network = useNetworkMode();
   const { permissions: legacyPermissions, ready: accessReady } = useAccess();
   const status = useSessionStore((state) => state.status);
   const configured = useSessionStore((state) => state.configured);
@@ -158,7 +159,6 @@ export default function AppShellLayout() {
     "/reports": <ReportsScreenContent />,
     "/shift": <ShiftScreenContent />,
     "/checkout": <PosScreen />,
-    "/a2ui": <A2uiScreen />,
   };
 
   const renderScreen = (key: ScreenKey | undefined) => {
@@ -198,10 +198,49 @@ export default function AppShellLayout() {
         title={SECONDARY_TITLES[pathname] ?? effectiveTab?.title ?? "Skyview POS"}
         subtitle={serverUrl ?? "Not connected"}
         topInset={safeArea.top}
+        actions={
+          <StatusBadge
+            status={
+              network.status === "connected"
+                ? "online"
+                : network.status === "session-expired"
+                  ? "conflict"
+                  : "offline"
+            }
+            compact
+            accessibilityLabel={network.label}
+          />
+        }
       />
 
+      {network.restricted ? (
+        <View className="mx-4 mt-3 min-h-12 flex-row items-center gap-2 rounded-xl border border-warning bg-warning/10 px-3 py-2">
+          <MaterialCommunityIcons name="wifi-off" size={20} color={palette.warning} />
+          <View className="min-w-0 flex-1">
+            <Text className="text-label font-bold text-foreground" numberOfLines={1}>
+              {network.label}
+            </Text>
+            <Text className="text-caption text-muted-foreground" numberOfLines={2}>
+              {network.detail}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
       <View className="min-h-0 w-full max-w-[1100px] flex-1 self-center">
-        {renderScreen(effectiveTab?.key)}
+        {network.restricted ? (
+          <View className="flex-1 items-center justify-center px-4">
+            <EmptyState
+              title={network.label}
+              description={network.detail}
+              icon={<MaterialCommunityIcons name="lan-disconnect" size={40} color={palette.warning} />}
+              actionLabel={network.status === "session-expired" ? "Sign in again" : undefined}
+              onAction={network.status === "session-expired" ? () => router.replace("/login") : undefined}
+            />
+          </View>
+        ) : (
+          renderScreen(effectiveTab?.key)
+        )}
       </View>
 
       <AppFooterNav

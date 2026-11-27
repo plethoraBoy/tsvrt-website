@@ -5,6 +5,7 @@ import { AppState, Text, View } from "react-native";
 import { BRAND, BrandLogo } from "@/components/BrandLogo";
 import { ToastProvider } from "@/components/design-system";
 import { getApiBaseUrl, setApiBaseUrl } from "@/lib/api";
+import { hydrateDeviceId } from "@/lib/api/deviceHeaders";
 import { discoverBackendUrl, resolveInitialBackendUrl } from "@/lib/backendDiscovery";
 import { installUnhandledRejectionReporter, reportBootFailure } from "@/lib/bootSafety";
 import { RealtimeProvider } from "@/features/realtime/RealtimeProvider";
@@ -79,6 +80,7 @@ function BootGate({
           useLocalOrdersStore.getState().hydrate(),
           // Local-only: never probe the network before rendering the login screen.
           resolveInitialBackendUrl(),
+          hydrateDeviceId(),
         ]);
         if (!active) return;
 

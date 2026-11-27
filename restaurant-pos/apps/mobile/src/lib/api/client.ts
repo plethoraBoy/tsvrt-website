@@ -10,6 +10,7 @@
 import { createApiClient, type TokenPair, type TokenStorage } from "@restaurant-pos/api-client";
 import { getCachedConnection, getCachedTokens, updateCachedTokens } from "@/lib/storage/secure";
 import { toPosApiError } from "./errors";
+import { applyDeviceHeader } from "./deviceHeaders";
 import { applyPairingToken } from "./pairingHeaders";
 
 let pairingToken: string | null = null;
@@ -31,7 +32,10 @@ export function setPairingToken(token: string | null | undefined): void {
 
 /** Apply the current pairing token to every fetch, without changing callers. */
 const pairedFetch: typeof fetch = (input, init) =>
-  fetch(input, { ...init, headers: applyPairingToken(init?.headers, pairingToken) });
+  fetch(input, {
+    ...init,
+    headers: applyDeviceHeader(applyPairingToken(init?.headers, pairingToken)),
+  });
 
 const tokenStorage: TokenStorage = {
   getTokens: (): TokenPair | null => getCachedTokens(),

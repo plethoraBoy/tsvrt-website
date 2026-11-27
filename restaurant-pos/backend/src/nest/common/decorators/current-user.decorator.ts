@@ -7,6 +7,7 @@ export interface AuthenticatedUser {
   name: string;
   roleId: string;
   role: { id: string; name: string } | null;
+  tenantId?: string | null;
   branchId: string | null;
   branch?: { id: string; name: string } | null;
 }

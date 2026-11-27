@@ -45,6 +45,7 @@ interface AccessPayload {
   sub: string;
   role: string;
   branchId: string | null;
+  tenantId: string | null;
 }
 
 interface RefreshPayload extends AccessPayload {
@@ -137,11 +138,20 @@ export class AuthService {
     }
   }
 
-  private accessPayload(user: { id: string; role: { name: string }; branchId: string | null }): AccessPayload {
-    return { sub: user.id, role: user.role.name, branchId: user.branchId };
+  private accessPayload(user: {
+    id: string;
+    role: { name: string };
+    branchId: string | null;
+    tenantId?: string | null;
+  }): AccessPayload {
+    return { sub: user.id, role: user.role.name, branchId: user.branchId, tenantId: user.tenantId ?? null };
   }
 
-  private async issueTokenPair(user: { id: string; role: { name: string }; branchId: string | null }, familyId: string, context: AuditContext) {
+  private async issueTokenPair(
+    user: { id: string; role: { name: string }; branchId: string | null; tenantId?: string | null },
+    familyId: string,
+    context: AuditContext,
+  ) {
     const payload = this.accessPayload(user);
     const jti = randomUUID();
     const refreshToken = signRefresh({ ...payload, jti });

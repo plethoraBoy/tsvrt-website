@@ -8,9 +8,7 @@
     "scheme": "skyview-pos",
     "extra": {
       "apiBaseUrl": "https://skyview-all-api.onrender.com/api",
-      "socketUrl": "wss://skyview-all-api.onrender.com",
-      "desktopProxyUrl": "http://192.168.0.108:3000/api",
-      "a2uiApiUrl": "http://10.0.2.2:8080"
+      "socketUrl": "wss://skyview-all-api.onrender.com"
     },
     "icon": "./assets/icons/app-icon-512.png",
     "primaryColor": "#0E7C86",

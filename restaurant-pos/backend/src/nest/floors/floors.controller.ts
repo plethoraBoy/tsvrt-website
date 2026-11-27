@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query }
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { PrismaService } from "../prisma/prisma.service";
 import { Permissions } from "../common/decorators/permissions.decorator";
+import { RestaurantNetworkOnly } from "../common/decorators/restaurant-network.decorator";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { FloorsService } from "./floors.service";
@@ -72,12 +73,14 @@ export class FloorsController {
 
   @Post("tables/merge")
   @Permissions(PERMISSIONS.tables.manage)
+  @RestaurantNetworkOnly()
   mergeTables(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
     return this.floors.mergeTables(parseInput(mergeTablesSchema, body), { userId: user?.id });
   }
 
   @Post("tables/unmerge")
   @Permissions(PERMISSIONS.tables.manage)
+  @RestaurantNetworkOnly()
   unmergeTables(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
     return this.floors.unmergeTables(parseInput(unmergeTablesSchema, body), { userId: user?.id });
   }
@@ -96,12 +99,14 @@ export class FloorsController {
 
   @Post("tables")
   @Permissions(PERMISSIONS.tables.manage)
+  @RestaurantNetworkOnly()
   createTable(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
     return this.floors.createTable(parseInput(createTableSchema, body), { userId: user?.id }, user?.branchId);
   }
 
   @Put("tables/:id")
   @Permissions(PERMISSIONS.tables.manage)
+  @RestaurantNetworkOnly()
   updateTable(@Param("id") id: string, @Body() body: Record<string, unknown>) {
     return this.prisma.diningTable.update({ where: { id }, data: body as any });
   }

@@ -48,7 +48,8 @@ describe("root provider wiring", () => {
     const root = fileURLToPath(new URL("../", import.meta.url));
     const shell = fs.readFileSync(path.join(root, "src", "app", "(app)", "_layout.tsx"), "utf8");
     const profile = fs.readFileSync(path.join(root, "src", "features", "profile", "ProfileScreen.tsx"), "utf8");
-    expect(shell).not.toContain("<StatusBadge");
+    expect(shell).toContain("<StatusBadge");
+    expect(shell).not.toContain('label="Sign out"');
     expect(shell).toContain("SECONDARY_TITLES[pathname]");
     expect(profile).toContain("<ConfirmationDialog");
     expect(profile).toContain('confirmLabel="Sign out"');

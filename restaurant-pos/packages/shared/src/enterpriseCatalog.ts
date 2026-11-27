@@ -354,6 +354,7 @@ export const ENTERPRISE_NAV_ITEMS: readonly EnterpriseNavItem[] = [
   define("businessSettings", "Business Settings", "systemAdministration", "existing", "settings.view", { route: "/business-settings" }),
   define("userManagement", "User Management", "systemAdministration", "resource", "staff.manage", { workflow: "userManagement", fields: [EF.name, EF.employeeId, EF.branchId, EF.status, EF.notes] }),
   define("roleManagement", "Role Management", "systemAdministration", "existing", "superadmin", { route: "/admin" }),
+  define("subscriptionManagement", "Subscription Management", "systemAdministration", "existing", "superadmin", { route: "/admin/subscriptions" }),
   define("permissionManagement", "Permission Management", "systemAdministration", "existing", "superadmin", { route: "/admin#permissions" }),
   define("approvalCenter", "Approval Center", "systemAdministration", "existing", "approvals.manage", { route: "/automation#approvals" }),
   define("applicationSettings", "Application Settings", "systemAdministration", "existing", "settings.view", { route: "/settings" }),

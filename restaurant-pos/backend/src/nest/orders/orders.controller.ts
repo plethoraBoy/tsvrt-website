@@ -20,6 +20,7 @@ import type { Request, Response } from "express";
 import { OrdersService, type CreateOrderInput } from "./orders.service";
 import { CurrentUser, type AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { Permissions } from "../common/decorators/permissions.decorator";
+import { RestaurantNetworkOnly } from "../common/decorators/restaurant-network.decorator";
 import { PERMISSIONS } from "../common/permissions";
 import { scopedBranchId } from "../common/branch-scope";
 import { parseInput } from "../floors/floors.validation";
@@ -106,6 +107,7 @@ export class OrdersController {
   @Post()
   @ApiOperation({ summary: "Create an order (transactional, idempotent)" })
   @Permissions(PERMISSIONS.orders.create)
+  @RestaurantNetworkOnly()
   create(
     @Body(createOrderPipe) body: MobileCreateOrderDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -124,6 +126,7 @@ export class OrdersController {
 
   @Patch(":id/status")
   @Permissions(PERMISSIONS.orders.update)
+  @RestaurantNetworkOnly()
   async updateStatus(
     @Param("id") id: string,
     @Body(updateStatusPipe) body: UpdateOrderStatusDto,
@@ -143,6 +146,7 @@ export class OrdersController {
 
   @Patch(":id/items/:itemId/status")
   @Permissions(PERMISSIONS.orders.update)
+  @RestaurantNetworkOnly()
   async updateItemStatus(
     @Param("id") id: string,
     @Param("itemId") itemId: string,
@@ -160,6 +164,7 @@ export class OrdersController {
 
   @Post(":id/cancel")
   @Permissions(PERMISSIONS.orders.cancel)
+  @RestaurantNetworkOnly()
   async cancel(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
     await this.orders.assertOrderAccess(id, user);
     return this.orders.cancel(id, { ip: request.ip, userAgent: request.headers["user-agent"], userId: user?.id });

@@ -60,6 +60,33 @@ export interface RuntimeConfig extends JwtSecrets {
   swaggerEnabled: boolean;
   rateLimitMax: number;
   mail?: MailConfig;
+  restaurantLanCidrs: string[];
+  registeredDeviceIds: string[];
+}
+
+/** Private ranges used when the operator has not pinned exact restaurant networks. */
+export const DEFAULT_RESTAURANT_LAN_CIDRS = [
+  "127.0.0.1/32",
+  "10.0.0.0/8",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+];
+
+/** Comma-separated CIDR list for floor-staff access. */
+export function resolveRestaurantLanCidrs(env: NodeJS.ProcessEnv = process.env): string[] {
+  const configured = (env.RESTAURANT_LAN_CIDRS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return configured.length ? [...new Set(configured)] : [...DEFAULT_RESTAURANT_LAN_CIDRS];
+}
+
+/** Comma-separated registered floor-staff device IDs; empty means header required but unrestricted. */
+export function resolveRegisteredDeviceIds(env: NodeJS.ProcessEnv = process.env): string[] {
+  return (env.RESTAURANT_DEVICE_IDS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
 }
 
 export function isProductionEnvironment(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -207,5 +234,7 @@ export function resolveRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runt
     swaggerEnabled: resolveSwaggerEnabled(env),
     rateLimitMax: resolveRateLimitMax(env),
     mail: resolveMailConfig(env),
+    restaurantLanCidrs: resolveRestaurantLanCidrs(env),
+    registeredDeviceIds: resolveRegisteredDeviceIds(env),
   };
 }
