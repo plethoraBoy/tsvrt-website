@@ -214,7 +214,6 @@ export default function BookingSection() {
                   name="guests"
                   type="number"
                   min={1}
-                  max={100}
                   defaultValue={2}
                   required
                 />
