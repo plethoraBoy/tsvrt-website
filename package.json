@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "3d:build": "blender -b --python tools/blender/build_dining_vignette.py",
-    "3d:optimize": "gltf-transform optimize public/assets/3d/skyview-dining-vignette.glb public/assets/3d/skyview-dining-vignette.optimized.glb --compress draco --texture-compress webp"
+    "3d:optimize": "gltf-transform optimize public/assets/3d/skyview-dining-vignette.glb public/assets/3d/skyview-dining-vignette.optimized.glb --compress draco --texture-compress webp",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -44,6 +45,7 @@
     "postcss": "^8.5.33",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@playwright/test": "^1.66.0"
   }
 }
