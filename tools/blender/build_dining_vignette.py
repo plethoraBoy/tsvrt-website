@@ -457,6 +457,7 @@ def main():
         obj.select_set(True)
     bpy.context.view_layer.objects.active = export_objects[0] if export_objects else None
 
+    scene.render.filepath = str(RENDER_PATH)
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH))
     bpy.ops.export_scene.gltf(
         filepath=str(GLB_PATH),
@@ -466,7 +467,6 @@ def main():
         export_materials="EXPORT",
     )
 
-    scene.render.filepath = str(RENDER_PATH)
     bpy.ops.render.render(write_still=True)
 
     manifest = {
