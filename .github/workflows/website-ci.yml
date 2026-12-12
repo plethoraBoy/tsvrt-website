@@ -76,3 +76,71 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  blender-assets:
+    name: Generate original Blender scene assets
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/skyview-cinematic-3d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/skyview-cinematic-3d
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check whether generated Blender assets already exist
+        id: asset-state
+        run: |
+          if [ -s public/assets/3d/skyview-dining-vignette.blend ] && [ -s public/assets/3d/skyview-dining-vignette.glb ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Blender on CPU runner
+        if: steps.asset-state.outputs.exists == 'false'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Generate Blender source, GLB and Cycles preview
+        if: steps.asset-state.outputs.exists == 'false'
+        env:
+          SKYVIEW_CYCLES_SAMPLES: "24"
+          SKYVIEW_RENDER_PERCENTAGE: "65"
+        run: bun run 3d:build
+
+      - name: Optimize web GLB
+        if: steps.asset-state.outputs.exists == 'false'
+        run: bun run 3d:optimize
+
+      - name: Commit generated 3D assets
+        if: steps.asset-state.outputs.exists == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/3d/skyview-dining-vignette.blend public/assets/3d/skyview-dining-vignette.glb public/assets/3d/skyview-dining-vignette.optimized.glb public/assets/3d/manifest.json renders/3d/skyview-dining-vignette.png
+          git commit -m "build(assets): generate SkyView Blender dining scene"
+          git push origin HEAD:feature/skyview-cinematic-3d
+
+      - name: Upload native source and rendered assets
+        if: always() && steps.asset-state.outputs.exists == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyview-blender-source-and-render
+          path: |
+            public/assets/3d/
+            renders/3d/
+          if-no-files-found: warn
+          retention-days: 30
