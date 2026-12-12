@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 import bpy
@@ -67,13 +68,22 @@ def material(
     shader.inputs["Metallic"].default_value = metallic
     shader.inputs["Roughness"].default_value = roughness
 
-    if "Coat Weight" in shader.inputs:
-        shader.inputs["Coat Weight"].default_value = coat
-    if "Transmission Weight" in shader.inputs:
-        shader.inputs["Transmission Weight"].default_value = transmission
+    coat_socket = "Coat Weight" if "Coat Weight" in shader.inputs else "Clearcoat"
+    transmission_socket = (
+        "Transmission Weight"
+        if "Transmission Weight" in shader.inputs
+        else "Transmission"
+    )
+    if coat_socket in shader.inputs:
+        shader.inputs[coat_socket].default_value = coat
+    if transmission_socket in shader.inputs:
+        shader.inputs[transmission_socket].default_value = transmission
     if emission is not None:
-        if "Emission Color" in shader.inputs:
-            shader.inputs["Emission Color"].default_value = (*emission, 1.0)
+        emission_socket = (
+            "Emission Color" if "Emission Color" in shader.inputs else "Emission"
+        )
+        if emission_socket in shader.inputs:
+            shader.inputs[emission_socket].default_value = (*emission, 1.0)
         if "Emission Strength" in shader.inputs:
             shader.inputs["Emission Strength"].default_value = emission_strength
     return mat
@@ -329,16 +339,29 @@ def build_candle_and_cutlery(materials):
 def setup_scene():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 96
+    scene.cycles.samples = max(1, int(os.environ.get("SKYVIEW_CYCLES_SAMPLES", "96")))
     scene.cycles.use_denoising = True
     scene.render.resolution_x = 1600
     scene.render.resolution_y = 1200
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = min(
+        100, max(10, int(os.environ.get("SKYVIEW_RENDER_PERCENTAGE", "100")))
+    )
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
 
-    scene.view_settings.view_transform = "AgX"
-    scene.view_settings.look = "AgX - Medium High Contrast"
+    view_transforms = {
+        item.identifier
+        for item in scene.view_settings.bl_rna.properties["view_transform"].enum_items
+    }
+    scene.view_settings.view_transform = (
+        "AgX" if "AgX" in view_transforms else "Filmic"
+    )
+    looks = {
+        item.identifier
+        for item in scene.view_settings.bl_rna.properties["look"].enum_items
+    }
+    if "AgX - Medium High Contrast" in looks:
+        scene.view_settings.look = "AgX - Medium High Contrast"
     scene.view_settings.exposure = 0.0
     scene.view_settings.gamma = 1.0
 
