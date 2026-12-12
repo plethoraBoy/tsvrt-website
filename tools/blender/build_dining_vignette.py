@@ -215,8 +215,8 @@ def build_table(materials):
     cylinder("Pedestal column", 0.24, 1.62, (0, 0, -0.87), walnut, 0.05)
     cylinder("Weighted pedestal foot", 0.54, 0.12, (0, 0, -1.73), walnut, 0.035)
 
-    cylinder("Woven linen placemat", 0.72, 0.022, (0, 0.09, 0.04), linen, 0.012)
-    cylinder("Porcelain dinner plate", 0.52, 0.055, (0, 0.135, 0.04), porcelain, 0.025)
+    cylinder("Woven linen placemat", 0.72, 0.022, (0, 0, 0.09), linen, 0.012)
+    cylinder("Porcelain dinner plate", 0.52, 0.055, (0, 0, 0.135), porcelain, 0.025)
     torus("Hand-finished plate rim", 0.49, 0.009, (0, 0, 0.166), brass)
 
 
@@ -238,7 +238,7 @@ def build_food(materials):
             scale = (0.075, 0.052, 0.065) if segment in (0, 5) else (0.09, 0.06, 0.074)
             sphere(
                 f"Prawn_{prawn_index + 1}_segment_{segment + 1}",
-                (local.x, local.y + 0.22, local.z + 0.035),
+                (local.x, local.y + 0.22, 0.19),
                 scale,
                 prawn_highlight if segment in (1, 4) else prawn,
             )
@@ -251,14 +251,14 @@ def build_food(materials):
         y = math.sin(angle) * 0.27 + 0.22
         leaf = sphere(
             f"Fresh herb leaf {index + 1}",
-            (x, y, 0.105),
+            (x, y, 0.19),
             (0.075, 0.035, 0.018),
             herb,
         )
         leaf.rotation_euler.z = angle + 0.4
 
-    sphere("Citrus garnish", (0.22, 0.18, 0.12), (0.065, 0.065, 0.025), garnish)
-    sphere("Pepper garnish", (-0.24, 0.18, 0.12), (0.04, 0.04, 0.018), materials["pepper"])
+    sphere("Citrus garnish", (0.22, 0.18, 0.19), (0.065, 0.065, 0.025), garnish)
+    sphere("Pepper garnish", (-0.24, 0.18, 0.19), (0.04, 0.04, 0.018), materials["pepper"])
 
 
 def build_glassware(materials):
