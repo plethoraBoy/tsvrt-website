@@ -24,12 +24,9 @@ function localDateValue() {
 export default function BookingSection() {
   const [occasion, setOccasion] = useState("");
   const [message, setMessage] = useState("");
-  const [minimumDate, setMinimumDate] = useState("");
   const [requestStatus, setRequestStatus] = useState("");
 
   useEffect(() => {
-    setMinimumDate(localDateValue());
-
     const applyPrefill = (event: Event) => {
       const detail = (event as CustomEvent<BookingPrefill>).detail;
       if (!detail) return;
@@ -46,6 +43,10 @@ export default function BookingSection() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
+    const dateField = form.elements.namedItem("date");
+    if (dateField instanceof HTMLInputElement) {
+      dateField.min = localDateValue();
+    }
     if (!form.reportValidity()) return;
 
     const values = new FormData(form);
@@ -194,7 +195,6 @@ export default function BookingSection() {
                   className="field-dark mt-2 [color-scheme:dark]"
                   name="date"
                   type="date"
-                  min={minimumDate}
                   required
                 />
               </label>
