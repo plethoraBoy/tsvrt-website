@@ -4,12 +4,18 @@ export type BookingPrefill = {
 };
 
 /**
- * Scrolls to the reservation section. Kept as a shared helper so menu cards,
- * celebration tiles and occasion cards can link to booking without coupling.
+ * Routes menu and occasion CTAs into the reservation section while preserving
+ * the context the visitor selected. The form sends an enquiry through the
+ * restaurant's existing WhatsApp contact; it does not confirm availability.
  */
-export function requestBooking(_prefill: BookingPrefill = {}) {
-  void _prefill;
+export function requestBooking(prefill: BookingPrefill = {}) {
   if (typeof window === "undefined") return;
+
+  window.dispatchEvent(
+    new CustomEvent<BookingPrefill>("skyview:booking-prefill", {
+      detail: prefill,
+    }),
+  );
   window.dispatchEvent(new Event("skyview:anchor-scroll"));
   window.location.hash = "book";
 }
