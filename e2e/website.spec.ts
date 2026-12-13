@@ -27,6 +27,13 @@ test("homepage renders the real SkyView story and required sections", async ({ p
 });
 
 test("reservation form prepares a complete WhatsApp enquiry without claiming confirmation", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = ((url?: string | URL) => {
+      (window as Window & { __skyviewWhatsAppUrl?: string }).__skyviewWhatsAppUrl =
+        String(url ?? "");
+      return null;
+    }) as typeof window.open;
+  });
   await page.goto("/");
 
   const tomorrow = new Date();
@@ -45,12 +52,14 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
   await page.locator('#book input[name="occasion"]').fill("Birthday dinner");
   await page.locator('#book textarea[name="message"]').fill("Window-side table enquiry");
 
-  const popupPromise = page.waitForEvent("popup");
   await page.getByRole("button", { name: /prepare whatsapp enquiry/i }).click();
-  const popup = await popupPromise;
-
-  await expect.poll(() => popup.url()).toContain("wa.me");
-  const message = new URL(popup.url()).searchParams.get("text") ?? "";
+  const whatsappUrl = await page.evaluate(
+    () =>
+      (window as Window & { __skyviewWhatsAppUrl?: string })
+        .__skyviewWhatsAppUrl ?? "",
+  );
+  expect(whatsappUrl).toContain("wa.me");
+  const message = new URL(whatsappUrl).searchParams.get("text") ?? "";
   expect(message).toContain("SkyView Browser Test");
   expect(message).toContain("+91 90000 12345");
   expect(message).toContain("Birthday dinner");
@@ -59,7 +68,6 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
   await expect(page.locator('#book [aria-live="polite"]')).toContainText(
     "does not confirm a reservation",
   );
-  await popup.close();
 });
 
 test("celebration links carry the selected occasion into the enquiry form", async ({ page }) => {
