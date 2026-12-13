@@ -35,6 +35,10 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
     }) as typeof window.open;
   });
   await page.goto("/");
+  await page.locator("#book").evaluate((element) => {
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  await expect(page.locator('#book input[name="name"]')).toBeVisible();
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -72,7 +76,15 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
 
 test("celebration links carry the selected occasion into the enquiry form", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /plan a birthday celebration/i }).click();
+  await page.locator("#events").scrollIntoViewIfNeeded();
+  const occasionRail = page.getByRole("region", { name: /occasions carousel/i });
+  await occasionRail.evaluate((element) => {
+    element.scrollTo({ left: 0, behavior: "instant" });
+  });
+  const birthdayCard = page.getByRole("link", { name: /plan a birthday celebration/i });
+  await birthdayCard.scrollIntoViewIfNeeded();
+  await expect(birthdayCard).toBeVisible();
+  await birthdayCard.click();
   await expect(page.locator('#book input[name="occasion"]')).toHaveValue("Birthdays");
   await expect(page.locator('#book textarea[name="message"]')).toHaveValue(
     "I'd like to plan a birthday celebrations.",
