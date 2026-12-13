@@ -1,10 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  // The 26 MB autoplay video is checked separately with HEAD requests below.
+  // Do not download or decode it for every DOM interaction test.
+  await page.route("**/assets/video/TheSkyviewRooftop.mp4", (route) =>
+    route.abort(),
+  );
+});
+
 test("homepage renders the real SkyView story and required sections", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  const response = await page.goto("/", { waitUntil: "domcontentloaded" });
+  const response = await page.goto("/", { waitUntil: "load" });
   expect(response?.status()).toBe(200);
   await expect(
     page.getByRole("heading", { name: /dining above\s+the\s+ordinary/i }),
@@ -34,7 +42,7 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
       return null;
     }) as typeof window.open;
   });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "load" });
   await page.locator("#book").evaluate((element) => {
     element.scrollIntoView({ block: "center", behavior: "instant" });
   });
@@ -75,7 +83,7 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
 });
 
 test("celebration links carry the selected occasion into the enquiry form", async ({ page }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "load" });
   await page.locator("#events").scrollIntoViewIfNeeded();
   const occasionRail = page.getByRole("region", { name: /occasions carousel/i });
   await occasionRail.evaluate((element) => {
@@ -92,7 +100,7 @@ test("celebration links carry the selected occasion into the enquiry form", asyn
 });
 
 test("responsive layouts do not create horizontal page overflow", async ({ page }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "load" });
   for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(100);
@@ -107,9 +115,22 @@ test("responsive layouts do not create horizontal page overflow", async ({ page 
   }
 });
 
+
+test("actual venue hero video and poster assets are served", async ({ request }) => {
+  const [video, poster] = await Promise.all([
+    request.fetch("/assets/video/TheSkyviewRooftop.mp4", { method: "HEAD" }),
+    request.fetch("/assets/restuarant-img/night_view.jpg", { method: "HEAD" }),
+  ]);
+
+  expect(video.status()).toBe(200);
+  expect(video.headers()["content-type"]).toContain("video/mp4");
+  expect(poster.status()).toBe(200);
+  expect(poster.headers()["content-type"]).toMatch(/image\/(jpeg|webp|png)/);
+});
+
 test("hero video respects reduced-motion preferences", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "load" });
   const heroVideo = page.locator("#home video");
   await expect(heroVideo).toHaveCount(1);
   await expect
