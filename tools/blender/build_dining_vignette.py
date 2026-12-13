@@ -21,7 +21,7 @@ import os
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -244,7 +244,7 @@ def build_food(materials):
             x = -0.25 + t * 0.5
             z = math.sin(t * math.pi) * 0.11
             local = Vector((x, z, 0.0))
-            local.rotate(Vector((0, 0, 1)), angle)
+            local.rotate(Euler((0.0, 0.0, angle), "XYZ"))
             scale = (0.075, 0.052, 0.065) if segment in (0, 5) else (0.09, 0.06, 0.074)
             sphere(
                 f"Prawn_{prawn_index + 1}_segment_{segment + 1}",
