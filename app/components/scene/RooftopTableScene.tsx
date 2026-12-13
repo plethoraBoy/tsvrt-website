@@ -1,7 +1,6 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Group } from "three";
@@ -22,8 +21,8 @@ function Prawn({ turn = 0 }: { turn?: number }) {
     <mesh
       geometry={geometry}
       rotation={[0, turn, 0]}
-      castShadow
-      receiveShadow
+     
+     
     >
       <meshPhysicalMaterial
         color="#c96738"
@@ -69,7 +68,7 @@ function DiningSetting({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <group ref={rig} position={[0, -0.08, 0]} scale={0.92}>
       {/* Walnut tabletop and its fine brass reveal */}
-      <mesh position={[0, -0.06, 0]} castShadow receiveShadow>
+      <mesh position={[0, -0.06, 0]}>
         <cylinderGeometry args={[1.48, 1.48, 0.15, 96]} />
         <meshStandardMaterial
           color="#392318"
@@ -81,21 +80,21 @@ function DiningSetting({ reducedMotion }: { reducedMotion: boolean }) {
         <torusGeometry args={[1.465, 0.018, 8, 120]} />
         <meshStandardMaterial color="#b28a4d" metalness={0.78} roughness={0.25} />
       </mesh>
-      <mesh position={[0, -0.88, 0]} castShadow>
+      <mesh position={[0, -0.88, 0]}>
         <cylinderGeometry args={[0.24, 0.34, 1.5, 40]} />
         <meshStandardMaterial color="#25170f" roughness={0.38} />
       </mesh>
-      <mesh position={[0, -1.64, 0]} castShadow>
+      <mesh position={[0, -1.64, 0]}>
         <cylinderGeometry args={[0.52, 0.58, 0.12, 64]} />
         <meshStandardMaterial color="#2d1b12" roughness={0.34} metalness={0.08} />
       </mesh>
 
       {/* Linen placemat, porcelain plate and champagne rim */}
-      <mesh position={[0, 0.028, 0.03]} receiveShadow>
+      <mesh position={[0, 0.028, 0.03]}>
         <cylinderGeometry args={[0.66, 0.66, 0.018, 64]} />
         <meshStandardMaterial color="#8a7862" roughness={0.93} />
       </mesh>
-      <mesh position={[0, 0.055, 0.03]} castShadow receiveShadow>
+      <mesh position={[0, 0.055, 0.03]}>
         <cylinderGeometry args={[0.5, 0.47, 0.045, 72]} />
         <meshPhysicalMaterial
           color="#eee8dc"
@@ -127,7 +126,7 @@ function DiningSetting({ reducedMotion }: { reducedMotion: boolean }) {
           [-0.12, 0.045, 0.2],
           [0.18, 0.045, 0.18],
         ].map(([x, y, z], index) => (
-          <mesh key={index} position={[x, y, z]} castShadow>
+          <mesh key={index} position={[x, y, z]}>
             <sphereGeometry args={[0.035, 12, 10]} />
             <meshStandardMaterial color={index % 2 ? "#5c7748" : "#c77b45"} roughness={0.72} />
           </mesh>
@@ -164,11 +163,11 @@ function DiningSetting({ reducedMotion }: { reducedMotion: boolean }) {
 
       {/* Candle and brushed brass holder */}
       <group position={[-0.92, 0.035, -0.24]}>
-        <mesh position={[0, 0.05, 0]} castShadow>
+        <mesh position={[0, 0.05, 0]}>
           <cylinderGeometry args={[0.12, 0.13, 0.08, 32]} />
           <meshStandardMaterial color="#9f7942" metalness={0.82} roughness={0.26} />
         </mesh>
-        <mesh position={[0, 0.25, 0]} castShadow>
+        <mesh position={[0, 0.25, 0]}>
           <cylinderGeometry args={[0.055, 0.06, 0.34, 32]} />
           <meshStandardMaterial color="#e8ddc9" roughness={0.72} />
         </mesh>
@@ -246,7 +245,6 @@ export default function RooftopTableScene() {
         camera={{ position: [3.2, 2.2, 4.7], fov: 39 }}
         dpr={[1, 1.3]}
         frameloop={visible && !reducedMotion ? "always" : "demand"}
-        shadows
         gl={{
           alpha: true,
           antialias: true,
@@ -261,21 +259,11 @@ export default function RooftopTableScene() {
           position={[2.8, 5.5, 3.5]}
           intensity={2.2}
           color="#fff0d5"
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+         
         />
         <pointLight position={[-2, 1.8, 1.6]} intensity={1.35} color="#d79b54" />
         <pointLight position={[1.8, 1.2, -1.4]} intensity={0.7} color="#d8e1e8" />
         <DiningSetting reducedMotion={reducedMotion} />
-        <ContactShadows
-          position={[0, -1.72, 0]}
-          opacity={0.36}
-          scale={3.8}
-          blur={2.4}
-          far={2.7}
-          resolution={256}
-        />
       </Canvas>
     </div>
   );
