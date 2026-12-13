@@ -4,7 +4,7 @@ test("homepage renders the real SkyView story and required sections", async ({ p
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  const response = await page.goto("/");
+  const response = await page.goto("/", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
   await expect(
     page.getByRole("heading", { name: /dining above\s+the\s+ordinary/i }),
@@ -34,7 +34,7 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
       return null;
     }) as typeof window.open;
   });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.locator("#book").evaluate((element) => {
     element.scrollIntoView({ block: "center", behavior: "instant" });
   });
@@ -75,7 +75,7 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
 });
 
 test("celebration links carry the selected occasion into the enquiry form", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.locator("#events").scrollIntoViewIfNeeded();
   const occasionRail = page.getByRole("region", { name: /occasions carousel/i });
   await occasionRail.evaluate((element) => {
@@ -92,7 +92,7 @@ test("celebration links carry the selected occasion into the enquiry form", asyn
 });
 
 test("responsive layouts do not create horizontal page overflow", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(100);
@@ -109,7 +109,7 @@ test("responsive layouts do not create horizontal page overflow", async ({ page 
 
 test("hero video respects reduced-motion preferences", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const heroVideo = page.locator("#home video");
   await expect(heroVideo).toHaveCount(1);
   await expect
