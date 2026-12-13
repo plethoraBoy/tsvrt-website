@@ -12,9 +12,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "3d:build": "blender -b --python tools/blender/build_dining_vignette.py",
+    "3d:optimize": "gltf-transform optimize public/assets/3d/skyview-dining-vignette.glb public/assets/3d/skyview-dining-vignette.optimized.glb --compress draco --texture-compress webp",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "clsx": "^2.1.1",
@@ -26,18 +31,22 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.5",
-    "tailwind-merge": "^3.7.1"
+    "tailwind-merge": "^3.7.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
+    "@gltf-transform/cli": "^4.5.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "eslint": "^10.15.0",
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5.33",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "^4.3.5"
   }
 }

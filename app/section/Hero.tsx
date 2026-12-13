@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -26,9 +27,15 @@ const restaurantWords = [
   "late conversations",
 ];
 
+const RooftopTableScene = dynamic(
+  () => import("@/app/components/scene/RooftopTableScene"),
+  { ssr: false, loading: () => null },
+);
+
 export default function HeroSection() {
   const [isMuted, setIsMuted] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
+  const [canRender3d, setCanRender3d] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -40,6 +47,15 @@ export default function HeroSection() {
     video.pause();
     setIsPaused(true);
   }, [reduceMotion]);
+
+  // Do not download or initialise WebGL on phones and narrow tablets.
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setCanRender3d(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const togglePlayback = () => {
     const video = videoRef.current;
@@ -79,7 +95,15 @@ export default function HeroSection() {
 
       <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/35 to-black/90" aria-hidden="true" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-black/30" aria-hidden="true" />
-      <div className="grain pointer-events-none absolute inset-0 z-[2] opacity-60" aria-hidden="true" />
+      {canRender3d ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-auto absolute inset-y-[10%] right-[-5%] z-[5] w-[60%] bg-[radial-gradient(ellipse_at_center,rgba(197,145,53,0.12),transparent_65%)] 2xl:right-[1%] 2xl:w-[54%]"
+        >
+          <RooftopTableScene />
+        </div>
+      ) : null}
+      <div className="grain pointer-events-none absolute inset-0 z-[6] opacity-60" aria-hidden="true" />
 
       <div className="relative z-20 flex min-h-[100svh] flex-col justify-between pt-[72px]">
         <div className="container-x flex flex-1 flex-col justify-center py-14 sm:py-16">

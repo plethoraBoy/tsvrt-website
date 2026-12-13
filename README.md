@@ -1,31 +1,47 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# The SkyView Rooftop
 
-## Getting Started
+The SkyView Rooftop restaurant website — Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, GSAP, Motion and Lenis.
 
-Install dependencies and run the development server with [Bun](https://bun.sh/):
+## Development
 
-```bash
-bun install
-bun dev
-```
+Requirements: Node.js 22+ and Bun 1.3+.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+    bun install
+    bun run dev
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open http://localhost:3000.
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Quality checks
 
-## Learn More
+    bun run typecheck
+    bun run lint
+    bun run build
+    bunx playwright install --with-deps chromium
+    bun run test:e2e
 
-To learn more about Next.js, take a look at the following resources:
+The Playwright suite covers the home page's restaurant sections, the WhatsApp reservation-enquiry payload, occasion prefill, reduced-motion behavior and horizontal overflow at common viewport widths.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 3D asset workflow
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+A desktop-only React Three Fiber dining vignette is layered over the real restaurant hero video. Mobile keeps the real venue video and does not load the WebGL scene.
 
-## Deploy on Vercel
+To create editable Blender and web-exported GLB assets (requires Blender 4.x):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+    bun run 3d:build
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+To optimize the generated GLB with Draco geometry and WebP textures:
+
+    bun run 3d:optimize
+
+See docs/WEBSITE_3D_PRODUCTION.md for output paths, GPU fallback, integration boundaries and asset regeneration details. See docs/ASSET_LICENSES.md for the dependency and media provenance record.
+
+## Business functionality
+
+- The restaurant address, contact details, hours, menu data and venue photos are held in lib/site.ts and the existing public assets.
+- Menu content intentionally does not show prices because the current menu data does not contain verified prices.
+- The reservation form prepares an enquiry message in the restaurant's existing WhatsApp account. It does not check live table availability or confirm a booking. The restaurant team must confirm.
+- The existing phone, email, WhatsApp, Google Maps, menu, gallery, celebration links, metadata, sitemap, robots and Restaurant structured data are retained.
+
+## Deployment note
+
+The root render.yaml currently describes Skyview POS API services rather than this root Next.js restaurant marketing website. Review deployment ownership and the intended hosting target before using that Blueprint. Do not provision the POS services as part of this website deployment.
