@@ -129,6 +129,7 @@ test("actual venue hero video and poster assets are served", async ({ request })
 });
 
 test("hero video respects reduced-motion preferences", async ({ page }) => {
+  await page.unroute("**/assets/video/TheSkyviewRooftop.mp4");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "load" });
   const heroVideo = page.locator("#home video");
