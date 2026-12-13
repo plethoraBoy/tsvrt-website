@@ -11,9 +11,11 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    video: "off",
   },
   projects: [
     {
