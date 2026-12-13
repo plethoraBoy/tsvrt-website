@@ -37,9 +37,10 @@ export const navItems: NavItem[] = [
   { label: "Story", href: "#about-us", index: "01" },
   { label: "Menu", href: "#menu", index: "02" },
   { label: "Experience", href: "#why-us", index: "03" },
-  { label: "Celebrations", href: "#banquet", index: "04" },
-  { label: "Gallery", href: "#gallery", index: "06" },
-  { label: "Contact", href: "#contact-us", index: "08" },
+  { label: "Explore 3D", href: "#explore", index: "04" },
+  { label: "Celebrations", href: "#banquet", index: "05" },
+  { label: "Gallery", href: "#gallery", index: "07" },
+  { label: "Contact", href: "#contact-us", index: "09" },
 ];
 
 export const menuCategories = [
@@ -175,46 +176,49 @@ export type Occasion = {
   alt: string;
 };
 
+// Occasion imagery uses photographs of the actual SkyView premises. The
+// previous stock interiors (other venues, a manor house dining room) were
+// retired so nothing on the site implies a room that is not SkyView's.
 export const occasions: Occasion[] = [
   {
     title: "Birthday celebrations",
     category: "Birthdays",
     description:
       "A candlelit table, a favourite cake and the city sparkling behind you.",
-    image: "/assets/img/events/bd.jpg",
-    alt: "Birthday celebration at SkyView",
+    image: "/assets/img/gallerysection/rootop5.jpg",
+    alt: "Rooftop tables set for service at SkyView",
   },
   {
     title: "Private dinners",
     category: "Private dining",
     description:
       "An intimate table, a menu of your own and service that disappears into the background.",
-    image: "/assets/img/events/pe.jpg",
-    alt: "Private dinner setting at SkyView",
+    image: "/assets/img/about/about.jpg",
+    alt: "The SkyView dining room set for the evening",
   },
   {
     title: "Bespoke events",
     category: "Custom",
     description:
       "Tell us the occasion. We will shape the room, the menu and the evening around it.",
-    image: "/assets/img/events/de.jpg",
-    alt: "Bespoke event at SkyView",
+    image: "/assets/img/banquet/Banhall.jpg",
+    alt: "The SkyView banquet hall",
   },
   {
     title: "Family gatherings",
     category: "Family",
     description:
       "Long tables, shared plates and enough room for everyone you love.",
-    image: "/assets/img/events/fg.jpg",
-    alt: "Family gathering at SkyView",
+    image: "/assets/img/gallerysection/frame-aisle.jpg",
+    alt: "Rooftop tables at SkyView from floor level",
   },
   {
     title: "Romantic evenings",
     category: "For two",
     description:
       "Two seats, one skyline and a dinner that takes its time.",
-    image: "/assets/img/events/rd.jpg",
-    alt: "Romantic dinner at SkyView",
+    image: "/assets/restuarant-img/night_view.jpg",
+    alt: "The SkyView rooftop at night",
   },
 ];
 
@@ -224,36 +228,58 @@ export type GalleryItem = {
   caption: string;
 };
 
+// Captions describe what each photograph actually shows; the frame-*.jpg
+// stills are 1920px frames from the restaurant's own rooftop film.
 export const galleryItems: GalleryItem[] = [
   {
-    src: "/assets/img/gallerysection/rootop.jpg",
-    alt: "Rooftop seating at sunset",
-    caption: "Golden hour on the rooftop",
+    src: "/assets/restuarant-img/hero-poster.jpg",
+    alt: "Rooftop tables under pendant lights at night",
+    caption: "The rooftop at night",
   },
   {
-    src: "/assets/img/gallerysection/rootop2.jpg",
-    alt: "The SkyView Rooftop dining area",
-    caption: "The dining floor",
+    src: "/assets/img/gallerysection/frame-aisle.jpg",
+    alt: "A low view along the SkyView rooftop tables",
+    caption: "Between the tables",
   },
   {
     src: "/assets/img/gallerysection/rootop3.jpg",
-    alt: "Rooftop views of the city",
-    caption: "The city, from above",
+    alt: "Musicians performing live at SkyView",
+    caption: "Live music nights",
   },
   {
     src: "/assets/img/gallerysection/rootop5.jpg",
-    alt: "Evening ambience at SkyView",
-    caption: "Evening ambience",
+    alt: "Staff setting rooftop tables during the day",
+    caption: "Setting up for service",
+  },
+  {
+    src: "/assets/img/gallerysection/rootop2.jpg",
+    alt: "Guests dining on the rooftop in the evening",
+    caption: "An evening on the rooftop",
+  },
+  {
+    src: "/assets/img/gallerysection/frame-tabletop.jpg",
+    alt: "A set table with water glasses at SkyView",
+    caption: "Set before service",
+  },
+  {
+    src: "/assets/img/gallerysection/rootop.jpg",
+    alt: "The service counter at SkyView",
+    caption: "The counter",
   },
   {
     src: "/assets/restuarant-img/night_view.jpg",
-    alt: "SkyView at night",
+    alt: "SkyView tables after dark",
     caption: "After dark",
   },
   {
     src: "/assets/img/banquet/Banhall.jpg",
     alt: "The SkyView banquet hall",
     caption: "The banquet floor",
+  },
+  {
+    src: "/assets/img/banquet/bqbg.jpg",
+    alt: "The illuminated SkyView Banquet sign",
+    caption: "SkyView Banquet",
   },
 ];
 

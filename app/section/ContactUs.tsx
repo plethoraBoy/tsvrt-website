@@ -8,13 +8,9 @@ import { site } from "@/lib/site";
 export default function ContactSection() {
   return (
     <section id="contact-us" className="relative overflow-hidden bg-canvas section-y">
-      <div
-        className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-brass/[0.06] blur-3xl"
-        aria-hidden="true"
-      />
       <div className="container-x">
         <SectionHeading
-          index="08"
+          index="09"
           label="Contact"
           title={
             <>
@@ -26,57 +22,67 @@ export default function ContactSection() {
           className="max-w-3xl"
         />
 
-        <div className="mt-10 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
-          <div className="grid gap-4">
-            <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
-                <MapPin className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h3 className="mt-5 text-lg font-semibold text-ink">Visit us</h3>
-              <address className="mt-2 text-sm not-italic leading-relaxed text-muted">
-                {site.address.line1}
-                <br />
-                {site.address.line2}
-                <br />
-                {site.address.line3}
-              </address>
-              <a
-                href={site.mapLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-ink transition-colors hover:text-brass-deep"
-              >
-                Get directions
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+        <div className="mt-10 grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
+          <div>
+            <GsapReveal className="border-t border-line/15">
+              <div className="flex gap-4 py-6">
+                <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
+                  <MapPin className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold text-ink">Visit us</h3>
+                  <address className="mt-2 text-sm not-italic leading-relaxed text-muted">
+                    {site.address.line1}
+                    <br />
+                    {site.address.line2}
+                    <br />
+                    {site.address.line3}
+                  </address>
+                  <a
+                    href={site.mapLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-ink transition-colors hover:text-brass-deep"
+                  >
+                    Get directions
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
             </GsapReveal>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
+            <GsapReveal delay={0.06} className="border-t border-line/15">
+              <div className="flex gap-4 py-6">
+                <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-5 text-lg font-semibold text-ink">Hours</h3>
-                <p className="mt-2 text-sm text-muted">{site.hoursLabel}</p>
-                <p className="mt-1 text-sm font-medium text-ink">{site.hours}</p>
-              </GsapReveal>
+                <div>
+                  <h3 className="text-lg font-semibold text-ink">Hours</h3>
+                  <p className="mt-2 text-sm text-muted">{site.hoursLabel}</p>
+                  <p className="mt-1 text-sm font-medium text-ink">{site.hours}</p>
+                </div>
+              </div>
+            </GsapReveal>
 
-              <GsapReveal className="rounded-[2rem] border border-line/10 bg-surface p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink">
+            <GsapReveal delay={0.12} className="border-y border-line/15">
+              <div className="flex gap-4 py-6">
+                <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
                   <Phone className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-5 text-lg font-semibold text-ink">Talk to us</h3>
-                <a href={site.phoneHref} className="link-underline mt-2 block text-sm text-muted hover:text-ink">
-                  {site.phone}
-                </a>
-                <a href={site.emailHref} className="link-underline mt-1 block truncate text-sm text-muted hover:text-ink">
-                  {site.email}
-                </a>
-              </GsapReveal>
-            </div>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-ink">Talk to us</h3>
+                  <a href={site.phoneHref} className="link-underline mt-2 block text-sm text-muted hover:text-ink">
+                    {site.phone}
+                  </a>
+                  <a href={site.emailHref} className="link-underline mt-1 block truncate text-sm text-muted hover:text-ink">
+                    {site.email}
+                  </a>
+                </div>
+              </div>
+            </GsapReveal>
           </div>
 
-          <GsapReveal className="overflow-hidden rounded-[2rem] border border-line/10 bg-surface">
+          <GsapReveal className="overflow-hidden border border-line/10 bg-surface">
             <iframe
               src={site.mapEmbed}
               title="The SkyView Rooftop location on Google Maps"

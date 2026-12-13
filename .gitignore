@@ -37,6 +37,14 @@ next-env.d.ts
 .lint-output.txt
 .typecheck-output.txt
 
+# blender working files
+*.blend1
+/renders/
+
+# playwright
+/test-results/
+/playwright-report/
+
 # generated databases, releases and native build output
 /backups/
 /restaurant-pos/backups/

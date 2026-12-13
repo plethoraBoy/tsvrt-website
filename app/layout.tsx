@@ -10,7 +10,6 @@ import { CommandPaletteProvider } from "./components/providers/CommandPalette";
 import { HashScroll } from "./components/providers/HashScroll";
 import { SmoothScrollProvider } from "./components/providers/SmoothScrollProvider";
 import { GsapExperience } from "./components/motion/GsapExperience";
-import { Preloader } from "./components/ui/Preloader";
 import { ScrollProgress } from "./components/ui/ScrollProgress";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
@@ -153,7 +152,6 @@ export default function RootLayout({
                   <HashScroll />
                   <GsapExperience />
                   <ScrollProgress />
-                  <Preloader />
                   <a
                     href="#main-content"
                     className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brass focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-onbrass"

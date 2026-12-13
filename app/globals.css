@@ -328,6 +328,10 @@
 }
 
 @layer utilities {
+  /* One consistent photographic grade across venue, food and CGI stills. */
+  .photo-grade {
+    filter: contrast(1.05) saturate(1.07);
+  }
   .gsap-hover-lift {
     transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }

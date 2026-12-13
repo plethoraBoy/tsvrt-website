@@ -6,6 +6,7 @@ import BookingSection from "./section/BookaTable";
 import Footer from "./section/Footer";
 import MenuSection from "./section/Menu";
 import HeroSection from "./section/Hero";
+import ExploreSection from "./section/Explore";
 import { ScrollToTop } from "./components/ui/ScrollToTop";
 import { WhatsAppFloat } from "./components/ui/WhatsAppFloat";
 import { EventsSection } from "./section/Events";
@@ -83,6 +84,7 @@ export default function Home() {
         <AboutUsSection />
         <MenuSection />
         <WhyUsSection />
+        <ExploreSection />
         <BanquetSection />
         <EventsSection />
         <GallerySection />

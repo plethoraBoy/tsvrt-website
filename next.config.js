@@ -3,6 +3,9 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Playwright drives the dev server from 127.0.0.1; Next blocks its dev
+  // resources for origins it does not know, which stalls client hydration.
+  allowedDevOrigins: ["127.0.0.1"],
   images: {
     formats: ["image/avif", "image/webp"],
   },

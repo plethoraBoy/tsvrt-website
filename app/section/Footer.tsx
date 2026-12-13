@@ -99,9 +99,17 @@ export default function Footer() {
     <footer className="relative overflow-hidden border-t border-line/10 bg-canvas">
       <div className="container-x pt-16 sm:pt-20">
         <GsapReveal
-          className="relative overflow-hidden rounded-[2.5rem] bg-[#14120e] px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
+          className="relative overflow-hidden bg-[#14120e] px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
           variant="fade-up"
         >
+          <Image
+            src="/assets/restuarant-img/hero-poster.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            className="photo-grade object-cover opacity-25"
+            aria-hidden="true"
+          />
           <div
             className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#C59135]/15 blur-3xl"
             aria-hidden="true"
@@ -115,7 +123,7 @@ export default function Footer() {
           <div className="relative z-10 flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="eyebrow text-[#C59135]">
-                <span className="text-[#C59135]/80">09</span>
+                <span className="text-[#C59135]/80">10</span>
                 <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
                 One last thing
               </p>

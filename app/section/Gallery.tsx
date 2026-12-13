@@ -114,7 +114,7 @@ export default function GallerySection() {
       <div className="container-x">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
-            index="06"
+            index="07"
             label="Gallery"
             title={
               <>
@@ -150,7 +150,7 @@ export default function GallerySection() {
                 whileTap={{ scale: 0.99 }}
                 transition={springs.soft}
                 className={cn(
-                  "group relative block w-full overflow-hidden rounded-2xl bg-surface2 text-left",
+                  "group relative block w-full overflow-hidden bg-surface2 text-left",
                   aspectClasses[index % aspectClasses.length],
                 )}
               >
@@ -159,7 +159,7 @@ export default function GallerySection() {
                   alt={item.alt}
                   fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  className="photo-grade object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                 <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 opacity-0 transition-opacity duration-500 group-hover:opacity-100">

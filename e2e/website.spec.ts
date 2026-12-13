@@ -1,4 +1,17 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+// Playwright can act before React has hydrated the page, in which case link
+// handlers and form submit handlers are not attached yet. React marks
+// hydrated nodes with an internal __reactProps key, so wait for that.
+async function waitForHydration(page: Page, selector: string) {
+  await page.waitForFunction((target) => {
+    const element = document.querySelector(target);
+    return Boolean(
+      element && Object.keys(element).some((key) => key.startsWith("__reactProps")),
+    );
+  }, selector);
+}
 
 test("homepage renders the real SkyView story and required sections", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -13,6 +26,7 @@ test("homepage renders the real SkyView story and required sections", async ({ p
   await expect(page.locator("#about-us")).toHaveCount(1);
   await expect(page.locator("#menu")).toHaveCount(1);
   await expect(page.locator("#why-us")).toHaveCount(1);
+  await expect(page.locator("#explore")).toHaveCount(1);
   await expect(page.locator("#banquet")).toHaveCount(1);
   await expect(page.locator("#events")).toHaveCount(1);
   await expect(page.locator("#gallery")).toHaveCount(1);
@@ -35,6 +49,7 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
     }) as typeof window.open;
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await waitForHydration(page, "#book form");
   await page.locator("#book").evaluate((element) => {
     element.scrollIntoView({ block: "center", behavior: "instant" });
   });
@@ -76,6 +91,7 @@ test("reservation form prepares a complete WhatsApp enquiry without claiming con
 
 test("celebration links carry the selected occasion into the enquiry form", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await waitForHydration(page, "#events");
   await page.locator("#events").scrollIntoViewIfNeeded();
   const occasionRail = page.getByRole("region", { name: /occasions carousel/i });
   await occasionRail.evaluate((element) => {

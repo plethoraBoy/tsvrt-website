@@ -1,15 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
 import { Compass, Leaf, Sparkles } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Counter } from "../components/ui/Counter";
 import { SectionHeading } from "../components/ui/SectionHeading";
-import { fadeUp, springs } from "@/lib/motion";
 import { stats } from "@/lib/site";
 
 const notes = [
@@ -31,120 +28,57 @@ const notes = [
 ];
 
 export default function AboutUsSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"],
-  });
-  const mainY = useTransform(scrollYProgress, [0, 1], ["-5%", "5%"]);
-  const insetY = useTransform(scrollYProgress, [0, 1], ["10%", "-8%"]);
-
   return (
-    <section
-      ref={sectionRef}
-      id="about-us"
-      className="relative overflow-hidden bg-canvas section-y"
-    >
-      <div
-        className="pointer-events-none absolute -right-32 top-16 h-80 w-80 rounded-full bg-brass/[0.06] blur-3xl"
-        aria-hidden="true"
-      />
+    <section id="about-us" className="relative overflow-hidden bg-canvas section-y">
       <div className="container-x">
-        <div className="grid gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16">
-          <GsapReveal variant="slide-left" className="relative">
-            <div className="relative">
-              <div
-                data-gsap="media"
-                className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface2"
-              >
-                <motion.div
-                  className="absolute inset-[-8%]"
-                  style={reduceMotion ? undefined : { y: mainY }}
-                >
-                  <Image
-                    src="/assets/img/about/about.jpg"
-                    alt="The dining room at The SkyView Rooftop"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 46vw"
-                    className="object-cover"
-                  />
-                </motion.div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
-                <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 text-white sm:inset-x-7 sm:bottom-7">
-                  <p className="display max-w-[14rem] text-2xl leading-tight">
-                    The view from the third floor
-                  </p>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80">
-                    Ambattur
-                  </span>
-                </div>
-              </div>
+        <SectionHeading
+          index="01"
+          label="Our story"
+          title={
+            <>
+              A table with a view, and a reason to{" "}
+              <em className="signature not-italic text-brass-ink">linger.</em>
+            </>
+          }
+          description="SkyView was built around a simple idea: the best evenings are the ones that take their time. A long dinner, a changing skyline and a kitchen that can move from Chennai to Mexico without missing a beat."
+          className="max-w-3xl"
+        />
 
-              <motion.div
-                className="absolute -bottom-8 -right-3 aspect-square w-32 overflow-hidden rounded-3xl border-[6px] border-canvas shadow-2xl sm:w-44 lg:-right-8"
-                style={reduceMotion ? undefined : { y: insetY }}
-              >
-                <Image
-                  src="/assets/img/gallerysection/rootop5.jpg"
-                  alt="Evening ambience on the SkyView rooftop"
-                  fill
-                  sizes="176px"
-                  className="object-cover"
-                />
-              </motion.div>
-
-              <div className="absolute -left-3 top-8 hidden items-center rounded-full border border-line/15 bg-surface px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted shadow-lg sm:flex">
-                Rooftop dining
-              </div>
-            </div>
-          </GsapReveal>
-
-          <div>
-            <SectionHeading
-              index="01"
-              label="Our story"
-              title={
-                <>
-                  A table with a view, and a reason to{" "}
-                  <em className="signature not-italic text-brass-ink">linger.</em>
-                </>
-              }
-              description="SkyView was built around a simple idea: the best evenings are the ones that take their time. A long dinner, a changing skyline and a kitchen that can move from Chennai to Mexico without missing a beat."
-            />
-
-            <GsapReveal delay={0.12} className="mt-6 max-w-xl space-y-4 text-base leading-relaxed text-muted">
-              <p>
+        <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-5">
+            <GsapReveal variant="slide-left">
+              <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
                 Come for the view, stay for the food. Our kitchen cooks across
                 five cuisines, our bar keeps the evening moving, and our team
                 makes sure the table feels like yours.
               </p>
             </GsapReveal>
 
-            <GsapStagger className="mt-8 grid gap-3 sm:grid-cols-3" stagger={0.08}>
+            <GsapStagger className="mt-10" stagger={0.08}>
               {notes.map(({ icon: Icon, title, copy }) => (
-                <motion.div
+                <div
                   key={title}
-                  variants={fadeUp}
-                  whileHover={{ y: -3 }}
-                  transition={springs.soft}
-                  className="rounded-2xl border border-line/10 bg-surface/70 p-4"
+                  className="flex gap-4 border-t border-line/10 py-5"
                 >
-                  <Icon className="h-4 w-4 text-brass-ink" aria-hidden="true" />
-                  <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">{copy}</p>
-                </motion.div>
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-ink">{title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{copy}</p>
+                  </div>
+                </div>
               ))}
             </GsapStagger>
 
-            <GsapReveal delay={0.18} className="mt-8 flex flex-wrap gap-3">
+            <GsapReveal delay={0.14} className="mt-10 flex flex-wrap gap-3">
               <ButtonLink href="#book">Reserve a table</ButtonLink>
               <ButtonLink href="#menu" variant="secondary">
                 See the menu
               </ButtonLink>
             </GsapReveal>
 
-            <GsapReveal delay={0.22} className="mt-10 grid grid-cols-3 gap-4 border-t border-line/10 pt-6">
+            <GsapReveal delay={0.18} className="mt-12 grid grid-cols-3 gap-4 border-t border-line/10 pt-7">
               {stats.map((stat) => (
                 <div key={stat.label}>
                   <p className="display text-4xl leading-none text-ink sm:text-5xl">
@@ -157,6 +91,47 @@ export default function AboutUsSection() {
               ))}
             </GsapReveal>
           </div>
+
+          <GsapReveal variant="scale" className="lg:col-span-7">
+            <div className="grid gap-4 sm:grid-cols-12">
+              <div
+                data-gsap="media"
+                className="relative aspect-[4/3] overflow-hidden bg-surface2 sm:col-span-12 sm:aspect-[16/10]"
+              >
+                <Image
+                  src="/assets/img/about/about.jpg"
+                  alt="The dining room at The SkyView Rooftop"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="photo-grade object-cover"
+                />
+              </div>
+              <div
+                data-gsap="media"
+                className="relative aspect-[16/10] overflow-hidden bg-surface2 sm:col-span-7"
+              >
+                <Image
+                  src="/assets/img/gallerysection/frame-tabletop.jpg"
+                  alt="A set table with water glasses at SkyView"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 34vw"
+                  className="photo-grade object-cover"
+                />
+              </div>
+              <div
+                data-gsap="media"
+                className="relative aspect-[16/10] overflow-hidden bg-surface2 sm:col-span-5"
+              >
+                <Image
+                  src="/assets/img/gallerysection/rootop5.jpg"
+                  alt="Staff setting rooftop tables during the day"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 24vw"
+                  className="photo-grade object-cover"
+                />
+              </div>
+            </div>
+          </GsapReveal>
         </div>
       </div>
     </section>

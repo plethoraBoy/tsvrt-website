@@ -55,7 +55,7 @@ export default function BanquetSection() {
     <section id="banquet" className="relative overflow-hidden bg-canvas2 section-y">
       <div className="container-x">
         <SectionHeading
-          index="04"
+          index="05"
           label="Celebrations"
           title={
             <>
@@ -68,17 +68,14 @@ export default function BanquetSection() {
         />
 
         <div className="mt-10 grid gap-4 lg:grid-cols-12">
-          <GsapReveal
-            className="relative min-h-[420px] overflow-hidden rounded-[2rem] bg-surface2 lg:col-span-7 lg:min-h-[560px]"
-           
-          >
+          <GsapReveal className="relative min-h-[420px] overflow-hidden bg-surface2 lg:col-span-7 lg:min-h-[600px]">
             <Image
               data-gsap="media"
               src="/assets/img/banquet/Banhall.jpg"
               alt="The SkyView banquet floor set for an event"
               fill
               sizes="(max-width: 1024px) 100vw, 58vw"
-              className="object-cover"
+              className="photo-grade object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/5" />
             <div className="absolute inset-x-6 bottom-6 text-white sm:inset-x-8 sm:bottom-8">
@@ -88,7 +85,7 @@ export default function BanquetSection() {
               <h3 className="display mt-3 max-w-lg text-4xl leading-[0.98] sm:text-5xl">
                 The SkyView banquet floor
               </h3>
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/70">
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75">
                 From an intimate dinner to a full-floor celebration, with a menu
                 built around your occasion and a team that handles the details.
               </p>
@@ -111,44 +108,58 @@ export default function BanquetSection() {
             </div>
           </GsapReveal>
 
-          <GsapStagger className="grid gap-4 sm:grid-cols-2 lg:col-span-5" stagger={0.08}>
-            {eventTypes.map(({ title, copy, icon: Icon }) => (
-              <motion.a
-                key={title}
-                href="#book"
-                variants={fadeUp}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.99 }}
-                transition={springs.soft}
-                onClick={(event) => {
-                  event.preventDefault();
-                  requestBooking({ occasion: title });
-                }}
-                aria-label={`Plan a ${title.toLowerCase()}`}
-                className="group gsap-hover-lift flex min-h-[180px] flex-col justify-between rounded-[2rem] border border-line/10 bg-surface p-5 text-left transition-colors hover:border-brass/30"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brass/20 bg-brass/10 text-brass-ink transition-transform duration-300 group-hover:rotate-6">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div className="mt-6">
-                  <h3 className="text-lg font-semibold text-ink">{title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{copy}</p>
-                  <span className="mt-4 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-ink">
-                    Plan this
-                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <div className="grid gap-4 lg:col-span-5">
+            <GsapReveal className="relative overflow-hidden bg-[#0c0b09]">
+              <div className="relative aspect-[16/8]">
+                <Image
+                  src="/assets/img/banquet/bqbg.jpg"
+                  alt="The illuminated SkyView Banquet sign"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="photo-grade object-cover object-[center_22%]"
+                />
+              </div>
+            </GsapReveal>
+
+            <GsapStagger className="border border-line/10 bg-surface" stagger={0.08}>
+              {eventTypes.map(({ title, copy, icon: Icon }) => (
+                <motion.a
+                  key={title}
+                  href="#book"
+                  variants={fadeUp}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.99 }}
+                  transition={springs.soft}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    requestBooking({ occasion: title });
+                  }}
+                  aria-label={`Plan a ${title.toLowerCase()}`}
+                  className="group flex items-center gap-4 border-b border-line/10 px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-ink/[0.03]"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
+                    <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                   </span>
-                </div>
-              </motion.a>
-            ))}
-          </GsapStagger>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold text-ink">{title}</span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-muted">{copy}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-ink">
+                    Plan this
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </motion.a>
+              ))}
+            </GsapStagger>
+          </div>
         </div>
 
         <GsapReveal
-          className="mt-4 grid gap-3 rounded-[2rem] border border-line/10 bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-4 grid gap-px border border-line/10 bg-line/10 sm:grid-cols-2 lg:grid-cols-4"
           delay={0.1}
         >
           {amenities.map(({ icon: Icon, label }) => (
-            <div key={label} className="flex items-center gap-3 px-2 py-3">
+            <div key={label} className="flex items-center gap-3 bg-surface px-5 py-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brass/10 text-brass-ink">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>

@@ -93,7 +93,7 @@ export default function MenuSection() {
 
         <div
           data-gsap="chips"
-          className="mt-8 flex flex-wrap gap-2"
+          className="mt-10 flex flex-wrap gap-x-7 gap-y-1 border-b border-line/15"
           role="group"
           aria-label="Filter menu by cuisine"
         >
@@ -106,19 +106,14 @@ export default function MenuSection() {
                 onClick={() => setCategory(item)}
                 aria-pressed={active}
                 className={cn(
-                  "chip gap-2",
+                  "-mb-px flex min-h-[48px] items-baseline gap-2 border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200",
                   active
-                    ? "border-brass bg-brass text-onbrass"
-                    : "border-line/15 bg-transparent text-muted hover:border-line/30 hover:text-ink",
+                    ? "border-brass text-ink"
+                    : "border-transparent text-muted hover:text-ink",
                 )}
               >
                 {item}
-                <span
-                  className={cn(
-                    "text-[9px] tabular-nums",
-                    active ? "text-onbrass/90" : "text-muted",
-                  )}
-                >
+                <span className="text-[9px] tabular-nums text-brass-ink">
                   {counts.get(item) ?? 0}
                 </span>
               </button>
@@ -126,7 +121,7 @@ export default function MenuSection() {
           })}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-line/10 pb-4 text-xs text-muted">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
           <p aria-live="polite">
             <span className="font-semibold text-ink">{filtered.length}</span>{" "}
             {filtered.length === 1 ? "dish" : "dishes"}
@@ -148,10 +143,10 @@ export default function MenuSection() {
 
         <motion.div
           layout
-          className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
         >
           <AnimatePresence mode="popLayout" initial={false}>
-            {filtered.map((item) => (
+            {filtered.map((item, index) => (
               <motion.a
                 layout
                 key={item.name}
@@ -169,35 +164,34 @@ export default function MenuSection() {
                 transition={springs.soft}
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.99 }}
-                className="group relative overflow-hidden rounded-3xl border border-line/10 bg-surface text-left shadow-sm transition-colors duration-300 hover:border-brass/30"
+                className="group relative bg-surface text-left"
               >
-                <div className="relative aspect-[5/4] overflow-hidden bg-surface2">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#171310]">
                   <Image
                     src={item.image}
                     alt={item.name}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    className="photo-grade object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-                  <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/90">
-                    {item.category}
+                  <span className="absolute bottom-3 right-3 text-[10px] font-semibold tracking-[0.18em] text-white/70">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
                   {item.signature ? (
-                    <span className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-[#C59135]/30 bg-black/65 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#C59135]">
+                    <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-[#171310]/85 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#C59135]">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       Signature
                     </span>
                   ) : null}
                 </div>
 
-                <div className="p-5">
+                <div className="border-b border-line/15 pb-5 pt-4">
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-semibold leading-snug text-ink">
-                      {item.name}
-                    </h3>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-ink">
+                      {item.category}
+                    </p>
                     <span
-                      className="mt-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line/20"
+                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border border-line/25"
                       title={item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
                     >
                       <span
@@ -212,10 +206,13 @@ export default function MenuSection() {
                       </span>
                     </span>
                   </div>
+                  <h3 className="display mt-2 text-[1.35rem] leading-snug text-ink">
+                    {item.name}
+                  </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">
                     {item.description}
                   </p>
-                  <div className="mt-4 flex items-center justify-between border-t border-line/10 pt-3">
+                  <div className="mt-4 flex items-center justify-between">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
                       {item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
                     </span>
@@ -259,26 +256,37 @@ export default function MenuSection() {
         </AnimatePresence>
 
         <GsapReveal
-          className="mt-14 overflow-hidden rounded-[2rem] border border-line/10 bg-[#14120e] px-6 py-9 text-[#f4efe4] sm:px-10 sm:py-10"
+          className="mt-16 overflow-hidden bg-[#14120e] text-[#f4efe4]"
           variant="fade-up"
         >
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div>
+          <div className="grid md:grid-cols-2">
+            <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[320px]">
+              <Image
+                src="/assets/img/story/cgi-table-setting.jpg"
+                alt="A candlelit place setting on a walnut table"
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="photo-grade object-cover"
+              />
+            </div>
+            <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12">
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
                 The chef&apos;s table
               </p>
               <h3 className="display mt-3 text-3xl leading-tight text-[#f4efe4] sm:text-4xl">
                 Can&apos;t decide? Let the kitchen guide you.
               </h3>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
                 Tell us what you like and we will build a table around it, from
                 a light rooftop dinner to a full celebration menu.
               </p>
+              <div className="mt-7">
+                <ButtonLink href="#book" className="shrink-0">
+                  Reserve a table
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </ButtonLink>
+              </div>
             </div>
-            <ButtonLink href="#book" className="shrink-0">
-              Reserve a table
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </ButtonLink>
           </div>
         </GsapReveal>
       </div>

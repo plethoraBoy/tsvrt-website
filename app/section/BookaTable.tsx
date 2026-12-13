@@ -78,11 +78,11 @@ export default function BookingSection() {
       className="relative overflow-hidden bg-[#0c0b09] py-12 text-white sm:py-16 lg:py-20"
     >
       <Image
-        src="/assets/restuarant-img/night_view.jpg"
+        src="/assets/restuarant-img/hero-poster.jpg"
         alt=""
         fill
         sizes="100vw"
-        className="object-cover opacity-45"
+        className="photo-grade object-cover opacity-45"
         aria-hidden="true"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/75 to-black/55" />
@@ -92,7 +92,7 @@ export default function BookingSection() {
       <div className="container-x relative z-10 grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-12">
         <GsapReveal variant="slide-left">
           <p className="eyebrow text-[#C59135]">
-            <span className="text-[#C59135]/80">07</span>
+            <span className="text-[#C59135]/80">08</span>
             <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
             Reservations
           </p>
@@ -147,7 +147,7 @@ export default function BookingSection() {
         <GsapReveal
           variant="scale"
           delay={0.1}
-          className="rounded-[2rem] border border-white/15 bg-[#141210]/95 p-5 shadow-2xl shadow-black/40 sm:p-8"
+          className="border border-white/15 bg-[#141210]/95 p-5 shadow-2xl shadow-black/40 sm:p-8"
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>

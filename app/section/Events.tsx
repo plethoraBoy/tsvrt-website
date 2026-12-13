@@ -35,7 +35,7 @@ export function EventsSection() {
       <div className="container-x">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
-            index="05"
+            index="06"
             label="Occasions"
             title={
               <>
@@ -92,7 +92,7 @@ export function EventsSection() {
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.99 }}
               transition={springs.soft}
-              className="group relative w-[82vw] max-w-[380px] shrink-0 snap-start overflow-hidden rounded-[2rem] border border-line/10 bg-surface2 text-left shadow-sm sm:w-[44vw] lg:w-[31%]"
+              className="group relative w-[82vw] max-w-[380px] shrink-0 snap-start overflow-hidden border border-line/10 bg-surface2 text-left sm:w-[44vw] lg:w-[31%]"
             >
               <div className="relative aspect-[4/5] overflow-hidden">
                 <Image
@@ -100,7 +100,7 @@ export function EventsSection() {
                   alt={item.alt}
                   fill
                   sizes="(max-width: 640px) 82vw, (max-width: 1024px) 44vw, 31vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  className="photo-grade object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
                 <span className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/85">

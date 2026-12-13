@@ -22,6 +22,7 @@ const sectionIds = [
   "#about-us",
   "#menu",
   "#why-us",
+  "#explore",
   "#banquet",
   "#events",
   "#gallery",
@@ -35,10 +36,11 @@ const mobileItems = [
   navItems[1],
   navItems[2],
   navItems[3],
-  { label: "Occasions", href: "#events", index: "05" },
-  navItems[4],
-  { label: "Reserve", href: "#book", index: "07" },
+  { label: "Celebrations", href: "#banquet", index: "05" },
+  { label: "Occasions", href: "#events", index: "06" },
   navItems[5],
+  { label: "Reserve", href: "#book", index: "08" },
+  navItems[6],
 ];
 
 export default function Navbar() {
