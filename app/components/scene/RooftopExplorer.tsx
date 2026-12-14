@@ -19,9 +19,9 @@ import { gsap, registerGsap } from "@/lib/gsap";
 
 const MODEL_URL = "/assets/3d/skyview-rooftop.glb";
 
-export type AtmosphereId = "day" | "sunset" | "evening" | "night";
+type AtmosphereId = "day" | "sunset" | "evening" | "night";
 
-export const ATMOSPHERES: Record<
+const ATMOSPHERES: Record<
   AtmosphereId,
   {
     label: string;
@@ -96,21 +96,21 @@ export const ATMOSPHERES: Record<
   },
 };
 
-export type ViewPreset = {
+type ViewPreset = {
   id: string;
   label: string;
   position: [number, number, number];
   target: [number, number, number];
 };
 
-export const VIEW_PRESETS: ViewPreset[] = [
+const VIEW_PRESETS: ViewPreset[] = [
   { id: "overview", label: "Overview", position: [11, 6.5, 12.5], target: [0, 0.8, 0] },
   { id: "tables", label: "Rooftop tables", position: [5.4, 2.3, 6.2], target: [-1.2, 0.8, -0.6] },
   { id: "sign", label: "Sign wall", position: [-2.2, 1.9, 4.2], target: [-7.9, 1.7, 0] },
   { id: "wide", label: "From the edge", position: [0, 3.4, 12], target: [0, 1.1, 0] },
 ];
 
-export type Hotspot = {
+type Hotspot = {
   id: string;
   title: string;
   body: string;
@@ -118,7 +118,7 @@ export type Hotspot = {
   presetId: string;
 };
 
-export const HOTSPOTS: Hotspot[] = [
+const HOTSPOTS: Hotspot[] = [
   {
     id: "dining",
     title: "Rooftop dining",
