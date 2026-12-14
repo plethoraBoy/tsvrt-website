@@ -54,6 +54,13 @@ One-line reasons for the major decisions:
   skyline layer in the footer call to action. Menu, gallery, occasions,
   banquet and contact compositions keep their existing structure, data and
   interactions.
+- Character art: `app/components/anime/HostIllustration.tsx`, an original
+  backlit host silhouette against a painted twilight skyline, shown as a
+  captioned interlude in the story section. Reason: anime poster atmosphere
+  with no facial likeness, so it can never be mistaken for staff or the real
+  room. Raster generation was attempted first; both configured image
+  services returned invalid credentials in this environment, so the art
+  ships as inline SVG authored in code.
 - 3D explorer: atmosphere skies and fog retuned to lavender day, peach
   sunset, indigo evening and deep night; hotspot markers and controls moved
   from gold to sunset. Orbit, viewpoints, hotspots, atmosphere buttons and
@@ -74,9 +81,9 @@ One-line reasons for the major decisions:
 
 ## Assets and licensing
 
-No external images or models were added. The skyline, clouds and
-petals are original vector and CSS shapes authored in
-`AnimeBackdrop.tsx`. Display and label fonts are Shippori Mincho and
+No external images or models were added. The skyline, clouds,
+petals and host illustration are original vector and CSS shapes
+authored in `AnimeBackdrop.tsx` and `HostIllustration.tsx`. Display and label fonts are Shippori Mincho and
 Zen Kaku Gothic New under the SIL Open Font License 1.1, self-hosted by
 `next/font/google` with unicode-range subsets. All photography and film
 remain the existing venue assets recorded in

@@ -8,6 +8,7 @@ import { ButtonLink } from "../components/ui/ButtonLink";
 import { Counter } from "../components/ui/Counter";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
+import { HostIllustration } from "../components/anime/HostIllustration";
 import { stats } from "@/lib/site";
 
 const notes = [
@@ -135,6 +136,19 @@ export default function AboutUsSection() {
             </div>
           </GsapReveal>
         </div>
+
+        <GsapReveal variant="scale" className="mt-10">
+          <figure
+            data-gsap="media"
+            className="relative aspect-[4/3] overflow-hidden bg-midnight sm:aspect-[21/9]"
+          >
+            <HostIllustration className="absolute inset-0 h-full w-full" />
+            <figcaption className="absolute bottom-4 left-4 max-w-xs bg-midnight/75 px-3 py-2 text-[11px] leading-relaxed text-white/85 backdrop-blur-sm">
+              Illustration: a golden-hour welcome above Ambattur. Artwork,
+              not a photograph of staff or the room.
+            </figcaption>
+          </figure>
+        </GsapReveal>
       </div>
     </section>
   );
