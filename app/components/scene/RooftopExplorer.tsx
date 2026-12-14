@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { cn } from "@/utils/utils";
+import { gsap, registerGsap } from "@/lib/gsap";
 
 /**
  * Interactive model of the SkyView rooftop, modelled in Blender from the
@@ -336,14 +337,15 @@ function CameraRig({
   presetNonce,
   reducedMotion,
   controlsRef,
+  goalRef,
 }: {
   preset: ViewPreset;
   presetNonce: number;
   reducedMotion: boolean;
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
+  goalRef: React.RefObject<{ position: THREE.Vector3; target: THREE.Vector3 } | null>;
 }) {
   const camera = useThree((state) => state.camera);
-  const goal = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
 
   useEffect(() => {
     const position = new THREE.Vector3(...preset.position);
@@ -352,19 +354,18 @@ function CameraRig({
       camera.position.copy(position);
       controlsRef.current?.target.copy(target);
       controlsRef.current?.update();
-      goal.current = null;
+      goalRef.current = null;
       return;
     }
-    goal.current = { position, target };
+    goalRef.current = { position, target };
     // presetNonce re-runs this effect when the same preset is chosen again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset, presetNonce, reducedMotion, camera]);
+  }, [preset, presetNonce, reducedMotion, camera, goalRef]);
 
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
     const cancel = () => {
-      goal.current = null;
+      goalRef.current = null;
     };
     controls.addEventListener("start", cancel);
     return () => controls.removeEventListener("start", cancel);
@@ -373,15 +374,15 @@ function CameraRig({
   /* eslint-disable react-hooks/immutability -- the camera rig drives three.js objects imperatively */
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls || !goal.current) return;
+    if (!controls || !goalRef.current) return;
     const lambda = 2.4;
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, goal.current.position.x, lambda, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, goal.current.position.y, lambda, delta);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, goal.current.position.z, lambda, delta);
-    controls.target.x = THREE.MathUtils.damp(controls.target.x, goal.current.target.x, lambda, delta);
-    controls.target.y = THREE.MathUtils.damp(controls.target.y, goal.current.target.y, lambda, delta);
-    controls.target.z = THREE.MathUtils.damp(controls.target.z, goal.current.target.z, lambda, delta);
-    if (camera.position.distanceTo(goal.current.position) < 0.05) goal.current = null;
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, goalRef.current.position.x, lambda, delta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, goalRef.current.position.y, lambda, delta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, goalRef.current.position.z, lambda, delta);
+    controls.target.x = THREE.MathUtils.damp(controls.target.x, goalRef.current.target.x, lambda, delta);
+    controls.target.y = THREE.MathUtils.damp(controls.target.y, goalRef.current.target.y, lambda, delta);
+    controls.target.z = THREE.MathUtils.damp(controls.target.z, goalRef.current.target.z, lambda, delta);
+    if (camera.position.distanceTo(goalRef.current.position) < 0.05) goalRef.current = null;
   });
   /* eslint-enable react-hooks/immutability */
   return null;
@@ -458,6 +459,9 @@ export default function RooftopExplorer() {
   const [smallScreen, setSmallScreen] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  // Shared camera goal: the scroll pin drives it while pinned, presets drive it otherwise.
+  const goalRef = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const scrollProxyRef = useRef({ progress: 0 });
 
   const atmosphere = ATMOSPHERES[atmosphereId];
   const preset = VIEW_PRESETS.find((item) => item.id === presetId) ?? VIEW_PRESETS[0];
@@ -488,6 +492,98 @@ export default function RooftopExplorer() {
     observer.observe(host);
     return () => observer.disconnect();
   }, []);
+
+  /* ---------------------------------------------------------------- */
+  /* Scroll-driven cinematic pin: Scene 4 / 5                         */
+  /* While #explore is scrolled through the viewport, scrub the       */
+  /* atmosphere Day → Sunset → Evening → Night and move the camera    */
+  /* along a viewpoint path. The pin is scrolled, not hijacked:       */
+  /* normal scrolling continues and the section unpins at its end.    */
+  /* Desktop only and never under reduced motion.                     */
+  /* ---------------------------------------------------------------- */
+  useEffect(() => {
+    registerGsap();
+    if (reducedMotion) return;
+
+    const media = gsap.matchMedia();
+    let tornDown = false;
+
+    media.add(
+      "(min-width: 1024px)",
+      () => {
+        const explore = document.getElementById("explore");
+        if (tornDown || !explore) return;
+
+        const ids: AtmosphereId[] = ["day", "sunset", "evening", "night"];
+        let tween: gsap.core.Tween | null = null;
+
+        const ctx = gsap.context(() => {
+          tween = gsap.to(scrollProxyRef.current, {
+            progress: 1,
+            duration: 1,
+            ease: "none",
+            paused: true,
+            scrollTrigger: {
+              id: "skyview-explore-pin",
+              trigger: explore,
+              start: "top top",
+              end: "bottom top",
+              pin: true,
+              pinSpacing: true,
+              scrub: 1,
+              anticipatePin: 1,
+              onEnter: () => {
+                const controls = controlsRef.current;
+                if (controls) controls.enabled = false;
+                scrollProxyRef.current.progress = 0;
+                tween?.play();
+              },
+              onLeave: () => {
+                tween?.pause();
+                const controls = controlsRef.current;
+                if (controls) controls.enabled = true;
+                goalRef.current = null;
+              },
+              onLeaveBack: () => {
+                tween?.pause();
+                const controls = controlsRef.current;
+                if (controls) controls.enabled = true;
+                goalRef.current = null;
+                setAtmosphereId("day");
+              },
+              onUpdate: () => {
+                const p = scrollProxyRef.current.progress;
+                const idx = Math.min(3, Math.floor(p * 4));
+                const id = ids[idx];
+                if (id !== atmosphereId) setAtmosphereId(id);
+                const preset = VIEW_PRESETS[idx];
+                goalRef.current = {
+                  position: new THREE.Vector3(...preset.position),
+                  target: new THREE.Vector3(...preset.target),
+                };
+              },
+            },
+          });
+        }, explore);
+
+        return () => {
+          ctx.revert();
+          gsap.killTweensOf(scrollProxyRef.current);
+          const controls = controlsRef.current;
+          if (controls) controls.enabled = true;
+          goalRef.current = null;
+          tornDown = true;
+        };
+      },
+    );
+
+    return () => {
+      media.revert();
+      const controls = controlsRef.current;
+      if (controls) controls.enabled = true;
+      goalRef.current = null;
+    };
+  }, [reducedMotion]);
 
   const goToPreset = (id: string) => {
     setPresetId(id);
@@ -576,6 +672,7 @@ export default function RooftopExplorer() {
             presetNonce={presetNonce}
             reducedMotion={reducedMotion}
             controlsRef={controlsRef}
+            goalRef={goalRef}
           />
         </Canvas>
       </ExplorerBoundary>

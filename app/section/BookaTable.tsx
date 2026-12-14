@@ -75,6 +75,7 @@ export default function BookingSection() {
   return (
     <section
       id="book"
+      data-scene="7"
       className="relative overflow-hidden bg-[#0c0b09] py-12 text-white sm:py-16 lg:py-20"
     >
       <Image

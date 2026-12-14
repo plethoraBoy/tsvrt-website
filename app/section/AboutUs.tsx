@@ -29,7 +29,7 @@ const notes = [
 
 export default function AboutUsSection() {
   return (
-    <section id="about-us" className="relative overflow-hidden bg-canvas section-y">
+    <section id="about-us" data-scene="2" className="relative overflow-hidden bg-canvas section-y">
       <div className="container-x">
         <SectionHeading
           index="01"

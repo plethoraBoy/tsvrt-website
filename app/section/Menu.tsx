@@ -47,7 +47,7 @@ export default function MenuSection() {
   };
 
   return (
-    <section id="menu" className="relative overflow-hidden bg-canvas2 section-y">
+    <section id="menu" data-scene="6" className="relative overflow-hidden bg-canvas2 section-y">
       <div className="container-x">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading

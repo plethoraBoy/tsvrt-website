@@ -66,6 +66,7 @@ export default function HeroSection() {
     <section
       id="home"
       data-gsap="hero"
+      data-scene="1"
       className="relative min-h-[100svh] overflow-hidden bg-[#0c0b09] text-white"
     >
       <video

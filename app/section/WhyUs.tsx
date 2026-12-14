@@ -33,7 +33,7 @@ const columns = [
 
 export default function WhyUsSection() {
   return (
-    <section id="why-us" className="relative overflow-hidden bg-canvas section-y">
+    <section id="why-us" data-scene="3" className="relative overflow-hidden bg-canvas section-y">
       <div className="container-x">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading

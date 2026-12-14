@@ -28,7 +28,7 @@ const RooftopExplorer = dynamic(
 
 export default function ExploreSection() {
   return (
-    <section id="explore" className="relative overflow-hidden bg-canvas section-y">
+    <section id="explore" data-scene="4" className="relative overflow-hidden bg-canvas section-y">
       <div className="container-x">
         <SectionHeading
           index="04"
