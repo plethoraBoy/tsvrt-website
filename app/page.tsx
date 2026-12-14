@@ -5,8 +5,8 @@ import ContactSection from "./section/ContactUs";
 import BookingSection from "./section/BookaTable";
 import Footer from "./section/Footer";
 import MenuSection from "./section/Menu";
-import HeroSection from "./section/Hero";
 import ExploreSection from "./section/Explore";
+import { SkyviewWorld } from "./components/scene/SkyviewWorld";
 import { ScrollToTop } from "./components/ui/ScrollToTop";
 import { WhatsAppFloat } from "./components/ui/WhatsAppFloat";
 import { EventsSection } from "./section/Events";
@@ -78,8 +78,14 @@ const restaurantSchema = {
 export default function Home() {
   return (
     <>
-      <main id="main-content">
-        <HeroSection />
+      {/* Persistent full-viewport 3D world behind the page. */}
+      <SkyviewWorld />
+
+      {/* First viewport belongs to the 3D world; the page content starts below it.
+          pointer-events-none lets drag and hotspot clicks reach the canvas. */}
+      <div id="home" className="pointer-events-none h-[100svh]" aria-hidden="true" />
+
+      <main id="main-content" className="relative z-10">
         <Ticker />
         <AboutUsSection />
         <MenuSection />
