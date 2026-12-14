@@ -7,6 +7,7 @@ import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Counter } from "../components/ui/Counter";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { stats } from "@/lib/site";
 
 const notes = [
@@ -30,7 +31,8 @@ const notes = [
 export default function AboutUsSection() {
   return (
     <section id="about-us" data-scene="2" className="relative overflow-hidden bg-canvas section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <SectionHeading
           index="01"
           label="Our story"

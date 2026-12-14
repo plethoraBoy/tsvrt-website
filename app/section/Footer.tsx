@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { Modal } from "../components/ui/Modal";
 import { navItems, site } from "@/lib/site";
 import { fadeUp } from "@/lib/motion";
@@ -99,7 +100,7 @@ export default function Footer() {
     <footer className="relative overflow-hidden border-t border-line/10 bg-canvas">
       <div className="container-x pt-16 sm:pt-20">
         <GsapReveal
-          className="relative overflow-hidden bg-[#14120e] px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
+          className="relative overflow-hidden bg-midnight px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
           variant="fade-up"
         >
           <Image
@@ -111,25 +112,26 @@ export default function Footer() {
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#C59135]/15 blur-3xl"
+            className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-sunset/15 blur-3xl"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-[#C59135]/20 blur-3xl"
+            className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-sakura/20 blur-3xl"
             aria-hidden="true"
           />
+          <AnimeBackdrop variant="skyline" className="z-[3]" />
           <div className="grain pointer-events-none absolute inset-0" aria-hidden="true" />
 
           <div className="relative z-10 flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="eyebrow text-[#C59135]">
-                <span className="text-[#C59135]/80">10</span>
-                <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
+              <p className="eyebrow text-sunset">
+                <span className="text-sunset/80">10</span>
+                <span className="eyebrow-line" aria-hidden="true" />
                 One last thing
               </p>
               <h2 className="display mt-5 max-w-2xl text-4xl leading-[0.98] text-[#f4efe4] sm:text-5xl lg:text-6xl">
                 Stay for one{" "}
-                <em className="signature not-italic text-[#C59135]">more.</em>
+                <em className="signature not-italic text-sunset">more.</em>
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
                 The skyline is better with a table, a long dinner and nowhere

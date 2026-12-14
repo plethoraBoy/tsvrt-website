@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { ButtonLink } from "../components/ui/ButtonLink";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { eases } from "@/lib/motion";
 import { site } from "@/lib/site";
 
@@ -67,7 +68,7 @@ export default function HeroSection() {
       id="home"
       data-gsap="hero"
       data-scene="1"
-      className="relative min-h-[100svh] overflow-hidden bg-[#0c0b09] text-white"
+      className="relative min-h-[100svh] overflow-hidden bg-midnight text-white"
     >
       <video
         ref={videoRef}
@@ -84,14 +85,17 @@ export default function HeroSection() {
         className="photo-grade absolute inset-0 h-full w-full object-cover"
       />
 
-      <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/25 to-black/90" aria-hidden="true" />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-transparent" aria-hidden="true" />
+      {/* Twilight grade over the real film: midnight indigo falloff with a
+          warm sunset wash at the frame edge, then drawn sky layers. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-midnight/85 via-midnight/25 to-midnight/90" aria-hidden="true" />
+      <div className="absolute inset-0 bg-[linear-gradient(105deg,rgba(10,14,36,0.6),transparent_55%,rgba(230,122,62,0.16))]" aria-hidden="true" />
+      <AnimeBackdrop variant="full" petalCount={9} className="z-[4]" />
       <div className="grain pointer-events-none absolute inset-0 z-[6] opacity-50" aria-hidden="true" />
 
       <div className="relative z-20 flex min-h-[100svh] flex-col justify-between pt-[72px]">
         <div className="container-x flex flex-1 flex-col justify-end pb-16 pt-14 sm:pb-20">
-          <p className="eyebrow text-[#C59135]" data-gsap="hero-eyebrow">
-            <span className="eyebrow-line bg-[#C59135]/60" aria-hidden="true" />
+          <p className="eyebrow text-sunset" data-gsap="hero-eyebrow">
+            <span className="eyebrow-line" aria-hidden="true" />
             <span>The SkyView Rooftop Multicuisine Restaurant</span>
             <span className="text-white/75">/</span>
             <span className="text-white/70">Chennai</span>
@@ -109,7 +113,7 @@ export default function HeroSection() {
             </span>
             <span className="block" data-gsap="hero-line">
               the{" "}
-              <em className="signature not-italic text-[#C59135]">ordinary.</em>
+              <em className="signature not-italic text-sunset">ordinary.</em>
             </span>
           </h1>
 
@@ -140,15 +144,15 @@ export default function HeroSection() {
           <div className="flex items-center justify-between gap-3 border-t border-white/15 pt-5 sm:gap-5">
             <div className="flex min-w-0 flex-1 flex-col gap-2 text-[9px] font-medium uppercase tracking-[0.14em] text-white/85 min-[360px]:text-[10px] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-2 sm:tracking-[0.18em]">
               <span className="flex items-center gap-2.5 min-[360px]:whitespace-nowrap">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-[#C59135]" aria-hidden="true" />
+                <Clock className="h-3.5 w-3.5 shrink-0 text-sunset" aria-hidden="true" />
                 <span className="leading-tight min-[360px]:whitespace-nowrap min-[360px]:leading-none">{site.hoursLabel} · {site.hours}</span>
               </span>
               <span className="flex items-center gap-2.5 min-[360px]:whitespace-nowrap sm:flex">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C59135]" aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-sunset" aria-hidden="true" />
                 <span className="leading-tight min-[360px]:whitespace-nowrap min-[360px]:leading-none">3rd Floor · Ambattur</span>
               </span>
               <span className="hidden items-center gap-2.5 whitespace-nowrap md:flex">
-                <UtensilsCrossed className="h-3.5 w-3.5 shrink-0 text-[#C59135]" aria-hidden="true" />
+                <UtensilsCrossed className="h-3.5 w-3.5 shrink-0 text-sunset" aria-hidden="true" />
                 <span className="whitespace-nowrap leading-none">Five cuisines</span>
               </span>
             </div>
@@ -209,7 +213,7 @@ export default function HeroSection() {
       <div
         aria-hidden="true"
         data-gsap="hero-rule"
-        className="absolute bottom-0 left-0 right-0 z-10 h-px origin-left bg-gradient-to-r from-transparent via-[#C59135]/50 to-transparent"
+        className="absolute bottom-0 left-0 right-0 z-10 h-px origin-left bg-gradient-to-r from-transparent via-sunset/50 to-transparent"
       />
     </section>
   );

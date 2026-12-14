@@ -281,7 +281,7 @@ export default function Navbar() {
                     layoutId="nav-active-indicator"
                     className={cn(
                       "absolute inset-x-3 bottom-1 h-px rounded-full",
-                      scrolled ? "bg-brass" : "bg-[#C59135]",
+                      scrolled ? "bg-brass" : "bg-sunset",
                     )}
                     transition={springs.snappy}
                   />

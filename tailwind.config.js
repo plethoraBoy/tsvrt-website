@@ -48,6 +48,12 @@ module.exports = {
           deep: "rgb(var(--luxury-gold-deep) / <alpha-value>)",
           soft: "rgb(var(--luxury-gold-soft) / <alpha-value>)",
         },
+        // Anime twilight sky palette. Values live in globals.css.
+        sunset: "rgb(var(--sunset) / <alpha-value>)",
+        sakura: "rgb(var(--sakura) / <alpha-value>)",
+        lavender: "rgb(var(--lavender) / <alpha-value>)",
+        turquoise: "rgb(var(--turquoise) / <alpha-value>)",
+        midnight: "rgb(var(--midnight) / <alpha-value>)",
 
         // Legacy tokens kept for shadcn-style primitives.
         border: "hsl(var(--border))",

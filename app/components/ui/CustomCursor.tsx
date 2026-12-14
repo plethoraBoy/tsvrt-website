@@ -83,9 +83,9 @@ export function CustomCursor() {
         ref={cursorRef}
         data-custom-cursor="target"
         className={cn(
-          "fixed z-[9999] pointer-events-none rounded-full border border-[#C59135]/40 bg-[#C59135]/10 backdrop-blur-md",
-          "shadow-[0_0_24px_rgba(197,145,53,0.12)] transition-all duration-200 ease-out",
-          hover ? "ring-2 ring-[#C59135]/60" : "",
+          "fixed z-[9999] pointer-events-none rounded-full border border-sunset/50 bg-sunset/10 backdrop-blur-md",
+          "shadow-[0_0_24px_rgba(230,122,62,0.12)] transition-all duration-200 ease-out",
+          hover ? "ring-2 ring-sakura/60" : "",
         )}
         style={{
           width: size,

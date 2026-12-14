@@ -3,12 +3,14 @@
 import { ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { site } from "@/lib/site";
 
 export default function ContactSection() {
   return (
     <section id="contact-us" className="relative overflow-hidden bg-canvas section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <SectionHeading
           index="09"
           label="Contact"

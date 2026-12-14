@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { requestBooking } from "@/lib/booking";
 import { springs } from "@/lib/motion";
 
@@ -34,7 +35,8 @@ const columns = [
 export default function WhyUsSection() {
   return (
     <section id="why-us" data-scene="3" className="relative overflow-hidden bg-canvas section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="petals" petalCount={7} />
+      <div className="container-x relative">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             index="03"
@@ -66,7 +68,7 @@ export default function WhyUsSection() {
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
             <div className="absolute inset-x-6 bottom-6 text-white sm:inset-x-8 sm:bottom-8">
-              <p className="max-w-xl text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
+              <p className="max-w-xl text-[10px] font-semibold uppercase tracking-[0.22em] text-sunset">
                 The view
               </p>
               <h3 className="display mt-3 max-w-2xl text-3xl leading-[1.02] sm:text-5xl">
@@ -78,7 +80,7 @@ export default function WhyUsSection() {
               </p>
               <a
                 href="#gallery"
-                className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-[#C59135]"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-sunset"
               >
                 See the gallery
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -123,7 +125,7 @@ export default function WhyUsSection() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
             <span className="absolute inset-x-5 bottom-5 block text-white">
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#C59135]">
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-sunset">
                 Celebrations
               </span>
               <span className="display mt-2 block text-2xl leading-tight">

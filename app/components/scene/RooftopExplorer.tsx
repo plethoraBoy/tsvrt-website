@@ -40,9 +40,9 @@ const ATMOSPHERES: Record<
 > = {
   day: {
     label: "Day",
-    sky: "#bfd7e6",
-    fog: ["#c3d9e8", 45, 130],
-    hemiSky: "#e6f2fa",
+    sky: "#a8bfeb",
+    fog: ["#bacdf0", 45, 130],
+    hemiSky: "#dce8fb",
     hemiGround: "#8a7a66",
     hemiIntensity: 0.95,
     sunColor: "#fff4e0",
@@ -54,9 +54,9 @@ const ATMOSPHERES: Record<
   },
   sunset: {
     label: "Sunset",
-    sky: "#df9a68",
-    fog: ["#dd9c6f", 28, 95],
-    hemiSky: "#f6cfa4",
+    sky: "#e58a63",
+    fog: ["#e59a70", 28, 95],
+    hemiSky: "#f6c79b",
     hemiGround: "#5c4a3a",
     hemiIntensity: 0.55,
     sunColor: "#ff9448",
@@ -68,9 +68,9 @@ const ATMOSPHERES: Record<
   },
   evening: {
     label: "Evening",
-    sky: "#2c3549",
-    fog: ["#2c3549", 30, 100],
-    hemiSky: "#8fa3c8",
+    sky: "#2b3359",
+    fog: ["#2b3359", 30, 100],
+    hemiSky: "#9aa7d6",
     hemiGround: "#3a3128",
     hemiIntensity: 0.4,
     sunColor: "#8ba0cc",
@@ -82,10 +82,10 @@ const ATMOSPHERES: Record<
   },
   night: {
     label: "Night",
-    sky: "#0a0e1a",
-    fog: ["#0a0e1a", 24, 85],
-    hemiSky: "#33415e",
-    hemiGround: "#171208",
+    sky: "#070b1f",
+    fog: ["#070b1f", 24, 85],
+    hemiSky: "#3a4670",
+    hemiGround: "#14102B",
     hemiIntensity: 0.28,
     sunColor: "#93a7d4",
     sunIntensity: 0.35,
@@ -317,8 +317,8 @@ function HotspotMarker({
       >
         <sphereGeometry args={[0.11, 20, 14]} />
         <meshStandardMaterial
-          color="#c59135"
-          emissive="#c59135"
+          color="#F0924F"
+          emissive="#F0924F"
           emissiveIntensity={selected ? 1.6 : 0.9}
           roughness={0.3}
           metalness={0.4}
@@ -326,7 +326,7 @@ function HotspotMarker({
       </mesh>
       <mesh rotation={[Math.PI / 2.6, 0, 0]}>
         <torusGeometry args={[0.2, 0.016, 10, 40]} />
-        <meshBasicMaterial color="#e8c88a" transparent opacity={0.85} />
+        <meshBasicMaterial color="#F8C498" transparent opacity={0.85} />
       </mesh>
     </group>
   );
@@ -652,14 +652,14 @@ export default function RooftopExplorer() {
         alt="The SkyView rooftop"
         className="photo-grade h-full w-full object-cover"
       />
-      <p className="absolute bottom-4 left-4 bg-[#14120e]/85 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e8c88a]">
+      <p className="absolute bottom-4 left-4 bg-[#10142B]/85 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F8C498]">
         The rooftop, in a photograph — 3D needs WebGL
       </p>
     </div>
   );
 
   return (
-    <div ref={hostRef} className="relative aspect-[4/3] w-full overflow-hidden bg-[#14161d] sm:aspect-[16/10] lg:aspect-auto lg:h-[620px]">
+    <div ref={hostRef} className="relative aspect-[4/3] w-full overflow-hidden bg-[#10142B] sm:aspect-[16/10] lg:aspect-auto lg:h-[620px]">
       {/* Photographic fallback shown until the model is ready. */}
       <div
         aria-hidden="true"
@@ -747,7 +747,7 @@ export default function RooftopExplorer() {
               className={cn(
                 "min-h-[44px] px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors sm:px-4",
                 atmosphereId === id
-                  ? "bg-[#c59135] text-[#171208]"
+                  ? "bg-[#F0924F] text-[#14102B]"
                   : "text-white/80 hover:bg-white/10 hover:text-white",
               )}
             >
@@ -773,7 +773,7 @@ export default function RooftopExplorer() {
               className={cn(
                 "min-h-[44px] rounded-full border px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] backdrop-blur-md transition-colors",
                 presetId === item.id
-                  ? "border-[#c59135] bg-[#c59135] text-[#171208]"
+                  ? "border-[#F0924F] bg-[#F0924F] text-[#14102B]"
                   : "border-white/20 bg-black/55 text-white/85 hover:border-white/40 hover:text-white",
               )}
             >
@@ -785,8 +785,8 @@ export default function RooftopExplorer() {
 
       {/* Hotspot detail panel */}
       {selected ? (
-        <div className="pointer-events-auto absolute bottom-4 left-4 max-w-sm bg-[#14120e]/92 p-5 text-[#f4efe4] shadow-2xl backdrop-blur-md sm:bottom-6 sm:left-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c59135]">
+        <div className="pointer-events-auto absolute bottom-4 left-4 max-w-sm bg-[#10142B]/92 p-5 text-[#f4efe4] shadow-2xl backdrop-blur-md sm:bottom-6 sm:left-6">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F0924F]">
             On the rooftop
           </p>
           <h3 className="display mt-2 text-2xl leading-tight">{selected.title}</h3>
@@ -794,7 +794,7 @@ export default function RooftopExplorer() {
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="mt-4 min-h-[44px] text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e8c88a] transition-colors hover:text-white"
+            className="mt-4 min-h-[44px] text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F8C498] transition-colors hover:text-white"
           >
             Close detail
           </button>
@@ -811,7 +811,7 @@ export default function RooftopExplorer() {
                 key={hotspot.id}
                 type="button"
                 onClick={() => selectHotspot(hotspot)}
-                className="min-h-[36px] whitespace-nowrap rounded-full border border-[#c59135]/40 bg-[#14120e]/80 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#e8c88a] backdrop-blur-sm transition-colors hover:border-[#c59135] hover:bg-[#14120e]"
+                className="min-h-[36px] whitespace-nowrap rounded-full border border-[#F0924F]/40 bg-[#10142B]/80 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F8C498] backdrop-blur-sm transition-colors hover:border-[#F0924F] hover:bg-[#10142B]"
               >
                 {hotspot.title}
               </button>

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { galleryItems } from "@/lib/site";
 import { fadeUp, overlayVariants, springs } from "@/lib/motion";
 import { cn } from "@/utils/utils";
@@ -111,7 +112,8 @@ export default function GallerySection() {
 
   return (
     <section id="gallery" className="relative overflow-hidden bg-canvas2 section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             index="07"

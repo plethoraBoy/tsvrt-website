@@ -25,7 +25,7 @@ function applyTheme(theme: Theme) {
   root.classList.toggle("dark", theme === "dark");
   root.style.colorScheme = theme;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "dark" ? "#0c0b09" : "#f7f3eb";
+  if (meta) meta.content = theme === "dark" ? "#0A0D20" : "#F8F4EC";
 }
 
 function readStoredTheme(): Theme {

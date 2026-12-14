@@ -7,6 +7,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { menuCategories, menuItems, type MenuCategory } from "@/lib/site";
 import { requestBooking } from "@/lib/booking";
 import { eases, springs } from "@/lib/motion";
@@ -48,7 +49,8 @@ export default function MenuSection() {
 
   return (
     <section id="menu" data-scene="6" className="relative overflow-hidden bg-canvas2 section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
             index="02"
@@ -166,7 +168,7 @@ export default function MenuSection() {
                 whileTap={{ scale: 0.99 }}
                 className="group relative bg-surface text-left"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-[#171310]">
+                <div className="relative aspect-[4/3] overflow-hidden bg-midnight">
                   <Image
                     src={item.image}
                     alt={item.name}
@@ -178,7 +180,7 @@ export default function MenuSection() {
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   {item.signature ? (
-                    <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-[#171310]/85 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#C59135]">
+                    <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-midnight/85 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-sunset">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       Signature
                     </span>
@@ -256,7 +258,7 @@ export default function MenuSection() {
         </AnimatePresence>
 
         <GsapReveal
-          className="mt-16 overflow-hidden bg-[#14120e] text-[#f4efe4]"
+          className="mt-16 overflow-hidden bg-midnight text-[#f4efe4]"
           variant="fade-up"
         >
           <div className="grid md:grid-cols-2">
@@ -270,7 +272,7 @@ export default function MenuSection() {
               />
             </div>
             <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sunset">
                 The chef&apos;s table
               </p>
               <h3 className="display mt-3 text-3xl leading-tight text-[#f4efe4] sm:text-4xl">

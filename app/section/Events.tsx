@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useRef, useState, type UIEvent } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { occasions } from "@/lib/site";
 import { requestBooking } from "@/lib/booking";
 import { springs } from "@/lib/motion";
@@ -32,7 +33,8 @@ export function EventsSection() {
 
   return (
     <section id="events" className="relative overflow-hidden bg-canvas section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="petals" petalCount={6} />
+      <div className="container-x relative">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             index="06"
@@ -114,7 +116,7 @@ export function EventsSection() {
                   <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/70">
                     {item.description}
                   </p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C59135]">
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-sunset">
                     Plan this occasion
                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>

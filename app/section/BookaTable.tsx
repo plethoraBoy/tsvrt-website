@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { ButtonLink } from "../components/ui/ButtonLink";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { site } from "@/lib/site";
 import type { BookingPrefill } from "@/lib/booking";
 
@@ -76,7 +77,7 @@ export default function BookingSection() {
     <section
       id="book"
       data-scene="7"
-      className="relative overflow-hidden bg-[#0c0b09] py-12 text-white sm:py-16 lg:py-20"
+      className="relative overflow-hidden bg-midnight py-12 text-white sm:py-16 lg:py-20"
     >
       <Image
         src="/assets/restuarant-img/hero-poster.jpg"
@@ -86,20 +87,21 @@ export default function BookingSection() {
         className="photo-grade object-cover opacity-45"
         aria-hidden="true"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/75 to-black/55" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
+      <div className="absolute inset-0 bg-gradient-to-r from-midnight/90 via-midnight/75 to-midnight/55" />
+      <div className="absolute inset-0 bg-gradient-to-t from-midnight/80 via-transparent to-midnight/35" />
+      <AnimeBackdrop variant="full" petalCount={8} className="z-[2]" />
       <div className="grain pointer-events-none absolute inset-0 z-[1] opacity-50" aria-hidden="true" />
 
       <div className="container-x relative z-10 grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-12">
         <GsapReveal variant="slide-left">
-          <p className="eyebrow text-[#C59135]">
-            <span className="text-[#C59135]/80">08</span>
-            <span className="eyebrow-line bg-[#C59135]/50" aria-hidden="true" />
+          <p className="eyebrow text-sunset">
+            <span className="text-sunset/80">08</span>
+            <span className="eyebrow-line" aria-hidden="true" />
             Reservations
           </p>
           <h2 className="display mt-5 max-w-xl text-[2.8rem] leading-[0.98] text-white sm:text-5xl lg:text-6xl">
             Your table above the city is{" "}
-            <em className="signature not-italic text-[#C59135]">waiting.</em>
+            <em className="signature not-italic text-sunset">waiting.</em>
           </h2>
           <p className="mt-5 max-w-md text-base leading-relaxed text-white/75">
             Share a few details and send a reservation enquiry directly to our
@@ -134,12 +136,12 @@ export default function BookingSection() {
               rel="noopener noreferrer"
               className="flex min-h-11 items-start gap-3 transition-colors hover:text-white"
             >
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C59135]" aria-hidden="true" />
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sunset" aria-hidden="true" />
               <span>{site.address.full}</span>
               <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </a>
             <p className="flex items-center gap-3">
-              <Clock className="h-4 w-4 shrink-0 text-[#C59135]" aria-hidden="true" />
+              <Clock className="h-4 w-4 shrink-0 text-sunset" aria-hidden="true" />
               {site.hoursLabel} · {site.hours}
             </p>
           </div>
@@ -152,7 +154,7 @@ export default function BookingSection() {
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C59135]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-sunset">
                 Reservation enquiry
               </p>
               <h3 className="display mt-2 text-3xl text-white sm:text-4xl">
