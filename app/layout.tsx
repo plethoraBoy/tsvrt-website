@@ -11,6 +11,7 @@ import { HashScroll } from "./components/providers/HashScroll";
 import { SmoothScrollProvider } from "./components/providers/SmoothScrollProvider";
 import { GsapExperience } from "./components/motion/GsapExperience";
 import { ScrollProgress } from "./components/ui/ScrollProgress";
+import { CustomCursor } from "./components/ui/CustomCursor";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -165,6 +166,7 @@ export default function RootLayout({
             </MotionProvider>
           </SmoothScrollProvider>
         </ThemeProvider>
+        <CustomCursor />
         {process.env.VERCEL ? (
           <>
             <SpeedInsights />

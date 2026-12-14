@@ -338,18 +338,24 @@ function CameraRig({
   reducedMotion,
   controlsRef,
   goalRef,
+  pointerRef,
 }: {
   preset: ViewPreset;
   presetNonce: number;
   reducedMotion: boolean;
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
   goalRef: React.RefObject<{ position: THREE.Vector3; target: THREE.Vector3 } | null>;
+  pointerRef: React.RefObject<{ x: number; y: number }>;
 }) {
   const camera = useThree((state) => state.camera);
+  const restPosition = useRef(new THREE.Vector3(...preset.position));
+  const restTarget = useRef(new THREE.Vector3(...preset.target));
 
   useEffect(() => {
     const position = new THREE.Vector3(...preset.position);
     const target = new THREE.Vector3(...preset.target);
+    restPosition.current.copy(position);
+    restTarget.current.copy(target);
     if (reducedMotion) {
       camera.position.copy(position);
       controlsRef.current?.target.copy(target);
@@ -374,15 +380,55 @@ function CameraRig({
   /* eslint-disable react-hooks/immutability -- the camera rig drives three.js objects imperatively */
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls || !goalRef.current) return;
+    if (!controls) return;
     const lambda = 2.4;
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, goalRef.current.position.x, lambda, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, goalRef.current.position.y, lambda, delta);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, goalRef.current.position.z, lambda, delta);
-    controls.target.x = THREE.MathUtils.damp(controls.target.x, goalRef.current.target.x, lambda, delta);
-    controls.target.y = THREE.MathUtils.damp(controls.target.y, goalRef.current.target.y, lambda, delta);
-    controls.target.z = THREE.MathUtils.damp(controls.target.z, goalRef.current.target.z, lambda, delta);
-    if (camera.position.distanceTo(goalRef.current.position) < 0.05) goalRef.current = null;
+    // Pointer-driven parallax: the camera drifts slightly toward where the
+    // visitor is pointing, then drifts back. Subtle and bounded.
+    const pointerStrengthX = 1.4;
+    const pointerStrengthY = 1.0;
+    const goalPosition = goalRef.current ? goalRef.current.position : restPosition.current;
+    const goalTarget = goalRef.current ? goalRef.current.target : restTarget.current;
+    const pointerX = pointerRef.current.x * pointerStrengthX;
+    const pointerY = pointerRef.current.y * pointerStrengthY;
+    camera.position.x = THREE.MathUtils.damp(
+      camera.position.x,
+      goalPosition.x + pointerX,
+      lambda,
+      delta,
+    );
+    camera.position.y = THREE.MathUtils.damp(
+      camera.position.y,
+      goalPosition.y + pointerY,
+      lambda,
+      delta,
+    );
+    camera.position.z = THREE.MathUtils.damp(
+      camera.position.z,
+      goalPosition.z,
+      lambda,
+      delta,
+    );
+    controls.target.x = THREE.MathUtils.damp(
+      controls.target.x,
+      goalTarget.x,
+      lambda,
+      delta,
+    );
+    controls.target.y = THREE.MathUtils.damp(
+      controls.target.y,
+      goalTarget.y,
+      lambda,
+      delta,
+    );
+    controls.target.z = THREE.MathUtils.damp(
+      controls.target.z,
+      goalTarget.z,
+      lambda,
+      delta,
+    );
+    if (goalRef.current && camera.position.distanceTo(goalRef.current.position) < 0.05) {
+      goalRef.current = null;
+    }
   });
   /* eslint-enable react-hooks/immutability */
   return null;
@@ -462,6 +508,9 @@ export default function RooftopExplorer() {
   // Shared camera goal: the scroll pin drives it while pinned, presets drive it otherwise.
   const goalRef = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const scrollProxyRef = useRef({ progress: 0 });
+  // Normalized pointer position (-1..1) over the canvas, used for subtle
+  // pointer-responsive camera parallax.
+  const pointerRef = useRef({ x: 0, y: 0 });
 
   const atmosphere = ATMOSPHERES[atmosphereId];
   const preset = VIEW_PRESETS.find((item) => item.id === presetId) ?? VIEW_PRESETS[0];
@@ -641,6 +690,10 @@ export default function RooftopExplorer() {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
           }}
           style={{ position: "absolute", inset: 0 }}
+          onPointerMove={(event) => {
+            pointerRef.current.x = (event.clientX / window.innerWidth) * 2 - 1;
+            pointerRef.current.y = (event.clientY / window.innerHeight) * 2 - 1;
+          }}
         >
           <color attach="background" args={[atmosphere.sky]} />
           <fog attach="fog" args={[atmosphere.fog[0], atmosphere.fog[1], atmosphere.fog[2]]} />
@@ -673,6 +726,7 @@ export default function RooftopExplorer() {
             reducedMotion={reducedMotion}
             controlsRef={controlsRef}
             goalRef={goalRef}
+            pointerRef={pointerRef}
           />
         </Canvas>
       </ExplorerBoundary>
