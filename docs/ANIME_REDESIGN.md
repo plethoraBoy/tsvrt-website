@@ -23,9 +23,12 @@ One-line reasons for the major decisions:
   the one accent color is reserved for actions, markers and focus.
 - Sakura, lavender and turquoise: secondary sky tints used only in decorative
   layers (petals, cloud undersides, gradient strokes), never for body text.
-- Existing fonts kept (Instrument Serif display, the restaurant signature
-  face, Inter body): they already carry the editorial voice and need no new
-  licensed files.
+- New fonts: Shippori Mincho for display headings and Zen Kaku Gothic New
+  for eyebrows and labels, both SIL Open Font License families self-hosted
+  through `next/font/google`. The restaurant signature face is kept for the
+  wordmark and headline accents. Reason: a Japanese serif with Latin glyphs
+  gives English headlines the same stroke contrast as anime poster titles,
+  without loading a webfont service at runtime.
 - Real film and photographs stay the venue truth: anime art direction is
   layered over them (grade, drawn clouds, petals, silhouette), never a
   replacement building or fictional interior.
@@ -71,10 +74,13 @@ One-line reasons for the major decisions:
 
 ## Assets and licensing
 
-No external images, fonts or models were added. The skyline, clouds and
+No external images or models were added. The skyline, clouds and
 petals are original vector and CSS shapes authored in
-`AnimeBackdrop.tsx`. All photography and film remain the existing venue
-assets recorded in `docs/WEBSITE_3D_PRODUCTION.md`.
+`AnimeBackdrop.tsx`. Display and label fonts are Shippori Mincho and
+Zen Kaku Gothic New under the SIL Open Font License 1.1, self-hosted by
+`next/font/google` with unicode-range subsets. All photography and film
+remain the existing venue assets recorded in
+`docs/WEBSITE_3D_PRODUCTION.md`.
 
 ## Verification
 

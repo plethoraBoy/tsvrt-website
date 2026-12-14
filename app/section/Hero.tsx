@@ -90,6 +90,12 @@ export default function HeroSection() {
       <div className="absolute inset-0 bg-gradient-to-b from-midnight/85 via-midnight/25 to-midnight/90" aria-hidden="true" />
       <div className="absolute inset-0 bg-[linear-gradient(105deg,rgba(10,14,36,0.6),transparent_55%,rgba(230,122,62,0.16))]" aria-hidden="true" />
       <AnimeBackdrop variant="full" petalCount={9} className="z-[4]" />
+      <span
+        aria-hidden="true"
+        className="jp-decorative jp-vertical absolute right-5 top-28 z-[7] hidden text-sm text-white/55 lg:block"
+      >
+        空の上の夕食
+      </span>
       <div className="grain pointer-events-none absolute inset-0 z-[6] opacity-50" aria-hidden="true" />
 
       <div className="relative z-20 flex min-h-[100svh] flex-col justify-between pt-[72px]">

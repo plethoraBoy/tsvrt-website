@@ -230,6 +230,7 @@
   }
 
   .eyebrow {
+    font-family: var(--font-jp), var(--font-inter), system-ui, sans-serif;
     @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass-ink;
   }
 
@@ -364,6 +365,16 @@
   }
   .gsap-hover-lift:hover {
     transform: translateY(-4px);
+  }
+
+  /* Decorative Japanese lettering (aria-hidden in markup). Purpose: film
+     poster style vertical credits, never essential information. */
+  .jp-decorative {
+    font-family: var(--font-display), var(--font-jp), serif;
+    letter-spacing: 0.35em;
+  }
+  .jp-vertical {
+    writing-mode: vertical-rl;
   }
 
   /* Hand-painted sky layers. Purpose: anime background-art depth (drifting

@@ -13,6 +13,8 @@ This repository update adds the following direct dependencies for the desktop We
 
 No paid service or external model/texture marketplace is required by the checked-in implementation.
 
+Typography added for the anime redesign branch: Shippori Mincho and Zen Kaku Gothic New, both SIL Open Font License 1.1, loaded from Google Fonts through `next/font/google` (self-hosted at build time, no runtime requests to Google).
+
 The existing venue video, photographs, logo and font predate this branch. Their presence in the repository does not independently prove ownership or permission to redistribute them. Retain them for the website's existing use, and verify their provenance with the asset owner before reusing them outside the project.
 
 The first authored dining vignette is procedural and created from code in this repository. The Blender scene script downloads no external geometry, HDRI, texture or material. If a future contributor imports assets from BlenderKit, Poly Haven, Sketchfab or any other source, add exact asset URL, creator, licence, attribution requirements and retrieval date to docs/WEBSITE_3D_PRODUCTION.md before committing them.
