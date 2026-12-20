@@ -70,7 +70,7 @@ export default function BanquetSection() {
         />
 
         <div className="mt-10 grid gap-4 lg:grid-cols-12">
-          <GsapReveal className="relative min-h-[420px] overflow-hidden bg-surface2 lg:col-span-7 lg:min-h-[600px]">
+          <GsapReveal className="corner-ticks relative min-h-[420px] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.45)] lg:col-span-7 lg:min-h-[600px]">
             <Image
               data-gsap="media"
               src="/assets/img/banquet/Banhall.jpg"

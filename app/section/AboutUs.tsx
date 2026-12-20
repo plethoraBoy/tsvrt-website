@@ -58,16 +58,22 @@ export default function AboutUsSection() {
             </GsapReveal>
 
             <GsapStagger className="mt-10" stagger={0.08}>
-              {notes.map(({ icon: Icon, title, copy }) => (
+              {notes.map(({ icon: Icon, title, copy }, index) => (
                 <div
                   key={title}
-                  className="flex gap-4 border-t border-line/10 py-5"
+                  className="group flex gap-5 border-t border-line/10 py-5"
                 >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span className="mt-1 w-6 shrink-0 text-[10px] font-semibold tabular-nums tracking-[0.16em] text-brass-ink">
+                    0{index + 1}
                   </span>
-                  <div>
-                    <p className="text-sm font-semibold text-ink">{title}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold text-ink">{title}</p>
+                      <Icon
+                        className="h-4 w-4 shrink-0 text-muted transition-colors duration-300 group-hover:text-brass-ink"
+                        aria-hidden="true"
+                      />
+                    </div>
                     <p className="mt-1 text-sm leading-relaxed text-muted">{copy}</p>
                   </div>
                 </div>
@@ -82,8 +88,11 @@ export default function AboutUsSection() {
             </GsapReveal>
 
             <GsapReveal delay={0.18} className="mt-12 grid grid-cols-3 gap-4 border-t border-line/10 pt-7">
-              {stats.map((stat) => (
-                <div key={stat.label}>
+              {stats.map((stat, index) => (
+                <div
+                  key={stat.label}
+                  className={index === 0 ? "" : "border-l border-line/15 pl-4"}
+                >
                   <p className="display text-4xl leading-none text-ink sm:text-5xl">
                     <Counter value={stat.value} suffix={stat.suffix} />
                   </p>
@@ -99,7 +108,7 @@ export default function AboutUsSection() {
             <div className="grid gap-4 sm:grid-cols-12">
               <div
                 data-gsap="media"
-                className="relative aspect-[4/3] overflow-hidden bg-surface2 sm:col-span-12 sm:aspect-[16/10]"
+                className="corner-ticks relative aspect-[4/3] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.5)] sm:col-span-12 sm:aspect-[16/10]"
               >
                 <Image
                   src="/assets/img/about/about.jpg"
@@ -111,7 +120,7 @@ export default function AboutUsSection() {
               </div>
               <div
                 data-gsap="media"
-                className="relative aspect-[16/10] overflow-hidden bg-surface2 sm:col-span-7"
+                className="corner-ticks relative aspect-[16/10] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.5)] sm:col-span-7"
               >
                 <Image
                   src="/assets/img/gallerysection/frame-tabletop.jpg"
@@ -123,7 +132,7 @@ export default function AboutUsSection() {
               </div>
               <div
                 data-gsap="media"
-                className="relative aspect-[16/10] overflow-hidden bg-surface2 sm:col-span-5"
+                className="corner-ticks relative aspect-[16/10] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.5)] sm:col-span-5"
               >
                 <Image
                   src="/assets/img/gallerysection/rootop5.jpg"
@@ -140,7 +149,7 @@ export default function AboutUsSection() {
         <GsapReveal variant="scale" className="mt-10">
           <figure
             data-gsap="media"
-            className="relative aspect-[4/3] overflow-hidden bg-midnight sm:aspect-[21/9]"
+            className="corner-ticks relative aspect-[4/3] overflow-hidden bg-midnight [--tick-color:rgb(255_255_255/0.4)] sm:aspect-[21/9]"
           >
             <HostIllustration className="absolute inset-0 h-full w-full" />
             <figcaption className="absolute bottom-4 left-4 max-w-xs bg-midnight/75 px-3 py-2 text-[11px] leading-relaxed text-white/85 backdrop-blur-sm">

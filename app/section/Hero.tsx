@@ -3,31 +3,32 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  Clock,
-  MapPin,
   Pause,
   Play,
-  UtensilsCrossed,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
+import { SkyClock } from "../components/sky/SkyClock";
+import { StarField } from "../components/sky/StarField";
 import { eases } from "@/lib/motion";
 import { site } from "@/lib/site";
 
 // The hero is the restaurant's own rooftop film (trimmed to its clean
-// tables-and-skyline segment; see docs/WEBSITE_3D_PRODUCTION.md). No
-// real-time 3D overlay: a rendered still-life lives in the menu section,
-// and the photographs carry the rest.
+// tables-and-skyline segment; see docs/WEBSITE_3D_PRODUCTION.md). The
+// composition is a poster: register lines, oversized display type and a
+// control bar, all over the film.
 export default function HeroSection() {
   const [isMuted, setIsMuted] = useState(true);
   // null until playback is known: no autoplay under reduced motion, so the
   // control starts as "play" until the video actually starts.
   const [isPaused, setIsPaused] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
   // The hero video loops indefinitely, so it needs a pause control, and it
@@ -61,13 +62,24 @@ export default function HeroSection() {
     }
   };
 
+  // A soft searchlight follows the pointer across the poster. Mouse only;
+  // touch and reduced-motion visitors keep the static warm wash.
+  const trackPointer = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse" || reduceMotion) return;
+    const glow = glowRef.current;
+    if (!glow) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    glow.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    glow.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  };
+
   const showPlayIcon = isPaused !== false;
 
   return (
     <section
       id="home"
       data-gsap="hero"
-      data-scene="1"
+      onPointerMove={trackPointer}
       className="relative min-h-[100svh] overflow-hidden bg-midnight text-white"
     >
       <video
@@ -85,30 +97,56 @@ export default function HeroSection() {
         className="photo-grade absolute inset-0 h-full w-full object-cover"
       />
 
-      {/* Twilight grade over the real film: midnight indigo falloff with a
-          warm sunset wash at the frame edge, then drawn sky layers. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-midnight/85 via-midnight/25 to-midnight/90" aria-hidden="true" />
-      <div className="absolute inset-0 bg-[linear-gradient(105deg,rgba(10,14,36,0.6),transparent_55%,rgba(230,122,62,0.16))]" aria-hidden="true" />
-      <AnimeBackdrop variant="full" petalCount={9} className="z-[4]" />
+      {/* Twilight grade over the real film, then a warm horizon and the
+          pointer searchlight. */}
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-midnight/85 via-midnight/35 to-midnight/95"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_108%,rgba(232,128,66,0.26),transparent_58%)]"
+        aria-hidden="true"
+      />
+      <div
+        ref={glowRef}
+        aria-hidden="true"
+        className="absolute inset-0 opacity-70 transition-opacity duration-500 [background:radial-gradient(520px_circle_at_var(--mx,72%)_var(--my,26%),rgba(232,128,66,0.18),transparent_65%)]"
+      />
+      <StarField className="absolute inset-0 z-[3]" />
+      <AnimeBackdrop variant="full" petalCount={8} className="z-[4]" />
       <span
         aria-hidden="true"
-        className="jp-decorative jp-vertical absolute right-5 top-28 z-[7] hidden text-sm text-white/55 lg:block"
+        className="jp-decorative jp-vertical absolute right-5 top-32 z-[7] hidden text-sm text-white/50 lg:block"
       >
         空の上の夕食
       </span>
-      <div className="grain pointer-events-none absolute inset-0 z-[6] opacity-50" aria-hidden="true" />
+      <div
+        className="grain pointer-events-none absolute inset-0 z-[6] opacity-50"
+        aria-hidden="true"
+      />
 
-      <div className="relative z-20 flex min-h-[100svh] flex-col justify-between pt-[72px]">
-        <div className="container-x flex flex-1 flex-col justify-end pb-16 pt-14 sm:pb-20">
+      <div className="relative z-20 flex min-h-[100svh] flex-col pt-[72px]">
+        {/* Poster register */}
+        <div className="container-x flex items-center justify-between gap-6 border-b border-white/15 py-3.5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/70">
+            The SkyView Rooftop
+          </p>
+          <p className="hidden text-[10px] font-medium uppercase tracking-[0.24em] text-white/45 md:block">
+            Multicuisine · Rooftop · Chennai
+          </p>
+          <SkyClock className="text-white/80" />
+        </div>
+
+        <div className="container-x flex flex-1 flex-col justify-end pb-8 pt-14 sm:pb-10">
           <p className="eyebrow text-sunset" data-gsap="hero-eyebrow">
             <span className="eyebrow-line" aria-hidden="true" />
-            <span>The SkyView Rooftop Multicuisine Restaurant</span>
-            <span className="text-white/75">/</span>
-            <span className="text-white/70">Chennai</span>
+            <span>Five cuisines, one skyline</span>
+            <span className="hidden text-white/40 sm:inline">/</span>
+            <span className="hidden text-white/70 sm:inline">Ambattur</span>
           </p>
 
           <h1
-            className="display mt-6 max-w-6xl text-[clamp(2.75rem,10vw,8.25rem)] leading-[0.95] tracking-[-0.02em] text-white"
+            className="display mt-5 text-[clamp(2.4rem,10.4vw,8.75rem)] leading-[0.88] tracking-[-0.03em] text-white"
             data-gsap="hero-title"
           >
             <span className="sr-only">
@@ -123,60 +161,78 @@ export default function HeroSection() {
             </span>
           </h1>
 
-          <p
-            className="mt-7 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg"
-            data-gsap="hero-copy"
-          >
-            Five cuisines, one skyline. A rooftop table in Ambattur, Chennai —
-            come for golden hour, stay for the lights.
-          </p>
+          <div className="mt-9 grid gap-7 border-t border-white/15 pt-7 sm:mt-11 lg:grid-cols-12 lg:items-end lg:gap-8">
+            <p
+              className="max-w-md text-sm leading-relaxed text-white/75 sm:text-base lg:col-span-5"
+              data-gsap="hero-copy"
+            >
+              Five cuisines, one skyline. A rooftop table in Ambattur, Chennai.
+              Come for golden hour, stay for the lights.
+            </p>
 
-          <div
-            className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
-            data-gsap="hero-actions"
-          >
-            <ButtonLink href="#book" className="group px-7">
-              Reserve a table
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </ButtonLink>
-            <ButtonLink href="#menu" variant="light" className="group px-7">
-              Browse the menu
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </ButtonLink>
+            <div
+              className="flex flex-col gap-3 sm:flex-row lg:col-span-4"
+              data-gsap="hero-actions"
+            >
+              <ButtonLink href="#book" className="group px-7">
+                Reserve a table
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </ButtonLink>
+              <ButtonLink href="#menu" variant="light" className="group px-7">
+                Browse the menu
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </ButtonLink>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:col-span-3">
+              <div>
+                <dt className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  Open daily
+                </dt>
+                <dd className="mt-1.5 text-sm text-white/85">
+                  <span className="whitespace-nowrap">{site.hoursRange.opensAt}</span>{" "}
+                  <span className="text-white/45">–</span>{" "}
+                  <span className="whitespace-nowrap">{site.hoursRange.closesAt}</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                  Find us
+                </dt>
+                <dd className="mt-1.5 text-sm leading-snug text-white/85">
+                  3rd Floor · Ambattur
+                </dd>
+              </div>
+            </dl>
           </div>
         </div>
 
-        <div className="container-x pb-7" data-gsap="hero-bar">
-          <div className="flex items-center justify-between gap-3 border-t border-white/15 pt-5 sm:gap-5">
-            <div className="flex min-w-0 flex-1 flex-col gap-2 text-[9px] font-medium uppercase tracking-[0.14em] text-white/85 min-[360px]:text-[10px] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-2 sm:tracking-[0.18em]">
-              <span className="flex items-center gap-2.5 min-[360px]:whitespace-nowrap">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-sunset" aria-hidden="true" />
-                <span className="leading-tight min-[360px]:whitespace-nowrap min-[360px]:leading-none">{site.hoursLabel} · {site.hours}</span>
+        <div className="container-x" data-gsap="hero-bar">
+          <div className="flex items-center justify-between gap-3 border-t border-white/15 py-4">
+            <a
+              href="#about-us"
+              className="group flex min-h-[44px] items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70 transition-colors hover:text-white"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25">
+                <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
               </span>
-              <span className="flex items-center gap-2.5 min-[360px]:whitespace-nowrap sm:flex">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-sunset" aria-hidden="true" />
-                <span className="leading-tight min-[360px]:whitespace-nowrap min-[360px]:leading-none">3rd Floor · Ambattur</span>
-              </span>
-              <span className="hidden items-center gap-2.5 whitespace-nowrap md:flex">
-                <UtensilsCrossed className="h-3.5 w-3.5 shrink-0 text-sunset" aria-hidden="true" />
-                <span className="whitespace-nowrap leading-none">Five cuisines</span>
-              </span>
-            </div>
+              <span className="hidden sm:block">Scroll to explore</span>
+              <span className="sm:hidden">Scroll</span>
+            </a>
 
-            <div className="flex shrink-0 items-center gap-5 self-end sm:self-auto">
-              <a
-                href="#about-us"
-                className="hidden min-h-[44px] items-center gap-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/75 transition-colors hover:text-white sm:flex"
-              >
-                Scroll to explore
-                <span className="block h-8 w-px bg-white/25" aria-hidden="true" />
-              </a>
+            <p className="hidden text-[10px] uppercase tracking-[0.2em] text-white/35 sm:block">
+              13°07′N 80°09′E · Chennai, IN
+            </p>
 
+            <div className="flex items-center gap-2">
+              <span className="mr-1 hidden text-[9px] font-semibold uppercase tracking-[0.22em] text-white/40 sm:block">
+                Film
+              </span>
               <button
                 type="button"
                 onClick={togglePlayback}
                 aria-label={showPlayIcon ? "Play background video" : "Pause background video"}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:border-white/40 hover:bg-black/70"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white transition-colors hover:border-white/40 hover:bg-black/70"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
@@ -196,7 +252,7 @@ export default function HeroSection() {
                 type="button"
                 onClick={() => setIsMuted((muted) => !muted)}
                 aria-label={isMuted ? "Unmute background video" : "Mute background video"}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:border-white/40 hover:bg-black/70"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white transition-colors hover:border-white/40 hover:bg-black/70"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span

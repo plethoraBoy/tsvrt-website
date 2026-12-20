@@ -84,7 +84,7 @@ export default function ContactSection() {
             </GsapReveal>
           </div>
 
-          <GsapReveal className="overflow-hidden border border-line/10 bg-surface">
+          <GsapReveal className="corner-ticks overflow-hidden border border-line/10 bg-surface">
             <iframe
               src={site.mapEmbed}
               title="The SkyView Rooftop location on Google Maps"

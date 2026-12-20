@@ -210,7 +210,7 @@
   }
 
   .section-y {
-    @apply py-12 sm:py-16 lg:py-20;
+    @apply py-14 sm:py-20 lg:py-24;
   }
 
   .display {
@@ -394,6 +394,37 @@
     animation-iteration-count: infinite;
     will-change: transform, opacity;
   }
+
+  /* Editorial frame marks: a diagonal pair of hairline corners drawn over a
+     media frame. Set --tick-color per surface (light on photos, ink on paper). */
+  .corner-ticks::before,
+  .corner-ticks::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    border-color: var(--tick-color, rgb(var(--line) / 0.5));
+  }
+  .corner-ticks::before {
+    top: 10px;
+    left: 10px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+  .corner-ticks::after {
+    right: 10px;
+    bottom: 10px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  /* Outline lettering for oversized, non-essential numerals. */
+  .text-outline {
+    -webkit-text-stroke: 1px rgb(var(--line) / 0.32);
+    color: transparent;
+  }
 }
 
 @keyframes anime-cloud-drift {
@@ -419,5 +450,17 @@
   100% {
     transform: translate3d(-6vw, 46vh, 0) rotate(320deg);
     opacity: 0;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
   }
 }

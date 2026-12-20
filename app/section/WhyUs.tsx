@@ -57,7 +57,10 @@ export default function WhyUsSection() {
 
         <GsapReveal variant="scale" className="mt-10">
           <div className="group relative overflow-hidden bg-surface2">
-            <div data-gsap="media" className="relative aspect-[16/10] sm:aspect-[21/9]">
+            <div
+              data-gsap="media"
+              className="corner-ticks relative aspect-[16/10] sm:aspect-[21/9] [--tick-color:rgb(255_255_255/0.45)]"
+            >
               <Image
                 src="/assets/img/gallerysection/frame-aisle.jpg"
                 alt="Rooftop tables at SkyView from floor level"
@@ -67,20 +70,22 @@ export default function WhyUsSection() {
               />
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-            <div className="absolute inset-x-6 bottom-6 text-white sm:inset-x-8 sm:bottom-8">
-              <p className="max-w-xl text-[10px] font-semibold uppercase tracking-[0.22em] text-sunset">
-                The view
-              </p>
-              <h3 className="display mt-3 max-w-2xl text-3xl leading-[1.02] sm:text-5xl">
-                The city turns gold, then dark. The rooftop does the rest.
-              </h3>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
-                Every table faces the skyline. Come for golden hour, stay for
-                the lights.
-              </p>
+            <div className="absolute inset-x-5 bottom-5 flex flex-col gap-4 text-white sm:inset-x-8 sm:bottom-8 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sunset">
+                  The view · 21:00
+                </p>
+                <h3 className="display mt-3 max-w-2xl text-3xl leading-[1.02] sm:text-5xl">
+                  The city turns gold, then dark. The rooftop does the rest.
+                </h3>
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
+                  Every table faces the skyline. Come for golden hour, stay for
+                  the lights.
+                </p>
+              </div>
               <a
                 href="#gallery"
-                className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-sunset"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-sunset"
               >
                 See the gallery
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -94,12 +99,20 @@ export default function WhyUsSection() {
             <GsapReveal
               key={title}
               delay={index * 0.06}
-              className="bg-surface p-6"
+              className="group bg-surface p-6"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-brass/25 bg-brass/10 text-brass-ink">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h3 className="mt-5 text-lg font-semibold text-ink">{title}</h3>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink tabular-nums">
+                  0{index + 1}
+                </span>
+                <Icon
+                  className="h-4 w-4 text-muted transition-colors duration-300 group-hover:text-brass-ink"
+                  aria-hidden="true"
+                />
+              </div>
+              <h3 className="display mt-7 text-2xl leading-tight text-ink">
+                {title}
+              </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{copy}</p>
             </GsapReveal>
           ))}

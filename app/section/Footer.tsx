@@ -100,7 +100,7 @@ export default function Footer() {
     <footer className="relative overflow-hidden border-t border-line/10 bg-canvas">
       <div className="container-x pt-16 sm:pt-20">
         <GsapReveal
-          className="relative overflow-hidden bg-midnight px-6 py-12 text-[#f4efe4] sm:px-10 sm:py-16"
+          className="corner-ticks relative overflow-hidden bg-midnight px-6 py-12 text-[#f4efe4] [--tick-color:rgb(255_255_255/0.35)] sm:px-10 sm:py-16"
           variant="fade-up"
         >
           <Image
@@ -128,6 +128,7 @@ export default function Footer() {
                 <span className="text-sunset/80">10</span>
                 <span className="eyebrow-line" aria-hidden="true" />
                 One last thing
+                <span className="hidden text-white/50 sm:inline">· 02:00 Chennai</span>
               </p>
               <h2 className="display mt-5 max-w-2xl text-4xl leading-[0.98] text-[#f4efe4] sm:text-5xl lg:text-6xl">
                 Stay for one{" "}
@@ -329,7 +330,7 @@ export default function Footer() {
             </a>
           </div>
 
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+          <p className="pr-16 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted lg:pr-14">
             Crafted with care by Rocky
           </p>
         </div>

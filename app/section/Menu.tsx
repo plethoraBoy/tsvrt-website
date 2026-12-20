@@ -95,11 +95,11 @@ export default function MenuSection() {
 
         <div
           data-gsap="chips"
-          className="mt-10 flex flex-wrap gap-x-7 gap-y-1 border-b border-line/15"
+          className="no-scrollbar mt-10 flex gap-x-6 overflow-x-auto border-b border-line/15"
           role="group"
           aria-label="Filter menu by cuisine"
         >
-          {menuCategories.map((item) => {
+          {menuCategories.map((item, itemIndex) => {
             const active = category === item;
             return (
               <button
@@ -108,14 +108,17 @@ export default function MenuSection() {
                 onClick={() => setCategory(item)}
                 aria-pressed={active}
                 className={cn(
-                  "-mb-px flex min-h-[48px] items-baseline gap-2 border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200",
+                  "-mb-px flex min-h-[48px] shrink-0 items-baseline gap-2 border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200",
                   active
                     ? "border-brass text-ink"
                     : "border-transparent text-muted hover:text-ink",
                 )}
               >
-                {item}
                 <span className="text-[9px] tabular-nums text-brass-ink">
+                  {String(itemIndex).padStart(2, "0")}
+                </span>
+                {item}
+                <span className="text-[9px] tabular-nums text-muted">
                   {counts.get(item) ?? 0}
                 </span>
               </button>
@@ -145,7 +148,7 @@ export default function MenuSection() {
 
         <motion.div
           layout
-          className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
         >
           <AnimatePresence mode="popLayout" initial={false}>
             {filtered.map((item, index) => (
@@ -166,17 +169,22 @@ export default function MenuSection() {
                 transition={springs.soft}
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.99 }}
-                className="group relative bg-surface text-left"
+                className="group relative flex flex-col border border-line/15 bg-surface p-2.5 text-left transition-colors duration-300 hover:border-line/35"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-midnight">
+                <div className="corner-ticks relative aspect-[4/3] overflow-hidden bg-midnight [--tick-color:rgb(255_255_255/0.5)]">
                   <Image
                     src={item.image}
                     alt={item.name}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="photo-grade object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    className="photo-grade object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
-                  <span className="absolute bottom-3 right-3 text-[10px] font-semibold tracking-[0.18em] text-white/70">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 left-3 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/80">
+                    <span className="h-1 w-1 rounded-full bg-sunset" aria-hidden="true" />
+                    {item.category}
+                  </span>
+                  <span className="absolute bottom-3 right-3 text-[10px] font-semibold tabular-nums tracking-[0.18em] text-white/60">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   {item.signature ? (
@@ -187,13 +195,13 @@ export default function MenuSection() {
                   ) : null}
                 </div>
 
-                <div className="border-b border-line/15 pb-5 pt-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-ink">
-                      {item.category}
-                    </p>
+                <div className="flex flex-1 flex-col px-1.5 pb-2 pt-4">
+                  <div className="flex items-start justify-between gap-3 border-b border-line/10 pb-2.5">
+                    <h3 className="display text-[1.35rem] leading-snug text-ink">
+                      {item.name}
+                    </h3>
                     <span
-                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border border-line/25"
+                      className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border border-line/25"
                       title={item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
                     >
                       <span
@@ -208,14 +216,11 @@ export default function MenuSection() {
                       </span>
                     </span>
                   </div>
-                  <h3 className="display mt-2 text-[1.35rem] leading-snug text-ink">
-                    {item.name}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">
+                  <p className="mt-2.5 text-sm leading-relaxed text-muted">
                     {item.description}
                   </p>
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  <div className="mt-auto flex items-center justify-between pt-5">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-muted">
                       {item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
                     </span>
                     <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-ink">
@@ -236,7 +241,7 @@ export default function MenuSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={springs.soft}
-              className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-line/20 bg-surface/60 px-6 py-16 text-center"
+              className="mt-8 flex flex-col items-center justify-center border border-dashed border-line/25 bg-surface/60 px-6 py-16 text-center"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line/15 bg-surface text-muted">
                 <SearchX className="h-5 w-5" aria-hidden="true" />
@@ -262,7 +267,7 @@ export default function MenuSection() {
           variant="fade-up"
         >
           <div className="grid md:grid-cols-2">
-            <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[320px]">
+            <div className="corner-ticks relative aspect-[16/10] md:aspect-auto md:min-h-[320px] [--tick-color:rgb(255_255_255/0.4)]">
               <Image
                 src="/assets/img/story/cgi-table-setting.jpg"
                 alt="A candlelit place setting on a walnut table"

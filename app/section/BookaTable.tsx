@@ -98,6 +98,7 @@ export default function BookingSection() {
             <span className="text-sunset/80">08</span>
             <span className="eyebrow-line" aria-hidden="true" />
             Reservations
+            <span className="hidden text-white/50 sm:inline">· 00:00 Chennai</span>
           </p>
           <h2 className="display mt-5 max-w-xl text-[2.8rem] leading-[0.98] text-white sm:text-5xl lg:text-6xl">
             Your table above the city is{" "}
@@ -150,7 +151,7 @@ export default function BookingSection() {
         <GsapReveal
           variant="scale"
           delay={0.1}
-          className="border border-white/15 bg-[#141210]/95 p-5 shadow-2xl shadow-black/40 sm:p-8"
+          className="corner-ticks border border-white/15 bg-[#141210]/95 p-5 shadow-2xl shadow-black/40 [--tick-color:rgb(255_255_255/0.3)] sm:p-8"
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>

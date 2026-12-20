@@ -261,6 +261,9 @@ export function GsapExperience() {
               const eyebrow = root.querySelector<HTMLElement>(
                 '[data-gsap="heading-eyebrow"]',
               );
+              const rule = root.querySelector<HTMLElement>(
+                '[data-gsap="heading-rule"]',
+              );
               const description = root.querySelector<HTMLElement>(
                 '[data-gsap="heading-copy"]',
               );
@@ -303,6 +306,18 @@ export function GsapExperience() {
                     autoAlpha: 0,
                     x: mobile ? -8 : -14,
                     duration: 0.65,
+                  },
+                  0,
+                );
+              }
+              if (rule) {
+                timeline.from(
+                  rule,
+                  {
+                    scaleX: 0,
+                    transformOrigin: "left center",
+                    duration: mobile ? 0.7 : 0.95,
+                    ease: "power3.inOut",
                   },
                   0,
                 );
