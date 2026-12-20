@@ -239,13 +239,22 @@ function Model({
     const floorTexture = makeStoneFloorTexture();
     const bambooTexture = makeBambooTexture();
     const bulbs: THREE.MeshStandardMaterial[] = [];
+    const cityMaterials = new Set<THREE.Material>();
     scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       const mesh = object;
       const name = mesh.name;
-      mesh.castShadow = !name.includes("City block") && !name.includes("Street plane");
+      mesh.castShadow = !name.includes("Street plane");
       mesh.receiveShadow = true;
       if (name.includes("Street plane")) mesh.receiveShadow = false;
+      // The surrounding blocks ship near-white; knock them back to a warm
+      // silhouette so the rooftop stays the lit subject in every atmosphere.
+      const meshMaterials = Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material];
+      meshMaterials.forEach((material) => {
+        if (material?.name.includes("City massing")) cityMaterials.add(material);
+      });
       if (name.includes("Stone floor slab")) {
         mesh.material = new THREE.MeshStandardMaterial({
           map: floorTexture,
@@ -265,6 +274,15 @@ function Model({
       if (name.includes("PendantBulb") && material && "emissiveIntensity" in material) {
         if (!bulbs.includes(material)) bulbs.push(material);
       }
+    });
+    cityMaterials.forEach((material) => {
+      const standard = material as THREE.MeshStandardMaterial;
+      if (standard.color) standard.color.set("#14161c");
+      if (standard.emissive) standard.emissive.set("#000000");
+      if ("emissiveIntensity" in standard) standard.emissiveIntensity = 0;
+      if ("roughness" in standard) standard.roughness = 1;
+      if ("metalness" in standard) standard.metalness = 0;
+      material.needsUpdate = true;
     });
     bulbMaterials.current = bulbs;
     onReady();
@@ -317,8 +335,8 @@ function HotspotMarker({
       >
         <sphereGeometry args={[0.11, 20, 14]} />
         <meshStandardMaterial
-          color="#F0924F"
-          emissive="#F0924F"
+          color="#C8A96E"
+          emissive="#C8A96E"
           emissiveIntensity={selected ? 1.6 : 0.9}
           roughness={0.3}
           metalness={0.4}
@@ -326,7 +344,7 @@ function HotspotMarker({
       </mesh>
       <mesh rotation={[Math.PI / 2.6, 0, 0]}>
         <torusGeometry args={[0.2, 0.016, 10, 40]} />
-        <meshBasicMaterial color="#F8C498" transparent opacity={0.85} />
+        <meshBasicMaterial color="#EBDBB8" transparent opacity={0.85} />
       </mesh>
     </group>
   );
@@ -652,14 +670,14 @@ export default function RooftopExplorer() {
         alt="The SkyView rooftop"
         className="photo-grade h-full w-full object-cover"
       />
-      <p className="absolute bottom-4 left-4 bg-[#10142B]/85 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F8C498]">
+      <p className="absolute bottom-4 left-4 bg-[#0B0A08]/85 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#EBDBB8]">
         The rooftop, in a photograph — 3D needs WebGL
       </p>
     </div>
   );
 
   return (
-    <div ref={hostRef} className="relative aspect-[4/3] w-full overflow-hidden bg-[#10142B] sm:aspect-[16/10] lg:aspect-auto lg:h-[620px]">
+    <div ref={hostRef} className="relative aspect-[4/3] w-full overflow-hidden bg-[#0B0A08] sm:aspect-[16/10] lg:aspect-auto lg:h-[620px]">
       {/* Photographic fallback shown until the model is ready. */}
       <div
         aria-hidden="true"
@@ -734,7 +752,7 @@ export default function RooftopExplorer() {
       {/* Atmosphere + viewpoint controls */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
         <div
-          className="pointer-events-auto flex overflow-hidden rounded-full border border-white/20 bg-black/55 backdrop-blur-md"
+          className="pointer-events-auto flex overflow-hidden  border border-white/20 bg-black/55 backdrop-blur-md"
           role="group"
           aria-label="Time of day"
         >
@@ -747,7 +765,7 @@ export default function RooftopExplorer() {
               className={cn(
                 "min-h-[44px] px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors sm:px-4",
                 atmosphereId === id
-                  ? "bg-[#F0924F] text-[#14102B]"
+                  ? "bg-[#C8A96E] text-[#171208]"
                   : "text-white/80 hover:bg-white/10 hover:text-white",
               )}
             >
@@ -771,9 +789,9 @@ export default function RooftopExplorer() {
                 goToPreset(item.id);
               }}
               className={cn(
-                "min-h-[44px] rounded-full border px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] backdrop-blur-md transition-colors",
+                "min-h-[44px]  border px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] backdrop-blur-md transition-colors",
                 presetId === item.id
-                  ? "border-[#F0924F] bg-[#F0924F] text-[#14102B]"
+                  ? "border-[#C8A96E] bg-[#C8A96E] text-[#171208]"
                   : "border-white/20 bg-black/55 text-white/85 hover:border-white/40 hover:text-white",
               )}
             >
@@ -785,8 +803,8 @@ export default function RooftopExplorer() {
 
       {/* Hotspot detail panel */}
       {selected ? (
-        <div className="pointer-events-auto absolute bottom-4 left-4 max-w-sm bg-[#10142B]/92 p-5 text-[#f4efe4] shadow-2xl backdrop-blur-md sm:bottom-6 sm:left-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F0924F]">
+        <div className="pointer-events-auto absolute bottom-4 left-4 max-w-sm bg-[#0B0A08]/92 p-5 text-[#F2EDE3] shadow-2xl backdrop-blur-md sm:bottom-6 sm:left-6">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">
             On the rooftop
           </p>
           <h3 className="display mt-2 text-2xl leading-tight">{selected.title}</h3>
@@ -794,7 +812,7 @@ export default function RooftopExplorer() {
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="mt-4 min-h-[44px] text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F8C498] transition-colors hover:text-white"
+            className="mt-4 min-h-[44px] text-[10px] font-semibold uppercase tracking-[0.16em] text-[#EBDBB8] transition-colors hover:text-white"
           >
             Close detail
           </button>
@@ -811,7 +829,7 @@ export default function RooftopExplorer() {
                 key={hotspot.id}
                 type="button"
                 onClick={() => selectHotspot(hotspot)}
-                className="min-h-[36px] whitespace-nowrap rounded-full border border-[#F0924F]/40 bg-[#10142B]/80 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F8C498] backdrop-blur-sm transition-colors hover:border-[#F0924F] hover:bg-[#10142B]"
+                className="min-h-[36px] whitespace-nowrap  border border-[#C8A96E]/40 bg-[#0B0A08]/80 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#EBDBB8] backdrop-blur-sm transition-colors hover:border-[#C8A96E] hover:bg-[#0B0A08]"
               >
                 {hotspot.title}
               </button>

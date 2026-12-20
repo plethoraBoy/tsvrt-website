@@ -2,21 +2,12 @@
 
 import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
 import { ArrowUpRight, Menu, Search, X } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { MotionLink } from "./motion/Pressable";
 import { ButtonLink } from "./ui/ButtonLink";
 import { ThemeToggle } from "./ui/ThemeToggle";
 import { useCommandPalette } from "./providers/CommandPalette";
 import { navItems, site } from "@/lib/site";
-import { chapterForHref } from "@/lib/chapters";
-import { SkyClock } from "./sky/SkyClock";
-import {
-  drawerVariants,
-  eases,
-  springs,
-  staggerGroup,
-} from "@/lib/motion";
+import { drawerVariants, eases, springs, staggerGroup } from "@/lib/motion";
 import { cn } from "@/utils/utils";
 
 const sectionIds = [
@@ -32,18 +23,7 @@ const sectionIds = [
   "#contact-us",
 ];
 
-const mobileItems = [
-  { label: "Home", href: "#home", index: "00" },
-  navItems[0],
-  navItems[1],
-  navItems[2],
-  navItems[3],
-  { label: "Celebrations", href: "#banquet", index: "05" },
-  { label: "Occasions", href: "#events", index: "06" },
-  navItems[5],
-  { label: "Reserve", href: "#book", index: "08" },
-  navItems[6],
-];
+const mobileItems = [{ label: "Home", href: "#home" }, ...navItems, { label: "Reserve", href: "#book" }];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -67,12 +47,10 @@ export default function Navbar() {
   useEffect(() => {
     const handleScroll = () => {
       const y = window.scrollY;
-      setScrolled(y > 24);
-      // Conditionally hide the bar while travelling down, reveal while travelling up.
-      // Anchor-driven programmatic scrolls briefly defer the hide state so menu
-      // links remain tappable during smooth navigation.
+      setScrolled(y > 32);
+      // Hide while travelling down, reveal while travelling up.
       if (Date.now() >= hideLockUntilRef.current) {
-        setHidden(y > lastScrollY.current && y > 140);
+        setHidden(y > lastScrollY.current && y > 160);
       }
       lastScrollY.current = y;
     };
@@ -101,7 +79,7 @@ export default function Navbar() {
     const updateActiveSection = () => {
       frame = 0;
       const header = document.querySelector("header");
-      const probe = window.scrollY + (header?.offsetHeight ?? 72) + 24;
+      const probe = window.scrollY + (header?.offsetHeight ?? 80) + 24;
 
       let current = `#${sections[0].id}`;
       for (const section of sections) {
@@ -118,8 +96,6 @@ export default function Navbar() {
 
     updateActiveSection();
 
-    // Fonts, images and the GSAP entry animations can move section tops after
-    // the first paint. Re-check once everything has settled.
     const settleTimer = window.setTimeout(updateActiveSection, 450);
 
     if (document.fonts?.ready) {
@@ -186,151 +162,100 @@ export default function Navbar() {
   }, [isOpen]);
 
   const closeMenu = () => setIsOpen(false);
-  const textColor = scrolled ? "text-ink" : "text-white";
-  const mutedColor = scrolled ? "text-muted" : "text-white/80";
+  const overHero = !scrolled;
 
   return (
     <motion.header
       className={cn(
         "fixed inset-x-0 top-0 z-50 will-change-transform",
-        "transition-[background-color,border-color,box-shadow,backdrop-filter] duration-500",
+        "transition-[background-color,border-color] duration-700",
         scrolled
-          ? "border-b border-line/10 bg-canvas/80 shadow-[0_10px_40px_-24px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+          ? "border-b border-line/10 bg-canvas/90 backdrop-blur-xl"
           : "border-b border-transparent bg-transparent",
       )}
       initial={false}
       animate={{ y: hidden && !isOpen ? "-100%" : "0%" }}
-      transition={{ type: "spring", stiffness: 220, damping: 30 }}
+      transition={{ type: "spring", stiffness: 200, damping: 30 }}
     >
-      <div className="container-x flex h-[72px] items-center justify-between gap-4">
-        <MotionLink
+      <div className="container-x flex h-[80px] items-center justify-between gap-6">
+        <a
           href="#home"
           aria-label="The SkyView Rooftop, back to top"
-          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-ink"
+          className="group flex min-h-[44px] shrink-0 flex-col justify-center leading-none"
         >
           <span
             className={cn(
-              "relative h-9 w-9 overflow-hidden rounded-full border transition-colors duration-500",
-              scrolled ? "border-line/15" : "border-white/25",
+              "signature text-[26px] leading-none transition-colors duration-500",
+              overHero ? "text-white" : "text-ink",
             )}
           >
-            <Image
-              src="/assets/images/logo-white.png"
-              alt=""
-              width={36}
-              height={36}
-              priority
-              className={cn(
-                "h-full w-full object-cover",
-                scrolled ? "hidden dark:block" : "block",
-              )}
-            />
-            <Image
-              src="/assets/images/logo-black.png"
-              alt=""
-              width={36}
-              height={36}
-              priority
-              className={cn(
-                "h-full w-full object-cover",
-                scrolled ? "block dark:hidden" : "hidden",
-              )}
-            />
+            The SkyView
           </span>
-          <span className="flex flex-col leading-none">
-            <span
-              className={cn(
-                "signature text-[24px] leading-none tracking-[0.01em] transition-colors duration-500",
-                textColor,
-              )}
-            >
-              The SkyView
-            </span>
-            <span
-              className={cn(
-                "mt-1 text-[8px] font-semibold uppercase tracking-[0.26em] transition-colors duration-500",
-                mutedColor,
-              )}
-            >
-              Rooftop · Chennai
-            </span>
+          <span
+            className={cn(
+              "mt-1.5 text-[8px] font-medium uppercase tracking-[0.34em] transition-colors duration-500",
+              overHero ? "text-white/60" : "text-muted",
+            )}
+          >
+            Rooftop · Chennai
           </span>
-        </MotionLink>
+        </a>
 
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-7 lg:flex xl:gap-9" aria-label="Primary">
           {navItems.map((item) => {
             const active = activeSection === item.href;
-            const chapter = chapterForHref(item.href);
             return (
-              <MotionLink
+              <a
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "location" : undefined}
-                whileHover={{ y: -1 }}
                 className={cn(
-                  "relative flex min-h-[44px] items-center whitespace-nowrap px-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-300 xl:px-3",
-                  scrolled
+                  "relative flex min-h-[44px] items-center whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.24em] transition-colors duration-500",
+                  overHero
                     ? active
-                      ? "text-ink"
-                      : "text-ink/75 hover:text-ink"
-                    : active
                       ? "text-white"
-                      : "text-white/80 hover:text-white",
+                      : "text-white/65 hover:text-white"
+                    : active
+                      ? "text-ink"
+                      : "text-ink/60 hover:text-ink",
                 )}
               >
                 {item.label}
-                {chapter ? (
-                  <span
-                    aria-hidden="true"
-                    className="ml-1.5 hidden text-[8px] font-semibold tabular-nums tracking-[0.1em] text-brass-ink/80 min-[1360px]:inline"
-                  >
-                    {chapter.index}
-                  </span>
-                ) : null}
                 {active ? (
                   <motion.span
                     layoutId="nav-active-indicator"
                     className={cn(
-                      "absolute inset-x-3 bottom-1 h-px rounded-full",
-                      scrolled ? "bg-brass" : "bg-sunset",
+                      "absolute inset-x-0 bottom-2 h-px",
+                      overHero ? "bg-white/80" : "bg-brass",
                     )}
                     transition={springs.snappy}
                   />
                 ) : null}
-              </MotionLink>
+              </a>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <button
             type="button"
             onClick={openPalette}
             aria-label="Open command menu"
             className={cn(
-              "hidden h-11 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors duration-300 md:flex",
-              scrolled
-                ? "border-line/15 bg-ink/[0.03] text-muted hover:border-line/30 hover:text-ink"
-                : "border-white/20 bg-white/5 text-white/70 hover:border-white/40 hover:text-white",
+              "hidden h-11 w-11 items-center justify-center transition-colors duration-500 md:flex",
+              overHero
+                ? "text-white/70 hover:text-white"
+                : "text-muted hover:text-ink",
             )}
           >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden xl:block">Search</span>
-            <kbd
-              className={cn(
-                "hidden rounded border px-1.5 py-0.5 text-[9px] font-semibold xl:block",
-                scrolled ? "border-line/15 text-muted" : "border-white/20 text-white/80",
-              )}
-            >
-              ⌘K
-            </kbd>
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
 
-          <ThemeToggle variant={scrolled ? "default" : "over-hero"} />
+          <ThemeToggle variant={overHero ? "over-hero" : "default"} />
 
           <ButtonLink
             href="#book"
-            className="hidden min-h-[44px] px-5 text-[11px] uppercase tracking-[0.14em] sm:inline-flex"
+            className="hidden min-h-[44px] px-6 sm:inline-flex"
           >
             Reserve
           </ButtonLink>
@@ -342,10 +267,10 @@ export default function Navbar() {
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             className={cn(
-              "flex h-11 w-11 items-center justify-center rounded-full border transition-colors duration-300 lg:hidden",
-              scrolled
-                ? "border-line/15 bg-ink/[0.03] text-ink hover:border-line/30"
-                : "border-white/20 bg-white/5 text-white hover:border-white/40",
+              "flex h-11 w-11 items-center justify-center transition-colors duration-500 lg:hidden",
+              overHero
+                ? "text-white hover:text-white/70"
+                : "text-ink hover:text-ink/70",
             )}
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
@@ -355,7 +280,7 @@ export default function Navbar() {
 
       <motion.div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-px origin-left bg-gradient-to-r from-brass via-brass-bright to-brass"
+        className="absolute inset-x-0 bottom-0 h-px origin-left bg-brass"
         style={{ scaleX: progress }}
       />
 
@@ -370,7 +295,7 @@ export default function Navbar() {
             transition={eases.quick}
           >
             <div
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/70"
               onClick={closeMenu}
               aria-hidden="true"
             />
@@ -391,51 +316,22 @@ export default function Navbar() {
                 Site navigation
               </h2>
 
-              <div className="container-x flex h-[72px] shrink-0 items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="relative h-9 w-9 overflow-hidden rounded-full border border-line/15">
-                    <Image
-                      src="/assets/images/logo-black.png"
-                      alt=""
-                      width={36}
-                      height={36}
-                      className="h-full w-full object-cover dark:hidden"
-                    />
-                    <Image
-                      src="/assets/images/logo-white.png"
-                      alt=""
-                      width={36}
-                      height={36}
-                      className="hidden h-full w-full object-cover dark:block"
-                    />
+              <div className="container-x flex h-[80px] shrink-0 items-center justify-between border-b border-line/10">
+                <div className="flex flex-col leading-none">
+                  <span className="signature text-[26px] leading-none text-ink">
+                    The SkyView
                   </span>
-                  <span className="flex flex-col leading-none">
-                    <span className="signature text-[24px] leading-none text-ink">
-                      The SkyView
-                    </span>
-                    <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.26em] text-muted">
-                      Rooftop · Chennai
-                    </span>
+                  <span className="mt-1.5 text-[8px] font-medium uppercase tracking-[0.34em] text-muted">
+                    Rooftop · Chennai
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      window.setTimeout(openPalette, 120);
-                    }}
-                    aria-label="Search the site"
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-line/15 bg-ink/[0.03] text-ink transition-colors hover:border-line/30"
-                  >
-                    <Search className="h-[18px] w-[18px]" aria-hidden="true" />
-                  </button>
                   <button
                     ref={closeRef}
                     type="button"
                     onClick={closeMenu}
                     aria-label="Close navigation menu"
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-line/15 bg-ink/[0.03] text-ink transition-colors hover:border-line/30"
+                    className="flex h-11 w-11 items-center justify-center text-ink transition-colors hover:text-ink/60"
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -443,15 +339,14 @@ export default function Navbar() {
               </div>
 
               <motion.nav
-                className="container-x flex flex-1 flex-col justify-center py-6"
+                className="container-x flex flex-1 flex-col justify-center py-8"
                 aria-label="Mobile navigation"
-                variants={staggerGroup(0.055, 0.08)}
+                variants={staggerGroup(0.06, 0.1)}
                 initial="hidden"
                 animate="visible"
               >
                 {mobileItems.map((item) => {
                   const active = activeSection === item.href;
-                  const chapter = chapterForHref(item.href);
                   return (
                     <motion.a
                       key={item.href + item.label}
@@ -466,46 +361,33 @@ export default function Navbar() {
                           transition: springs.snappy,
                         },
                       }}
-                      className="group flex min-h-[58px] items-center justify-between gap-4 border-b border-line/10 py-3 text-ink"
+                      className="group flex min-h-[60px] items-center justify-between gap-4 border-b border-line/10 py-3 text-ink"
                     >
-                      <span className="flex items-baseline gap-4">
-                        <span className="flex w-10 shrink-0 flex-col gap-1">
-                          <span className="text-[10px] font-semibold tracking-[0.16em] text-brass-ink">
-                            {item.index}
-                          </span>
-                          {chapter ? (
-                            <span className="text-[8px] font-medium tabular-nums tracking-[0.12em] text-muted">
-                              {chapter.time}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span
-                          className={cn(
-                            "display text-[2rem] leading-none transition-colors group-hover:text-brass-ink",
-                            active ? "text-brass-ink" : "text-ink",
-                          )}
-                        >
-                          {item.label}
-                        </span>
+                      <span
+                        className={cn(
+                          "display text-[2.1rem] leading-none transition-colors duration-500 group-hover:text-brass-ink",
+                          active ? "text-brass-ink" : "text-ink",
+                        )}
+                      >
+                        {item.label}
                       </span>
-                      <ArrowUpRight className="h-5 w-5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass-ink" />
+                      <ArrowUpRight className="h-5 w-5 text-muted transition-all duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass-ink" />
                     </motion.a>
                   );
                 })}
               </motion.nav>
 
-              <div className="container-x shrink-0 border-t border-line/10 py-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-col gap-1 text-sm text-muted">
+              <div className="container-x shrink-0 border-t border-line/10 py-7">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="flex flex-col gap-1.5 text-sm text-muted">
                     <a href={site.phoneHref} className="link-underline w-fit text-ink">
                       {site.phone}
                     </a>
                     <span>
                       {site.hoursLabel} · {site.hours}
                     </span>
-                    <SkyClock className="mt-1 text-muted" />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <ThemeToggle />
                     <ButtonLink
                       href="#book"

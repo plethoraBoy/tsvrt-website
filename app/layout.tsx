@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
-import localFont from "next/font/local";
+import { Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/Navbar";
 import { MotionProvider } from "./components/motion/MotionProvider";
@@ -10,42 +9,26 @@ import { CommandPaletteProvider } from "./components/providers/CommandPalette";
 import { HashScroll } from "./components/providers/HashScroll";
 import { SmoothScrollProvider } from "./components/providers/SmoothScrollProvider";
 import { GsapExperience } from "./components/motion/GsapExperience";
-import { ScrollProgress } from "./components/ui/ScrollProgress";
-import { CustomCursor } from "./components/ui/CustomCursor";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
 
-const inter = Inter({
+// Body and micro-labels: Jost (OFL), a geometric sans with a fashion-editorial
+// temperament that stays legible at 10px tracked-out labels and in forms.
+const jost = Jost({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
 });
 
-// Display face: Shippori Mincho (OFL). A Japanese serif with Latin glyphs,
-// chosen so English headlines carry the same soft stroke contrast as the
-// decorative Japanese text. Zen Kaku Gothic New (OFL) handles eyebrows and
-// labels. Both are self-hosted by next/font with unicode-range subsets.
-const shipporiMincho = Shippori_Mincho({
-  weight: ["400", "600", "700"],
+// Display face: Cormorant Garamond (OFL), a high-contrast old-style serif.
+// Headlines run light (300) at large sizes; the italic carries the wordmark
+// and single-word flourishes. Both fonts are self-hosted by next/font.
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
-  preload: false,
   variable: "--font-display",
-});
-
-const zenKaku = Zen_Kaku_Gothic_New({
-  weight: ["500", "700"],
-  display: "swap",
-  preload: false,
-  variable: "--font-jp",
-});
-
-// The restaurant's signature display face, used for the wordmark and headline accents.
-const signature = localFont({
-  src: "../public/assets/font/PrincesS_AND_THE_FROG.ttf",
-  weight: "400",
-  style: "normal",
-  display: "swap",
-  variable: "--font-signature",
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://skyviewrestaurant.com";
@@ -116,8 +99,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0A0D20" },
-    { media: "(prefers-color-scheme: light)", color: "#F8F4EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0A08" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F0E7" },
   ],
 };
 
@@ -143,7 +126,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${shipporiMincho.variable} ${zenKaku.variable} ${signature.variable} dark`}
+      className={`${jost.variable} ${cormorant.variable} dark`}
       suppressHydrationWarning
     >
       <head>
@@ -162,7 +145,6 @@ export default function RootLayout({
                 <CommandPaletteProvider>
                   <HashScroll />
                   <GsapExperience />
-                  <ScrollProgress />
                   <a
                     href="#main-content"
                     className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brass focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-onbrass"
@@ -176,7 +158,6 @@ export default function RootLayout({
             </MotionProvider>
           </SmoothScrollProvider>
         </ThemeProvider>
-        <CustomCursor />
         {process.env.VERCEL ? (
           <>
             <SpeedInsights />

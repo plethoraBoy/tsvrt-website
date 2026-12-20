@@ -21,10 +21,10 @@ export function ThemeToggle({ className, variant = "default" }: ThemeToggleProps
       }
       title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       className={cn(
-        "flex h-11 w-11 items-center justify-center rounded-full border transition-colors duration-300",
+        "flex h-11 w-11 items-center justify-center transition-colors duration-500",
         variant === "over-hero"
-          ? "border-white/20 bg-white/5 text-white hover:border-white/40 hover:bg-white/10"
-          : "border-line/15 bg-ink/[0.03] text-ink hover:border-line/30 hover:bg-ink/[0.06]",
+          ? "text-white/70 hover:text-white"
+          : "text-muted hover:text-ink",
         className,
       )}
     >

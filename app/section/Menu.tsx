@@ -2,20 +2,39 @@
 
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Search, SearchX, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Search, SearchX, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
-import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { menuCategories, menuItems, type MenuCategory } from "@/lib/site";
 import { requestBooking } from "@/lib/booking";
 import { eases, springs } from "@/lib/motion";
 import { cn } from "@/utils/utils";
 
+function DietMark({ vegetarian }: { vegetarian: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex h-3.5 w-3.5 shrink-0 items-center justify-center border",
+        vegetarian
+          ? "border-emerald-700/70 text-emerald-700 dark:border-emerald-300/60 dark:text-emerald-300"
+          : "border-rose-800/70 text-rose-800 dark:border-rose-300/60 dark:text-rose-300",
+      )}
+      title={vegetarian ? "Vegetarian" : "Non-vegetarian"}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+      <span className="sr-only">
+        {vegetarian ? "Vegetarian" : "Non-vegetarian"}
+      </span>
+    </span>
+  );
+}
+
 export default function MenuSection() {
   const [category, setCategory] = useState<MenuCategory>("All");
   const [query, setQuery] = useState("");
+  const [activeName, setActiveName] = useState<string | null>(null);
   const deferredQuery = useDeferredValue(query);
 
   const counts = useMemo(() => {
@@ -40,6 +59,13 @@ export default function MenuSection() {
     });
   }, [category, deferredQuery]);
 
+  // The active plate follows the pointer, but falls back to the first match
+  // so the image column is never empty after a filter change.
+  const activeItem = filtered.find((item) => item.name === activeName) ?? filtered[0] ?? null;
+  const activeIndex = activeItem
+    ? filtered.findIndex((item) => item.name === activeItem.name)
+    : -1;
+
   const hasFilters = category !== "All" || query.trim().length > 0;
 
   const clearFilters = () => {
@@ -48,17 +74,21 @@ export default function MenuSection() {
   };
 
   return (
-    <section id="menu" data-scene="6" className="relative overflow-hidden bg-canvas2 section-y">
-      <AnimeBackdrop variant="clouds" />
-      <div className="container-x relative">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+    <section
+      id="menu"
+      data-scene="6"
+      className="relative overflow-clip bg-canvas2 section-y"
+    >
+      <div className="container-x">
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
             index="02"
             label="The menu"
             title={
               <>
-                Five cuisines. One{" "}
-                <em className="signature not-italic text-brass-ink">skyline.</em>
+                Five kitchens,
+                <br />
+                one <em className="signature text-brass-ink">skyline.</em>
               </>
             }
             description="A menu built for sharing, grazing and long conversations. Search for a dish, or follow a cuisine."
@@ -69,22 +99,22 @@ export default function MenuSection() {
             <label className="relative block">
               <span className="sr-only">Search the menu</span>
               <Search
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
                 aria-hidden="true"
               />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search dishes…"
-                className="field appearance-none pl-11 pr-11 [&::-webkit-search-cancel-button]:hidden"
+                placeholder="Search dishes"
+                className="field appearance-none pl-7 pr-9 [&::-webkit-search-cancel-button]:hidden"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Clear menu search"
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+                  className="absolute right-0 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-muted transition-colors hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -95,11 +125,11 @@ export default function MenuSection() {
 
         <div
           data-gsap="chips"
-          className="no-scrollbar mt-10 flex gap-x-6 overflow-x-auto border-b border-line/15"
+          className="no-scrollbar mt-12 flex gap-7 overflow-x-auto border-b border-line/15 sm:gap-9"
           role="group"
           aria-label="Filter menu by cuisine"
         >
-          {menuCategories.map((item, itemIndex) => {
+          {menuCategories.map((item) => {
             const active = category === item;
             return (
               <button
@@ -108,27 +138,24 @@ export default function MenuSection() {
                 onClick={() => setCategory(item)}
                 aria-pressed={active}
                 className={cn(
-                  "-mb-px flex min-h-[48px] shrink-0 items-baseline gap-2 border-b-2 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200",
+                  "-mb-px flex min-h-[48px] shrink-0 items-baseline gap-2 border-b pb-3 text-[10px] font-medium uppercase tracking-[0.24em] transition-colors duration-300",
                   active
                     ? "border-brass text-ink"
                     : "border-transparent text-muted hover:text-ink",
                 )}
               >
-                <span className="text-[9px] tabular-nums text-brass-ink">
-                  {String(itemIndex).padStart(2, "0")}
-                </span>
                 {item}
-                <span className="text-[9px] tabular-nums text-muted">
+                <sup className="text-[9px] tabular-nums tracking-normal text-brass-ink">
                   {counts.get(item) ?? 0}
-                </span>
+                </sup>
               </button>
             );
           })}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-[10px] font-medium uppercase tracking-[0.22em] text-muted">
           <p aria-live="polite">
-            <span className="font-semibold text-ink">{filtered.length}</span>{" "}
+            <span className="text-ink">{filtered.length}</span>{" "}
             {filtered.length === 1 ? "dish" : "dishes"}
             {category !== "All" ? ` · ${category}` : ""}
             {query.trim() ? ` · “${query.trim()}”` : ""}
@@ -137,7 +164,7 @@ export default function MenuSection() {
             <button
               type="button"
               onClick={clearFilters}
-              className="min-h-[44px] font-medium text-brass-ink transition-colors hover:text-brass-deep"
+              className="min-h-[44px] text-brass-ink transition-colors hover:text-ink"
             >
               Clear filters
             </button>
@@ -146,93 +173,112 @@ export default function MenuSection() {
           )}
         </div>
 
-        <motion.div
-          layout
-          className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {filtered.map((item, index) => (
-              <motion.a
-                layout
-                key={item.name}
-                href="#book"
-                onClick={(event) => {
-                  event.preventDefault();
-                  requestBooking({
-                    message: `I'd like to try the ${item.name}.`,
-                  });
-                }}
-                aria-label={`Reserve a table and mention ${item.name}`}
-                initial={{ opacity: 0, scale: 0.97, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97, transition: eases.quick }}
-                transition={springs.soft}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.99 }}
-                className="group relative flex flex-col border border-line/15 bg-surface p-2.5 text-left transition-colors duration-300 hover:border-line/35"
-              >
-                <div className="corner-ticks relative aspect-[4/3] overflow-hidden bg-midnight [--tick-color:rgb(255_255_255/0.5)]">
-                  <Image
-                    src={item.image}
-                    alt={item.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="photo-grade object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-                  <span className="absolute bottom-3 left-3 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/80">
-                    <span className="h-1 w-1 rounded-full bg-sunset" aria-hidden="true" />
-                    {item.category}
-                  </span>
-                  <span className="absolute bottom-3 right-3 text-[10px] font-semibold tabular-nums tracking-[0.18em] text-white/60">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  {item.signature ? (
-                    <span className="absolute left-3 top-3 flex items-center gap-1.5 bg-midnight/85 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-sunset">
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      Signature
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-1 flex-col px-1.5 pb-2 pt-4">
-                  <div className="flex items-start justify-between gap-3 border-b border-line/10 pb-2.5">
-                    <h3 className="display text-[1.35rem] leading-snug text-ink">
-                      {item.name}
-                    </h3>
-                    <span
-                      className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border border-line/25"
-                      title={item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
-                    >
-                      <span
-                        className={cn(
-                          "h-2 w-2 rounded-full",
-                          item.vegetarian ? "bg-emerald-500" : "bg-rose-500",
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span className="sr-only">
-                        {item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
+        <div className="mt-8 grid gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
+          <motion.div layout className="border-t border-line/15">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {filtered.map((item) => (
+                <motion.a
+                  layout
+                  key={item.name}
+                  href="#book"
+                  onMouseEnter={() => setActiveName(item.name)}
+                  onFocus={() => setActiveName(item.name)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    requestBooking({
+                      message: `I'd like to try the ${item.name}.`,
+                    });
+                  }}
+                  aria-label={`Reserve a table and mention ${item.name}`}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: eases.quick }}
+                  transition={springs.soft}
+                  className="group grid grid-cols-[1fr_auto] items-baseline gap-x-5 border-b border-line/15 py-5 sm:py-6"
+                >
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="display text-[1.45rem] leading-tight text-ink transition-colors duration-500 group-hover:text-brass-ink sm:text-[1.65rem]">
+                        {item.name}
                       </span>
+                      {item.signature ? (
+                        <span className="signature text-sm leading-none text-brass-ink">
+                          Signature
+                        </span>
+                      ) : null}
                     </span>
-                  </div>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                    {item.description}
+                    <span className="mt-1.5 block max-w-md text-sm font-light leading-relaxed text-muted">
+                      {item.description}
+                    </span>
+                  </span>
+
+                  <span className="flex items-center gap-4 self-center">
+                    <span className="hidden text-[9px] font-medium uppercase tracking-[0.24em] text-muted sm:block">
+                      {item.category}
+                    </span>
+                    <span className="relative h-12 w-12 shrink-0 overflow-hidden bg-surface2 lg:hidden">
+                      <Image
+                        src={item.image}
+                        alt=""
+                        fill
+                        sizes="48px"
+                        className="object-cover"
+                      />
+                    </span>
+                    <DietMark vegetarian={item.vegetarian} />
+                    <ArrowUpRight
+                      className="hidden h-4 w-4 text-brass-ink opacity-0 transition-opacity duration-500 group-hover:opacity-100 sm:block"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </motion.a>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+
+          <div className="hidden lg:block">
+            <div className="sticky top-28">
+              <div className="relative aspect-[4/5] overflow-hidden bg-surface2">
+                <AnimatePresence mode="wait">
+                  {activeItem ? (
+                    <motion.div
+                      key={activeItem.name}
+                      initial={{ opacity: 0, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute inset-0"
+                    >
+                      <Image
+                        src={activeItem.image}
+                        alt={activeItem.name}
+                        fill
+                        sizes="(max-width: 1024px) 0px, 42vw"
+                        className="photo-grade object-cover"
+                      />
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-6 text-white">
+                  <p className="signature text-2xl leading-tight sm:text-3xl">
+                    {activeItem?.name ?? "The menu"}
                   </p>
-                  <div className="mt-auto flex items-center justify-between pt-5">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-muted">
-                      {item.vegetarian ? "Vegetarian" : "Non-vegetarian"}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-ink">
-                      Reserve
-                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  <div className="mt-3 flex items-center justify-between text-[9px] font-medium uppercase tracking-[0.26em] text-white/70">
+                    <span>{activeItem?.category ?? "All dishes"}</span>
+                    <span className="tabular-nums">
+                      {activeItem
+                        ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(filtered.length).padStart(2, "0")}`
+                        : `00 / ${String(filtered.length).padStart(2, "0")}`}
                     </span>
                   </div>
                 </div>
-              </motion.a>
-            ))}
-          </AnimatePresence>
-        </motion.div>
+              </div>
+              <p className="mt-4 text-[9px] font-medium uppercase tracking-[0.26em] text-muted">
+                Hover a dish to bring it to the table
+              </p>
+            </div>
+          </div>
+        </div>
 
         <AnimatePresence>
           {filtered.length === 0 ? (
@@ -241,20 +287,18 @@ export default function MenuSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={springs.soft}
-              className="mt-8 flex flex-col items-center justify-center border border-dashed border-line/25 bg-surface/60 px-6 py-16 text-center"
+              className="mt-10 flex flex-col items-center justify-center border border-line/15 px-6 py-20 text-center"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line/15 bg-surface text-muted">
-                <SearchX className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h3 className="mt-4 text-lg font-semibold text-ink">No dishes found</h3>
-              <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted">
+              <SearchX className="h-5 w-5 text-muted" aria-hidden="true" />
+              <h3 className="display mt-5 text-2xl text-ink">No dishes found</h3>
+              <p className="mt-2 max-w-sm text-sm font-light leading-relaxed text-muted">
                 Try a different dish or cuisine, or clear the filters to see the
                 full menu.
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
-                className="btn-secondary mt-5 min-h-[44px] px-5 text-xs"
+                className="btn-secondary mt-7 min-h-[44px] px-5"
               >
                 Clear filters
               </button>
@@ -262,12 +306,9 @@ export default function MenuSection() {
           ) : null}
         </AnimatePresence>
 
-        <GsapReveal
-          className="mt-16 overflow-hidden bg-midnight text-[#f4efe4]"
-          variant="fade-up"
-        >
+        <GsapReveal className="mt-20 overflow-hidden bg-[#0B0A08] text-[#F2EDE3]" variant="fade-up">
           <div className="grid md:grid-cols-2">
-            <div className="corner-ticks relative aspect-[16/10] md:aspect-auto md:min-h-[320px] [--tick-color:rgb(255_255_255/0.4)]">
+            <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[360px]">
               <Image
                 src="/assets/img/story/cgi-table-setting.jpg"
                 alt="A candlelit place setting on a walnut table"
@@ -276,21 +317,19 @@ export default function MenuSection() {
                 className="photo-grade object-cover"
               />
             </div>
-            <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sunset">
-                The chef&apos;s table
-              </p>
-              <h3 className="display mt-3 text-3xl leading-tight text-[#f4efe4] sm:text-4xl">
+            <div className="flex flex-col justify-center px-6 py-12 sm:px-12 sm:py-16">
+              <p className="eyebrow text-brass-ink">The chef&apos;s table</p>
+              <h3 className="display mt-5 text-3xl leading-tight text-[#F2EDE3] sm:text-4xl">
                 Can&apos;t decide? Let the kitchen guide you.
               </h3>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
+              <p className="mt-4 max-w-md text-sm font-light leading-[1.9] text-white/65">
                 Tell us what you like and we will build a table around it, from
                 a light rooftop dinner to a full celebration menu.
               </p>
-              <div className="mt-7">
+              <div className="mt-8">
                 <ButtonLink href="#book" className="shrink-0">
                   Reserve a table
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </ButtonLink>
               </div>
             </div>

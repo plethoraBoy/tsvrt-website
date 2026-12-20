@@ -30,7 +30,7 @@ export function WhatsAppFloat() {
           transition={springs.soft}
           whileHover={reduceMotion ? undefined : { y: -3, scale: 1.04 }}
           whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-          className="fixed bottom-6 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] sm:right-6"
+          className="fixed bottom-6 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line/25 bg-[#0B0A08]/90 text-[#EBDBB8] backdrop-blur-md transition-colors duration-500 hover:border-brass focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-ink sm:right-6"
         >
           <svg
             viewBox="0 0 24 24"

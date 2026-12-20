@@ -86,7 +86,7 @@ export function Modal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[85] flex items-end justify-center bg-black/65 sm:items-center sm:p-6"
+          className="fixed inset-0 z-[85] flex items-end justify-center bg-black/70 sm:items-center sm:p-6"
           variants={overlayVariants}
           initial="hidden"
           animate="visible"
@@ -105,23 +105,23 @@ export function Modal({
             exit="exit"
             onClick={(event) => event.stopPropagation()}
             className={cn(
-              "max-h-[88svh] w-full max-w-2xl overflow-y-auto rounded-t-[2rem] border border-line/15 bg-surface p-6 shadow-2xl shadow-black/30 sm:rounded-[2rem] sm:p-8",
+              "max-h-[88svh] w-full max-w-2xl overflow-y-auto border border-line/15 bg-surface p-6 shadow-2xl shadow-black/30 sm:p-10",
               className,
             )}
           >
-            <div className="flex items-start justify-between gap-6">
+            <div className="flex items-start justify-between gap-6 border-b border-line/10 pb-6">
               <div>
                 <p className="eyebrow">The fine print</p>
                 <h2
                   id={titleId}
-                  className="display mt-3 text-3xl leading-tight text-ink sm:text-4xl"
+                  className="display mt-4 text-3xl leading-tight text-ink sm:text-4xl"
                 >
                   {title}
                 </h2>
                 {description ? (
                   <p
                     id={descriptionId}
-                    className="mt-2 text-sm leading-relaxed text-muted"
+                    className="mt-2 text-sm font-light leading-relaxed text-muted"
                   >
                     {description}
                   </p>
@@ -132,13 +132,13 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line/15 bg-ink/[0.03] text-ink transition-colors hover:border-line/30 hover:bg-ink/[0.06]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center border border-line/15 text-ink transition-colors hover:border-line/40"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-6 space-y-5 text-sm leading-relaxed text-muted">
+            <div className="mt-6 space-y-5 text-sm font-light leading-[1.9] text-muted">
               {children}
             </div>
           </motion.div>

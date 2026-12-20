@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { chapterByIndex } from "@/lib/chapters";
 import { cn } from "@/utils/utils";
 
 type SectionHeadingProps = {
@@ -13,16 +12,12 @@ type SectionHeadingProps = {
   descriptionClassName?: string;
 };
 
-/* The evening runs 18:30 to 02:00; each chapter is pinned to a time so the
-   page reads as one continuous night rather than a stack of sections. */
-
 /**
- * Chapter plate: a hairline register with index, time and label, then the
- * display title. `GsapExperience` animates the register rule, split title
- * words and description from the data-gsap hooks.
+ * Editorial section masthead: a gold rule and a tracked label, then the
+ * display title and a short standfirst. `GsapExperience` animates the rule,
+ * the split title words and the standfirst from the data-gsap hooks.
  */
 export function SectionHeading({
-  index,
   label,
   title,
   description,
@@ -31,8 +26,6 @@ export function SectionHeading({
   titleClassName,
   descriptionClassName,
 }: SectionHeadingProps) {
-  const time = chapterByIndex.get(index)?.time;
-
   return (
     <div
       className={cn(align === "center" && "mx-auto text-center", className)}
@@ -40,34 +33,27 @@ export function SectionHeading({
     >
       <div
         className={cn(
-          "flex items-center gap-4 sm:gap-5",
+          "flex items-center gap-5",
           align === "center" && "justify-center",
         )}
       >
         <span
-          className="text-[10px] font-semibold uppercase tracking-[0.24em] text-brass-ink tabular-nums"
+          className="eyebrow shrink-0"
           data-gsap="heading-eyebrow"
         >
-          Ch. {index}
+          <span className="h-px w-8 bg-brass/60" aria-hidden="true" />
+          {label}
         </span>
         <span
-          className="h-px flex-1 bg-line/20"
+          className={cn("h-px flex-1 bg-line/15", align === "center" && "hidden")}
           data-gsap="heading-rule"
           aria-hidden="true"
         />
-        {time ? (
-          <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-muted tabular-nums sm:block">
-            {time} · Chennai
-          </span>
-        ) : null}
-        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted">
-          {label}
-        </span>
       </div>
 
       <h2
         className={cn(
-          "display mt-6 text-[clamp(2.4rem,4.8vw,4.4rem)] leading-[0.94] tracking-[-0.02em] text-ink",
+          "display mt-7 text-[clamp(2.6rem,5vw,4.6rem)] leading-[1.02] tracking-[-0.015em] text-ink",
           titleClassName,
         )}
         data-gsap="heading-title"
@@ -78,7 +64,7 @@ export function SectionHeading({
       {description ? (
         <p
           className={cn(
-            "mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg",
+            "mt-6 max-w-xl text-sm font-light leading-[1.9] text-muted sm:text-base",
             align === "center" && "mx-auto",
             descriptionClassName,
           )}

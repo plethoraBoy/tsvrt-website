@@ -13,10 +13,6 @@ export default function NotFound() {
       id="main-content"
       className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-canvas px-5 pb-20 pt-32"
     >
-      <div
-        className="pointer-events-none absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 rounded-full bg-brass/[0.07] blur-3xl"
-        aria-hidden="true"
-      />
       <div className="relative z-10 max-w-xl text-center">
         <p className="eyebrow justify-center">
           <span className="text-brass-ink">404</span>
@@ -24,7 +20,7 @@ export default function NotFound() {
           Off the map
         </p>
         <h1 className="display mt-6 text-5xl leading-[0.98] text-ink sm:text-7xl">
-          This table doesn&apos;t <em className="signature not-italic text-brass-ink">exist.</em>
+          This table doesn&apos;t <em className="signature text-brass-ink">exist.</em>
         </h1>
         <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-muted">
           The page you were looking for has moved, or never made it past the

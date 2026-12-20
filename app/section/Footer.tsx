@@ -2,19 +2,10 @@
 
 import Image from "next/image";
 import { motion } from "motion/react";
-import {
-  ArrowUp,
-  ArrowUpRight,
-  Clock,
-  Mail,
-  MapPin,
-  Phone,
-} from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
-import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { Modal } from "../components/ui/Modal";
 import { navItems, site } from "@/lib/site";
 import { fadeUp } from "@/lib/motion";
@@ -98,120 +89,82 @@ export default function Footer() {
 
   return (
     <footer className="relative overflow-hidden border-t border-line/10 bg-canvas">
-      <div className="container-x pt-16 sm:pt-20">
-        <GsapReveal
-          className="corner-ticks relative overflow-hidden bg-midnight px-6 py-12 text-[#f4efe4] [--tick-color:rgb(255_255_255/0.35)] sm:px-10 sm:py-16"
-          variant="fade-up"
-        >
-          <Image
-            src="/assets/restuarant-img/hero-poster.jpg"
-            alt=""
-            fill
-            sizes="100vw"
-            className="photo-grade object-cover opacity-25"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-sunset/15 blur-3xl"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-sakura/20 blur-3xl"
-            aria-hidden="true"
-          />
-          <AnimeBackdrop variant="skyline" className="z-[3]" />
-          <div className="grain pointer-events-none absolute inset-0" aria-hidden="true" />
-
-          <div className="relative z-10 flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="eyebrow text-sunset">
-                <span className="text-sunset/80">10</span>
-                <span className="eyebrow-line" aria-hidden="true" />
-                One last thing
-                <span className="hidden text-white/50 sm:inline">· 02:00 Chennai</span>
-              </p>
-              <h2 className="display mt-5 max-w-2xl text-4xl leading-[0.98] text-[#f4efe4] sm:text-5xl lg:text-6xl">
-                Stay for one{" "}
-                <em className="signature not-italic text-sunset">more.</em>
-              </h2>
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
-                The skyline is better with a table, a long dinner and nowhere
-                else to be. Reserve your evening above Ambattur.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
-              <ButtonLink href="#book" className="group">
-                Reserve a table
-                <ArrowUpRight
-                  className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </ButtonLink>
-              <ButtonLink
-                href={site.phoneHref}
-                variant="light"
-                className="gap-2"
-              >
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                Call us
-              </ButtonLink>
-            </div>
+      <div className="container-x">
+        <div className="flex flex-col gap-10 pb-16 pt-20 sm:pt-28 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="eyebrow">
+              <span className="eyebrow-line" aria-hidden="true" />
+              One last thing
+            </p>
+            <h2 className="display mt-6 max-w-2xl text-4xl leading-[1.02] text-ink sm:text-5xl lg:text-6xl">
+              Stay for one{" "}
+              <em className="signature text-brass-ink">more.</em>
+            </h2>
+            <p className="mt-5 max-w-lg text-sm font-light leading-[1.9] text-muted sm:text-base">
+              The skyline is better with a table, a long dinner and nowhere
+              else to be. Reserve your evening above Ambattur.
+            </p>
           </div>
 
-          <p
-            className="signature pointer-events-none absolute -bottom-8 right-2 select-none text-[7rem] leading-none text-[#f4efe4]/[0.045] sm:-bottom-12 sm:text-[11rem]"
-            aria-hidden="true"
-          >
-            The SkyView
-          </p>
-        </GsapReveal>
+          <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
+            <ButtonLink href="#book" className="group">
+              Reserve a table
+              <ArrowUpRight
+                className="h-3.5 w-3.5 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </ButtonLink>
+            <ButtonLink href={site.phoneHref} variant="secondary">
+              Call us
+            </ButtonLink>
+          </div>
+        </div>
 
-        <div className="grid gap-12 py-14 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+        <div className="grid gap-12 border-t border-line/15 py-14 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <a
               href="#home"
-              className="inline-flex min-h-[44px] items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass-ink"
+              className="inline-flex min-h-[44px] items-center gap-3"
               aria-label="The SkyView Rooftop, back to top"
             >
-              <span className="relative h-11 w-11 overflow-hidden rounded-full border border-line/15">
+              <span className="relative h-12 w-12 overflow-hidden rounded-full border border-line/20">
                 <Image
                   src="/assets/images/logo-black.png"
                   alt=""
-                  width={44}
-                  height={44}
+                  width={48}
+                  height={48}
                   className="h-full w-full object-cover dark:hidden"
                 />
                 <Image
                   src="/assets/images/logo-white.png"
                   alt=""
-                  width={44}
-                  height={44}
+                  width={48}
+                  height={48}
                   className="hidden h-full w-full object-cover dark:block"
                 />
               </span>
               <span className="flex flex-col leading-none">
-                <span className="signature text-[28px] leading-none text-ink">
+                <span className="signature text-[30px] leading-none text-ink">
                   The SkyView
                 </span>
-                <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.26em] text-muted">
+                <span className="mt-1.5 text-[8px] font-medium uppercase tracking-[0.34em] text-muted">
                   Rooftop · Chennai
                 </span>
               </span>
             </a>
 
-            <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted">
+            <p className="mt-7 max-w-sm text-sm font-light leading-[1.9] text-muted">
               A rooftop multicuisine restaurant above Ambattur. Five cuisines,
               skyline views and a room for the moments that matter.
             </p>
 
-            <div
-              className="mt-6 inline-flex items-center gap-2 rounded-full border border-line/15 bg-surface px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted"
+            <p
+              className="mt-6 inline-flex items-center gap-2.5 text-[9px] font-medium uppercase tracking-[0.26em] text-muted"
               title={`${site.hoursLabel} · ${site.hours}`}
             >
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  openNow ? "bg-emerald-500" : "bg-muted/70"
+                  openNow ? "bg-brass" : "bg-muted/50"
                 }`}
                 aria-hidden="true"
               />
@@ -220,29 +173,24 @@ export default function Footer() {
                 : openNow
                   ? `Open now · closes ${site.hoursRange.closesAt}`
                   : `Closed · opens ${site.hoursRange.opensAt}`}
-            </div>
+            </p>
           </div>
 
           <nav className="lg:col-span-3" aria-label="Footer">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink">
+            <h3 className="text-[9px] font-medium uppercase tracking-[0.3em] text-brass-ink">
               Explore
             </h3>
-            <GsapStagger className="mt-4 flex flex-col" stagger={0.05}>
+            <GsapStagger className="mt-5 flex flex-col" stagger={0.05}>
               {footerLinks.map((item) => (
                 <motion.a
                   key={item.href}
                   href={item.href}
                   variants={fadeUp}
-                  className="group flex min-h-[44px] items-center justify-between gap-4 border-b border-line/10 py-2 text-sm text-ink/75 transition-colors hover:text-ink"
+                  className="group flex min-h-[44px] items-center justify-between gap-4 border-b border-line/10 py-2 text-sm font-light text-ink/75 transition-colors hover:text-ink"
                 >
-                  <span className="flex items-baseline gap-3">
-                    <span className="text-[9px] font-semibold tracking-[0.14em] text-muted">
-                      {item.index}
-                    </span>
-                    {item.label}
-                  </span>
+                  {item.label}
                   <ArrowUpRight
-                    className="h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass-ink"
+                    className="h-3 w-3 text-muted transition-all duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brass-ink"
                     aria-hidden="true"
                   />
                 </motion.a>
@@ -251,10 +199,10 @@ export default function Footer() {
           </nav>
 
           <div className="lg:col-span-2">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink">
+            <h3 className="text-[9px] font-medium uppercase tracking-[0.3em] text-brass-ink">
               Visit
             </h3>
-            <address className="mt-4 space-y-1 text-sm not-italic leading-relaxed text-muted">
+            <address className="mt-5 space-y-1 text-sm font-light not-italic leading-[1.9] text-muted">
               <p>{site.address.line1}</p>
               <p>{site.address.line2}</p>
               <p>{site.address.line3}</p>
@@ -263,46 +211,40 @@ export default function Footer() {
               href={site.mapLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-ink transition-colors hover:text-brass-deep"
+              className="link-underline mt-4 inline-flex min-h-[44px] items-center text-[9px] font-medium uppercase tracking-[0.24em] text-brass-ink transition-colors hover:text-ink"
             >
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               Get directions
             </a>
           </div>
 
           <div className="lg:col-span-2">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass-ink">
+            <h3 className="text-[9px] font-medium uppercase tracking-[0.3em] text-brass-ink">
               Contact
             </h3>
-            <ul className="mt-4 space-y-2 text-sm">
+            <ul className="mt-5 space-y-2 text-sm font-light">
               <li>
                 <a
                   href={site.phoneHref}
-                  className="group flex min-h-[44px] items-center gap-2.5 text-muted transition-colors hover:text-ink"
+                  className="link-underline inline-flex min-h-[44px] items-center text-muted transition-colors hover:text-ink"
                 >
-                  <Phone className="h-3.5 w-3.5 text-brass-ink" aria-hidden="true" />
-                  <span className="link-underline">{site.phone}</span>
+                  {site.phone}
                 </a>
               </li>
               <li>
                 <a
                   href={site.emailHref}
-                  className="group flex min-h-[44px] items-center gap-2.5 text-muted transition-colors hover:text-ink"
+                  className="link-underline inline-flex min-h-[44px] items-center break-all text-muted transition-colors hover:text-ink"
                 >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-brass-ink" aria-hidden="true" />
-                  <span className="link-underline break-all">{site.email}</span>
+                  {site.email}
                 </a>
               </li>
-              <li className="flex min-h-[44px] items-center gap-2.5 text-muted">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-brass-ink" aria-hidden="true" />
-                <span>{site.hours}</span>
-              </li>
+              <li className="pt-1 text-muted">{site.hours}</li>
             </ul>
           </div>
         </div>
 
         <div className="flex flex-col gap-5 border-t border-line/10 py-6 lg:flex-row lg:items-center lg:justify-between">
-          <p className="text-xs leading-relaxed text-muted">
+          <p className="text-[11px] font-light leading-relaxed text-muted">
             © {currentYear} {site.legalName}. All rights reserved.
           </p>
 
@@ -312,7 +254,7 @@ export default function Footer() {
                 key={key}
                 type="button"
                 onClick={() => openPolicy(key)}
-                className="min-h-[44px] rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:bg-ink/[0.04] hover:text-ink"
+                className="min-h-[44px] px-3 text-[9px] font-medium uppercase tracking-[0.24em] text-muted transition-colors hover:text-ink"
               >
                 {policies[key].label}
               </button>
@@ -320,20 +262,27 @@ export default function Footer() {
             <span className="mx-1 hidden h-3 w-px bg-line/15 sm:block" aria-hidden="true" />
             <a
               href="#home"
-              className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
+              className="group inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[9px] font-medium uppercase tracking-[0.24em] text-muted transition-colors hover:text-ink"
             >
               Back to top
               <ArrowUp
-                className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5"
+                className="h-3 w-3 transition-transform duration-500 group-hover:-translate-y-0.5"
                 aria-hidden="true"
               />
             </a>
           </div>
 
-          <p className="pr-16 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted lg:pr-14">
+          <p className="pr-16 text-[9px] font-medium uppercase tracking-[0.24em] text-muted lg:pr-14">
             Crafted with care by Rocky
           </p>
         </div>
+      </div>
+
+      {/* Closing wordmark, bled off the base of the page. */}
+      <div aria-hidden="true" className="pointer-events-none select-none overflow-hidden">
+        <p className="signature -mb-[0.24em] whitespace-nowrap text-center text-[clamp(4.5rem,15vw,14rem)] leading-[0.8] text-ink/[0.055]">
+          The SkyView
+        </p>
       </div>
 
       <Modal

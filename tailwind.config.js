@@ -21,7 +21,8 @@ module.exports = {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         inter: ["var(--font-inter)", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "Georgia", "Cambria", "serif"],
-        signature: ["var(--font-signature)", "Georgia", "Cambria", "serif"],
+        signature: ["var(--font-display)", "Georgia", "Cambria", "serif"],
+        serif: ["var(--font-display)", "Georgia", "Cambria", "serif"],
       },
       colors: {
         // New semantic palette. Values live in globals.css as RGB triplets.

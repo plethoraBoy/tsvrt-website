@@ -3,122 +3,114 @@
 
 @layer base {
   :root {
-    /* Moonlight ivory "day scene": warm ivory canvas, deep indigo ink,
-       sunset orange accent. Sakura, lavender and turquoise are secondary
-       sky tints for decoration only, never body text. */
-    --canvas: 248 244 236;
-    --canvas-2: 241 236 228;
-    --surface: 255 252 247;
-    --surface-2: 246 240 230;
-    --ink: 26 28 54;
-    --ink-soft: 62 64 96;
-    --muted: 94 96 124;
-    --line: 26 28 54;
-    --brass: 230 122 62;
-    --brass-bright: 238 143 82;
-    --brass-soft: 248 196 152;
-    --on-brass: 24 20 38;
-    /* Text-safe sunset: darkened so small text and focus rings stay at or
-       above 4.5:1 on every light surface. Fills keep the brighter --brass. */
-    --brass-ink: 158 64 22;
-    --brass-deep: 138 52 17;
+    /* "Day menu": ivory paper, warm ink, antique gold. */
+    --canvas: 244 240 231;
+    --canvas-2: 237 232 221;
+    --surface: 250 247 240;
+    --surface-2: 239 233 221;
+    --ink: 25 21 16;
+    --ink-soft: 61 55 45;
+    --muted: 107 98 84;
+    --line: 25 21 16;
+    --brass: 143 110 56;
+    --brass-bright: 180 145 79;
+    --brass-soft: 216 196 155;
+    --on-brass: 23 18 8;
+    --brass-ink: 111 83 38;
+    --brass-deep: 92 66 26;
 
-    /* Twilight ramp: sunset gold over midnight indigo, moonlight ivory ink. */
+    /* Dark plates reused inside the light theme. */
     --luxury-ivory: 246 242 231;
-    --luxury-ink: 10 13 32;
-    --luxury-gold: 230 122 62;
-    --luxury-gold-bright: 248 196 152;
-    --luxury-gold-deep: 210 102 46;
-    --luxury-gold-soft: 248 196 152;
-    --luxury-line: 18 21 48;
-    --luxury-gold-gradient: linear-gradient(135deg, #e07a3e 0%, #f8c498 100%);
+    --luxury-ink: 11 10 8;
+    --luxury-gold: 143 110 56;
+    --luxury-gold-bright: 216 196 155;
+    --luxury-gold-deep: 180 145 79;
+    --luxury-gold-soft: 216 196 155;
+    --luxury-line: 25 21 16;
+    --luxury-gold-gradient: linear-gradient(135deg, #8f6e38 0%, #d8c49b 100%);
 
-    /* Anime sky palette (decorative scene layers only). */
-    --sunset: 230 122 62;
-    --sakura: 199 92 134;
-    --lavender: 122 110 186;
-    --turquoise: 45 140 132;
-    --midnight: 10 14 36;
+    /* Secondary tones, kept decorative. */
+    --sunset: 143 110 56;
+    --sakura: 176 148 105;
+    --lavender: 128 118 102;
+    --turquoise: 104 96 82;
+    --midnight: 8 7 5;
 
-    --background: 42 40% 95%;
-    --foreground: 235 28% 16%;
-    --card: 42 44% 98%;
-    --card-foreground: 235 28% 16%;
-    --popover: 42 44% 98%;
-    --popover-foreground: 235 28% 16%;
-    --primary: 22 78% 57%;
-    --primary-foreground: 235 30% 12%;
-    --secondary: 40 26% 91%;
-    --secondary-foreground: 235 28% 16%;
-    --muted-legacy: 40 26% 91%;
-    --muted-foreground: 235 14% 42%;
-    --accent: 40 26% 91%;
-    --accent-foreground: 235 28% 16%;
-    --destructive: 0 62% 44%;
-    --destructive-foreground: 42 40% 98%;
-    --border: 235 28% 16% / 0.12;
-    --input: 235 28% 16% / 0.16;
-    --ring: 22 78% 46%;
-    --radius: 1rem;
+    --background: 40 35% 93%;
+    --foreground: 30 20% 8%;
+    --card: 40 40% 96%;
+    --card-foreground: 30 20% 8%;
+    --popover: 40 40% 96%;
+    --popover-foreground: 30 20% 8%;
+    --primary: 38 44% 39%;
+    --primary-foreground: 40 33% 95%;
+    --secondary: 38 22% 89%;
+    --secondary-foreground: 30 20% 8%;
+    --muted-legacy: 38 22% 89%;
+    --muted-foreground: 34 12% 37%;
+    --accent: 38 22% 89%;
+    --accent-foreground: 30 20% 8%;
+    --destructive: 0 58% 38%;
+    --destructive-foreground: 40 33% 95%;
+    --border: 30 20% 8% / 0.14;
+    --input: 30 20% 8% / 0.18;
+    --ring: 38 44% 33%;
+    --radius: 0.125rem;
 
     color-scheme: light;
   }
 
   .dark {
-    /* Midnight indigo "night scene": the default evening look. Ink is
-       moonlight ivory, the accent is the same sunset orange as daylight. */
-    --canvas: 10 13 32;
-    --canvas-2: 15 18 42;
-    --surface: 20 24 50;
-    --surface-2: 26 31 62;
-    --ink: 246 242 231;
-    --ink-soft: 216 214 232;
-    --muted: 171 170 198;
-    --line: 246 242 231;
-    --brass: 232 128 66;
-    --brass-bright: 242 154 95;
-    --brass-soft: 248 199 155;
-    --on-brass: 26 18 34;
-    /* Dark canvas already gives sunset 7:1, so text tokens reuse the bright ramp. */
-    --brass-ink: 242 154 95;
-    --brass-deep: 248 199 155;
+    /* "Nocturne": the signature evening look. Warm black, ivory, champagne. */
+    --canvas: 11 10 8;
+    --canvas-2: 16 14 11;
+    --surface: 21 18 14;
+    --surface-2: 29 25 19;
+    --ink: 242 237 227;
+    --ink-soft: 217 209 195;
+    --muted: 166 155 136;
+    --line: 242 237 227;
+    --brass: 200 169 110;
+    --brass-bright: 222 194 140;
+    --brass-soft: 235 219 184;
+    --on-brass: 23 18 8;
+    --brass-ink: 211 180 120;
+    --brass-deep: 169 138 82;
 
-    /* Twilight ramp, shared with the light theme. */
-    --luxury-ivory: 246 242 231;
-    --luxury-ink: 10 13 32;
-    --luxury-gold: 232 128 66;
-    --luxury-gold-bright: 248 199 155;
-    --luxury-gold-deep: 210 102 46;
-    --luxury-gold-soft: 248 199 155;
-    --luxury-line: 18 21 48;
-    --luxury-gold-gradient: linear-gradient(135deg, #e07a3e 0%, #f8c498 100%);
+    --luxury-ivory: 242 237 227;
+    --luxury-ink: 11 10 8;
+    --luxury-gold: 200 169 110;
+    --luxury-gold-bright: 235 219 184;
+    --luxury-gold-deep: 169 138 82;
+    --luxury-gold-soft: 235 219 184;
+    --luxury-line: 242 237 227;
+    --luxury-gold-gradient: linear-gradient(135deg, #c8a96e 0%, #ebdbb8 100%);
 
-    /* Anime sky palette (decorative scene layers only). */
-    --sunset: 232 128 66;
-    --sakura: 244 171 196;
-    --lavender: 178 164 220;
-    --turquoise: 94 190 184;
-    --midnight: 10 13 32;
+    --sunset: 200 169 110;
+    --sakura: 214 189 143;
+    --lavender: 166 155 136;
+    --turquoise: 138 125 104;
+    --midnight: 8 7 5;
 
-    --background: 233 42% 8%;
-    --foreground: 42 36% 93%;
-    --card: 231 34% 14%;
-    --card-foreground: 42 36% 93%;
-    --popover: 231 34% 14%;
-    --popover-foreground: 42 36% 93%;
-    --primary: 22 78% 58%;
-    --primary-foreground: 235 30% 12%;
-    --secondary: 231 24% 18%;
-    --secondary-foreground: 42 36% 93%;
-    --muted-legacy: 231 24% 18%;
-    --muted-foreground: 240 14% 72%;
-    --accent: 231 24% 18%;
-    --accent-foreground: 42 36% 93%;
-    --destructive: 0 55% 45%;
-    --destructive-foreground: 42 36% 93%;
-    --border: 42 36% 93% / 0.12;
-    --input: 42 36% 93% / 0.16;
-    --ring: 22 78% 58%;
+    --background: 30 16% 4%;
+    --foreground: 38 29% 92%;
+    --card: 30 20% 7%;
+    --card-foreground: 38 29% 92%;
+    --popover: 30 20% 7%;
+    --popover-foreground: 38 29% 92%;
+    --primary: 38 45% 61%;
+    --primary-foreground: 30 48% 6%;
+    --secondary: 32 21% 9%;
+    --secondary-foreground: 38 29% 92%;
+    --muted-legacy: 32 21% 9%;
+    --muted-foreground: 34 14% 59%;
+    --accent: 32 21% 9%;
+    --accent-foreground: 38 29% 92%;
+    --destructive: 0 52% 42%;
+    --destructive-foreground: 38 29% 92%;
+    --border: 38 29% 92% / 0.14;
+    --input: 38 29% 92% / 0.18;
+    --ring: 38 45% 61%;
 
     color-scheme: dark;
   }
@@ -138,33 +130,34 @@
   html {
     overflow-x: clip;
     /* Anchor motion is owned by GSAP ScrollToPlugin. Native smooth scrolling
-       here would animate every ScrollToPlugin tick and break exact landings.
-       The section offset lives on `scroll-margin-top` only, never both. */
+       here would animate every ScrollToPlugin tick and break exact landings. */
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-canvas text-ink antialiased;
     font-family: var(--font-inter), system-ui, sans-serif;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-weight: 400;
+    letter-spacing: 0.005em;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
 
+  /* A whisper of film grain over every surface. */
   body::after {
     content: "";
     position: fixed;
     inset: 0;
     z-index: 90;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: 0.022;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
     mix-blend-mode: overlay;
   }
 
   section[id] {
-    scroll-margin-top: calc(72px + 0.75rem);
+    scroll-margin-top: calc(80px + 1rem);
   }
 
   h1,
@@ -178,13 +171,13 @@
   }
 
   ::selection {
-    background: rgb(var(--brass) / 0.28);
+    background: rgb(var(--brass) / 0.32);
     color: rgb(var(--ink));
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--brass-ink));
-    outline-offset: 3px;
+    outline: 1px solid rgb(var(--brass-ink));
+    outline-offset: 4px;
   }
 
   ::-webkit-scrollbar {
@@ -195,87 +188,83 @@
     background: rgb(var(--canvas));
   }
   ::-webkit-scrollbar-thumb {
-    background: rgb(var(--muted) / 0.35);
-    border: 2px solid rgb(var(--canvas));
-    border-radius: 999px;
+    background: rgb(var(--muted) / 0.3);
+    border: 3px solid rgb(var(--canvas));
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(var(--brass) / 0.6);
+    background: rgb(var(--brass) / 0.55);
   }
 }
 
 @layer components {
   .container-x {
-    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
+    @apply mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-14;
   }
 
   .section-y {
-    @apply py-14 sm:py-20 lg:py-24;
+    @apply py-20 sm:py-28 lg:py-36;
   }
 
   .display {
     font-family: var(--font-display), Georgia, Cambria, serif;
-    font-weight: 400;
+    font-weight: 300;
     font-size: clamp(3rem, 7vw, 6rem);
-    letter-spacing: -0.025em;
-    line-height: 0.98;
+    letter-spacing: -0.015em;
+    line-height: 1.02;
   }
 
-  /* Restaurant signature face for wordmark and headline flourishes. */
+  /* Editorial italic used for headline flourishes and the wordmark. */
   .signature {
-    font-family: var(--font-signature), Georgia, Cambria, serif;
+    font-family: var(--font-display), Georgia, Cambria, serif;
     font-weight: 400;
-    font-style: normal;
-    letter-spacing: 0.01em;
+    font-style: italic;
+    letter-spacing: 0.005em;
   }
 
   .eyebrow {
-    font-family: var(--font-jp), var(--font-inter), system-ui, sans-serif;
-    @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass-ink;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    @apply inline-flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.32em] text-brass-ink;
   }
 
   .eyebrow-line {
-    /* Brush stroke motif: sakura fading into sunset orange. Purpose: one
-       repeated identity gesture tying every section header together. */
     display: inline-block;
-    @apply h-0.5 w-10 shrink-0 rounded-full;
-    background: linear-gradient(90deg, rgb(var(--sakura)), rgb(var(--sunset)));
+    @apply h-px w-8 shrink-0 bg-brass/60;
   }
 
   .btn {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold tracking-wide transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2.5 px-7 text-[10px] font-medium uppercase tracking-[0.22em] transition-colors duration-500 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-brass px-6 text-sm font-semibold tracking-wide text-onbrass transition-colors duration-300 hover:bg-brass-bright disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2.5 border border-brass bg-brass px-7 text-[10px] font-medium uppercase tracking-[0.22em] text-onbrass transition-colors duration-500 hover:border-brass-bright hover:bg-brass-bright disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-line/20 bg-transparent px-6 text-sm font-semibold tracking-wide text-ink transition-colors duration-300 hover:border-line/35 hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2.5 border border-line/30 bg-transparent px-7 text-[10px] font-medium uppercase tracking-[0.22em] text-ink transition-colors duration-500 hover:border-ink/70 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-light {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/25 bg-transparent px-6 text-sm font-semibold tracking-wide text-white transition-colors duration-300 hover:border-white/45 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2.5 border border-white/30 bg-transparent px-7 text-[10px] font-medium uppercase tracking-[0.22em] text-white transition-colors duration-500 hover:border-white/80 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-solid-light {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold tracking-wide text-neutral-950 transition-colors duration-300 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2.5 border border-[#f2ede3] bg-[#f2ede3] px-7 text-[10px] font-medium uppercase tracking-[0.22em] text-[#171208] transition-colors duration-500 hover:border-white hover:bg-white disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .card {
-    @apply rounded-3xl border border-line/10 bg-surface;
+    @apply border border-line/10 bg-surface;
   }
 
   .field {
-    @apply min-h-[48px] w-full rounded-xl border border-line/15 bg-surface px-4 text-sm text-ink placeholder:text-muted transition-colors duration-200 hover:border-line/25 focus:border-brass-ink focus:outline-none focus:ring-2 focus:ring-brass/25;
+    @apply min-h-[48px] w-full rounded-none border-0 border-b border-line/25 bg-transparent px-0 text-sm text-ink placeholder:text-muted/70 transition-colors duration-300 hover:border-line/50 focus:border-brass-ink focus:outline-none;
   }
 
   .field-dark {
-    @apply min-h-[48px] w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 text-sm text-white placeholder:text-white/75 transition-colors duration-200 hover:border-white/25 focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/30;
+    @apply min-h-[48px] w-full rounded-none border-0 border-b border-white/25 bg-transparent px-0 text-sm text-white placeholder:text-white/45 transition-colors duration-300 hover:border-white/45 focus:border-brass focus:outline-none;
   }
 
   .chip {
-    @apply inline-flex min-h-[42px] items-center justify-center rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-200;
+    @apply inline-flex min-h-[40px] items-center justify-center border px-4 text-[10px] font-medium uppercase tracking-[0.16em] transition-colors duration-300;
   }
 
   .hairline {
@@ -293,7 +282,7 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: 0.03;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
     mix-blend-mode: overlay;
@@ -320,7 +309,7 @@
     transform: scaleX(0);
     transform-origin: right;
     background: currentColor;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .link-underline:hover::after,
   .link-underline:focus-visible::after {
@@ -346,57 +335,22 @@
     transition: none !important;
     transform: none !important;
   }
-  /* Decorative anime layers never move for reduced-motion visitors. */
-  .sakura-petal,
-  .anime-cloud-drift {
-    display: none !important;
-  }
 }
 
 @layer utilities {
-  /* One consistent photographic grade across venue, food and CGI stills.
-     Slightly warmer and more saturated so real photos sit inside the
-     twilight palette without changing what they show. */
+  /* One restrained, warm photographic grade across venue and food stills. */
   .photo-grade {
-    filter: contrast(1.06) saturate(1.14) brightness(1.01);
+    filter: saturate(0.9) contrast(1.05) brightness(0.96);
   }
   .gsap-hover-lift {
-    transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 450ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 600ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .gsap-hover-lift:hover {
     transform: translateY(-4px);
   }
 
-  /* Decorative Japanese lettering (aria-hidden in markup). Purpose: film
-     poster style vertical credits, never essential information. */
-  .jp-decorative {
-    font-family: var(--font-display), var(--font-jp), serif;
-    letter-spacing: 0.35em;
-  }
-  .jp-vertical {
-    writing-mode: vertical-rl;
-  }
-
-  /* Hand-painted sky layers. Purpose: anime background-art depth (drifting
-     cloud bands, falling sakura) that stays decorative and pointer-free. */
-  .anime-cloud-drift {
-    animation: anime-cloud-drift 70s ease-in-out infinite alternate;
-    will-change: transform;
-  }
-  .sakura-petal {
-    position: absolute;
-    top: -4%;
-    border-radius: 90% 4px 90% 4px;
-    background: linear-gradient(135deg, rgb(var(--sakura) / 0.85), rgb(var(--sunset) / 0.55));
-    opacity: 0.7;
-    animation-name: sakura-fall;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    will-change: transform, opacity;
-  }
-
-  /* Editorial frame marks: a diagonal pair of hairline corners drawn over a
-     media frame. Set --tick-color per surface (light on photos, ink on paper). */
+  /* Editorial frame marks: a diagonal pair of hairline corners. */
   .corner-ticks::before,
   .corner-ticks::after {
     content: "";
@@ -420,47 +374,8 @@
     border-bottom-width: 1px;
   }
 
-  /* Outline lettering for oversized, non-essential numerals. */
   .text-outline {
     -webkit-text-stroke: 1px rgb(var(--line) / 0.32);
     color: transparent;
-  }
-}
-
-@keyframes anime-cloud-drift {
-  from {
-    transform: translateX(-1.5%);
-  }
-  to {
-    transform: translateX(1.5%);
-  }
-}
-
-@keyframes sakura-fall {
-  0% {
-    transform: translate3d(0, -4vh, 0) rotate(0deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.75;
-  }
-  85% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: translate3d(-6vw, 46vh, 0) rotate(320deg);
-    opacity: 0;
-  }
-}
-
-@keyframes star-twinkle {
-  0%,
-  100% {
-    opacity: 0.12;
-    transform: scale(0.7);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1);
   }
 }

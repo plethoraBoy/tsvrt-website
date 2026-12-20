@@ -16,9 +16,9 @@ export function Ticker() {
   return (
     <div
       data-gsap="ticker"
-      className="group relative overflow-hidden border-y border-line/15 bg-ink py-4 text-canvas"
+      className="group relative overflow-hidden border-b border-line/15 bg-canvas2 py-5"
     >
-      <div className="flex w-max animate-marquee [--duration:44s] group-hover:[animation-play-state:paused]">
+      <div className="flex w-max animate-marquee [--duration:52s] group-hover:[animation-play-state:paused]">
         {[0, 1].map((copy) => (
           <div
             key={copy}
@@ -27,12 +27,12 @@ export function Ticker() {
           >
             {phrases.map((phrase) => (
               <span key={phrase} className="flex items-center">
-                <span className="whitespace-nowrap px-7 font-display text-xl leading-none tracking-wide sm:text-2xl">
+                <span className="whitespace-nowrap px-10 text-[10px] font-medium uppercase tracking-[0.34em] text-ink/60">
                   {phrase}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rotate-45 bg-brass/80"
+                  className="h-1 w-1 rotate-45 bg-brass/70"
                 />
               </span>
             ))}

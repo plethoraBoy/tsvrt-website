@@ -37,7 +37,7 @@ export const navItems: NavItem[] = [
   { label: "Story", href: "#about-us", index: "01" },
   { label: "Menu", href: "#menu", index: "02" },
   { label: "Experience", href: "#why-us", index: "03" },
-  { label: "Explore 3D", href: "#explore", index: "04" },
+  { label: "The Rooftop", href: "#explore", index: "04" },
   { label: "Celebrations", href: "#banquet", index: "05" },
   { label: "Gallery", href: "#gallery", index: "07" },
   { label: "Contact", href: "#contact-us", index: "09" },

@@ -1,160 +1,162 @@
 "use client";
 
 import Image from "next/image";
-import { Compass, Leaf, Sparkles } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { Counter } from "../components/ui/Counter";
 import { SectionHeading } from "../components/ui/SectionHeading";
-import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
-import { HostIllustration } from "../components/anime/HostIllustration";
 import { stats } from "@/lib/site";
 
 const notes = [
   {
-    icon: Compass,
     title: "Skyline views",
     copy: "The city opens up from the third floor.",
   },
   {
-    icon: Leaf,
     title: "Five cuisines",
     copy: "Continental, Chinese, Italian, Mexican and Indian.",
   },
   {
-    icon: Sparkles,
     title: "Warm service",
     copy: "A team that remembers how you like your evening.",
   },
 ];
 
+const numerals = ["I", "II", "III"];
+
 export default function AboutUsSection() {
   return (
-    <section id="about-us" data-scene="2" className="relative overflow-hidden bg-canvas section-y">
-      <AnimeBackdrop variant="clouds" />
-      <div className="container-x relative">
+    <section
+      id="about-us"
+      data-scene="2"
+      className="relative overflow-hidden bg-canvas section-y"
+    >
+      <div className="container-x">
         <SectionHeading
           index="01"
-          label="Our story"
+          label="The story"
           title={
             <>
-              A table with a view, and a reason to{" "}
-              <em className="signature not-italic text-brass-ink">linger.</em>
+              Above the city,
+              <br />
+              the evening <em className="signature text-brass-ink">lingers.</em>
             </>
           }
           description="SkyView was built around a simple idea: the best evenings are the ones that take their time. A long dinner, a changing skyline and a kitchen that can move from Chennai to Mexico without missing a beat."
           className="max-w-3xl"
         />
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-5">
+        <div className="mt-16 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
+          <GsapReveal variant="scale" className="lg:col-span-5">
+            <figure>
+              <div
+                data-gsap="media"
+                className="relative aspect-[4/5] overflow-hidden bg-surface2"
+              >
+                <Image
+                  src="/assets/img/about/about.jpg"
+                  alt="The dining room at The SkyView Rooftop"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="photo-grade object-cover"
+                />
+              </div>
+              <figcaption className="mt-4 flex items-baseline justify-between gap-4 text-[9px] font-medium uppercase tracking-[0.28em] text-muted">
+                <span>The dining room</span>
+                <span className="tabular-nums">01 / 03</span>
+              </figcaption>
+            </figure>
+          </GsapReveal>
+
+          <div className="lg:col-span-7 lg:pl-4 xl:pl-10">
             <GsapReveal variant="slide-left">
-              <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-                Come for the view, stay for the food. Our kitchen cooks across
-                five cuisines, our bar keeps the evening moving, and our team
-                makes sure the table feels like yours.
+              <p className="display text-[clamp(1.8rem,2.7vw,2.6rem)] leading-[1.24] text-ink">
+                Come for the view. Stay because the table feels like{" "}
+                <em className="signature text-brass-ink">yours.</em>
+              </p>
+              <p className="mt-7 max-w-xl text-sm font-light leading-[1.9] text-muted sm:text-base">
+                Our kitchen cooks across five cuisines, our bar keeps the
+                evening moving, and our team makes sure the table feels like
+                yours. The rooftop does the rest.
               </p>
             </GsapReveal>
 
-            <GsapStagger className="mt-10" stagger={0.08}>
-              {notes.map(({ icon: Icon, title, copy }, index) => (
+            <GsapStagger className="mt-12 border-t border-line/15">
+              {notes.map(({ title, copy }, index) => (
                 <div
                   key={title}
-                  className="group flex gap-5 border-t border-line/10 py-5"
+                  className="group grid grid-cols-[2.5rem_1fr] gap-4 border-b border-line/15 py-6 sm:grid-cols-[4rem_1fr]"
                 >
-                  <span className="mt-1 w-6 shrink-0 text-[10px] font-semibold tabular-nums tracking-[0.16em] text-brass-ink">
-                    0{index + 1}
+                  <span className="signature pt-0.5 text-lg leading-none text-brass-ink">
+                    {numerals[index]}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-ink">{title}</p>
-                      <Icon
-                        className="h-4 w-4 shrink-0 text-muted transition-colors duration-300 group-hover:text-brass-ink"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <p className="mt-1 text-sm leading-relaxed text-muted">{copy}</p>
+                  <div className="min-w-0 sm:flex sm:items-baseline sm:justify-between sm:gap-10">
+                    <h3 className="text-[11px] font-medium uppercase tracking-[0.22em] text-ink">
+                      {title}
+                    </h3>
+                    <p className="mt-2 max-w-xs text-sm font-light leading-relaxed text-muted sm:mt-0 sm:text-right">
+                      {copy}
+                    </p>
                   </div>
                 </div>
               ))}
             </GsapStagger>
 
-            <GsapReveal delay={0.14} className="mt-10 flex flex-wrap gap-3">
+            <GsapReveal
+              delay={0.1}
+              className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4"
+            >
               <ButtonLink href="#book">Reserve a table</ButtonLink>
-              <ButtonLink href="#menu" variant="secondary">
+              <a
+                href="#menu"
+                className="link-underline inline-flex min-h-[44px] items-center text-[10px] font-medium uppercase tracking-[0.24em] text-ink transition-colors duration-500 hover:text-brass-ink"
+              >
                 See the menu
-              </ButtonLink>
+              </a>
             </GsapReveal>
 
-            <GsapReveal delay={0.18} className="mt-12 grid grid-cols-3 gap-4 border-t border-line/10 pt-7">
+            <GsapReveal
+              delay={0.15}
+              className="mt-14 grid grid-cols-3 border-t border-line/15 pt-8"
+            >
               {stats.map((stat, index) => (
                 <div
                   key={stat.label}
-                  className={index === 0 ? "" : "border-l border-line/15 pl-4"}
+                  className={index === 0 ? "" : "border-l border-line/15 pl-5 sm:pl-8"}
                 >
                   <p className="display text-4xl leading-none text-ink sm:text-5xl">
                     <Counter value={stat.value} suffix={stat.suffix} />
                   </p>
-                  <p className="mt-2 max-w-[9rem] text-[10px] font-semibold uppercase leading-relaxed tracking-[0.14em] text-muted">
+                  <p className="mt-3 max-w-[9rem] text-[9px] font-medium uppercase leading-relaxed tracking-[0.24em] text-muted">
                     {stat.label}
                   </p>
                 </div>
               ))}
             </GsapReveal>
           </div>
-
-          <GsapReveal variant="scale" className="lg:col-span-7">
-            <div className="grid gap-4 sm:grid-cols-12">
-              <div
-                data-gsap="media"
-                className="corner-ticks relative aspect-[4/3] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.5)] sm:col-span-12 sm:aspect-[16/10]"
-              >
-                <Image
-                  src="/assets/img/about/about.jpg"
-                  alt="The dining room at The SkyView Rooftop"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 58vw"
-                  className="photo-grade object-cover"
-                />
-              </div>
-              <div
-                data-gsap="media"
-                className="corner-ticks relative aspect-[16/10] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.5)] sm:col-span-7"
-              >
-                <Image
-                  src="/assets/img/gallerysection/frame-tabletop.jpg"
-                  alt="A set table with water glasses at SkyView"
-                  fill
-                  sizes="(max-width: 640px) 100vw, 34vw"
-                  className="photo-grade object-cover"
-                />
-              </div>
-              <div
-                data-gsap="media"
-                className="corner-ticks relative aspect-[16/10] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.5)] sm:col-span-5"
-              >
-                <Image
-                  src="/assets/img/gallerysection/rootop5.jpg"
-                  alt="Staff setting rooftop tables during the day"
-                  fill
-                  sizes="(max-width: 640px) 100vw, 24vw"
-                  className="photo-grade object-cover"
-                />
-              </div>
-            </div>
-          </GsapReveal>
         </div>
 
-        <GsapReveal variant="scale" className="mt-10">
+        <GsapReveal variant="scale" className="mt-16 lg:mt-24">
           <figure
             data-gsap="media"
-            className="corner-ticks relative aspect-[4/3] overflow-hidden bg-midnight [--tick-color:rgb(255_255_255/0.4)] sm:aspect-[21/9]"
+            className="relative aspect-[4/3] overflow-hidden bg-surface2 sm:aspect-[21/9]"
           >
-            <HostIllustration className="absolute inset-0 h-full w-full" />
-            <figcaption className="absolute bottom-4 left-4 max-w-xs bg-midnight/75 px-3 py-2 text-[11px] leading-relaxed text-white/85 backdrop-blur-sm">
-              Illustration: a golden-hour welcome above Ambattur. Artwork,
-              not a photograph of staff or the room.
+            <Image
+              src="/assets/restuarant-img/night_view.jpg"
+              alt="The SkyView rooftop after dark"
+              fill
+              sizes="100vw"
+              className="photo-grade object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+            <figcaption className="absolute inset-x-6 bottom-6 flex flex-col gap-2 text-white sm:inset-x-10 sm:bottom-8 sm:flex-row sm:items-end sm:justify-between">
+              <p className="signature text-2xl leading-tight sm:text-4xl">
+                Evenings above Ambattur.
+              </p>
+              <span className="text-[9px] font-medium uppercase tracking-[0.28em] text-white/70">
+                The rooftop after dark
+              </span>
             </figcaption>
           </figure>
         </GsapReveal>

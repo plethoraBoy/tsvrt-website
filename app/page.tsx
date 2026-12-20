@@ -12,7 +12,6 @@ import { WhatsAppFloat } from "./components/ui/WhatsAppFloat";
 import { EventsSection } from "./section/Events";
 import BanquetSection from "./section/Banquet";
 import { Ticker } from "./components/ui/Ticker";
-import { ChapterRail } from "./components/ui/ChapterRail";
 import { site } from "@/lib/site";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://skyviewrestaurant.com";
@@ -80,7 +79,6 @@ export default function Home() {
   return (
     <>
       <main id="main-content">
-        <ChapterRail />
         <HeroSection />
         <Ticker />
         <AboutUsSection />

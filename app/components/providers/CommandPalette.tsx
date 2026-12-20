@@ -27,7 +27,6 @@ import {
   type ReactNode,
 } from "react";
 import { navItems, site } from "@/lib/site";
-import { chapterForHref } from "@/lib/chapters";
 import { eases, springs } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
 import { useToast } from "./ToastProvider";
@@ -88,24 +87,20 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const commands = useMemo<Command[]>(() => {
-    const navigation: Command[] = navItems.map((item) => {
-      const chapter = chapterForHref(item.href);
-      return {
-        id: `nav-${item.href}`,
-        label: item.label,
-        hint: chapter ? `${item.index} · ${chapter.time}` : item.index,
-        group: "Navigate",
-        icon: ArrowUpRight,
-        keywords: `go to section ${item.label} ${chapter?.label ?? ""}`,
-        run: () => focusSection(item.href),
-      };
-    });
+    const navigation: Command[] = navItems.map((item) => ({
+      id: `nav-${item.href}`,
+      label: item.label,
+      group: "Navigate",
+      icon: ArrowUpRight,
+      keywords: `go to section ${item.label}`,
+      run: () => focusSection(item.href),
+    }));
 
     const reserve: Command[] = [
       {
         id: "reserve-table",
         label: "Reserve a table",
-        hint: "00:00 · Booking",
+        hint: "Booking",
         group: "Reserve",
         icon: CalendarDays,
         keywords: "book table reservation dinner lunch",
@@ -114,7 +109,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       {
         id: "plan-event",
         label: "Plan a celebration",
-        hint: "23:00 · Events",
+        hint: "Events",
         group: "Reserve",
         icon: Sparkles,
         keywords: "party birthday corporate banquet event private",
@@ -327,15 +322,15 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
               transition={springs.modal}
               onClick={(event) => event.stopPropagation()}
               onKeyDown={onPanelKeyDown}
-              className="corner-ticks w-full max-w-xl overflow-hidden border border-line/20 bg-surface shadow-2xl shadow-black/40"
+              className="w-full max-w-xl overflow-hidden border border-line/20 bg-surface shadow-2xl shadow-black/40"
             >
-              <div className="flex items-center justify-between gap-4 border-b border-line/10 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted">
+              <div className="flex items-center justify-between gap-4 border-b border-line/10 px-5 py-3 text-[9px] font-medium uppercase tracking-[0.28em] text-muted">
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="text-brass-ink">The Sky Ledger</span>
+                  <span className="text-brass-ink">The SkyView</span>
                   <span className="h-px w-6 bg-line/25" aria-hidden="true" />
-                  <span className="truncate">Evening index</span>
+                  <span className="truncate">Index</span>
                 </span>
-                <span className="shrink-0 tabular-nums">18:30 → 02:00</span>
+                <span className="shrink-0">Chennai</span>
               </div>
               <div className="flex items-center gap-3 border-b border-line/10 px-4">
                 <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
@@ -455,7 +450,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
                     to select
                   </span>
                 </div>
-                <span className="hidden sm:block">The Sky Ledger · Chennai</span>
+                <span className="hidden sm:block">The SkyView · Chennai</span>
               </div>
             </motion.div>
           </motion.div>

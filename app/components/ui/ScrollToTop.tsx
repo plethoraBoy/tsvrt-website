@@ -54,7 +54,7 @@ export const ScrollToTop = () => {
           whileHover={{ y: -4, scale: 1.08 }}
           whileTap={{ scale: 0.9 }}
           transition={springs.snappy}
-          className="fixed bottom-28 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brass text-onbrass shadow-lg shadow-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-ink sm:bottom-6 sm:left-6 sm:right-auto"
+          className="fixed bottom-28 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-line/25 bg-canvas/85 text-brass-ink backdrop-blur-md transition-colors duration-500 hover:border-brass focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-ink sm:bottom-6 sm:left-6 sm:right-auto"
           aria-label="Back to top"
         >
           <svg
