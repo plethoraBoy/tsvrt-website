@@ -5,13 +5,14 @@ import ContactSection from "./section/ContactUs";
 import BookingSection from "./section/BookaTable";
 import Footer from "./section/Footer";
 import MenuSection from "./section/Menu";
+import HeroSection from "./section/Hero";
 import ExploreSection from "./section/Explore";
-import { SkyviewWorld } from "./components/scene/SkyviewWorld";
 import { ScrollToTop } from "./components/ui/ScrollToTop";
 import { WhatsAppFloat } from "./components/ui/WhatsAppFloat";
 import { EventsSection } from "./section/Events";
 import BanquetSection from "./section/Banquet";
 import { Ticker } from "./components/ui/Ticker";
+import { ChapterRail } from "./components/ui/ChapterRail";
 import { site } from "@/lib/site";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://skyviewrestaurant.com";
@@ -78,14 +79,9 @@ const restaurantSchema = {
 export default function Home() {
   return (
     <>
-      {/* Persistent full-viewport 3D world behind the page. */}
-      <SkyviewWorld />
-
-      {/* First viewport belongs to the 3D world; the page content starts below it.
-          pointer-events-none lets drag and hotspot clicks reach the canvas. */}
-      <div id="home" className="pointer-events-none h-[100svh]" aria-hidden="true" />
-
-      <main id="main-content" className="relative z-10">
+      <main id="main-content">
+        <ChapterRail />
+        <HeroSection />
         <Ticker />
         <AboutUsSection />
         <MenuSection />

@@ -23,7 +23,7 @@ The Playwright suite covers the home page's restaurant sections, the WhatsApp re
 
 ## 3D asset workflow
 
-A desktop-only React Three Fiber dining vignette is layered over the real restaurant hero video. Mobile keeps the real venue video and does not load the WebGL scene.
+A desktop-only React Three Fiber rooftop explorer (`#explore`) lets visitors orbit the terrace, jump between viewpoints, tap hotspots and switch day, sunset, evening and night atmospheres. Mobile keeps the real venue video and a photographic fallback, and does not load the WebGL scene.
 
 To create editable Blender and web-exported GLB assets (requires Blender 4.x):
 

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Instrument_Serif } from "next/font/google";
+import { Inter, Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "./components/Navbar";
@@ -11,6 +11,7 @@ import { HashScroll } from "./components/providers/HashScroll";
 import { SmoothScrollProvider } from "./components/providers/SmoothScrollProvider";
 import { GsapExperience } from "./components/motion/GsapExperience";
 import { ScrollProgress } from "./components/ui/ScrollProgress";
+import { CustomCursor } from "./components/ui/CustomCursor";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -20,12 +21,22 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+// Display face: Shippori Mincho (OFL). A Japanese serif with Latin glyphs,
+// chosen so English headlines carry the same soft stroke contrast as the
+// decorative Japanese text. Zen Kaku Gothic New (OFL) handles eyebrows and
+// labels. Both are self-hosted by next/font with unicode-range subsets.
+const shipporiMincho = Shippori_Mincho({
+  weight: ["400", "600", "700"],
   display: "swap",
+  preload: false,
   variable: "--font-display",
+});
+
+const zenKaku = Zen_Kaku_Gothic_New({
+  weight: ["500", "700"],
+  display: "swap",
+  preload: false,
+  variable: "--font-jp",
 });
 
 // The restaurant's signature display face, used for the wordmark and headline accents.
@@ -105,8 +116,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0c0b09" },
-    { media: "(prefers-color-scheme: light)", color: "#f7f3eb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0D20" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F4EC" },
   ],
 };
 
@@ -132,7 +143,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${instrumentSerif.variable} ${signature.variable} dark`}
+      className={`${inter.variable} ${shipporiMincho.variable} ${zenKaku.variable} ${signature.variable} dark`}
       suppressHydrationWarning
     >
       <head>
@@ -165,6 +176,7 @@ export default function RootLayout({
             </MotionProvider>
           </SmoothScrollProvider>
         </ThemeProvider>
+        <CustomCursor />
         {process.env.VERCEL ? (
           <>
             <SpeedInsights />

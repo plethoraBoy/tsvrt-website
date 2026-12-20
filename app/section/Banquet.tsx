@@ -17,6 +17,7 @@ import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { ButtonLink } from "../components/ui/ButtonLink";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { requestBooking } from "@/lib/booking";
 import { fadeUp, springs } from "@/lib/motion";
 
@@ -53,7 +54,8 @@ const amenities = [
 export default function BanquetSection() {
   return (
     <section id="banquet" className="relative overflow-hidden bg-canvas2 section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <SectionHeading
           index="05"
           label="Celebrations"
@@ -68,7 +70,7 @@ export default function BanquetSection() {
         />
 
         <div className="mt-10 grid gap-4 lg:grid-cols-12">
-          <GsapReveal className="relative min-h-[420px] overflow-hidden bg-surface2 lg:col-span-7 lg:min-h-[600px]">
+          <GsapReveal className="corner-ticks relative min-h-[420px] overflow-hidden bg-surface2 [--tick-color:rgb(255_255_255/0.45)] lg:col-span-7 lg:min-h-[600px]">
             <Image
               data-gsap="media"
               src="/assets/img/banquet/Banhall.jpg"
@@ -79,7 +81,7 @@ export default function BanquetSection() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/5" />
             <div className="absolute inset-x-6 bottom-6 text-white sm:inset-x-8 sm:bottom-8">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59135]">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sunset">
                 Private events
               </span>
               <h3 className="display mt-3 max-w-lg text-4xl leading-[0.98] sm:text-5xl">
@@ -109,7 +111,7 @@ export default function BanquetSection() {
           </GsapReveal>
 
           <div className="grid gap-4 lg:col-span-5">
-            <GsapReveal className="relative overflow-hidden bg-[#0c0b09]">
+            <GsapReveal className="relative overflow-hidden bg-midnight">
               <div className="relative aspect-[16/8]">
                 <Image
                   src="/assets/img/banquet/bqbg.jpg"

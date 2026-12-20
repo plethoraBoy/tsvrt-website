@@ -9,6 +9,8 @@ import { ButtonLink } from "./ui/ButtonLink";
 import { ThemeToggle } from "./ui/ThemeToggle";
 import { useCommandPalette } from "./providers/CommandPalette";
 import { navItems, site } from "@/lib/site";
+import { chapterForHref } from "@/lib/chapters";
+import { SkyClock } from "./sky/SkyClock";
 import {
   drawerVariants,
   eases,
@@ -258,6 +260,7 @@ export default function Navbar() {
         <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
           {navItems.map((item) => {
             const active = activeSection === item.href;
+            const chapter = chapterForHref(item.href);
             return (
               <MotionLink
                 key={item.href}
@@ -265,7 +268,7 @@ export default function Navbar() {
                 aria-current={active ? "location" : undefined}
                 whileHover={{ y: -1 }}
                 className={cn(
-                  "relative flex min-h-[44px] items-center px-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-300",
+                  "relative flex min-h-[44px] items-center whitespace-nowrap px-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors duration-300 xl:px-3",
                   scrolled
                     ? active
                       ? "text-ink"
@@ -276,12 +279,20 @@ export default function Navbar() {
                 )}
               >
                 {item.label}
+                {chapter ? (
+                  <span
+                    aria-hidden="true"
+                    className="ml-1.5 hidden text-[8px] font-semibold tabular-nums tracking-[0.1em] text-brass-ink/80 min-[1360px]:inline"
+                  >
+                    {chapter.index}
+                  </span>
+                ) : null}
                 {active ? (
                   <motion.span
                     layoutId="nav-active-indicator"
                     className={cn(
                       "absolute inset-x-3 bottom-1 h-px rounded-full",
-                      scrolled ? "bg-brass" : "bg-[#C59135]",
+                      scrolled ? "bg-brass" : "bg-sunset",
                     )}
                     transition={springs.snappy}
                   />
@@ -440,6 +451,7 @@ export default function Navbar() {
               >
                 {mobileItems.map((item) => {
                   const active = activeSection === item.href;
+                  const chapter = chapterForHref(item.href);
                   return (
                     <motion.a
                       key={item.href + item.label}
@@ -457,8 +469,15 @@ export default function Navbar() {
                       className="group flex min-h-[58px] items-center justify-between gap-4 border-b border-line/10 py-3 text-ink"
                     >
                       <span className="flex items-baseline gap-4">
-                        <span className="w-5 text-[10px] font-semibold tracking-[0.16em] text-brass-ink">
-                          {item.index}
+                        <span className="flex w-10 shrink-0 flex-col gap-1">
+                          <span className="text-[10px] font-semibold tracking-[0.16em] text-brass-ink">
+                            {item.index}
+                          </span>
+                          {chapter ? (
+                            <span className="text-[8px] font-medium tabular-nums tracking-[0.12em] text-muted">
+                              {chapter.time}
+                            </span>
+                          ) : null}
                         </span>
                         <span
                           className={cn(
@@ -484,6 +503,7 @@ export default function Navbar() {
                     <span>
                       {site.hoursLabel} · {site.hours}
                     </span>
+                    <SkyClock className="mt-1 text-muted" />
                   </div>
                   <div className="flex items-center gap-2">
                     <ThemeToggle />

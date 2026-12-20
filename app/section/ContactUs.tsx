@@ -3,12 +3,14 @@
 import { ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { site } from "@/lib/site";
 
 export default function ContactSection() {
   return (
     <section id="contact-us" className="relative overflow-hidden bg-canvas section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <SectionHeading
           index="09"
           label="Contact"
@@ -82,7 +84,7 @@ export default function ContactSection() {
             </GsapReveal>
           </div>
 
-          <GsapReveal className="overflow-hidden border border-line/10 bg-surface">
+          <GsapReveal className="corner-ticks overflow-hidden border border-line/10 bg-surface">
             <iframe
               src={site.mapEmbed}
               title="The SkyView Rooftop location on Google Maps"

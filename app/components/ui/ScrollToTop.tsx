@@ -7,6 +7,7 @@ import { popoverVariants, springs } from "@/lib/motion";
 
 export const ScrollToTop = () => {
   const [visible, setVisible] = useState(false);
+  const [atFooter, setAtFooter] = useState(false);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, {
@@ -22,13 +23,26 @@ export const ScrollToTop = () => {
     return () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
 
+  // The footer already contains its own "Back to top" link, and the floating
+  // button would sit over the copyright line. Step aside once it is in view.
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!footer || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => setAtFooter(entries[0]?.isIntersecting ?? false),
+      { rootMargin: "0px 0px -30% 0px" },
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   return (
     <AnimatePresence>
-      {visible ? (
+      {visible && !atFooter ? (
         <motion.button
           key="scroll-to-top"
           type="button"

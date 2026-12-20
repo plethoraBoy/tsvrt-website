@@ -13,18 +13,16 @@ async function waitForHydration(page: Page, selector: string) {
   }, selector);
 }
 
-test("homepage renders the 3D world and the real SkyView sections", async ({ page }) => {
+test("homepage renders the real SkyView story and required sections", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   const response = await page.goto("/", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: /dining above\s+the\s+ordinary/i }),
+  ).toBeVisible();
 
-  // The WebGL canvas is the primary interface of the first viewport.
-  await expect(page.locator("canvas")).toHaveCount(1);
-
-  // Real business navigation and content remain available below the world.
-  await expect(page.locator("#home")).toHaveCount(1);
   await expect(page.locator("#about-us")).toHaveCount(1);
   await expect(page.locator("#menu")).toHaveCount(1);
   await expect(page.locator("#why-us")).toHaveCount(1);
@@ -35,9 +33,9 @@ test("homepage renders the 3D world and the real SkyView sections", async ({ pag
   await expect(page.locator("#book")).toHaveCount(1);
   await expect(page.locator("#contact-us")).toHaveCount(1);
 
-  // The 3D world's accessible controls exist.
-  await expect(page.getByRole("group", { name: "Time of day" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /reserve a table/i }).first()).toBeVisible();
+  await expect(
+    page.locator('video[src="/assets/video/TheSkyviewRooftop.mp4"]'),
+  ).toHaveCount(1);
 
   expect(pageErrors).toEqual([]);
 });
@@ -125,21 +123,14 @@ test("responsive layouts do not create horizontal page overflow", async ({ page 
   }
 });
 
-test("3D world respects reduced-motion and keeps atmosphere controls working", async ({ page }) => {
+test("hero video respects reduced-motion preferences", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const pageErrors: string[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/", { waitUntil: "domcontentloaded" });
-
-  await expect(page.locator("canvas")).toHaveCount(1);
-
-  // Atmosphere controls change the real 3D lighting state.
-  const nightButton = page
-    .getByRole("group", { name: "Time of day" })
-    .first()
-    .getByRole("button", { name: "Night" });
-  await nightButton.click();
-  await expect(nightButton).toHaveAttribute("aria-pressed", "true");
-
-  expect(pageErrors).toEqual([]);
+  const heroVideo = page.locator("#home video");
+  await expect(heroVideo).toHaveCount(1);
+  await expect
+    .poll(() =>
+      heroVideo.evaluate((element) => (element as HTMLVideoElement).paused),
+    )
+    .toBe(true);
 });

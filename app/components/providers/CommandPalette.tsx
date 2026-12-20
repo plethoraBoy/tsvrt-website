@@ -27,6 +27,7 @@ import {
   type ReactNode,
 } from "react";
 import { navItems, site } from "@/lib/site";
+import { chapterForHref } from "@/lib/chapters";
 import { eases, springs } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
 import { useToast } from "./ToastProvider";
@@ -87,21 +88,24 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const commands = useMemo<Command[]>(() => {
-    const navigation: Command[] = navItems.map((item) => ({
-      id: `nav-${item.href}`,
-      label: item.label,
-      hint: item.index,
-      group: "Navigate",
-      icon: ArrowUpRight,
-      keywords: `go to section ${item.label}`,
-      run: () => focusSection(item.href),
-    }));
+    const navigation: Command[] = navItems.map((item) => {
+      const chapter = chapterForHref(item.href);
+      return {
+        id: `nav-${item.href}`,
+        label: item.label,
+        hint: chapter ? `${item.index} · ${chapter.time}` : item.index,
+        group: "Navigate",
+        icon: ArrowUpRight,
+        keywords: `go to section ${item.label} ${chapter?.label ?? ""}`,
+        run: () => focusSection(item.href),
+      };
+    });
 
     const reserve: Command[] = [
       {
         id: "reserve-table",
         label: "Reserve a table",
-        hint: "Booking",
+        hint: "00:00 · Booking",
         group: "Reserve",
         icon: CalendarDays,
         keywords: "book table reservation dinner lunch",
@@ -110,7 +114,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       {
         id: "plan-event",
         label: "Plan a celebration",
-        hint: "Events",
+        hint: "23:00 · Events",
         group: "Reserve",
         icon: Sparkles,
         keywords: "party birthday corporate banquet event private",
@@ -323,8 +327,16 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
               transition={springs.modal}
               onClick={(event) => event.stopPropagation()}
               onKeyDown={onPanelKeyDown}
-              className="w-full max-w-xl overflow-hidden rounded-3xl border border-line/15 bg-surface shadow-2xl shadow-black/40"
+              className="corner-ticks w-full max-w-xl overflow-hidden border border-line/20 bg-surface shadow-2xl shadow-black/40"
             >
+              <div className="flex items-center justify-between gap-4 border-b border-line/10 px-4 py-2.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="text-brass-ink">The Sky Ledger</span>
+                  <span className="h-px w-6 bg-line/25" aria-hidden="true" />
+                  <span className="truncate">Evening index</span>
+                </span>
+                <span className="shrink-0 tabular-nums">18:30 → 02:00</span>
+              </div>
               <div className="flex items-center gap-3 border-b border-line/10 px-4">
                 <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
                 <input
@@ -368,7 +380,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
               >
                 {filtered.length === 0 ? (
                   <div className="px-4 py-10 text-center">
-                    <p className="text-sm font-medium text-ink">No results</p>
+                    <p className="text-sm font-medium text-ink">No chapter found</p>
                     <p className="mt-1 text-sm text-muted">
                       Try “menu”, “reserve” or “call”.
                     </p>
@@ -377,7 +389,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
                   groups.map(({ group, items }) => (
                     <div key={group} className="mb-1 last:mb-0">
                       <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
-                        {group}
+                        {group === "Navigate" ? "Chapters" : group}
                       </p>
                       {items.map((command) => {
                         flatIndex += 1;
@@ -396,12 +408,18 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
                               close();
                               command.run();
                             }}
-                            className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                            className={`relative flex min-h-[48px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${
                               active ? "bg-brass/10 text-ink" : "text-ink/85 hover:bg-ink/5"
                             }`}
                           >
+                            {active ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-y-2 left-0 w-0.5 bg-brass"
+                              />
+                            ) : null}
                             <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border ${
                                 active
                                   ? "border-brass/30 bg-brass/10 text-brass-ink"
                                   : "border-line/10 bg-ink/[0.03] text-muted"
@@ -413,7 +431,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
                               {command.label}
                             </span>
                             {command.hint ? (
-                              <span className="hidden shrink-0 text-[11px] text-muted sm:block">
+                              <span className="hidden shrink-0 text-[11px] tabular-nums text-muted sm:block">
                                 {command.hint}
                               </span>
                             ) : null}
@@ -437,7 +455,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
                     to select
                   </span>
                 </div>
-                <span className="hidden sm:block">SkyView command menu</span>
+                <span className="hidden sm:block">The Sky Ledger · Chennai</span>
               </div>
             </motion.div>
           </motion.div>

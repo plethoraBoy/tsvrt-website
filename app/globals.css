@@ -3,106 +3,122 @@
 
 @layer base {
   :root {
-    /* Warm "daylight" theme */
-    --canvas: 247 243 235;
-    --canvas-2: 240 234 222;
-    --surface: 255 252 246;
-    --surface-2: 250 246 238;
-    --ink: 26 23 19;
-    --ink-soft: 61 55 47;
-    --muted: 108 99 86;
-    --line: 26 23 19;
-    --brass: 197 145 53;
-    --brass-bright: 212 168 83;
-    --brass-soft: 224 194 122;
-    --on-brass: 26 23 19;
-    /* Text-safe brass: >=4.8:1 on every light surface (canvas, canvas-2,
-       surface), so small brass text and focus rings pass AA. Fills keep the
-       brighter --brass. */
-    --brass-ink: 130 95 29;
-    --brass-deep: 111 78 21;
+    /* Moonlight ivory "day scene": warm ivory canvas, deep indigo ink,
+       sunset orange accent. Sakura, lavender and turquoise are secondary
+       sky tints for decoration only, never body text. */
+    --canvas: 248 244 236;
+    --canvas-2: 241 236 228;
+    --surface: 255 252 247;
+    --surface-2: 246 240 230;
+    --ink: 26 28 54;
+    --ink-soft: 62 64 96;
+    --muted: 94 96 124;
+    --line: 26 28 54;
+    --brass: 230 122 62;
+    --brass-bright: 238 143 82;
+    --brass-soft: 248 196 152;
+    --on-brass: 24 20 38;
+    /* Text-safe sunset: darkened so small text and focus rings stay at or
+       above 4.5:1 on every light surface. Fills keep the brighter --brass. */
+    --brass-ink: 158 64 22;
+    --brass-deep: 138 52 17;
 
-    /* Luxury hospitality tokens: champagne gold ramp and warm ivory ink. */
-    --luxury-ivory: 245 239 230;
-    --luxury-ink: 12 11 9;
-    --luxury-gold: 201 169 106;
-    --luxury-gold-bright: 240 220 170;
-    --luxury-gold-deep: 197 145 53;
-    --luxury-gold-soft: 224 194 122;
-    --luxury-line: 24 21 18;
-    --luxury-gold-gradient: linear-gradient(135deg, #c9a96a 0%, #f0dcaa 100%);
+    /* Twilight ramp: sunset gold over midnight indigo, moonlight ivory ink. */
+    --luxury-ivory: 246 242 231;
+    --luxury-ink: 10 13 32;
+    --luxury-gold: 230 122 62;
+    --luxury-gold-bright: 248 196 152;
+    --luxury-gold-deep: 210 102 46;
+    --luxury-gold-soft: 248 196 152;
+    --luxury-line: 18 21 48;
+    --luxury-gold-gradient: linear-gradient(135deg, #e07a3e 0%, #f8c498 100%);
 
-    --background: 36 30% 95%;
-    --foreground: 30 12% 9%;
-    --card: 36 40% 98%;
-    --card-foreground: 30 12% 9%;
-    --popover: 36 40% 98%;
-    --popover-foreground: 30 12% 9%;
-    --primary: 38 58% 49%;
-    --primary-foreground: 30 12% 9%;
-    --secondary: 36 24% 91%;
-    --secondary-foreground: 30 12% 9%;
-    --muted-legacy: 36 24% 91%;
-    --muted-foreground: 30 8% 38%;
-    --accent: 36 24% 91%;
-    --accent-foreground: 30 12% 9%;
+    /* Anime sky palette (decorative scene layers only). */
+    --sunset: 230 122 62;
+    --sakura: 199 92 134;
+    --lavender: 122 110 186;
+    --turquoise: 45 140 132;
+    --midnight: 10 14 36;
+
+    --background: 42 40% 95%;
+    --foreground: 235 28% 16%;
+    --card: 42 44% 98%;
+    --card-foreground: 235 28% 16%;
+    --popover: 42 44% 98%;
+    --popover-foreground: 235 28% 16%;
+    --primary: 22 78% 57%;
+    --primary-foreground: 235 30% 12%;
+    --secondary: 40 26% 91%;
+    --secondary-foreground: 235 28% 16%;
+    --muted-legacy: 40 26% 91%;
+    --muted-foreground: 235 14% 42%;
+    --accent: 40 26% 91%;
+    --accent-foreground: 235 28% 16%;
     --destructive: 0 62% 44%;
-    --destructive-foreground: 36 40% 98%;
-    --border: 30 12% 9% / 0.12;
-    --input: 30 12% 9% / 0.16;
-    --ring: 38 58% 49%;
+    --destructive-foreground: 42 40% 98%;
+    --border: 235 28% 16% / 0.12;
+    --input: 235 28% 16% / 0.16;
+    --ring: 22 78% 46%;
     --radius: 1rem;
 
     color-scheme: light;
   }
 
   .dark {
-    /* Warm "after dark" theme */
-    --canvas: 12 11 9;
-    --canvas-2: 18 16 13;
-    --surface: 22 20 16;
-    --surface-2: 28 25 20;
-    --ink: 244 239 228;
-    --ink-soft: 214 207 194;
-    --muted: 160 151 137;
-    --line: 244 239 228;
-    --brass: 197 145 53;
-    --brass-bright: 212 168 83;
-    --brass-soft: 224 194 122;
-    --on-brass: 18 16 13;
-    /* Dark canvas already gives brass 7:1, so text tokens reuse the fill ramp. */
-    --brass-ink: 197 145 53;
-    --brass-deep: 212 168 83;
+    /* Midnight indigo "night scene": the default evening look. Ink is
+       moonlight ivory, the accent is the same sunset orange as daylight. */
+    --canvas: 10 13 32;
+    --canvas-2: 15 18 42;
+    --surface: 20 24 50;
+    --surface-2: 26 31 62;
+    --ink: 246 242 231;
+    --ink-soft: 216 214 232;
+    --muted: 171 170 198;
+    --line: 246 242 231;
+    --brass: 232 128 66;
+    --brass-bright: 242 154 95;
+    --brass-soft: 248 199 155;
+    --on-brass: 26 18 34;
+    /* Dark canvas already gives sunset 7:1, so text tokens reuse the bright ramp. */
+    --brass-ink: 242 154 95;
+    --brass-deep: 248 199 155;
 
-    /* Luxury hospitality tokens — champagne gold ramp and warm ivory ink. */
-    --luxury-ivory: 245 239 230;
-    --luxury-ink: 12 11 9;
-    --luxury-gold: 201 169 106;
-    --luxury-gold-bright: 240 220 170;
-    --luxury-gold-deep: 197 145 53;
-    --luxury-gold-soft: 224 194 122;
-    --luxury-line: 24 21 18;
-    --luxury-gold-gradient: linear-gradient(135deg, #c9a96a 0%, #f0dcaa 100%);
+    /* Twilight ramp, shared with the light theme. */
+    --luxury-ivory: 246 242 231;
+    --luxury-ink: 10 13 32;
+    --luxury-gold: 232 128 66;
+    --luxury-gold-bright: 248 199 155;
+    --luxury-gold-deep: 210 102 46;
+    --luxury-gold-soft: 248 199 155;
+    --luxury-line: 18 21 48;
+    --luxury-gold-gradient: linear-gradient(135deg, #e07a3e 0%, #f8c498 100%);
 
-    --background: 30 14% 4%;
-    --foreground: 36 30% 93%;
-    --card: 30 12% 7%;
-    --card-foreground: 36 30% 93%;
-    --popover: 30 12% 7%;
-    --popover-foreground: 36 30% 93%;
-    --primary: 38 58% 49%;
-    --primary-foreground: 30 14% 4%;
-    --secondary: 30 10% 12%;
-    --secondary-foreground: 36 30% 93%;
-    --muted-legacy: 30 10% 12%;
-    --muted-foreground: 36 10% 64%;
-    --accent: 30 10% 12%;
-    --accent-foreground: 36 30% 93%;
+    /* Anime sky palette (decorative scene layers only). */
+    --sunset: 232 128 66;
+    --sakura: 244 171 196;
+    --lavender: 178 164 220;
+    --turquoise: 94 190 184;
+    --midnight: 10 13 32;
+
+    --background: 233 42% 8%;
+    --foreground: 42 36% 93%;
+    --card: 231 34% 14%;
+    --card-foreground: 42 36% 93%;
+    --popover: 231 34% 14%;
+    --popover-foreground: 42 36% 93%;
+    --primary: 22 78% 58%;
+    --primary-foreground: 235 30% 12%;
+    --secondary: 231 24% 18%;
+    --secondary-foreground: 42 36% 93%;
+    --muted-legacy: 231 24% 18%;
+    --muted-foreground: 240 14% 72%;
+    --accent: 231 24% 18%;
+    --accent-foreground: 42 36% 93%;
     --destructive: 0 55% 45%;
-    --destructive-foreground: 36 30% 93%;
-    --border: 36 30% 93% / 0.12;
-    --input: 36 30% 93% / 0.16;
-    --ring: 38 58% 49%;
+    --destructive-foreground: 42 36% 93%;
+    --border: 42 36% 93% / 0.12;
+    --input: 42 36% 93% / 0.16;
+    --ring: 22 78% 58%;
 
     color-scheme: dark;
   }
@@ -194,7 +210,7 @@
   }
 
   .section-y {
-    @apply py-12 sm:py-16 lg:py-20;
+    @apply py-14 sm:py-20 lg:py-24;
   }
 
   .display {
@@ -214,11 +230,16 @@
   }
 
   .eyebrow {
+    font-family: var(--font-jp), var(--font-inter), system-ui, sans-serif;
     @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass-ink;
   }
 
   .eyebrow-line {
-    @apply inline-block h-px w-8 bg-brass/60;
+    /* Brush stroke motif: sakura fading into sunset orange. Purpose: one
+       repeated identity gesture tying every section header together. */
+    display: inline-block;
+    @apply h-0.5 w-10 shrink-0 rounded-full;
+    background: linear-gradient(90deg, rgb(var(--sakura)), rgb(var(--sunset)));
   }
 
   .btn {
@@ -325,17 +346,121 @@
     transition: none !important;
     transform: none !important;
   }
+  /* Decorative anime layers never move for reduced-motion visitors. */
+  .sakura-petal,
+  .anime-cloud-drift {
+    display: none !important;
+  }
 }
 
 @layer utilities {
-  /* One consistent photographic grade across venue, food and CGI stills. */
+  /* One consistent photographic grade across venue, food and CGI stills.
+     Slightly warmer and more saturated so real photos sit inside the
+     twilight palette without changing what they show. */
   .photo-grade {
-    filter: contrast(1.05) saturate(1.07);
+    filter: contrast(1.06) saturate(1.14) brightness(1.01);
   }
   .gsap-hover-lift {
     transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .gsap-hover-lift:hover {
     transform: translateY(-4px);
+  }
+
+  /* Decorative Japanese lettering (aria-hidden in markup). Purpose: film
+     poster style vertical credits, never essential information. */
+  .jp-decorative {
+    font-family: var(--font-display), var(--font-jp), serif;
+    letter-spacing: 0.35em;
+  }
+  .jp-vertical {
+    writing-mode: vertical-rl;
+  }
+
+  /* Hand-painted sky layers. Purpose: anime background-art depth (drifting
+     cloud bands, falling sakura) that stays decorative and pointer-free. */
+  .anime-cloud-drift {
+    animation: anime-cloud-drift 70s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .sakura-petal {
+    position: absolute;
+    top: -4%;
+    border-radius: 90% 4px 90% 4px;
+    background: linear-gradient(135deg, rgb(var(--sakura) / 0.85), rgb(var(--sunset) / 0.55));
+    opacity: 0.7;
+    animation-name: sakura-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+  }
+
+  /* Editorial frame marks: a diagonal pair of hairline corners drawn over a
+     media frame. Set --tick-color per surface (light on photos, ink on paper). */
+  .corner-ticks::before,
+  .corner-ticks::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    border-color: var(--tick-color, rgb(var(--line) / 0.5));
+  }
+  .corner-ticks::before {
+    top: 10px;
+    left: 10px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+  .corner-ticks::after {
+    right: 10px;
+    bottom: 10px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  /* Outline lettering for oversized, non-essential numerals. */
+  .text-outline {
+    -webkit-text-stroke: 1px rgb(var(--line) / 0.32);
+    color: transparent;
+  }
+}
+
+@keyframes anime-cloud-drift {
+  from {
+    transform: translateX(-1.5%);
+  }
+  to {
+    transform: translateX(1.5%);
+  }
+}
+
+@keyframes sakura-fall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(-6vw, 46vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
   }
 }

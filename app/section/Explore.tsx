@@ -11,7 +11,7 @@ const RooftopExplorer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#14161d] sm:aspect-[16/10] lg:aspect-auto lg:h-[620px]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-midnight sm:aspect-[16/10] lg:aspect-auto lg:h-[620px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/img/gallerysection/frame-aisle.jpg"

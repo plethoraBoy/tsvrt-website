@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { GsapReveal } from "../components/motion/GsapReveal";
 import { GsapStagger } from "../components/motion/GsapStagger";
 import { SectionHeading } from "../components/ui/SectionHeading";
+import { AnimeBackdrop } from "../components/anime/AnimeBackdrop";
 import { galleryItems } from "@/lib/site";
 import { fadeUp, overlayVariants, springs } from "@/lib/motion";
 import { cn } from "@/utils/utils";
@@ -111,7 +112,8 @@ export default function GallerySection() {
 
   return (
     <section id="gallery" className="relative overflow-hidden bg-canvas2 section-y">
-      <div className="container-x">
+      <AnimeBackdrop variant="clouds" />
+      <div className="container-x relative">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             index="07"
@@ -187,35 +189,37 @@ export default function GallerySection() {
             exit="exit"
             onClick={() => setActiveIndex(null)}
           >
-            <div className="flex items-center justify-between gap-4 px-4 py-4 text-white sm:px-6">
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/75">
-                  Gallery
-                </p>
-                <p className="truncate text-sm text-white/80">{activeItem.caption}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className="text-xs tabular-nums text-white/75"
-                  aria-live="polite"
-                >
-                  {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                  {String(galleryItems.length).padStart(2, "0")}
-                </span>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  data-lightbox-focus
-                  aria-label="Close photo viewer"
-                  onClick={() => setActiveIndex(null)}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition-colors hover:bg-white/10"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+            <div className="border-b border-white/15 px-4 py-3 text-white sm:px-6">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em]">
+                  <span className="text-sunset">Ch. 07</span>
+                  <span className="h-px w-8 bg-white/25" aria-hidden="true" />
+                  <span className="tabular-nums text-white/70">23:30 · Chennai</span>
+                  <span className="hidden text-white/45 sm:inline">Gallery</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span
+                    className="text-xs tabular-nums text-white/75"
+                    aria-live="polite"
+                  >
+                    {String(activeIndex + 1).padStart(2, "0")} /{" "}
+                    {String(galleryItems.length).padStart(2, "0")}
+                  </span>
+                  <button
+                    ref={closeButtonRef}
+                    type="button"
+                    data-lightbox-focus
+                    aria-label="Close photo viewer"
+                    onClick={() => setActiveIndex(null)}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition-colors hover:bg-white/10"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16">
+            <div className="corner-ticks relative flex min-h-0 flex-1 items-center justify-center px-4 [--tick-color:rgb(255_255_255/0.28)] sm:px-16">
               <button
                 type="button"
                 data-lightbox-focus
@@ -276,6 +280,15 @@ export default function GallerySection() {
               </button>
             </div>
 
+            <div className="flex items-center justify-between gap-4 border-t border-white/15 px-4 py-3 text-white sm:px-6">
+              <p className="min-w-0 truncate text-sm text-white/85">
+                {activeItem.caption}
+              </p>
+              <p className="shrink-0 text-[10px] font-semibold uppercase tabular-nums tracking-[0.18em] text-white/45">
+                Plate {String(activeIndex + 1).padStart(2, "0")} · 23:30
+              </p>
+            </div>
+
             <div
               className="no-scrollbar flex justify-center gap-2 overflow-x-auto px-4 py-4"
               onClick={(event) => event.stopPropagation()}
@@ -305,6 +318,9 @@ export default function GallerySection() {
                     sizes="64px"
                     className="object-cover"
                   />
+                  <span className="absolute bottom-0 left-0 bg-black/65 px-1 text-[8px] font-semibold tabular-nums text-white/80">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                 </button>
               ))}
             </div>
